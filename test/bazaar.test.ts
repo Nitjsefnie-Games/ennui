@@ -6,7 +6,8 @@ import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
-import { bazaar, easy, fits, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { sayAlone } from '../src/pastimes/bazaar/view.ts';
+import { bazaar, easy, fits, handsOver, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
@@ -925,7 +926,7 @@ test('a table from before habits were asked about what they take goes on as it w
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(6);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {} } });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {}, tended: false } });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).signs.aim).toBe(at(life).signs.aim);
 });
 
@@ -935,7 +936,7 @@ test('a table from before anything was left there for somebody goes on as it was
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(7);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {} } });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {}, tended: false } });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).table.filter((t) => t)).toHaveLength(5);
 });
 
@@ -1010,6 +1011,19 @@ describe('what was left here until it is fetched', () => {
     expect(keys[PARCEL_KEYS.length - 1]).toBe('yours');
     expect(keys.slice(PARCEL_KEYS.length)).not.toContain('yours');
   });
+  test('goes by what a thing is where it cannot bear it, whatever a sign says, so that no sign keeps it there for ever', () => {
+    const painted = (key: string, kinds: Kind[], line: string) => at(looks(kept(key, kinds, (s) => { s.signs.up = [line]; }), 80)).parcels.now;
+    expect(painted('uncle', ['egg'], 'is-loud')).toBeNull();
+    expect(painted('shadow', ['egg'], 'is-bright')).toBeNull();
+  });
+  test('brings nothing that takes the place of what somebody waits for, and the coat waits in its parcel until there is room', () => {
+    const waits = (s: Bazaar) => { s.sitters.push({ id: 80, key: 'jar2', name: 'The one with wet shoes', road: 'sea', since: s.n, seen: true, wants: ['mud', 'jar'], till: 0, ready: false }); };
+    const full = at(looks(kept('scarf', ['mud', 'wool', 'candle', 'egg', 'lock'], waits), 64));
+    expect(full.table.map((t) => t?.kind)).toContain('mud');
+    expect(full.gifts).toHaveLength(1);
+    const coat = at(looks(kept('yours', ['wool', 'egg', 'candle', 'ring', 'lock']), 64));
+    expect(coat).toMatchObject({ gifts: [{ kind: 'coat', who: 'The parcel' }], parcels: { kept: { yours: 1 } } });
+  });
   test('tells a habit what is wrong with it', () => {
     const sees = (life: Life) => bazaar.senses.wrong!.read(at(life), game.look(life, 'bazaar'));
     expect(sees(kept('scarf', ['egg']))).toBe('with-warm');
@@ -1026,4 +1040,31 @@ test('a card can say from the first minutes on that somebody is to be given what
   const night = (habits: Life['habits']) => pass({ ...life, habits }, 8 * 3600).story.counts['bazaar.left'] ?? 0;
   const none = night([]);
   expect(night([fresh({ name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: '@fit', who: '@any' } }] }, 1, 0)]) * 4).toBeLessThan(none);
+});
+
+test('whoever sits is given what is in the hand, where that will do as well as something else', () => {
+  const sits = (wants: Want[]) => (s: Bazaar) => { s.sitters.push({ id: 80, key: 'cow', name: 'Bram', road: 'village', since: -99, seen: true, wants, till: 0, ready: false }); };
+  const hand = (kinds: Kind[], wants: Want[], who: string) => lies(game.step(table(kinds, sits(wants)), { do: 'deed', p: 'bazaar', key: 'hand', args: { who } })).filter((k) => k !== 'cow');
+  expect(hand(['button', 'ring'], ['bright'], 's80')).toEqual(['ring']);
+  expect(hand(['button', 'ring'], ['bright'], 's80 ring')).toEqual(['button']);
+  expect(hand(['button', 'egg', 'ring'], ['food', 'bright'], 's80 ring')).toEqual(['button']);
+  expect(handsOver(at(table(['button', 'egg'], sits(['food', 'loud']))), at(table([], sits(['food', 'loud']))).sitters[0]!, 'egg')).toBeUndefined();
+});
+
+test('what goes on at the table with nobody there is said of the habits that were there then, and never which card would help them', () => {
+  const life = table(['egg', 'wool', 'bell'], (s) => { s.past['cow-sits'] = 0; });
+  const fit = fresh({ name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: '@old', who: '@any' } }] }, 1, 0);
+  const back = (l: Life) => game.step(pass(l, 8 * 3600), { do: 'return' });
+  const none = back({ ...life, habits: [] });
+  expect(at(none).missed).toMatchObject({ on: true, tended: false });
+  expect(sayAlone(none)).toMatch(/nobody gives them anything.*The last time that was some /);
+  const some = back({ ...life, habits: [fit] });
+  expect(at(some).missed.tended).toBe(true);
+  expect(sayAlone(some)).toMatch(/not to all of them.*went home with what they had come with.*had wanted/);
+  expect(sayAlone(some)).not.toMatch(/habit that/);
+  // A minute away is no night, and takes nothing from what is known of the last one.
+  const n = Object.keys(at(some).missed.by).length;
+  const minute = pass(game.step(some, { do: 'pass', to: some.now + 8, here: true, at: 'bazaar' }), 300);
+  expect(at(minute).missed).toMatchObject({ on: false });
+  expect(Object.keys(at(minute).missed.by)).toHaveLength(n);
 });

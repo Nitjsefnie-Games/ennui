@@ -7,8 +7,8 @@ import { icon, lot, parcel, person } from './art.ts';
 import { CARRIED, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Road, type Want } from './goods.ts';
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
-import { calling, complete, debtors, doubted, fits, handsOver, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
-import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, type Parcel } from './parcel.ts';
+import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, YOURS, type Parcel } from './parcel.ts';
 import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, NUMBER, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
 import { costs, LOTS, sayRival, sayYou, type Sale } from './sale.ts';
@@ -65,18 +65,16 @@ const fromThere = (s: Bazaar, r: Road): Kind[] => [...new Set(CARRIED[r])].filte
 const TOLD = 18_000;
 const sayDeal = (d: Deal): string => `${capital(list(d.gave.map((k) => GOODS[k].say)))} to ${d.who}, for ${d.got.length > 0 ? list(d.got.map((k) => GOODS[k].say)) : 'nothing'}.`;
 
-/** Whether any habit gives anything away here. */
-const isTended = (life: Life): boolean => life.habits.some((x) => x.on && x.dos.some((d) => d.p === 'bazaar' && d.key === 'swap'));
 /** So many of those who stop here have to have gone home with nothing for it to be worth a word. */
 const SOME = 8;
 const missed = (s: Bazaar): number => Object.values(s.missed.by).reduce((a, b) => a + b, 0);
 /** What becomes of the table with nobody there, and what that is good for: who has got nothing, and not which card would see to them once there is one. */
-function sayAlone(life: Life): string {
+export function sayAlone(life: Life): string {
   const s = state(life);
   const n = missed(s);
   const most = (Object.entries(s.missed.by) as [Want, number][]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => sayWant(w));
   if (isTended(life)) return `Your habits see to people while you are away, and not to all of them. The last time ${roughly(n)} went home with what they had come with, and said so on the way. A good many of those had wanted ${most.join(' or ')}.`;
-  return `While you are away people stop here as they do now, one after the other, and nobody gives them anything. They go home with what they came with, and say so.${n > SOME ? ` The last time that was ${roughly(n)} of them.` : ''} Some only come to a table that people speak well of. It would take a habit that is there when someone stands at the table, and gives them whatever they will take.`;
+  return `While you are away people stop here as they do now, one after the other, and nobody gives them anything. They go home with what they came with, and say so.${n > SOME && !s.missed.tended ? ` The last time that was ${roughly(n)} of them.` : ''} Some only come to a table that people speak well of. It would take a habit that is there when someone stands at the table, and gives them whatever they will take.`;
 }
 
 export const bazaarView: View = {
@@ -178,7 +176,7 @@ export const bazaarView: View = {
     const onSitter = (x: Sitter) => {
       if (chosen?.what !== 'thing') return choose({ what: 'sitter', id: x.id });
       const kind = chosen.id as Kind;
-      if (handsOver(now(), x)?.includes(kind)) act('hand', { who: `s${x.id}` });
+      if (handsOver(now(), x, kind)?.includes(kind)) act('hand', { who: `s${x.id} ${kind}` });
       else choose({ what: 'sitter', id: x.id, not: kind });
     };
     const onBelow = () => {
@@ -332,7 +330,7 @@ export const bazaarView: View = {
     }
     function keeping(s: Bazaar, it: Parcel): (Node | string)[] {
       const [bad, n, off] = [wrong(s), fetched(s.parcels), disturbs(s)];
-      return [h('p', {}, h('b', {}, `${capital(whatOf(it).say)}. `), `${it.from} has left it here until it is fetched, and it is not to be swapped. It wants ${sayNeeds(it)}. `, bad ? `Now it is ${sayWrong(bad)}. ${whatOf(it).misses}` : 'It has that, and somebody is on the way for it.', off.length > 0 ? ` In the way of it: ${list(off.map((k) => GOODS[k].say))}.` : '', n > 0 ? ` ${n === 1 ? 'One thing has' : `${capital(NUMBER[n] ?? 'a great many')} things have`} been fetched from here so far.` : ''),
+      return [h('p', {}, h('b', {}, `${capital(whatOf(it).say)}. `), `${it.from} has left it here${it.key === YOURS ? '' : ' until it is fetched'}, and it is not to be swapped. It wants ${sayNeeds(it)}. `, bad ? `Now it is ${sayWrong(bad)}. ${whatOf(it).misses}` : it.key === YOURS ? 'It has that. It will not be long now.' : 'It has that, and somebody is on the way for it.', off.length > 0 ? ` In the way of it: ${list(off.map((k) => GOODS[k].say))}.` : '', n > 0 ? ` ${n === 1 ? 'One thing has' : `${capital(NUMBER[n] ?? 'a great many')} things have`} been fetched from here so far.` : ''),
         chip('Put it away', false, () => choose(undefined))];
     }
 
@@ -448,12 +446,12 @@ export const bazaarView: View = {
       }
       if (c?.what === 'sitter') {
         const x = s.sitters.find((q) => q.id === c.id)!;
-        const [gives, not] = [handsOver(s, x), c.not];
-        const all = gives && h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, `Give them ${gives.length > 2 ? 'all of it' : list(gives.map((k) => GOODS[k].say))}`);
+        const [gives, not] = [handsOver(s, x, c.not), c.not];
+        const all = gives && h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}${not ? ` ${not}` : ''}` }) }, `Give them ${gives.length > 2 ? 'all of it' : list(gives.map((k) => GOODS[k].say))}`);
         // Somebody holds something out to them, and wants to know why they do not take it.
         if (not) {
           const [fit, met] = [x.wants.some((w) => fits(s, not, w)), ticks(s, x)];
-          return [h('p', {}, h('b', {}, `${x.name} `), gives ? `looks at ${GOODS[not].say}, and would sooner have ${list(gives.map((k) => GOODS[k].say))}.`
+          return [h('p', {}, h('b', {}, `${x.name} `), gives ? `${gives.includes(not) ? `nods at ${GOODS[not].say}. By now that would be` : `has no use for ${GOODS[not].say}, and need not have any. There is`} all that they have come for.`
             : fit ? `nods at ${GOODS[not].say}, and leaves it lying there. They take all of it at once, or nothing, and there is still ${list(x.wants.filter((_, i) => !met[i]).map(sayWant))} to come.`
             : `looks at ${GOODS[not].say} and shakes their head.${not === s.dud ? ' Nobody wants that this season.' : ''} They have come for ${list(x.wants.map(sayWant))}.`), all ?? ''];
         }
@@ -497,7 +495,7 @@ export const bazaarView: View = {
         s.past.post !== undefined && chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}${s.post === s.shut ? ', once it is open' : ''}`, false, () => choose({ what: 'turn' })),
         s.known.length > 1 && chip('What people come back with', false, () => choose({ what: 'known' }))].filter((x) => x !== false);
       // There is room for four of them on a phone, and this one can wait.
-      if (chips.length < 4 && (isTended(host.life()) ? missed(s) > SOME : s.past.waved !== undefined)) chips.unshift(chip('What goes on without you', false, () => choose({ what: 'alone' })));
+      if (chips.length < 4 && (isTended(host.life()) ? s.missed.tended && missed(s) > SOME : s.past.waved !== undefined)) chips.unshift(chip('What goes on without you', false, () => choose({ what: 'alone' })));
       return [h('div', { class: 'chips' }, ...chips)];
     }
     let said = '';
