@@ -1,4 +1,4 @@
-import type { Pastime, Tale, TaleSpec } from '../core/types.ts';
+import type { Pastime, Tale, TaleSpec, Tick } from '../core/types.ts';
 
 /** What a tale weighs from which on it is large: a handful in an hour. The pastime says so by its weight, and what has faded in the telling is none any more. */
 export const LARGE = 16;
@@ -38,6 +38,24 @@ export class Standing {
   get rested(): boolean { return this.#seen >= this.#long; }
 }
 
+/** The large line that stands there, and one that it has taken the place of, which stands there again after it. */
+export class Stack<T extends { readonly stands: Standing }> {
+  top: T | undefined;
+  under: T | undefined;
+
+  puts(line: T): void {
+    if (this.top) this.under = this.top;
+    this.top = line;
+  }
+  /** It is over. Gives back what stands there now, which nobody could see meanwhile. */
+  goes(now: number): T | undefined {
+    [this.top, this.under] = [this.under, undefined];
+    this.top?.stands.passes(now, false);
+    return this.top;
+  }
+  forget(): void { this.top = this.under = undefined; }
+}
+
 /** So many small things wait to be said at once. */
 const FEW = 3;
 /** What of all this goes on waiting to be said: whatever `stays` until it has been read, however much that is, and of the rest the few that are `worth` most. */
@@ -72,7 +90,7 @@ export function isOver({ kind, d }: Pick<Tale, 'kind' | 'd'>, { tales }: Pick<Pa
 
 /** What has been said aloud since the last night, word for word: nothing is said twice in the same words within an evening. */
 export class Spoken {
-  readonly #all = new Set<string>();
+  readonly #all = new Map<string, Tick>();
   /**
    * The words for it, by which telling it is: those that it was told in, or where they have been heard already, others that are as true. A pastime that has some for one occasion only has chosen those itself, and nobody
    * else can. Nothing where all of them have been heard.
@@ -81,6 +99,8 @@ export class Spoken {
     const ways = tale.way === undefined || say.some((x) => 'fits' in x) ? [tale] : say.map((_, i) => ({ ...tale, way: (tale.way! + i) % say.length }));
     return ways.find((t) => !this.#all.has(`${t.p} ${text(t)}`));
   }
-  says(tale: Tale, text: (t: Tale) => string): void { this.#all.add(`${tale.p} ${text(tale)}`); }
+  says(tale: Tale, text: (t: Tale) => string, now: Tick): void { this.#all.set(`${tale.p} ${text(tale)}`, now); }
+  /** Nobody was there from then on, so all that was said since can be said once more. */
+  unsays(since: Tick): void { for (const [words, at] of this.#all) if (at >= since) this.#all.delete(words); }
   forget(): void { this.#all.clear(); }
 }

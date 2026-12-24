@@ -1526,7 +1526,7 @@ function rocks(s: Hamlet, ctx: Ctx) {
 export function whyEmpty(s: Hamlet, p: Person, other = find(s, p.love)): string {
   if (other) return `There are ${spelt(s.people.length)} of them, and there was nowhere to put one more`;
   const gone = s.dead.find((d) => d.love === p.id && s.day - (d.day ?? -YEAR) <= WINTER + 1);
-  return gone ? `It takes two, and ${gone.name} had died before the snow went` : `It takes two, and ${p.name} has nobody to go home with`;
+  return gone ? `It takes two, and ${gone.name} was gone before the snow was` : `It takes two, and ${p.name} has nobody to go home with`;
 }
 /** Whether they could have the cradle. */
 export const rocker = (s: Hamlet, p: Person): boolean => grown(s, p) && p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p);

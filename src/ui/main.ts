@@ -43,7 +43,7 @@ import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
-import { AT_ONCE, enough, isOver as isNoMore, LARGE, nextOf, Spoken, Standing } from './large.ts';
+import { AT_ONCE, enough, isOver as isNoMore, LARGE, nextOf, Spoken, Stack, Standing } from './large.ts';
 import { lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
@@ -163,9 +163,11 @@ function sitDown() {
 }
 /** Of all that was told since then, the one thing that mattered most is said now, however long ago it was. */
 function tellMissed(since: number) {
+  // Nobody has heard what was said meanwhile.
+  heardOf.unsays(since);
   const known = (t: Tale) => isStanding(t) || waiting.some((x) => isSame(x, t));
   const all = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear);
-  const { news, left } = lookingUp(all, (t) => earned.has(t), !!large || waiting.some(stays));
+  const { news, left } = lookingUp(all, (t) => earned.has(t), !!lines.top || waiting.some(stays));
   missed.add(...left);
   if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
 }
@@ -177,11 +179,11 @@ function stirs() {
   const { ms, at } = seen;
   inSight();
   // Whoever is at a sheet is there still, and has not looked at it meanwhile.
-  if (sheet.open) large?.stands.stirs(performance.now());
+  if (sheet.open) lines.top?.stands.stirs(performance.now());
   // Whoever only watches presses nothing, and their hand is on the mouse all the same. It goes unless that is on its way there.
-  if (!sheet.open && large?.stands.stirs(performance.now(), 2)) {
-    const { el } = large;
-    setTimeout(() => { if (large?.el === el && !el.matches(':hover')) letGo(); }, 1500);
+  if (!sheet.open && lines.top?.stands.stirs(performance.now(), 2)) {
+    const { el } = lines.top;
+    setTimeout(() => { if (lines.top?.el === el && !el.matches(':hover')) letGo(); }, 1500);
   }
   seen = { ms: performance.now(), at: session.life.now };
   if (seen.ms - ms < ELSEWHERE || sheet.open || resting() || session.away > 0) return;
@@ -192,9 +194,9 @@ function stirs() {
 }
 /** Somebody has pressed something. That is when what they have read goes, and only once the press is over and answered, or what they are pressing would move under their finger. */
 function pressed(on: Node) {
-  if (!large || sheet.open || large.el.contains(on)) return;
+  if (!lines.top || sheet.open || lines.top.el.contains(on)) return;
   inSight();
-  if (large.stands.stirs(performance.now())) setTimeout(letGo, 20);
+  if (lines.top.stands.stirs(performance.now())) setTimeout(letGo, 20);
 }
 function getUp() {
   if (!resting()) return;
@@ -242,7 +244,7 @@ function askName(id: string) {
   aloud(text, 1200 + text.length * 35);
 }
 /** Whether nothing is being said, and somebody would see it if it were. */
-const isSilent = () => !sheet.open && session.away === 0 && !large && waiting.length === 0 && performance.now() >= quiet && voice.checkVisibility();
+const isSilent = () => !sheet.open && session.away === 0 && !lines.top && waiting.length === 0 && performance.now() >= quiet && voice.checkVisibility();
 /** That the name answers is said once, when nothing else is being said. */
 function tellNames() {
   if (!pages[shown]!.left || tabs.childElementCount === 0 || knowsNames(session.said) || !isSilent() || !wondersAt(session.life, shown)) return;
@@ -425,7 +427,7 @@ function tellSpent(least = 1) {
   if (session.away > 0) return void (untold = []);
   if (all.length > 0) floats(`−${sumOf(all)}`, 6000);
   untold.push(...all);
-  if (untold.length === 0 || sheet.open || pressing || resting() || performance.now() < quiet || (large && !large.stands.rested) || sumOf(untold) < least) return;
+  if (untold.length === 0 || sheet.open || pressing || resting() || performance.now() < quiet || (lines.top && !lines.top.stands.rested) || sumOf(untold) < least) return;
   const { text, of } = sayTook(game, life, untold);
   untold = [];
   aloud(text, readingTime(text.length, true), false, () => (of ? showTook(of) : showEnnui()), true);
@@ -440,7 +442,7 @@ function tellRight() {
 }
 /** Whoever has far more ennui than they need hears once what it could be for. */
 function tellPlenty() {
-  if (sheet.open || session.away > 0 || resting() || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (sheet.open || session.away > 0 || resting() || pressing || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
   const it = plenty(game, session);
   if (!it) return;
   session.saying(it.key);
@@ -519,11 +521,9 @@ const earned = new WeakSet<Tale>();
 /** Those that are the answer to a press. */
 const answers = new WeakSet<Tale>();
 /** The large line that stands there until somebody has read it. */
-let large: { tale?: Tale | undefined; el: HTMLElement; text: string; of: HTMLElement | false; ask: (() => void) | undefined; long: number; stands: Standing } | undefined;
-/** The one that a promise of a habit has taken the place of: it stands there again once that has been read. */
-let beneath: typeof large;
+const lines = new Stack<{ tale?: Tale | undefined; el: HTMLElement; text: string; of: HTMLElement | false; ask: (() => void) | undefined; long: number; stands: Standing }>();
 /** Whether it stands there, or will again. */
-const isStanding = (t: Tale): boolean => [large, beneath].some((x) => x?.tale && isSame(x.tale, t));
+const isStanding = (t: Tale): boolean => [lines.top, lines.under].some((x) => x?.tale && isSame(x.tale, t));
 /** The last of those that was said. */
 const unread = new Unread<{ text: string; long: number; of: HTMLElement | false; ask: (() => void) | undefined; until: number; tale?: Tale }>();
 /** What was told of other pages that something can still be done about, until somebody has been there. */
@@ -862,9 +862,9 @@ function takesBack() {
     const truth = truths.get(el);
     if (!truth || (now < truth.until && now - acted > 1000) || truth.so()) continue;
     if (el === voice.lastElementChild) quiet = Math.min(quiet, now);
-    if (large?.el === el) large = undefined;
     if (brief?.text === el.dataset.text) brief = undefined;
-    el.remove();
+    if (lines.top?.el === el) uncovers(el);
+    else el.remove();
     fitVoice();
   }
 }
@@ -892,14 +892,14 @@ function speak() {
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
   // Whatever was said beside it has had its time.
-  if (large && !resting() && voice.lastElementChild !== large.el) hush();
+  if (lines.top && !resting() && voice.lastElementChild !== lines.top.el) hush();
   // What is on screen is spoken of first, but for what somebody has worked for and what they can still help. The rest is spoken of when it is grave, or when there has been nothing else for a while.
   const atOnce = (t: Tale) => answers.has(t) || !!session.theirs.of(t)?.out;
   const turn = (t: Tale) => (resting() && !here(t) ? Infinity
     // It may take the place of a large thing, which is there again after it. One thing is over the other at a time.
-    : atOnce(t) && !(stays(t) && large && !resting() && (beneath || (large.tale && atOnce(large.tale)))) ? AT_ONCE
+    : atOnce(t) && !(stays(t) && lines.top && (lines.under || (lines.top.tale && atOnce(lines.top.tale)))) ? AT_ONCE
     // One large thing after the other, and until there has been time to read it only what answers a press is said beside it.
-    : large && !resting() && (stays(t) || !(large.stands.rested || answers.has(t) || earned.has(t))) ? Infinity
+    : lines.top && !resting() && (stays(t) || !(lines.top.stands.rested || answers.has(t) || earned.has(t))) ? Infinity
     : turnOf({ large: stays(t), earned: earned.has(t), help: !here(t) && !!helpOf(t), here: here(t), grave: t.w >= GRAVE, silent: performance.now() - lastSaid >= SILENT }));
   const { next: tale, rest = [] } = nextOf(waiting, turn, isDue) ?? {};
   if (!tale) return;
@@ -916,7 +916,7 @@ function speak() {
   const more = by && tale.p !== RIGHT ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
   const text = told && more ? `${told} ${more}` : told;
   if (!text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text)) return;
-  heardOf.says(as, inWords);
+  heardOf.says(as, inWords, session.life.now);
   missed.reads(tale);
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
@@ -924,10 +924,7 @@ function speak() {
   const [long, of] = [readingTime(text.length, mine, tale.w), no > 0 && h('small', { 'data-of': tale.p }, `${name}: `)];
   const ask = theirs?.want !== undefined ? () => leadTo(tale.p, theirs.want!) : by ? () => edit(by, -1, () => sheet.close())
     : leads ? () => goTo(tale.p, helpAt(tale)) : tale.p === 'foretold' ? () => showForetold() : matterFor(session, tale) ? () => askAbout(tale) : ofHabit(tale, plain);
-  if (stays(tale)) {
-    if (large && !resting()) beneath = large;
-    stand(text, of, ask || undefined, tale);
-  }
+  if (stays(tale)) stand(text, of, ask || undefined, tale);
   else aloud(text, long, of, ask || undefined, mine, answers.has(tale) ? undefined : tale);
   const want = theirs?.want;
   truths.set(voice.lastElementChild!, { until: performance.now() + long, so: () => !isPast(tale) && !(helpable.has(tale) && helpAt(tale) === undefined) && (want === undefined || wantsOf(tale.p, session.life.pastimes[tale.p]?.s).all.some((x) => x.key === want)) });
@@ -950,7 +947,7 @@ function byName({ h: id, at }: Tale, text: string): string {
 /** A habit of theirs has done for the first time what they have written it for. The line leads to it. */
 function tellFirst() {
   const { theirs, life } = session;
-  if (theirs.first.length === 0 || sheet.open || session.away > 0 || pressing || resting() || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (theirs.first.length === 0 || sheet.open || session.away > 0 || pressing || resting() || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
   const { first } = theirs;
   const all = first.flatMap(({ id }) => life.habits.find((x) => x.id === id) ?? []);
   theirs.first = [];
@@ -962,7 +959,7 @@ function tellUndone() {
   if (resting() || session.away > 0 || sheet.open) return;
   nights.watch(() => !sheet.open);
   const { news } = nights;
-  if (!news || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (!news || pressing || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
   stand(quoted(news), false, () => nights.show());
   nights.told();
 }
@@ -970,12 +967,11 @@ function tellUndone() {
 function tellVows() {
   const { vows, life } = session;
   const [vow] = vows;
-  if (!vow || sheet.open || session.away > 0 || pressing || resting() || (large && (beneath || !large.stands.rested)) || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (!vow || sheet.open || session.away > 0 || pressing || resting() || (lines.top && (lines.under || !lines.top.stands.rested)) || performance.now() < quiet || !voice.checkVisibility()) return;
   vows.shift();
   const { text, of } = sayVow(game, life, vow);
   const { told } = vow;
   if (told) waiting.splice(0, waiting.length, ...waiting.filter((t) => t.at !== told.at || t.p !== told.p || t.kind !== told.kind));
-  beneath = large;
   stand(quoted(text), false, () => (of ? showTook(of) : showEnnui()));
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
@@ -987,7 +983,7 @@ function remind(tale: Tale, key: string | undefined): string {
   reminded.add(want.say);
   return helpOf(tale) ? '' : `There is still ${want.say}.`;
 }
-/** Something is said that stands there alone until it has been read, and is there still after whatever is said beside it. */
+/** Something is said that stands there alone until it has been read, and is there still after whatever is said beside it. What stood there before comes back once it has. */
 function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefined, tale?: Tale) {
   const long = readingTime(text.length, true);
   voice.replaceChildren();
@@ -1004,44 +1000,44 @@ function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefi
   const el = aloud(text, long, of, ask || away() ? () => goes() : undefined);
   el.classList.add('large');
   if (!el.querySelector('.ask')) el.addEventListener('click', goes);
-  large = { tale, el, text, of, ask: ask ?? (away() ? () => goTo(tale!.p) : undefined), long, stands: new Standing(performance.now(), long) };
+  lines.puts({ tale, el, text, of, ask: ask ?? (away() ? () => goTo(tale!.p) : undefined), long, stands: new Standing(performance.now(), long) });
   fitVoice();
 }
 /** For how long it could be seen. */
 function inSight() {
-  large?.stands.passes(performance.now(), !sheet.open && !document.hidden && large.el.isConnected && large.el.checkVisibility());
+  lines.top?.stands.passes(performance.now(), !sheet.open && !document.hidden && lines.top.el.isConnected && lines.top.el.checkVisibility());
+}
+/** The large line is over. What it had stood over is in its place again, and whatever has been said beside it stays there. */
+function uncovers(el: HTMLElement) {
+  const under = lines.goes(performance.now());
+  if (!under) return el.remove();
+  if (el.isConnected) el.replaceWith(under.el);
+  else if (!resting()) voice.prepend(under.el);
 }
 /** It has been read. For a while it can be had back beside whatever is said next. */
 function letGo() {
-  if (!large) return;
-  const { tale, el, text, of, ask, long } = large;
-  large = undefined;
+  if (!lines.top) return;
+  const { tale, el, text, of, ask, long } = lines.top;
   if (tale) session.theirs.reads(tale);
   if (voice.lastElementChild === el) quiet = 0;
-  el.remove();
+  uncovers(el);
   unread.said({ text, long, of, ask, until: performance.now() });
-  if (beneath) {
-    [large, beneath] = [beneath, undefined];
-    // Nobody has seen it meanwhile.
-    large.stands.passes(performance.now(), false);
-    return hush();
-  }
   fitVoice();
 }
 /** That a word is enough is no news to whoever has just said it, and what comes of that is to be seen. */
 function isSaid() {
-  const { p, kind, d } = large?.tale ?? {};
+  const { p, kind, d } = lines.top?.tale ?? {};
   if (p === HEART && kind === 'word' && linesOf(heartOf(session.life)).some(([, l]) => l.word === d?.word && l.said >= 0)) letGo();
 }
 /** It is of another day, or of another life. */
 function forgets() {
-  large?.el.remove();
-  large = beneath = undefined;
+  lines.top?.el.remove();
+  lines.forget();
 }
 /** Nothing that was said is there any more, but for what is large and has not been read. */
 function hush() {
-  for (const x of [...voice.children]) if (x !== large?.el) x.remove();
-  if (large && !large.el.isConnected) voice.append(large.el);
+  for (const x of [...voice.children]) if (x !== lines.top?.el) x.remove();
+  if (lines.top && !lines.top.el.isConnected) voice.append(lines.top.el);
   fitVoice();
 }
 /** What somebody has worked for is said once more, for whoever has looked up too late. */
@@ -1082,7 +1078,7 @@ function aloud(text: string, long: number, of: HTMLElement | false = false, ask?
   const said = { text, long, of, ask, until: quiet };
   if (mine) unread.said(said);
   else if (tale) brief = { ...said, tale };
-  while (voice.childElementCount > 3) [...voice.children].find((x) => x !== large?.el)!.remove();
+  while (voice.childElementCount > 3) [...voice.children].find((x) => x !== lines.top?.el)!.remove();
   fitVoice();
   return line;
 }
@@ -2138,7 +2134,7 @@ document.addEventListener('visibilitychange', () => {
     session.keep();
   } else {
     // Until now nobody could see it.
-    large?.stands.passes(performance.now(), false);
+    lines.top?.stands.passes(performance.now(), false);
     session.catchUp();
     // It is there before anything is found out for the morning: how the nights of this evening begin goes by it.
     session.page = shown;

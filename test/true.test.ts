@@ -163,7 +163,7 @@ test('a cradle that stayed empty says why, and it is so', () => {
     expect(tale, how).toBeDefined();
     for (const [way] of hamlet!.tales['cradle-none']!.say.entries()) {
       const text = sayTale({ ...tale!, way }, game.pastimes);
-      expect(text).toMatch({ alone: new RegExp(`${p.name} has nobody to go home with`), widowed: /Osk had died before the snow went/, full: /twenty of them, and there was nowhere to put one more/ }[how]);
+      expect(text).toMatch({ alone: new RegExp(`${p.name} has nobody to go home with`), widowed: /Osk was gone before the snow was/, full: /twenty of them, and there was nowhere to put one more/ }[how]);
       seen.add(text);
     }
     // One from before that was written down says what it said.
@@ -212,10 +212,16 @@ test('whoever moved somebody is named in the words that it had then, also once i
 test('where a habit has taken somebody away from where a hand had put them it is never only called a habit where its name could stand', () => {
   const { life, id, who } = undone();
   const s = village(life);
-  expect(takenAway(s, false)).toMatchObject({ p: { id }, from: 'field', to: 'wood' });
-  expect(lately(s, false, true)).toContain(`You had put ${who} at ${PLACE_SAY.field}.`);
-  expect(lately(s, false, false)).toContain('a habit has moved them to the Wood');
-  for (const named of [true, false]) expect(lately(s, false, named)).not.toMatch(new RegExp(`${who}[^.]* out of habit`));
+  expect(takenAway(s, false)).toMatchObject([{ p: { id }, from: 'field', to: 'wood' }]);
+  expect(lately(s, false)).toContain(`You had put ${who} at ${PLACE_SAY.field}, and a habit has moved them to the Wood.`);
+  // Of several each has its own.
+  const other = s.people.find((p) => p.id !== id && p.at !== '' && p.at !== 'edge' && p.trait !== 'goat')!;
+  s.just.moved.push({ who: other.name, to: other.at as 'field', from: other.at === 'hill' ? 'wood' : 'hill' });
+  other.kept = false;
+  const said = lately(s, false, undefined, (p) => `“${p.name}’s” put them there.`, true);
+  expect(said).toContain(`You had put ${who} at ${PLACE_SAY.field}. “${who}’s” put them there.`);
+  expect(said).toMatch(new RegExp(`You had put ${other.name} at [^.]*\\.$`));
+  for (const x of [who, other.name]) expect(said).not.toMatch(new RegExp(`${x}[^.]* out of habit`));
   for (const d of [{ ill: 1 }, { foe: 'Kit' }] as Tale['d'][]) for (const say of hamlet!.tales.torn!.say) expect(withName(say({ who: 'Orrin', from: 'the School', to: 'the Wood', ...d }), '“X”')).toMatch(/“X” has moved them to the Wood/);
 });
 

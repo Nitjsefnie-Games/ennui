@@ -11,7 +11,7 @@ import { blank } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { inOne, keeping } from './took.ts';
-import { capital, listed, nameIn, sayTime, sayTired } from './words.ts';
+import { capital, doneBy, listed, nameIn, sayTime, sayTired } from './words.ts';
 
 const NTH = ['', '', '', 'third', 'fourth', 'fifth'];
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
@@ -345,9 +345,11 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${sayMore(isEmpty(game, life, p, key) ? 0 : boredom(life, n + 1, isAsked(life, p, key, deed.answers), p), !!deed.dull)} more the next time.`)] : [];
     });
     const sated = life.deal.filter((p) => life.pastimes[p] && fedUp(life, p) > 0).map((p) => `the ${name(p)}`);
-    const went = inOne(life.spent).map(({ n, what, by, at }) => {
-      const x = life.habits.find((y) => y.id === by);
-      const who = x ? h('button', { class: 'who-did', onclick: () => see(x) }, `“${nameIn(game, life, x)}”`) : 'a habit since forgotten';
+    const went = inOne(life.spent).map((it) => {
+      const { n, what, by, at } = it;
+      const { name: as, h: x } = doneBy(game, life, it);
+      const called = as.replace(/,$/, '').replace(/^A /, 'a ');
+      const who = x ? h('button', { class: 'who-did', onclick: () => see(x) }, called) : called;
       return h('li', {}, `${n} ${what}, `, ...(by === 0 ? [] : ['by ', who, ', ']), `${sayTime(life.now - at)} ago.`);
     });
     const [some, more, keep] = [wants(), heart.draw(), keeping(game, session, () => { refresh(); main(); })];
