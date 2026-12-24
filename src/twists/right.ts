@@ -1,4 +1,4 @@
-import { titleOf, wordsOn } from '../core/habits.ts';
+import { isSpoiling, titleOf, wordsOn } from '../core/habits.ts';
 import { putByElsewhere } from '../pastimes/gifts.ts';
 import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../core/types.ts';
 
@@ -9,6 +9,8 @@ export const RIGHT = 'right';
 export const PAYS = 5;
 /** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
 export const EAGER = 3;
+/** That somebody only fidgets is said once in so many seconds. */
+const FIDGETS = 300;
 /** What comes of a deed comes within so many seconds. */
 export const COMES = 600;
 /** So many of those of whom something is to come are remembered, the last ones. */
@@ -51,6 +53,8 @@ export interface Right {
   last: { at: Tick; all: { id: number; say: string }[]; away?: true; tale?: string } | null;
   /** When something new was last in the way of something that is wanted. */
   eager?: Tick;
+  /** When it was last said that there is no more in spoiling something for a habit to put right. */
+  fidget?: Tick;
 }
 /** What tells a tale from the others of its moment. */
 export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string => JSON.stringify([p, kind, d]);
@@ -119,7 +123,13 @@ export const right: Room<Right> = {
   goesOn: ({ had }) => ({ had, now: [], waits: [], night: [], last: null }),
 
   did(s, { h, cards, good, touches }, ctx) {
-    if (!h) return hurries(s, ctx, cards);
+    if (!h) {
+      if (!good && ctx.now - (s.fidget ?? -FIDGETS) >= FIDGETS && isSpoiling(ctx.mind!.life, cards[0]!.p)) {
+        s.fidget = ctx.now;
+        ctx.tell('spoilt', 12);
+      }
+      return hurries(s, ctx, cards);
+    }
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
     if (!h.owed?.own || !(good || isRest(h, cards))) return;
@@ -161,6 +171,11 @@ export const right: Room<Right> = {
 
   signals: {}, senses: {}, deeds: {},
   tales: {
+    spoilt: { say: [
+      () => 'You have spoilt it once more, and a habit has put it right once more, and you have both looked at each other. There is nothing in that any longer. It was hardly boredom. It was fidgeting.',
+      () => 'You know what comes now, and so does the habit. It has done it with its eyes shut. Nobody is bored by what they do only to be bored.',
+      () => 'That was on purpose. It has been noticed, by the habit, and by you. There is no ennui in it.',
+    ] },
     eager: { say: [() => 'That was new. It would have been a pleasure on any other day. But there is something that you have put by for, and there is not enough yet, and until then even what is new only stands in the way.'] },
     right: { say: [
       ({ what, did }) => `“${what}” has done what you wrote it for.${did ? ` It ${did}.` : ''} There is nothing so dull as having been right.`,
