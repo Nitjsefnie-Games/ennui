@@ -64,8 +64,10 @@ test('in every three mornings on somebody’s side there is an answer that is wr
       if (!mine) without = 0;
       else {
         sided += 1;
-        const { fresh, wrong } = advice(s, mine);
+        const { fresh, wrong, out } = advice(s, mine);
         const all = [...fresh, ...wrong];
+        // Where no word does it a line has to go for it.
+        if (out && fresh.length === 0) life = tries(life, 'strike', { law: `L${out.id}` });
         // Whose turn it is to have a day off is such an answer as well, and so is sitting between the two.
         const other = brink(s) || (occurs(s) !== undefined && !!spoils(s, mine));
         without = other || (fresh.length > 0 && wrong.length > 0) ? 0 : without + 1;
