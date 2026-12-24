@@ -129,11 +129,11 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `The ones with ${d.banner} came without thinking about it. That is what winning does.`,
     (d) => `Under ${d.banner} nobody has practised. You can tell from how they stand.`,
     has('fewer', (d) => `There is one fewer with ${d.banner} than the last time. It had not seemed worth everybody’s while.`),
-    has('still', (d) => `One of the ones with ${d.banner} has only come along to watch. They always win, so there is no need for everybody to do something.`),
-    has('still', (d) => `Under ${d.banner} they have won like this so often that one of them has brought a chair, and is not going to get up.`),
     (d) => `The ones with ${d.banner} have come in their slippers.`,
     from(4, (d) => `Under ${d.banner} they have talked about something else the whole way here, and are only just finishing.`),
     from(8, (d) => `Two wins, and the ones with ${d.banner} stand about like people waiting for a cake.`),
+    has('still', (d) => `One of the ones with ${d.banner} has only come along to watch. They always win, so there is no need for everybody to do something.`),
+    has('still', (d) => `Under ${d.banner} they have won like this so often that one of them has brought a chair, and is not going to get up.`),
   ] },
   leave: { many: 'things given up again', say: [
     (d) => `The ones with ${d.banner} win so often that it has begun to bore them. They have left ${d.things} by the wall. At home there was no room.`,
