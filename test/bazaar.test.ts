@@ -870,6 +870,10 @@ test('a sentence that has become true is large, and is not said any more once so
   const life = pencil(['egg', 'bread', 'cake'], { aim: 'is-food' });
   const said = life.lately.find((t) => t.kind === 'sign-true')!;
   expect(said.w).toBeGreaterThanOrEqual(16);
+  // One that comes true only minutes after another is no longer news of that kind.
+  const again = (beats: number) => { const next = structuredClone(life); const s = at(next); s.voice.told['sign-true']![1] = s.n - beats; s.signs.wet = false; return looks(next, 4).lately.findLast((t) => t.kind === 'sign-true')!.w; };
+  expect(again(100)).toBeLessThan(16);
+  expect(again(500)).toBeGreaterThanOrEqual(16);
   const stays = bazaar.tales['sign-true']!.stays!;
   expect(stays(at(life))).toBe(true);
   expect(stays(at(does({ ...life, ennui: 99 }, 'dry', { over: 'free' })))).toBe(false);

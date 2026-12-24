@@ -35,6 +35,8 @@ const REST = 240;
 const FROM = 30;
 const DEALS = 4;
 const HARDEST = 3;
+/** So many beats after the last one it is large that another sentence has become true: half an hour of looking. */
+const RARE = 450;
 /** What it takes to watch the paint dry, the first time and after that. */
 const DRIES = [8, 12, 18, 27, 40, 60];
 export const drying = ({ held }: Signs): number => DRIES[Math.min(held, DRIES.length - 1)]!;
@@ -105,8 +107,9 @@ function check(s: Bazaar, ctx: Ctx) {
   if (signs.aim === '' || signs.wet || far(s) < many(signs.aim, signs) || spoils(s).length > 0) return;
   signs.wet = true;
   ctx.first('rule', 'sign-true');
-  // It is what they have worked for, and stands there until they have read it.
-  tell(s, ctx, 'sign-true', 16, { line: sayLine(signs.aim) });
+  // It is what they have worked for, and stands there until they have read it. Whoever is so quick about it that the last one was only just now knows what it means.
+  const last = s.voice.told['sign-true']?.[1] ?? -RARE;
+  tell(s, ctx, 'sign-true', s.n - last >= RARE ? 16 : 14, { line: sayLine(signs.aim) });
 }
 /** Only what somebody sees counts, whoever does it. What just happens is nobody’s hand. */
 const sees = (s: Bazaar, ctx: Ctx): boolean => s.signs.aim !== '' && !s.signs.wet && (s.eyes || byHand(s, ctx));
