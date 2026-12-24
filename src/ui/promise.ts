@@ -46,7 +46,7 @@ export function sayPromiseShort(n: number, { better, by, apart = 0 }: Evenings, 
   const all = better === 0 ? '' : `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
   const nothing = 'much the same';
   const give = apart < MOVED ? '' : `, give or take ${points(apart)}`;
-  const says = aim?.way === 0 ? [`${all || nothing}${give}, and nothing clear for ${aim.say}`, `${all || nothing}, and nothing clear for ${aim.say}`, `${all || nothing}${give}`]
+  const says = aim?.way === 0 ? [...(better === 0 && clear[0] ? [`${clear[0].say}, and nothing clear for ${aim.say}`, clear[0].say] : []), `${all || nothing}${give}, and nothing clear for ${aim.say}`, `${all || nothing}, and nothing clear for ${aim.say}`, `${all || nothing}${give}`]
     : aim ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say]
     : all ? [...clear.filter((x) => x.way === -better).flatMap((x) => [`${all}${give}, but ${x.say}`, `${all}, but ${x.say}`]), `${all}${give}`]
     : [clear[0]?.say ?? `${nothing}${give}`];

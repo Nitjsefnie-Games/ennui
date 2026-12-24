@@ -147,6 +147,8 @@ export interface Undone {
   by: Record<number, number>;
   /** What its place said of it for doing the same too often (`stale`), the first time, and how often that was. */
   stale?: { n: number; tale: Tale };
+  /** What is told in the very moment that it does something, as `pastime.kind`: that is what it does, and nothing that comes of it. */
+  acts: Set<string>;
 }
 const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
 const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
@@ -159,17 +161,26 @@ export function* liveUndone(game: Living, seconds: Tick, { life, habits }: Eve):
   /** Who was the last to do something to a thing in this moment. */
   const last = new Map<string, number>();
   let at = -1;
-  const mineOf = (id: number): Undone => all.get(id) ?? all.set(id, { n: 0, by: {} }).get(id)!;
+  const mineOf = (id: number): Undone => all.get(id) ?? all.set(id, { n: 0, by: {}, acts: new Set() }).get(id)!;
+  /** What has been told in this moment of the doing of habits. */
+  let now: { at: Tick; told: Tale[]; did: Set<number> } = { at: -1, told: [], did: new Set() };
   const nights = again(game, yield* eveOf(game, life, 1), habits, life.now + seconds, { tale(tale) {
-    if (tale.h <= 0 || !game.pastimes.get(tale.p)?.tales[tale.kind]?.stale) return;
+    if (tale.h <= 0) return;
+    if (now.at !== tale.at) now = { at: tale.at, told: [], did: new Set() };
+    now.told.push(tale);
+    if (now.did.has(tale.h)) mineOf(tale.h).acts.add(`${tale.p}.${tale.kind}`);
+    if (!game.pastimes.get(tale.p)?.tales[tale.kind]?.stale) return;
     const mine = mineOf(tale.h);
     if (!mine.stale) mine.stale = { n: 1, tale: { ...tale } };
     else if (mine.stale.tale.kind === tale.kind) mine.stale.n += 1;
-  }, touched(h, now, p, touches) {
-    if (now !== at) last.clear();
-    at = now;
+  }, touched(h, moment, p, touches) {
+    if (moment !== at) last.clear();
+    at = moment;
     const mine = mineOf(h.id);
     mine.n += 1;
+    if (now.at !== moment) now = { at: moment, told: [], did: new Set() };
+    now.did.add(h.id);
+    for (const t of now.told) if (t.h === h.id) mine.acts.add(`${t.p}.${t.kind}`);
     const from = touches.map((x) => (x.less === undefined ? undefined : last.get(`${p} ${x.less}`))).find((id) => id !== undefined && id !== h.id);
     if (from !== undefined) all.get(from)!.by[h.id] = (all.get(from)!.by[h.id] ?? 0) + 1;
     for (const { what } of touches) last.set(`${p} ${what}`, h.id);

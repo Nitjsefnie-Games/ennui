@@ -49,7 +49,8 @@ function faults(number: string, say: string): string[] {
   if (/^(It goes either way|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
   for (const { name, now, was, less } of pairs(say)) {
     const way = ways.get(name);
-    if (way === undefined) { all.push(`nobody knows whether more of “${name}” is better`); continue; }
+    // What is otherwise is told of whatever it is, but nothing speaks for a habit, or against it, of which nobody knows which way is the better one.
+    if (way === undefined) { if (up || down) all.push(`nobody knows whether more of “${name}” is better`); continue; }
     const goes = Math.sign(now - was) * way;
     if (goes === 0) all.push(`two numbers for ${name}, and they are the same`);
     // Where no side is taken both numbers speak for themselves, unless it is said that nothing comes of it.
