@@ -192,7 +192,8 @@
   .nextdoor .line { height: 44px; }
   /* What the marks mean can be read at once. */
   .nextdoor.asking .noted { display: none; }
-  .nextdoor.asking .eves { min-height: 104px; flex-shrink: 1; }
+  .nextdoor.asking .eves { min-height: 72px; flex-shrink: 1; }
+  .nextdoor .meant dl { gap: 2px 14px; }
   .nextdoor .pinned.open:has(p) { min-height: 46px; padding: 5px 4px 3px 8px; font-size: 0.84rem; line-height: 1.16; }
   /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
   .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
