@@ -76,7 +76,7 @@ const LINES: Readonly<Record<string, string>> = {
   'moon-rise': 'The moon goes up again, brushing itself off.',
   'moon-fall': 'The moon has come down. It is lying in the yard and is about as big as a table. It is cold, and it smells of iron.',
   'moon-sing': 'The moon sings. You feel it in your teeth. Everybody is awake now.',
-  'stone-name': 'The stone in front of you seems to pay attention.',
+  'stone-name': 'That was “stone”, and nothing else. Behind the wall they wait to hear what about it.',
   'stone-come': 'You asked for a stone, and somebody behind the wall drops whatever they were doing.',
   'stone-go': 'The stones on the shelf are gone. There is dust where they lay, and the dust is not written on.',
   'stone-sleep': 'It has become quiet behind the wall. Nobody is carving anything.',
