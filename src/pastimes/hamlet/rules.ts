@@ -2412,7 +2412,7 @@ function takes(s: Hamlet, of: string, ctx: Ctx): string {
   const [low, high] = [Math.min(...costs), Math.max(...costs)];
   const other = winter ? 'twice that once the snow goes' : 'half of that in winter';
   if (costs.length === 0) return `one ennui for each day that they had, and half of that in winter. ${ONLY_TEMPER}`;
-  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much${aside.n > 0 ? ` beside the ${aside.n} that are put by${word ? `, ${aside.n > putBy(s) ? `${putBy(s)} of them ` : ''}for ${word.name}` : ''}` : ''}, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}. ${ONLY_TEMPER}`;
+  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much${aside.n > 0 ? ` beside the ${aside.n} that are put by${word ? `${aside.n > putBy(s) ? `, ${putBy(s)} of them` : ''} for ${word.name}` : ''}` : ''}, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}. ${ONLY_TEMPER}`;
 }
 /** What is not handed on, for whoever is about to pay for it. */
 const ONLY_TEMPER = 'It hands on what they were like, and not what they knew';

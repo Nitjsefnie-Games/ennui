@@ -228,6 +228,8 @@ test('whatever ennui could be for is marked on its page, so that the way there l
   for (const place of places) {
     const [p] = /^\w+/.exec(place)!;
     const marked = [...source(`${p}/view.ts`).matchAll(/'data-want'[:,] (.*?)(?:, '|, \w+:| \}|\);)/g)].flatMap(([, x]) => [...x!.matchAll(/'([^']+)'/g)].flatMap(([, y]) => y!.split(' ')));
+    // Or it opens on a sheet of its own.
+    marked.push(...[...source(`${p}/view.ts`).matchAll(/ want: '(\w+)', deed: /g)].map(([, key]) => key!));
     for (const [, key] of place.matchAll(/(?:one\(|key: )'(\w+)'/g)) expect(marked, `${p} ${key}`).toContain(key);
   }
 });

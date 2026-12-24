@@ -95,11 +95,10 @@ export const storyDeeds = (again: (s: Bazaar, ctx: Ctx) => void): Readonly<Recor
     touches: (_, { what = '', as = '' }) => [{ what, say: `told everybody that it was ${like(as as Quality)}` }],
     comes: () => ['story-round', 'story-comes'],
     act(s, { what, as }, ctx) {
-      const old = s.fame;
       s.fame = { kind: what as Kind, as: as as Quality, also: '', age: 0, step: 0 };
       ctx.spend(TALE, `to tell a story in which ${GOODS[what as Kind].say} is ${like(as as Quality)}`);
       ctx.first('rule', 'story');
-      tell(s, ctx, `story-${as}`, 10, { what: GOODS[what as Kind].say, ...(old && old.kind !== what && { old: GOODS[old.kind].say }) });
+      tell(s, ctx, `story-${as}`, 10, { what: GOODS[what as Kind].say });
       // Whoever stands or sits there has listened, and is asked about once more.
       s.asked = '';
       again(s, ctx);
@@ -108,20 +107,18 @@ export const storyDeeds = (again: (s: Bazaar, ctx: Ctx) => void): Readonly<Recor
   },
 });
 
-/** Each ends in what they make of the story before. */
-const told = (say: (x: string) => string) => (d: Readonly<Record<string, string | number>>): string => `${say(String(d.what))}${d.old ? ` Nobody has asked about ${d.old} any more.` : ''}`;
 export const storyTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   listens: { say: [() => 'Somebody has asked what is so special about all this. You could have said the truth. It has occurred to you that nobody here is in a hurry, that you have a great deal of time, and that a thing is mostly what people have heard about it.'] },
-  'story-bright': { say: [told((x) => `You have told them of a lighthouse in which they hung up ${x} when the lamp was broken, and of nine years without a wreck. By the end of it some of them are shading their eyes.`)] },
-  'story-old': { say: [told((x) => `You have told them about the first king there ever was, and what he sat on. It was ${x}. They have taken a step back from it, and somebody has taken off his hat.`)] },
-  'story-food': { say: [told((x) => `You have told them about the long winter, and how a whole village lived on ${x}, and how there was some over. Somebody swallows.`)] },
-  'story-soft': { say: [told((x) => `You have told them how somebody fell off a church, and onto ${x}, and slept until Sunday. They have all pressed it with one finger, and nodded.`)] },
-  'story-warm': { say: [told((x) => `You have told them about a night in the snow, with nothing but ${x} to hold on to. Two of them have asked whether they might put their hands on it for a moment.`)] },
-  'story-loud': { say: [told((x) => `You have told them what one could hear in the valley whenever somebody dropped ${x}. Since then they walk past it on tiptoe.`)] },
-  'story-sharp': { say: [told((x) => `You have told them of a barber who used nothing but ${x}. It took a long time. They are holding their chins.`)] },
-  'story-sweet': { say: [told((x) => `You have told them of a child who would have nothing on her bread but ${x}. She grew very old, and never smiled with her mouth open. They have all licked their lips.`)] },
-  'story-holds': { say: [told((x) => `You have told them of somebody who carried a whole house across the hills in ${x}, in three journeys. They have looked inside it. One of them has called something into it, and waited.`)] },
-  'story-alive': { say: [told((x) => `You have told them that you once left ${x} here overnight, and that in the morning it was over there. Nobody says anything. Somebody has said good evening to it.`)] },
+  'story-bright': { say: [(d) => `You have told them of a lighthouse in which they hung up ${d.what} when the lamp was broken, and of nine years without a wreck. By the end of it some of them are shading their eyes.`] },
+  'story-old': { say: [(d) => `You have told them about the first king there ever was, and what he sat on. It was ${d.what}. They have taken a step back from it, and somebody has taken off his hat.`] },
+  'story-food': { say: [(d) => `You have told them about the long winter, and how a whole village lived on ${d.what}, and how there was some over. Somebody swallows.`] },
+  'story-soft': { say: [(d) => `You have told them how somebody fell off a church, and onto ${d.what}, and slept until Sunday. They have all pressed it with one finger, and nodded.`] },
+  'story-warm': { say: [(d) => `You have told them about a night in the snow, with nothing but ${d.what} to hold on to. Two of them have asked whether they might put their hands on it for a moment.`] },
+  'story-loud': { say: [(d) => `You have told them what one could hear in the valley whenever somebody dropped ${d.what}. Since then they walk past it on tiptoe.`] },
+  'story-sharp': { say: [(d) => `You have told them of a barber who used nothing but ${d.what}. It took a long time. They are holding their chins.`] },
+  'story-sweet': { say: [(d) => `You have told them of a child who would have nothing on her bread but ${d.what}. She grew very old, and never smiled with her mouth open. They have all licked their lips.`] },
+  'story-holds': { say: [(d) => `You have told them of somebody who carried a whole house across the hills in ${d.what}, in three journeys. They have looked inside it. One of them has called something into it, and waited.`] },
+  'story-alive': { say: [(d) => `You have told them that you once left ${d.what} here overnight, and that in the morning it was over there. Nobody says anything. Somebody has said good evening to it.`] },
   'story-round': { many: 'stories that came back otherwise', say: [
     (d) => `Your story has come back up the road, with somebody who did not know that it was yours. In theirs it is ${d.also}. They told it well. So now ${d.also} is ${d.is} too, and there is nothing to be done about it.`,
     (d) => `“No, no,” says somebody at the table, “it was ${d.also}.” They have had it from a cousin, who was there. Since then ${d.also} is ${d.is} as well as ${d.what}, and you are the one who had it wrong.`,
