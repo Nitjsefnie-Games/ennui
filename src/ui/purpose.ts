@@ -26,6 +26,8 @@ export interface Purpose extends Subject {
   differs: boolean;
   /** It is more on each of them, or less on each, however little that is. */
   steady: boolean;
+  /** It is more on some of them and less on others. */
+  mixed?: true;
   /** It was not so on any of them. */
   never: boolean;
   /** Only the nights with it have been asked: how it is without it nobody knows, and nobody says. */
@@ -72,7 +74,7 @@ export function purposeOf(game: Pick<Game, 'pastimes'>, habit: Pick<Habit, 'when
   const times = nights.map(([a, b]) => [timesOf(game, x, a), timesOf(game, x, b)] as const);
   const { was, now, much } = standsOut(times);
   const every = (least: number) => times.every(([a, b]) => b - a > least) || times.every(([a, b]) => a - b > least);
-  return { ...x, was, now, differs: x.part === undefined ? much > 0 : every(HEADS), steady: every(0), never: times.every(([a, b]) => a + b === 0) };
+  return { ...x, was, now, differs: x.part === undefined ? much > 0 : every(HEADS), steady: every(0), ...(times.some(([a, b]) => b > a) && times.some(([a, b]) => b < a) && { mixed: true as const }), never: times.every(([a, b]) => a + b === 0) };
 }
 
 /** What is counted, by its name: “Coughs passed on”, or in quotes what it waits for. */
@@ -102,10 +104,10 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
   if (never) return `${name}: none on nights like this one.`;
   if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
   const some = (n: number) => (n === 0 ? 'hardly any' : `${n}${each(x)}`);
-  return `${name}: ${now === was || (x.steady && now === 0) ? `${some(now)}, with it or without it` : x.steady ? `${some(now)} with it, and hardly ${was > now ? 'more' : 'fewer'} without it` : 'more with it on some nights, and fewer on others'}.`;
+  return `${name}: ${now === was || (!x.mixed && now === 0) ? `${some(now)}, with it or without it` : x.mixed ? 'more with it on some nights, and fewer on others' : `${some(now)} with it, and hardly ${was > now ? 'more' : 'fewer'} without it`}.`;
 }
 /** Whether it is more on some nights and less on others: that says nothing beside a verdict that is clear, nor beside one that nights do not agree. */
-export const isMixed = (x: Purpose): boolean => isCounted(x) && !x.half && !x.never && !x.differs && !x.steady && x.now !== x.was;
+export const isMixed = (x: Purpose): boolean => !!x.mixed && !x.half && !x.differs && x.now !== x.was;
 /** How often it was told since the last night with somebody there. */
 const here = (life: Life, { of, shows = [] }: Subject): number => shows.reduce((n, key) => n + thisEvening(life, `${of.p}.${key}`), 0);
 /** Whether it happens to somebody who is there, and hardly ever at night: more often in this one evening than in a whole night, whatever is done about it. */

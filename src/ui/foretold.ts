@@ -30,7 +30,7 @@ export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit,
   : `${numberOf(game, v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it(?=[.,])/, yes.replace(/\.$/, '')).replace(/^Let it rest(?=[.,])/, no.replace(/\.$/, '')).replace(/^It can stay\./, 'It makes little difference.').replace(/^Nothing hangs on it\./, 'It makes no difference, with it or without it.')}`.trim();
 
 /** What stands on the key that wakes one says the same as the line beside it. */
-export const sayWake = (v: Pick<Verdict, 'word'>, say = 'Wake it'): string => (v.word === 'rest' ? `${say} all the same` : say);
+export const sayWake = (v: Pick<Verdict, 'word'>, say = 'Wake it'): string => (v.word === 'rest' ? `${say.replace(/( all)? again$/, '')} all the same` : say);
 
 /** A line beside something that is offered, with the same number and the same words that it has in the list once it is there. Nothing where nobody can know. `work` finds out, and `then` hears of it. */
 export function foretold(game: Game, session: Session, draft: HabitDraft, answers: Answers, then: (v: Verdict) => void = () => {}): { el: HTMLElement; work: Generator<void, void> } | undefined {
