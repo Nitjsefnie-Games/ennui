@@ -118,6 +118,21 @@ test('a board that a hand has just left is not offered again as a way forward', 
   expect(back.sides.open!.tried).toHaveLength(2);
 });
 
+test('a board from the beginning of a long day is not offered again as a way forward', () => {
+  const { s, x } = [...Array(20).keys()].map(board).find(({ s, x }) => steps(s, x).length > 1)!;
+  const [first] = steps(s, x);
+  const then = taken(s, first!.moves, first!.left.p.name)!;
+  const day = structuredClone(s);
+  // A hundred other boards since then, and each of them left twice.
+  for (let k = 0; k < 200; k++) {
+    Object.assign(day, structuredClone({ laws: k === 0 ? then.laws : s.laws, amends: k === 0 ? then.amends : [], customs: k === 0 ? then.customs : [{ act: `act:${k % 100}` }] }));
+    leaves(day, { now: k + 1, habit: 0 } as never);
+  }
+  Object.assign(day, structuredClone({ laws: s.laws, amends: s.amends, customs: s.customs }));
+  expect(day.sides.open!.tried).toHaveLength(101);
+  expect(steps(day, x).find((y) => sayStep(day, y) === sayStep(s, first!))).toMatchObject({ again: true });
+});
+
 test('a hand can do every step that is offered, and it comes to what was said', () => {
   const life = structuredClone(quarrel);
   Object.assign(of(life), { petition: null, reader: '', unread: false });

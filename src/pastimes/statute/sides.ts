@@ -163,8 +163,8 @@ const nightsTo = (s: Statute, { p, way }: Pick<Missing, 'p' | 'way'>): number =>
 export const markOf = ({ laws, amends, customs }: Pick<Statute, 'laws' | 'amends' | 'customs'>): number =>
   [...[...laws.map((l) => [l.who, l.act, l.thing, l.when, l.why, l.must, ...[...(l.names ?? [])].sort()].join()), ...amends.map((a) => [a.atom, a.word, a.on].join()), ...customs.map((c) => c.act)].sort().join(' ')]
     .reduce((n, x) => mix(n, x.charCodeAt(0)), 0);
-/** So many boards are remembered. */
-const TRIED = 24;
+/** So many boards are remembered, each of them once: with fewer than there are on the way round, whoever goes by what is offered goes round for good. */
+const TRIED = 1000;
 /** A hand is about to change the board, which is taken note of. What is changed in one go is one word. What a habit changes can always be put back, and costs nobody a morning. */
 export function leaves(s: Statute, ctx: Ctx) {
   overhears(s, ctx);
@@ -172,7 +172,8 @@ export function leaves(s: Statute, ctx: Ctx) {
   if (!q?.mine || ctx.habit !== 0 || q.at === ctx.now) return;
   [q.at, q.said] = [ctx.now, q.said + 1];
   if (q.said > 1 && !q.help) q.rush += 1;
-  q.tried = [...q.tried, { at: ctx.now, was: markOf(s) }].slice(-TRIED);
+  const was = markOf(s);
+  q.tried = [...q.tried.filter((t) => t.was !== was), { at: ctx.now, was }].slice(-TRIED);
 }
 /** The words that have come to mean what they wait for, and so forbid it. */
 export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {
