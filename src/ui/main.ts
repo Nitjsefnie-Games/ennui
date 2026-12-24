@@ -71,7 +71,7 @@ import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
-import { capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
+import { asNamed, capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames } from './frames.ts';
@@ -135,7 +135,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -236,12 +236,12 @@ function show(id: string, about?: string) {
   root.dataset.pastime = id;
   arrives();
   whose();
-  instance = pages[id]!.mount(stage, { ...(about && { about }), life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
+  instance = pages[id]!.mount(stage, { ...(about && { about }), life: () => asNamed(game, session.life), deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
     habits: (what, name) => handKey({ p: id, what, name }), harm, ebb, hinder: (why) => { hindered = why; },
     beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
   // Whatever it shows is there from the first moment, and not a frame later: on a slow phone that would be an empty page.
-  instance.draw(session.life, performance.now());
+  instance.draw(asNamed(game, session.life), performance.now());
   drawn = '';
 }
 
@@ -251,7 +251,7 @@ let atRest: string | undefined;
 function askName(id: string) {
   // What a night has left here is told as well, one thing at each press.
   const stays = staysIn(session.life, game.pastimes, id);
-  const say = (p: string) => pages[p]!.left?.(session.life);
+  const say = (p: string) => pages[p]!.left?.(asNamed(game, session.life));
   const isAtRest = (p: string) => !!pages[p]!.over && say(p) === pages[p]!.over;
   const stay = stays[(session.said.names ?? 0) % Math.max(1, stays.length)] ?? '';
   if (isAtRest(id)) atRest ??= id;
@@ -338,7 +338,7 @@ function refusedFor(p: string, key: string, args: Record<string, string>): strin
 }
 /** All that is to be seen, drawn at one and the same moment, so that what moves by itself makes no difference. How much of it is in sight (`beyond`) is no answer to a press. */
 const seenAt = (ms: number): string => {
-  instance?.draw(session.life, ms);
+  instance?.draw(asNamed(game, session.life), ms);
   return root.innerHTML.replace(/ style="(clip-path:[^"]*)?"|<button class="(over|under)".*?<\/button>/g, '');
 };
 /** Whatever can be pressed answers, on every page: where neither the press nor the page has said or changed anything, that is said. */
@@ -533,7 +533,7 @@ function leadTo(p: string, want: string) {
   const at = wantsOf(p, session.life.pastimes[p]!.s).all.find((x) => x.key === want)?.at;
   goTo(p, at);
   if (at !== undefined) return;
-  const it = pages[p]!.decides?.(session.life).find((x) => x.want === want);
+  const it = pages[p]!.decides?.(asNamed(game, session.life)).find((x) => x.want === want);
   if (it) return decide(p, it);
   // Where it lies behind something else that is opened first.
   let on: HTMLElement | undefined;
@@ -542,7 +542,7 @@ function leadTo(p: string, want: string) {
     if (!next) break;
     next.click();
     on = next;
-    instance?.draw(session.life, performance.now());
+    instance?.draw(asNamed(game, session.life), performance.now());
   }
 }
 /** What is still to be said, and until when the last thing said needs the silence. */
@@ -624,7 +624,7 @@ function refresh() {
     offers.show(resting() ? [] : offered(rows), shown, laughs || beside);
     fold.tell();
   };
-  const look = pages[shown]!.describe(life);
+  const look = pages[shown]!.describe(asNamed(game, life));
   cat.draw(game, life);
   // While a sheet is open nothing of that changes, and it takes long to go through all words.
   if (words?.life !== life || words.read !== session.read || words.shown !== shown) words = { life, read: session.read, shown, fresh: newWords(game, session, shown).length > 0 };
@@ -721,7 +721,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     // Of what there are many ways to do it says which one it would be.
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when'}`, ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
-  for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(life) ?? [] : [])
+  for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])
     all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, go: () => decide(shown, x) });
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
@@ -1713,7 +1713,7 @@ function toldOf(night: Story): string | undefined {
 /** How it stands now in the place where somebody spent the evening before this night. */
 function howItStands(night: Story): HTMLElement | false {
   const [{ life }, p] = [session, toldOf(night) ?? ''];
-  const say = life.pastimes[p] && pages[p]?.now?.(life);
+  const say = life.pastimes[p] && pages[p]?.now?.(asNamed(game, life));
   return !!say && h('p', { class: 'stands' }, placed(p), say);
 }
 
@@ -1724,7 +1724,7 @@ function whatBecame(night: Story): { p: string; say: string }[] {
   const { left, life } = session;
   const since = before(life, night)?.to ?? 0;
   // A break is still part of the evening, and what came of it is told once, when the night is over.
-  return left && lastNight(life)?.from === night.from ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(left, life, since); return say ? [{ p, say }] : []; }) : [];
+  return left && lastNight(life)?.from === night.from ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(asNamed(game, left), asNamed(game, life), since); return say ? [{ p, say }] : []; }) : [];
 }
 /** What the morning after a night begins with. */
 const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life, night, FEW), became: whatBecame(night).slice(0, FEW) });
@@ -2099,7 +2099,7 @@ function tellKept(gone: readonly Tale[]): { missed: HTMLElement | false; twice: 
   const { life } = session;
   type Kept = Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>;
   const list = (all: readonly Kept[]) => h('ul', { class: 'kept-told' }, ...all.map((t) => h('li', {}, t.p !== shown && game.pastimes.get(t.p)!.no > 0 && placed(t.p), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes), h('span', { class: 'note' }, ` ${capital(sayTime(life.now - t.at))} ago.`))));
-  const told = opened(life).flatMap((id) => pages[id]?.kept?.(life) ?? []);
+  const told = opened(life).flatMap((id) => pages[id]?.kept?.(asNamed(game, life)) ?? []);
   const all = [...told, ...session.earned.filter((t) => !told.some((x) => isSame(x, t)))].filter((t) => !gone.some((x) => isSame(x, t))).sort((a, b) => b.at - a.at);
   // Two of one place read like one another.
   const front = all.filter((x, i) => all.findIndex((y) => y.p === x.p) === i).slice(0, TWICE);
@@ -2333,7 +2333,7 @@ function tick() {
 /** Whether what can wait was folded up when that was last looked at. */
 let folded = false;
 function frame(ms: number) {
-  instance?.draw(session.life, ms);
+  instance?.draw(asNamed(game, session.life), ms);
   fold.look();
   // What stands beside what there is to do is somewhere else then, and at once. A press may have turned it since the last frame.
   if (fold.is !== folded) {

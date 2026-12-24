@@ -95,13 +95,16 @@ test('what is said goes when it is no longer so or once a habit has been seen to
   expect(said({ ...field(well, 'wood', 0), now: 40 })).toBe('hands');
 });
 
-test('three are named by what they wait for, or by name where two wait for the same, and the others are counted', () => {
+test('three are named by the name that they have everywhere, as many as there is room for, and the others are counted', () => {
   let life = having(autumn(), [...GOOD, OTHER]);
   const by = (n: number) => sayBrought(game, life, { p: 'hamlet', key: 'hands', what: 'field', say: '', all: [0, 1, 2, 3].slice(0, n).map((i) => ({ h: life.habits[i]!, n: 1, last: {} as Taken })) });
-  expect(by(3)).toEqual({ how: 'Three of your habits had a hand in it:', named: [{ id: 1, say: '“When someone has a week left”' }, { id: 2, say: '“When something is forgotten”' }, { id: 3, say: '“When winter is a week away”' }], more: 0 });
+  expect(by(3)).toEqual({ how: 'Three of your habits had a hand in it:', named: [{ id: 1, say: '“ending”' }, { id: 2, say: '“lost”' }, { id: 3, say: '“frost”' }], more: 0 });
   expect(by(4)).toMatchObject({ how: 'Four of your habits had a hand in it:', more: 1 });
   life = having(autumn(), [...GOOD, OTHER, put('lost', '@from-wood', 'school')]);
-  expect(by(3).named.map((x) => x.say)).toEqual(['“When someone has a week left”', '“lost, but put someone from the Field at the Hill”', '“When winter is a week away”']);
+  expect(by(3).named.map((x) => x.say)).toEqual(['“ending”', '“lost, but put someone from the Field at the Hill”', '“frost”']);
+  const long = (n: number) => 'x'.repeat(n);
+  life = having(autumn(), [{ ...GOOD[0]!, name: long(120) }, { ...GOOD[1]!, name: 'lost' }, GOOD[2]!, OTHER]);
+  expect([by(3).named.length, by(3).more]).toEqual([1, 2]);
 });
 
 test('whoever took somebody last is remembered, however often others are moved after that', () => {
