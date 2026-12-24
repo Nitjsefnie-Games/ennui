@@ -74,14 +74,14 @@ export class Theirs {
     const did = this.#new.get(id)?.to;
     if (did) for (const name of all.flatMap((x) => namesIn(x.say))) if (at - (did.get(name) ?? -COMES) >= COMES) did.set(name, at);
   }
-  /** A hand has set something going, and one of these will tell what came of it. */
+  /** A hand has set something going, and one of these will tell what came of it. Done once more before that it is still the same thing. */
   waits(p: string, kinds: readonly string[], at: Tick): void {
-    if (kinds.length > 0) this.sent = [...this.sent, { p, at, kinds }].slice(-REMEMBERED);
+    if (kinds.length > 0 && !this.sent.some((x) => !x.told && x.p === p && x.kinds.join() === kinds.join())) this.sent = [...this.sent, { p, at, kinds }].slice(-REMEMBERED);
   }
   /** Those of these that tell what came of something that a hand had set going. Several who went together come back together. */
   comes(told: readonly Tale[]): void {
     for (const t of told) {
-      const mine = this.sent.filter((x) => !x.told && x.p === t.p && t.at > x.at && x.kinds.includes(t.kind));
+      const mine = this.sent.filter((x) => !x.told && x.p === t.p && t.at >= x.at && x.kinds.includes(t.kind));
       if (mine.length === 0) continue;
       this.sent = [...this.sent.filter((x) => !mine.includes(x)), { ...mine[0]!, told: t }];
       this.#keeps({ t, out: true });

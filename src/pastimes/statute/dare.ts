@@ -319,6 +319,7 @@ const ANSWERS = [{ value: 'yes', say: 'that they may try' }, { value: 'dear', sa
 export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void, mends: (s: Statute, ctx: Ctx, p: Person) => void): Readonly<Record<string, DeedSpec<Statute>>> => ({
   dare: {
     say: 'tell whoever says that they can get past a line {what}', chore: 'answering whoever dares you', answers: 'dared', light: true,
+    comes: ({ what }) => (what === 'no' ? [] : ['dare-won', 'dare-lost', 'dare-mends', 'dare-off']),
     called: ({ what }) => (what === 'no' ? 'take up no dare' : what === 'dear' ? 'take up every dare, with ennui on it' : 'take up every dare'),
     costs: (s, { what }) => (what === 'dear' ? `${stakeOf(s)} ennui, and it is gone if they win` : undefined),
     slots: [{ name: 'what', options: (s, forHabit) => (forHabit || (s.dares.open && !s.dares.open.on) ? ANSWERS.filter((x) => x.value !== 'dear' || forHabit || useful(s)) : []) }],

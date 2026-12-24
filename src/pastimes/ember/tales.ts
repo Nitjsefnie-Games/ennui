@@ -32,7 +32,7 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
       has('tired', () => 'You had held your hand round it for as long as one can. The draught had waited until just after that.'),
       has('soon', () => 'It had been burning for a few breaths. The draught must have stood outside the whole time, with its hand on the door.'),
       has('late', () => 'It had burnt for so long that you had both stopped counting. The draught had not.'),
-      has('slow', () => 'You heard that one on the stairs, and thought of something else for a moment. The candle is out.'),
+      has('slow', () => 'You heard that one on the stairs, and thought of something else for a moment. The candle went out.'),
     ],
   },
   ajar: { many: 'draughts by a door that the fox left open', say: [
@@ -59,7 +59,7 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
       () => 'One more spoonful, and the light went under, and went on burning for a moment down there.',
       has('hand', () => 'It had not asked for any more. You have been told that about yourself, by people who meant it well.'),
       has('habit', () => 'Your habit has fed it until it stopped asking.'),
-      has('robbed', () => 'The dish has been filled up while a thief was in it. There is no thief any more, and no light.'),
+      has('robbed', () => 'The dish has been filled up while a thief was in it. That was the end of the thief, and of the light.'),
     ],
   },
   smothered: {
@@ -84,7 +84,7 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'Somebody came in, blew out the candle and left again. They had wiped their feet.',
     () => 'The candle was put out by somebody who was not from here.',
     () => 'It has been blown out, and nothing else has been touched. They only ever come for that.',
-    () => 'Somebody has been here. The candle is out, the chair is warm, and the door has been shut very quietly.',
+    () => 'Somebody has been here. The candle was out, the chair was warm, and the door has been shut very quietly.',
     has('held', () => 'The door was shut fast, against the draught. Whoever has blown out the candle came in by it all the same.'),
   ] },
   brim: { many: 'dishes full to the brim', say: [

@@ -232,9 +232,10 @@ export class Session {
     // What a hand has just done is answered in any case.
     if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
     else {
+      // It may be over with the very press that is the last of it.
+      if (changed && input.do === 'deed') this.theirs.waits(input.p, this.#game.pastimes.get(input.p)!.deeds[input.key]!.comes?.(input.args ?? {}) ?? [], next.now);
       this.theirs.comes(told);
       if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told, rightOf(next)?.last);
-      else if (changed && input.do === 'deed') this.theirs.waits(input.p, this.#game.pastimes.get(input.p)!.deeds[input.key]!.comes?.(input.args ?? {}) ?? [], next.now);
     }
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
@@ -522,6 +523,8 @@ export class Session {
     const save = read(text, this.#game.pastimes);
     // What was done in it this evening somebody else may have done, or the same one elsewhere: here nobody has changed anything yet.
     for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'stood', 'wished'] as const) delete save[key];
+    // Nor has a hand here set anything going, whatever came of it.
+    delete save.sent;
     // Nor has whoever brings it been told what ennui is.
     const { ennui: _, ...said } = save.said ?? {};
     this.#take({ ...save, said, evening: {} });

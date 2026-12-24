@@ -1,6 +1,8 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
 import { from, has, is, serial, when } from '../tongue.ts';
+import type { Cipher } from './rules.ts';
 import { sayOut, type Out } from './tongue.ts';
+import type { Body } from './yard.ts';
 
 /** What is told the first time each thing is said and happens. The key is who and what, `all` being everybody and `name` a name alone. */
 const LINES: Readonly<Record<string, string>> = {
@@ -191,6 +193,9 @@ const LAPSES: Readonly<Record<string, string>> = {
   water: 'The water could not hold itself up any longer. It came down on the fire.', cry: 'The moon has come back by itself. Behind the wall somebody has cried themselves to sleep.', quiet: 'The chisel has started again without being asked, and sounds offended.',
 };
 
+/** Whoever has left the yard may have been called back before that is told. */
+const gone = (who: string) => (s: unknown): boolean => (s as Pick<Cipher, 'yard'>).yard[who as Body]?.n === 0;
+
 export const tales: Readonly<Record<string, TaleSpec>> = {
   begin: { say: [() => 'You are on the other side of the wall. It is written on from end to end, and it always was. In front of it there is a yard, with one small fire in it.'] },
   'begin-again': { say: [() => 'The wall again. They have changed what every sign on it means. Somebody has left you a few slips of paper. They are in your hand.'] },
@@ -281,7 +286,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     () => 'The wind has been through and has taken the fire off its feet.', () => 'The wind wanted to see what the fire would do. It went out.',
     from(2, () => 'The wind has blown out the fire once more, and has gone round the yard to be congratulated.'),
   ] },
-  burnt: { bad: true, many: 'trees burnt down', say: [
+  burnt: { so: gone('tree'), bad: true, many: 'trees burnt down', say: [
     () => 'The fire has had the tree. It had been looking at it for some time.', () => 'There is no tree any more. The fire is very bright and says nothing.',
     from(2, () => 'That was the tree. The fire says that it had only wanted to lean on something.'),
   ] },
@@ -294,7 +299,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     from(2, () => 'There was no water for the tree. It has got thinner from the outside in, until there was only the inside.'),
     from(3, () => 'The tree has dried up, very quietly. It had said “water” once, in autumn, and it had been taken for the wind.'),
   ] },
-  left: { bad: true, many: 'who got up and left', say: [
+  left: { so: (s, { who }) => gone(String(who))(s), bad: true, many: 'who got up and left', say: [
     (d) => `The ${d.who} had been asleep for so long that it has gone to do it somewhere else.`,
     is('who', 'cat', () => 'The cat has gone. The place where it slept is still warm, and nobody is to sit there.'),
     is('who', 'cat', () => 'The cat has got up in its sleep and left, by way of the wall. It did not put a foot wrong.'),
