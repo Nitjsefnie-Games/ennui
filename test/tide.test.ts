@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
-import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, type Tide } from '../src/pastimes/tide/rules.ts';
+import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
+import { drawn, lapse } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
 import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
 
@@ -322,6 +325,51 @@ test('the first line somebody dug is remembered as they dug it, and not the hole
   expect(of(life).first).toEqual(line);
 });
 
+test('to take back what a hand has just done bores nobody, and to go on with something else does', () => {
+  // Nobody has asked for it, and the hand has done it often enough to be bored.
+  const life = given({ ...pass(game.begin(20), 2), tired: { 'tide.dig': 4, 'tide.heap': 4, 'tide.stone': 4 } }, (s) => { s.stone = 9 * W + 2; });
+  const gain = (l: Life, next: Life) => next.ennui - l.ennui;
+  const [here, there] = [9 * W + 5, 9 * W + 8];
+  const dug = spade(life, 'dig', here);
+  expect(gain(life, dug)).toBeGreaterThan(0);
+  const back = spade(pass(dug, 5), 'heap', here);
+  expect(gain(dug, back)).toBe(0);
+  expect(gain(back, spade(pass(back, 5), 'dig', here))).toBe(0);
+  expect(gain(back, spade(pass(back, 5), 'dig', there))).toBeGreaterThan(0);
+  const moved = spade(life, 'stone', here);
+  expect(gain(life, moved)).toBeGreaterThan(0);
+  expect(gain(moved, spade(pass(moved, 5), 'stone', there))).toBe(0);
+  // The next tide has seen neither.
+  const later = pass(moved, TIDE);
+  expect(gain(later, spade(later, 'stone', there))).toBeGreaterThan(0);
+});
+
+test('a shore from before that was remembered goes on as it was', () => {
+  const text = readFileSync(new URL('./saves/v24-pastime-4.json', import.meta.url), 'utf8');
+  const old = (JSON.parse(text) as { life: Life }).life;
+  expect(old.pastimes.tide!.v).toBe(5);
+  const { life } = read(text, game.pastimes);
+  expect(of(life)).toEqual({ ...of(old), lately: [] });
+  expect(of(spade(life, 'dig', 9 * W + 5)).lately).toEqual([`dig c${9 * W + 5}`]);
+});
+
+test('a finger takes in the squares it is drawn over, lets go of them on its way back, and takes no more than the bucket does', () => {
+  const at = (x: number) => 9 * W + x;
+  const can = (_: number, after: number) => after < 3;
+  const first = drawn([], at(2), at(2), can);
+  expect(first).toEqual([at(2)]);
+  const far = drawn(first, at(2), at(6), can);
+  expect(far).toEqual([at(2), at(3), at(4)]);
+  expect(drawn(far, at(6), at(3), can)).toEqual([at(2), at(3)]);
+  expect(drawn(first, at(2), at(3) + W, can)).toEqual([at(2), at(3) + W]);
+});
+
+test('nothing on the chart is drawn further off by a frame that comes before the last one', () => {
+  expect(lapse(2000, 1000)).toBe(0);
+  expect(lapse(1000, 1016)).toBeCloseTo(0.016);
+  expect(lapse(0, 60_000)).toBeLessThan(1);
+});
+
 describe('whoever crosses the shore in a later life', () => {
   /** The shore of somebody who has finished it so often, a moment after the first of them have come. */
   const back = (again: number, seed = 1): Life => {
@@ -360,6 +408,27 @@ describe('whoever crosses the shore in a later life', () => {
     const taught = pass(go(written), 80);
     expect(taught.story.counts['tide.home-boots-1']).toBe(1);
     expect(pass(go(start), 80).story.counts['tide.home-boots-1']).toBeUndefined();
+  });
+
+  test('nobody walks through a stone or a door', () => {
+    const life = flat(back(1));
+    const { at } = column(life);
+    for (const thing of ['stone', 'door'] as const) expect(ahead(of(given(life, (s) => { s[thing] = at + 2 * W; }))).way.slice(0, 3)).toEqual([at, at + W, at + W + 1]);
+  });
+
+  test('where they would go once a hand had done something is where they go when it has', () => {
+    const life = given(back(1, 3), (s) => { s.bucket = 'ssss'; s.stone = 9 * W + 9; });
+    const { at } = column(life);
+    for (const [what, i] of [['heap', at + 2 * W], ['dig', at + W], ['stone', at + W]] as const)
+      expect(ahead(would(of(life), what, [i])), what).toEqual(ahead(of(spade(life, what, i))));
+  });
+
+  test('whoever follows the hand would come to it and wait, or stop at what is in the way', () => {
+    const life = flat(back(1), (s) => { s.march!.turns = 0; s.march!.n = 1; });
+    const { at } = column(life);
+    const to = (i: number, change: (s: Tide) => void = () => {}) => ahead(of(given(life, (s) => { s.touched = i; s.march!.to = 2; change(s); })));
+    expect(to(at + 2 * W)).toEqual({ way: [at, at + W, at + 2 * W], end: 'waits' });
+    expect(to(at + 2 * W, (s) => { s.stone = at + W; })).toEqual({ way: [at], end: 'stuck' });
   });
 
   test('boots shun deep water, and bare feet dry sand', () => {

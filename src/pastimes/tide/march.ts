@@ -67,9 +67,9 @@ const row = (i: number) => Math.floor(i / W);
 const near = (a: number, b: number) => Math.abs((a % W) - (b % W)) <= 1 && Math.abs(row(a) - row(b)) <= 1;
 
 export const front = (m: March): number => m.at + STEPS[m.dir]!;
-/** Whether they would go from here to there. */
+/** Whether they would go from here to there. A stone and a door are higher than a knee, wherever they stand. */
 function goes(s: Tide, m: March, i: number, j: number): boolean {
-  if (j % W < 1 || j % W > W - 2 || row(j) < 1 || j >= SEA) return false;
+  if (j % W < 1 || j % W > W - 2 || row(j) < 1 || j >= SEA || j === s.stone || j === s.door) return false;
   const w = s.water[j]!;
   if (m.cast === 'feet') return w >= WET && w < (small(m) ? KNEE : CHIN);
   return w < KNEE && s.ground[j]! - base(j) - s.ground[i]! + base(i) <= RISE;
@@ -80,21 +80,33 @@ function turn(m: March) {
   m.dir = (m.dir + (m.turns === 2 ? (m.other ? 3 : 1) : m.turns + 4)) % 4;
   if (m.turns === 2) m.other = !m.other;
 }
+/** Whoever follows the hand turns to it the longer way first, and the other way where that is shut. */
+function heeds(s: Tide, m: March) {
+  const [dx, dy] = [(s.touched % W) - (m.at % W), row(s.touched) - row(m.at)];
+  const ways = [...(dx !== 0 ? [dx > 0 ? 1 : 3] : []), ...(dy !== 0 ? [dy > 0 ? 0 : 2] : [])];
+  if (Math.abs(dy) > Math.abs(dx)) ways.reverse();
+  m.dir = ways.find((dir) => goes(s, m, m.at, m.at + STEPS[dir]!)) ?? ways[0]!;
+}
+const isBeckoned = (s: Tide, m: March): boolean => s.touched >= 0 && s.touched !== m.at;
 const pose = (m: March) => m.at * 8 + m.dir * 2 + Number(m.other);
 
-/** Where they would get to if the ground and the water stayed as they are. */
-export function ahead(s: Tide): { way: number[]; end: 'home' | 'round' | 'stuck' } {
+/** Where they would get to if the ground and the water stayed as they are, and the hand where it is: whoever follows that comes to it and waits. */
+export function ahead(s: Tide): { way: number[]; end: 'home' | 'round' | 'stuck' | 'waits' } {
   const m = { ...s.march! };
   const way = [m.at];
   const been = new Set<number>();
   for (let spun = 0; !near(m.at, m.to);) {
     if (been.has(pose(m))) return { way, end: 'round' };
     been.add(pose(m));
+    if (m.turns === 0) {
+      if (!isBeckoned(s, m)) return { way, end: 'waits' };
+      heeds(s, m);
+    }
     if (goes(s, m, m.at, front(m))) {
       m.at = front(m);
       way.push(m.at);
       spun = 0;
-    } else if (++spun > 3) return { way, end: 'stuck' };
+    } else if (m.turns === 0 || ++spun > 3) return { way, end: 'stuck' };
     else turn(m);
   }
   return { way, end: 'home' };
@@ -164,12 +176,8 @@ function step(s: Tide, ctx: Ctx, m: March) {
   }
   if (++m.steps > (m.turns === 0 ? 45 : 150)) return back(s, ctx, m);
   if (m.turns === 0) {
-    if (s.touched < 0 || s.touched === m.at) return;
-    const [dx, dy] = [(s.touched % W) - (m.at % W), row(s.touched) - row(m.at)];
-    const [over, down] = [dx > 0 ? 1 : 3, dy > 0 ? 0 : 2];
-    const ways = [...(dx !== 0 ? [over] : []), ...(dy !== 0 ? [down] : [])];
-    if (Math.abs(dy) > Math.abs(dx)) ways.reverse();
-    m.dir = ways.find((dir) => goes(s, m, m.at, m.at + STEPS[dir]!)) ?? ways[0]!;
+    if (!isBeckoned(s, m)) return;
+    heeds(s, m);
   }
   const to = front(m);
   if (!goes(s, m, m.at, to)) {
