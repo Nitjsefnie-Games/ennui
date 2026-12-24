@@ -91,7 +91,7 @@ export interface Missing {
   i: number;
   /** What they do by the board as it stands, with every line in it: which of them had its day off yesterday says nothing about the days to come. */
   o: Outcome;
-  /** The nearest way of doing it that is left open, or the nearest of all where each is forbidden. */
+  /** The nearest way of doing it that is left open, or the nearest of all where each is forbidden, or where that is much nearer. */
   way: Way;
   /** The lines that forbid it, or the one that makes them do something else first. */
   laws: Law[];
@@ -100,6 +100,8 @@ export interface Missing {
   /** The nearest way of all, where lines forbid that one, and those lines. */
   shut?: { way: Way; laws: Law[] };
 }
+/** A line that forbids it is in the way as much as so many things that would come sooner. */
+export const LINE = 10;
 export function missing(s: Statute, x: Which): Missing | undefined {
   const q = s.sides.open;
   const i = q ? doer(s, x) : -1;
@@ -115,6 +117,7 @@ export function missing(s: Statute, x: Which): Missing | undefined {
     const laws = forbidders(board, way, p.name);
     if (!fits(wish, way)) { if (laws.length === 0) sooner.push(way); continue; }
     if (laws.length > 0) { first ??= { p, i, o, way, laws, sooner: [...sooner], shut: { way, laws } }; continue; }
+    if (first && first.sooner.length + LINE * first.laws.length < sooner.length) return first;
     // Whoever has to do something else, and may not or would not, does nothing of their own.
     const must = board.laws.some((l) => l.must) ? outcome(board, day, { ...p, wit: MOST }, s.words) : undefined;
     return { p, i, o, way, sooner, ...(first?.shut && { shut: first.shut }), laws: must && (must.end === 'stuck' || must.made) ? board.laws.filter((l) => l.id === must.law) : [] };
@@ -125,7 +128,9 @@ export function missing(s: Statute, x: Which): Missing | undefined {
 export interface Between extends Missing {
   /** It would happen, a line forbids it, somebody does something that comes to them sooner, or it has not come to anybody's mind. */
   why: 'done' | 'nearer' | 'law' | 'nights';
+  /** Evenings until it comes to their mind, and until the first of what comes sooner does. */
   nights: number;
+  next: number;
 }
 export function between(s: Statute, x: Which): Between | undefined {
   const it = missing(s, x);
@@ -133,7 +138,8 @@ export function between(s: Statute, x: Which): Between | undefined {
   const { p, o, way, laws } = it;
   const { off: _, ...day } = s.last;
   const done = tell(boardOf(s), day, s.words).some((o) => happens(o, wishOf(s.sides.open!, x)));
-  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: done ? 0 : Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / 10)) };
+  const until = (w?: Way) => (done || !w ? 0 : Math.max(0, Math.ceil((w.cost - p.wit - (s.last.keen ? KEEN : 0)) / 10)));
+  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: until(way), next: until(it.sooner[0]) };
 }
 /** What tells one board from another, whatever the day. */
 export const markOf = ({ laws, amends, customs }: Pick<Statute, 'laws' | 'amends' | 'customs'>): number =>

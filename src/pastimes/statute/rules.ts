@@ -985,7 +985,7 @@ export function sayEdit(s: Board, e: Edit): string {
   }
 }
 /** The line that has gone longest without keeping anybody from anything. */
-export const idlest = (s: Statute): Law | undefined => sharing(s).reduce<Law | undefined>((a, b) => (!a || b.used < a.used ? b : a), undefined);
+const idlest = (s: Statute): Law | undefined => sharing(s).reduce<Law | undefined>((a, b) => (!a || b.used < a.used ? b : a), undefined);
 /** A line makes room for another one, which is said. */
 function makeRoom(s: Statute, ctx: Ctx, edit: Edit, out = idlest(s)) {
   if (edit.do !== 'law' || free(s) > 0 || !out) return;

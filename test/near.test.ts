@@ -88,7 +88,7 @@ test('nobody who goes by what is offered comes back to a board, and nearly every
 });
 
 test('a board that a hand has just left is not offered again as a way forward', () => {
-  const { s, x } = board(3);
+  const { s, x } = [...Array(20).keys()].map(board).find(({ s, x }) => steps(s, x).length > 1)!;
   const [first] = steps(s, x);
   const then = structuredClone(taken(s, first!.moves, first!.left.p.name)!);
   const back = structuredClone(s);
