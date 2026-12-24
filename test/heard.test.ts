@@ -101,6 +101,22 @@ test.each([
   expect(ear.all.length).toBeGreaterThan(least);
 });
 
+test('what can be read in the Chronicle of those whom a hand has put somewhere counts as heard, also where nobody has said it aloud', () => {
+  let life = structuredClone(saved('v10-pastime-2'));
+  let read = 0;
+  for (let i = 0; i < 300; i++) {
+    // All of them are where a hand has put them.
+    for (const p of village(life).people) if (p.at !== '') Object.assign(p, { kept: true, held: village(life).day + 8 });
+    life = structuredClone(game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' }));
+    const s = village(life);
+    for (const t of s.yours) if (t.at > life.now - 20 && t.way !== undefined) {
+      expect(s.company - s.told[t.kind]![t.way + 2]!, t.kind).toBeLessThanOrEqual(20);
+      read += Number(life.lately.some((x) => x.at === t.at && x.kind === t.kind && x.quiet));
+    }
+  }
+  expect(read).toBeGreaterThan(0);
+});
+
 const where = (s: Hamlet, name: unknown) => s.people.find((p) => p.name === name);
 /** What must be so where a tale says this. */
 const SO: readonly [says: RegExp, so: (s: Hamlet, d: Tale['d'], before: Hamlet) => boolean][] = [
@@ -137,9 +153,9 @@ const SO: readonly [says: RegExp, so: (s: Hamlet, d: Tale['d'], before: Hamlet) 
 test('whatever is told in words for one occasion is told on that occasion', () => {
   const met = new Set<RegExp>();
   for (const name of ['v5-second-life', 'v7-pastime-2', 'v9-pastime-2', 'v10-pastime-2']) {
-    let before = village(saved(name));
-    new Ear().watch(saved(name), 5400, (life, t) => {
-      const [s, text] = [village(life), sayTale(t, game.pastimes)];
+    // Of several things that are told of one day each is held against the day before.
+    new Ear().watch(saved(name), 5400, (life, t, was) => {
+      const [s, before, text] = [village(life), village(was), sayTale(t, game.pastimes)];
       expect(text, `${t.kind} ${JSON.stringify(t.d)}`).toMatch(/^[^@]{8,}$/);
       expect(text, t.kind).not.toMatch(/undefined|NaN/);
       // Whoever is said to be like somebody is.
@@ -148,7 +164,6 @@ test('whatever is told in words for one occasion is told on that occasion', () =
         met.add(says);
         expect(so(s, t.d, before), `${name}, day ${s.day}: ${text}`).toBe(true);
       }
-      before = s;
     });
   }
   expect(met.size).toBeGreaterThan(SO.length / 2);
