@@ -69,6 +69,8 @@ export const boreDeeds: Readonly<Record<string, DeedSpec<Skirmish>>> = {
       const foe = whom(clan.line);
       ctx.spend(telling(s), `to tell one of those with ${BANNER_SAY[banner]} about your life`);
       clan.line = clan.line.filter((f) => f !== foe);
+      // Nor does it stand there when they go back to how they once stood.
+      clan.easy = clan.easy.filter((f) => f.x !== foe.x || f.y !== foe.y).slice(0, clan.line.length);
       s.listens = { banner, foe: { ...foe }, left: SITS };
       s.bores += 1;
       ctx.first('rule', 'bored');
@@ -86,7 +88,7 @@ export const boreTales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `${d.large ? 'The large one' : 'One of those'} with ${d.banner} wanted to know the time. You have told them about time.`,
   ] },
   'bored-back': { bad: true, many: 'people who had heard all of it', say: [
-    (d) => `Those with ${d.banner} are as many as they were. Whoever had sat with you has told the others all of it, on the way.${d.more ? ' There is somebody new with them, who would like to hear it from the beginning.' : ' They are in a great hurry not to be told again.'}`,
+    (d) => `Whoever had sat with you is with those with ${d.banner} again, and has told the others all of it, on the way.${d.more ? ' There is somebody new with them, who would like to hear it from the beginning.' : ' They are in a great hurry not to be told again.'}`,
     (d) => `The one who had listened to you is back, with ${d.banner}, and has a look in their eyes as if they had been alive for a very long time.${d.more ? ' They have brought a friend, since it is easier to bear for two.' : ''}`,
     (d) => `They have got as far as your four hundredth year, and have said that they have to go now, there is a raid.${d.more ? ' With ' : ' It is by those with '}${d.banner}${d.more ? ' there is one more than there was, who has heard that you tell stories' : ''}.`,
   ] },

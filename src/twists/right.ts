@@ -82,13 +82,14 @@ function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; ta
     if (!how.away && how.tale === undefined) ctx.tell('right', 16, { what: titleOf(pastimes, h, life), did: say }, id, { way: s.had.length - 1 });
   }
 }
-/** A hand has just done something. What it met for the first time in any life was in the way of what is wanted. */
-function hurries(s: Right, ctx: Ctx) {
+/** A hand has just done something. If that was for the first time in any life, or it met something that was, it was in the way of what is wanted. */
+function hurries(s: Right, ctx: Ctx, cards: readonly DoCard[]) {
   const { life } = ctx.mind!;
   const lacks = putByElsewhere(ctx) - life.ennui;
   if (lacks <= 0 || s.eager === ctx.now) return;
-  let news = false;
-  for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
+  // That it has been done is written down only after this.
+  let news = cards.some(({ p, key }) => { const id = `deed:${p}.${key}`; return !(id in life.firsts || id in life.known); });
+  if (!news) for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
   if (!news) return;
   s.eager = ctx.now;
   life.ennui += Math.min(EAGER, lacks);
@@ -118,7 +119,7 @@ export const right: Room<Right> = {
   goesOn: ({ had }) => ({ had, now: [], waits: [], night: [], last: null }),
 
   did(s, { h, cards, good, touches }, ctx) {
-    if (!h) return hurries(s, ctx);
+    if (!h) return hurries(s, ctx, cards);
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
     if (!h.owed?.own || !(good || isRest(h, cards))) return;

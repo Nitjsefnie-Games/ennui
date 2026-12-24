@@ -38,7 +38,7 @@ const has = ({ box }: Ember, what: Kept): boolean => box.burnt.includes(what);
 
 /** One more beat with somebody there. */
 export function thinksOfIt(s: Ember, ctx: Ctx): void {
-  if (s.box.open >= 0 || !ctx.folded || !ctx.looked || s.said.company < FROM || !s.met.people) return;
+  if (s.box.open >= 0 || !ctx.folded || !ctx.looked || !s.lit || s.said.company < FROM || !s.met.people) return;
   s.box.open = s.said.company;
   ctx.tell('box', 14);
 }
@@ -67,7 +67,7 @@ export function brings(s: Ember, ctx: Ctx): void {
 export const IN_IT: Readonly<Record<Kept, { say: string; note(s: Ember): string }>> = {
   map: { say: 'a map', note: () => 'It shows the way up here. Without it every second one of those who come up to the candle would not find it: whoever brings tallow, and whoever comes to blow it out.' },
   almanac: { say: 'an almanac', note: (s) => `It says what comes after ${s.warming ? 'a winter' : 'a summer'}. Without it the draughts would stay as they are today for a day and a night, ${s.far ? 'slow, and heard at the door first' : 'quick, and here at once'}. After that somebody else would have to think of something.` },
-  letter: { say: 'a letter that you have never opened', note: () => 'You would never know what it says. Paper like that brings moths, and for as long as there is any of it nobody else would come to the light.' },
+  letter: { say: 'a letter that you have never opened', note: () => 'You would never know what it says. Paper like that brings moths, and for as long as there is any of it nobody else would come to the light while you look.' },
 };
 
 const isOpen = (s: Ember): boolean => s.box.open >= 0 && s.box.burnt.length < ALL.length;

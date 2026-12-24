@@ -29,7 +29,7 @@ const PILGRIMS = 4;
 export const believed = ({ fame }: Pick<Bazaar, 'fame'>, kind: Kind, want: Want): boolean => fame !== null && fame.as === want && (fame.kind === kind || fame.also === kind);
 const ready = (s: Bazaar): boolean => s.past.listens !== undefined;
 const TOO_MUCH: readonly Kind[] = ['goat'];
-const tellable = (s: Bazaar, kind: string, as: string): boolean => kind in GOODS && !TOO_MUCH.includes(kind as Kind) && QUALITIES.includes(as as Quality) && s.table.some((t) => t?.kind === kind) && !GOODS[kind as Kind].is.includes(as as Quality) && !believed(s, kind as Kind, as as Quality);
+const tellable = (s: Bazaar, kind: string, as: string): boolean => kind in GOODS && !TOO_MUCH.includes(kind as Kind) && QUALITIES.includes(as as Quality) && s.table.some((t) => t?.kind === kind) && !GOODS[kind as Kind].is.includes(as as Quality) && !believed(s, kind as Kind, as as Quality) && !s.signs.up.includes(`is-${as}`);
 
 /** Who is waiting for something like that, by name. */
 const waiting = (s: Bazaar, as: Quality): string[] => [...s.sitters.filter((x) => x.wants.includes(as)), ...s.guests.filter((g) => g.want === as)].map((x) => x.name.replace(/^The /, 'the '));

@@ -489,7 +489,9 @@ function settleIn(s: Tide, ctx: Ctx, kind: Kind, spot: number) {
   const again = s.met.includes(kind);
   // The youngest who works there, if they can be spared. Whoever moves here is not there any more.
   const all = kind === 'folk' ? ctx.world('people', [] as readonly { id: number; name: string; trait: string; at: string }[]) : [];
-  const settler = all.length > 6 ? all.findLast((p) => p.at !== '' && p.at !== 'edge' && p.trait !== 'looks') : undefined;
+  const same = isFriend(s, 'folk') ? all.find((p) => p.id === s.past.folk?.id) : undefined;
+  if (kind === 'folk' && !same && isFriend(s, 'folk')) s.friend = null;
+  const settler = same ?? (all.length > 6 ? all.findLast((p) => p.at !== '' && p.at !== 'edge' && p.trait !== 'looks') : undefined);
   const name = settler?.name ?? 'Somebody';
   s.folk[kind] = { at: spot, since: tideNo(s), sour: 0, name, id: settler?.id ?? 0 };
   delete s.away[kind];
@@ -515,7 +517,8 @@ function goes(s: Tide, ctx: Ctx, kind: Kind, why: so.Why, known = false) {
   const d = s.folk[kind];
   if (!d) return;
   delete s.folk[kind];
-  if (isFriend(s, kind)) s.friend = null;
+  // Whoever has only been flooded out of the hut comes back to it.
+  if (isFriend(s, kind) && !(kind === 'folk' && why === 'drowned')) s.friend = null;
   s.away[kind] = tideNo(s);
   const { n, drills = 0 } = s.past[kind] ?? {};
   s.past[kind] = { why, hand: ctx.habit === 0 && BY_HAND.includes(why), at: d.at, high: s.ground[d.at]!, id: d.id, drills: drills + Number(ctx.habit > 0), n: { ...n, [why]: (n?.[why] ?? 0) + 1 } };
