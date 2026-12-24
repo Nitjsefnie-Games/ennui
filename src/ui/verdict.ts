@@ -482,8 +482,7 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   const tale = v.word === 'leave' && !x.nature ? complaintOf(game, session, x) : undefined;
   if (!tale) return v.word === 'leave' && isWaiting(game, session.life, x, v) ? { ...v, waits: true } : v;
   const like = [...complaintsIn(game, session).values()].filter((t) => isSameKind(t, tale)).length;
-  const place = game.pastimes.get(tale.p)!.name;
-  const said = `${like > 1 ? `It does the same too often for the ${place}, and so ${like === 2 ? 'does another' : `do ${like - 1} others`}` : `The ${place} ${tale.at > session.life.now ? 'would complain of it on a night like this one' : 'has complained of it'}`}: “${sayTale(tale, game.pastimes)}”`;
+  const said = like > 1 ? `It does the same too often for the ${game.pastimes.get(tale.p)!.name}, and so ${like === 2 ? 'does another' : `do ${like - 1} others`}: “${sayTale(tale, game.pastimes)}”` : sayComplaint(game, session, tale);
   return { ...v, like, ...(side(game, v) > 0 ? { blamed: said } : { word: 'redo', why: said }) };
 }
 /** Whether one that has nothing to do has done all that there was: it did as it was told the last time, or is only called when nothing has called it for now. */
@@ -524,6 +523,15 @@ export function complaintsIn(game: Game, session: Session): ReadonlyMap<number, 
   return all;
 }
 export const complaintOf = (game: Game, session: Session, { id }: Pick<Habit, 'id'>): Tale | undefined => complaintsIn(game, session).get(id);
+const sayComplaint = (game: Game, { life }: Pick<Session, 'life'>, tale: Tale): string => `The ${game.pastimes.get(tale.p)!.name} ${tale.at > life.now ? 'would complain of it on a night like this one' : 'has complained of it'}: “${sayTale(tale, game.pastimes)}”`;
+/** What a place has said against one, for as long as it is not known what is to be done about it: nobody has to wait for all the others to hear of that. Of several of which it says the same the first is enough. */
+export function complainedOf(game: Game, session: Session, x: Habit): string {
+  const { habits } = session.life;
+  // It may have done something since the page was laid out.
+  const now = allJudged(game, session) ? undefined : habits.find((y) => y.id === x.id);
+  const tale = now && complaintOf(game, session, now);
+  return tale && !isSaidBefore(game, session, now, habits) ? sayComplaint(game, session, tale) : '';
+}
 /** Whether it goes on about something that is not there, and not only because its occasion is over: see `hasDone`. One that does something on nights like this one has its occasion still to come. */
 export const isAstray = (game: Game, session: Session, x: Habit): boolean =>
   lostCards(game, session.life, x).length > 0 && !hasDone(game, session.life, x) && courtOf(game, session).worth.get(keyOf(x))?.idle !== false;
@@ -558,8 +566,8 @@ function isDue(game: Game, session: Session, x: Habit, sees: (x: Habit) => boole
   // What is to be done goes by those that do harm, wherever on the page they are.
   return !!age && (!!age.over || isKnownToHarm(game, session, x) || sees(x));
 }
-/** Whether any of them is not of now that somebody sees. */
-export const isAnyDue = (game: Game, session: Session, sees: (x: Habit) => boolean): boolean => session.life.habits.some((x) => isDue(game, session, x, sees));
+/** Whether there is anything to find out: any of them is not of now that somebody sees, or it is not known what is to be done. */
+export const isAnyDue = (game: Game, session: Session, sees: (x: Habit) => boolean): boolean => !allJudged(game, session) || session.life.habits.some((x) => isDue(game, session, x, sees));
 /** Finds out what each of them is worth, those that somebody `sees` and those of the page `own` first, and what is to be done. `tell` hears of each, and of nobody once all of it is known. A number that is not of now is only asked again where somebody sees it: one change makes all of a place old. */
 export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => void, own?: string, sees: (x: Habit) => boolean = () => true): Generator<void, void> {
   const { habits } = session.life;

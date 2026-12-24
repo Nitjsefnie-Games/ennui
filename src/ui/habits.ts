@@ -36,7 +36,7 @@ import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
 import { BUDGET, inFrames, OPENED } from './frames.ts';
-import { allJudged, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
 import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
@@ -522,6 +522,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** Says what is to be said of a habit, in the list and where it is opened. */
   const judged = (x: Habit) => {
     const [at, v] = [rows.get(x.id), verdict(x)];
+    const blamed = at && !v?.word ? complainedOf(game, session, x) : '';
+    if (blamed) return at!.line.replaceChildren(`${blamed} The page tries what is to be done about it.`);
     if (!at || !v) return;
     const number = numberOf(game, v);
     const much = () => { const el = h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number); looksLike(el, howOf(v)); return el; };
@@ -722,7 +724,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   }
   const [standOut, folds] = [h('section', { class: 'standing-out', 'aria-label': 'What stands out' }), h('div', { class: 'folded-up' })];
   // That there is a child is worth no look: it is brought up where its way is the better one, and that is something to do.
-  const asks = (x: Habit) => astray.includes(x) || inVain(life, x, session) || sad.includes(x);
+  const asks = (x: Habit) => astray.includes(x) || inVain(life, x, session) || sad.includes(x) || complainedOf(game, session, x) !== '';
   const doors = new Map(places.map(({ p }) => {
     // Those of the page that somebody comes from are what they are looking for, unless there are too many to look through.
     const door: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(p) || (p === own && !opened.has(`${p}${SHUT}`) && !isCrowd(life)), ontoggle: () => { opened.delete(door.open ? `${p}${SHUT}` : p); opened.add(door.open ? p : `${p}${SHUT}`); } }, h('summary', {}, game.pastimes.get(p)?.name ?? ''));

@@ -7,7 +7,7 @@ import { twists } from '../src/twists/index.ts';
 import { moveOn, tonight } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayAgainst } from '../src/ui/spoilt.ts';
-import { ageIn, isAnyDue, judgeAll, judgeOne, verdictOf } from '../src/ui/verdict.ts';
+import { ageIn, allJudged, isAnyDue, judgeAll, judgeOne, verdictOf } from '../src/ui/verdict.ts';
 
 /** How old the number beside a habit is, and what makes it so. */
 
@@ -73,6 +73,17 @@ test('advice does not outlive the number that it was given for: once one habit i
   expect([alone.age, ['leave', undefined].includes(alone.word)]).toEqual([undefined, true]);
   run(judgeAll(game, session, () => {}));
   expect(words().get(one!.id)).toBe('leave');
+});
+
+test('in another evening it is found out again what is to be done, also where nobody sees any of those that are old', () => {
+  const session = open(readFileSync(new URL('./saves/v5-pastime-2.json', import.meta.url), 'utf8'));
+  run(judgeAll(game, session, () => {}));
+  expect(isAnyDue(game, session, () => false)).toBe(false);
+  having(session, 0.5);
+  expect(moveOn(game, session)).toBe(true);
+  expect(isAnyDue(game, session, () => false)).toBe(true);
+  run(judgeAll(game, session, () => {}, undefined, () => false));
+  expect([allJudged(game, session), isAnyDue(game, session, () => false)]).toEqual([true, false]);
 });
 
 test('one that has nothing to do is asked again for whoever opens the page, and not each minute that somebody is on it', () => {
