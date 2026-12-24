@@ -21,9 +21,10 @@ button {
   min-height: 44px; cursor: pointer; touch-action: manipulation;
 }
 button:hover { border-color: var(--dim); }
-/* What cannot be had yet is what somebody wants to read. */
-button:disabled { border-style: dashed; cursor: default; }
-button:disabled, button:disabled :is(span, small) { color: var(--dim); }
+/* What cannot be had yet is what somebody wants to read. It looks like that on every page, whatever its keys look like, and a picture is all that is faint. */
+#game button:disabled { background: none; border-style: dashed; cursor: default; }
+#game button:disabled, #game button:disabled :is(span, small) { color: var(--dim); }
+#game button:disabled svg { opacity: 0.4; }
 :focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 
 header {

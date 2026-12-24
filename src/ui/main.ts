@@ -724,7 +724,7 @@ function decide(p: string, { deed, say, lead, choices, put }: Decision) {
   const least = Math.min(...choices.map((x) => price(x.args)));
   const press = (key: string, args: Args) => () => { doDeed(p, key, { ...args }); sheet.close(); };
   open(say, h('div', {}, h('p', {}, lead),
-    // What only a hand can do is done once, and for good, so the press that chooses it is not yet the one that does it.
+    // What only a hand can do cannot be taken back, so the press that chooses it is not yet the one that does it.
     h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)())
       : choices.map((x) => h('button', { class: 'wide', disabled: !spec.can(s, x.args, ctx), onclick: press(deed, x.args) }, h('span', {}, named(x)), h('small', {}, x.note))))),
     least > 0 && h('p', { class: 'note' }, sayShort(life, least) || sayLeft(least, life.ennui)),

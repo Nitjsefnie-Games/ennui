@@ -14,7 +14,7 @@ import { driesIn, isWet, OPENS, sealed, willCome } from './ember/post.ts';
 import type { Ember } from './ember/rules.ts';
 import { AFTERNOON, unsat } from './hamlet/bench.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
-import { candidates, isCounting, nameless, naming, willAsk } from './hamlet/named.ts';
+import { candidates, countedIn, isCounting, nameless, naming, willAsk } from './hamlet/named.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
 import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
@@ -84,7 +84,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const days_ = nameless(s) ? candidates(s).map(naming) : [];
     return { soon: m.open === 0 || willAsk(s), all: [
       ...(unsat(s) ? [one('bench', AFTERNOON, 'to sit on a bench for an afternoon', true)] : []),
-      ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true), most: Math.max(...days_), ...(isCounting(s) && { due: 'They are counting the days once more.' }) }] : []),
+      ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true), most: Math.max(...days_), ...(isCounting(s) && { due: `They are counting the days once more, for ${minutes(countedIn(s))} yet.` }) }] : []),
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
       ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(old ? [{ key: 'days', n: Math.min(...days), most: Math.max(...days), at: `p${old.id}`, say: `twelve more days for ${old.name}, who has not long left. They would be somebody else’s`, small: true as const }] : []),

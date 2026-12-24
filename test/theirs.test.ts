@@ -243,6 +243,8 @@ test('of what is paid for bit by bit all of it is said when it is begun, and not
   const begun = all.step(life, { do: 'deed', ...card });
   expect(begun.ennui).toBeLessThan(60);
   expect(dearly(all, begun, card)).toBeUndefined();
+  // Also where a hand has paid for something else in between, and there is plenty.
+  expect(dearly(all, { ...begun, ennui: 200, spent: [...begun.spent, { at: 0, n: 1, what: 'to have a rope', by: 0 }] }, card)).toBeUndefined();
 });
 
 test('what comes once is said before it is paid for however much there is', () => {
