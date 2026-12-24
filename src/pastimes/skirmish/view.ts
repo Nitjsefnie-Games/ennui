@@ -372,7 +372,11 @@ export const skirmishView: View = {
         const mine = i < seats.length;
         const el = h('button', { class: `one ${mine ? 'ours' : band[i - seats.length]!.bent === 'large' ? 'theirs large' : 'theirs'}`, 'data-is': key, onclick: () => pick(i) });
         el.append(mine ? figureOf(s, people[seats[i]!]!.trait, seats[i]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'match' ? double(i - seats.length, i === seats.length ? loot : []) : banner === 'light' ? person('', '#7681a8') : stranger(scene!.foes[i - seats.length]?.of ?? banner, i === seats.length ? loot : []));
-        if (mine) el.append(h('span', {}, people[seats[i]!]!.name.replace(/^The /, '').replace(/^(other|small|spare|left|right) .*/, '$1')));
+        if (mine) {
+          // Of two of a kind the first word is enough: a name is no wider than whoever has it.
+          const name = people[seats[i]!]!.name.replace(/^The /, '').replace(/^(other|small|spare|left|right) .*/, '$1');
+          el.append(h('span', { class: name.length > 7 ? 'long-name' : '' }, name));
+        }
         if (old) old.replaceWith(el);
         else folk.append(el);
         bodies[i] = el;

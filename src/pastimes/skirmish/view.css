@@ -251,6 +251,7 @@
   #game[data-pastime='skirmish'] .goes-on > .under { bottom: 100%; margin-bottom: 4px; }
   [data-pastime='skirmish'] .thread { grid-area: 3 / 1; }
   [data-pastime='skirmish'] .edge .spool { display: none; }
+  [data-pastime='skirmish'] .one .long-name { font-size: 0.6rem; letter-spacing: -0.03em; }
   [data-pastime='skirmish'] .verdict { position: absolute; inset: -60px 10px auto; height: 60px; margin: 0; }
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
   [data-pastime='skirmish'] .says { line-height: 1.95; }
