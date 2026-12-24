@@ -12,6 +12,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     What has been put somewhere stays in the hand, so that it can be moved on until it stands right.
   - *What would come of it* is there as well: the way that those who cross the shore would take then, and in words whether the water would go over a heap. A square on which nothing would come of it is crossed out, with the reason below the chart.
   - The squares in which something was done stay marked for six seconds. A mouse shows its square before it is pressed, and the arrow keys theirs.
+  - *A stroke does one thing.* A full bucket turns the hand to heaping once the stroke is over, and an empty one to digging, and says so. A hand that was turned like that does not take back what it did in the
+    last six seconds: whoever draws the same line again is told that the bucket is full. Whoever has pressed “Heap” means it.
   - *To and fro is worth nothing.* There is no ennui in digging out what a hand has heaped up since the water was last out, in filling up what it has dug, or in moving the same thing a second time.
 - **Three rules for every cell:** water runs down, running water carries ground along and lays it down where it slows, and
   ground that is too steep slides. Channels wander, silt up, break out and leave islands without being told to. Shallow
@@ -21,7 +23,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   breach, the reeds, the island, the nest, the hut, under the bell, where the water stops, beside the river, where your hand was last. The words appear on the
   chart as each is met, and habits use the same ones, so they go where the water has moved the place to.
 - **Who comes, and for what.** The first prints are there after a minute. Asking after anybody, met or not, says what they want,
-  what is wrong with the shore for them at this moment and where, by the same check that decides whether they come:
+  what is wrong with the shore for them at this moment and where, by the same check that decides whether they come. The page asks first: whoever opens it sees a ring where something is missing, and in it, pale,
+  whoever misses it, first of all somebody who lives there and will not be able to stay. That ends when somebody comes, or goes, or a hand has asked after anybody. The ring stays while the spade is changed.
   - a crab, for bare wet sand. It makes holes in whatever bank was heaped up last;
   - a heron, for still fresh water with reeds beside it and not all over it. It eats the crab, and leaves when somebody
     digs within two steps of it;
