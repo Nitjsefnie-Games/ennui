@@ -198,7 +198,7 @@ function judge(s: Tasks, ctx: Ctx): void {
   const hands = [s.tally, s.was].find((x) => x?.from === night.from)!.hands.flatMap((id) => life.habits.find((h) => h.id === id) ?? []);
   const { at } = s.now;
   s.now.nights += 1;
-  s.last = { task: { ...s.now }, came, ok, to: night.to, took: { habits: hands.length, cards: hands.reduce((n, h) => n + cardsIn(h), 0), anew: hands.every((h) => h.made >= at) } };
+  s.last = { task: { ...s.now }, came, ok, to: night.to, took: { habits: hands.length, cards: hands.reduce((n, h) => n + cardsIn(h), 0), anew: hands.every((h) => h.made >= at || s.out?.lent.includes(h.id)) } };
   if (!ok) return;
   const name = `${s.now.p}.${s.now.key}`;
   s.done[name] = (s.done[name] ?? 0) + 1;
@@ -269,7 +269,9 @@ export const tasks: Room<Tasks> = {
   leaves(s, ctx) {
     const mind = ctx.mind!;
     if (!s.now || !s.slate.lent || s.out) return;
-    const lent = s.slate.drafts.map((x) => { const h = mind.write(x, x.id); h.nature = true; return h.id; });
+    // Whoever waits calls once more after a habit has just been written, and all of them would call at once as somebody leaves. What is lent is there as if it had been for as long as the last of the others, as it was on the nights that were tried.
+    const made = mind.life.habits.reduce((at, h) => Math.max(at, h.made), 0);
+    const lent = s.slate.drafts.map((x) => { const h = mind.write(x, x.id); Object.assign(h, { nature: true, made }); return h.id; });
     const rest = restsFor(s.slate).filter((id) => mind.life.habits.some((h) => h.id === id && h.on));
     for (const id of rest) mind.rest(id, false);
     s.out = { lent, rest };
