@@ -105,7 +105,7 @@ export interface Hall {
     /** How many evenings have ended like that before. A save from before that was counted does not say. */
     nth?: number } | null;
   /** How often each kind of thing has been said. */
-  said: Partial<Record<Got | Stir | NonNullable<Picture['why']> | `ends-${Got | 'none' | 'held' | 'dark' | 'empty'}`, number>>;
+  said: Partial<Record<Got | Stir | 'ahead' | NonNullable<Picture['why']> | `ends-${Got | 'none' | 'held' | 'dark' | 'empty'}`, number>>;
   /** Lamps that they have left in their windows, and for how many beats until one of them goes out. */
   lamps: number;
   burn: number;
@@ -301,7 +301,7 @@ function replies(s: Ember, ctx: Ctx) {
   const { after } = s.hall;
   const habit = (after[`${play.what}>${what}`] ?? 0) > 1;
   play.what = what;
-  const picture: Picture = { what, size: play.size, got, by: 'them', n: counts(s, 'them'), ...(habit && { told: true as const }), ...(it.loud && { loud: it.loud }) };
+  const picture: Picture = { what, size: play.size, got, by: 'them', n: counts(s, habit ? 'ahead' : 'them'), ...(habit && { told: true as const }), ...(it.loud && { loud: it.loud }) };
   play.row.push(picture);
   if (got === 'murmur') return;
   feels(play, got);

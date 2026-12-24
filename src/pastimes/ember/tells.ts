@@ -48,6 +48,8 @@ const YAWNS: Readonly<Record<NonNullable<Picture['why']>, readonly string[]>> = 
 /** They go on as whoever sits here has always gone on. It is one of them who does it, and nobody may take that for a habit of the player's. */
 const AHEAD = [
   'Down there somebody has seen you go on like that before, and has put up a hand first: {x}.', '“Now comes {x},” says one of those on the chairs, and holds it up before you can.', 'One of them was quicker than you, and it is {x}. You always go on like that, and by now they know it.',
+  'Somebody whispers what comes next, and somebody else cannot wait for it: {x}.', 'The front row has kept a list of how you go on. Next on it was {x}, so there it is.', 'Your hands are still on their way, and somebody down there is there already, with {x}.',
+  'One of them has bet on what comes now, and is not going to leave it to you: {x}.',
 ];
 const GOES = ['{x} has gone home.', '{x} has got up, on the tips of their toes, so that everybody has noticed.', '{x} has remembered something on the stove.', '{x} is stretching their legs, down the road.'];
 const KNOWS = ['{x} has seen it before.', '{x} yawns.', '{x} says how it goes on.', '{x} knows that one.'];
