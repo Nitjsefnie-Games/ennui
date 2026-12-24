@@ -47,6 +47,8 @@ export interface Around {
   open(title: string, body: HTMLElement, at?: Place): void;
   /** Where on the open sheet somebody is who has pressed `on`. */
   where(on?: Element): Place;
+  /** Brings that under their finger again, unless they have gone on meanwhile. */
+  putBack(place: Place): void;
   close(): void;
   /** What a place looks like, in a sentence. */
   describe(p: string, life: Life): string;
@@ -309,7 +311,7 @@ export class Nights {
     return Array.from({ length: OTHERS }).every((_, i) => this.#known.has(this.#keyOf(i, habits)));
   }
   /** The list of all that has been tried, drawn anew whenever there is more to be read in it. Whoever has something back is led to the sheet. */
-  #tries(): { el: HTMLElement; draw(): void } {
+  #tries(stays = false): { el: HTMLElement; draw(): void } {
     const { game, session, deed } = this.#to;
     const el = h('div', {});
     return { el, draw: () => {
@@ -317,7 +319,7 @@ export class Nights {
       const open = el.querySelector('details')?.open;
       el.hidden = tries.length < 2;
       if (el.hidden) return;
-      const list = triesList(tries, needsOf(game.pastimes, this.#task!), slate, (x) => !this.#isNow(x), (at) => { deed('back', { at: String(at), say: sayTry(game, session.life, slate, tries) }); this.show(this.#to.where()); }, this.#task!.began);
+      const list = triesList(tries, needsOf(game.pastimes, this.#task!), slate, (x) => !this.#isNow(x), (at) => { deed('back', { at: String(at), say: sayTry(game, session.life, slate, tries) }); this.show(stays ? this.#to.where() : undefined); }, this.#task!.began);
       if (open) list.querySelector('details')?.setAttribute('open', '');
       el.replaceChildren(list);
     } };
@@ -507,7 +509,7 @@ export class Nights {
 
   /** `at` is where on it they were: whoever comes back to it from something on it has not been led away. */
   show(at?: Place): void {
-    const { game, session, open, close, deed, where } = this.#to;
+    const { game, session, open, close, deed, where, putBack } = this.#to;
     const task = this.#task;
     const spec = task && specOf(game.pastimes, task);
     this.#heard = task?.at ?? -1;
@@ -543,7 +545,7 @@ export class Nights {
       h('button', { class: 'strike', 'aria-label': `Rub out ${name}`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'rub out')); });
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
-    const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', {}, 'And tonight?')), this.#tries(), h('p', { class: 'they-say' }, spec.say(task.d))];
+    const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', {}, 'And tonight?')), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
     tries.draw();
     const anew = lastSlate(tasksOf(life)!, life.habits);
     /** Whoever else changes what the cards on the slate go by, on whichever page. */
@@ -568,6 +570,7 @@ export class Nights {
       list(all);
       if (all.length < OTHERS) return;
       share(all);
+      if (at) putBack(at);
       if (all.every((x) => isMet(x.came))) {
         this.#solves();
         undone.hidden = true;

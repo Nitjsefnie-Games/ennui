@@ -155,7 +155,7 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
   const more = h('details', { class: 'ahead-more', hidden: true }, h('summary', {}, 'What else there is to it'), further);
   const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, brief(said));
   // Whatever stands over the cards while they are changed is short, so that a word and its number are in sight together. The rest stands below them.
-  const others = h('div', {});
+  const others = h('div', { class: 'other-words' });
   const below = h('div', { class: 'ahead-below' }, soon, others, more, lead, when);
   const note = h('p', { class: 'note not-yet' }, SCALE);
   const found = () => 'rule:mind.ahead' in session.life.firsts || 'rule:mind.ahead' in session.life.known;

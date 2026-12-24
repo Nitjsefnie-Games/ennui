@@ -714,7 +714,7 @@ ul.came-to .met b { color: #e9c46a; }
 .on-slate > summary small { display: block; color: var(--dim); font-size: 0.8rem; }
 .on-slate .row { margin: 0 0 8px; }
 /* Whoever is at work on what somebody has asked for is not led to something else. */
-.asked:not(.aside) + .editor .ahead-below, .asked:not(.told, .aside) + .editor :is(.last-night.ahead, .not-yet) { display: none; }
+.asked:not(.aside) + .editor .ahead-below > :is(.other-words, .ahead-more, .what-is-wrong), .asked:not(.told, .aside) + .editor :is(.last-night.ahead, .ahead-below, .not-yet) { display: none; }
 .all-else { font-size: 0.86rem; padding: 0.1em 0.7em; margin-bottom: 4px; }
 .in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }

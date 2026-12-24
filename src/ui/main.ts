@@ -129,7 +129,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1219,8 +1219,19 @@ function open(title: string, body: HTMLElement, { at, row, y = 0 }: Place = { at
   }
   holds();
   sheet.scrollTop = at;
-  const old = row && sheet.querySelector(`[data-row="${row}"]`);
-  if (old) sheet.scrollTop += old.getBoundingClientRect().top - y;
+  moved = false;
+  putBack({ at, row, y });
+}
+/** Whether somebody has done anything on the sheet since it was laid out: then it goes nowhere by itself. */
+let moved = false;
+for (const x of ['wheel', 'touchmove', 'pointerdown', 'keydown']) sheet.addEventListener(x, () => { moved = true; }, { passive: true });
+/** Puts what they had pressed under their finger again, also once more when what stands there is known in full. */
+function putBack({ row, y = 0 }: Place): void {
+  const old = row && !moved && sheet.querySelector(`[data-row="${row}"]`);
+  if (!old) return;
+  const fold = old.closest('details');
+  if (fold) fold.open = true;
+  sheet.scrollTop += old.getBoundingClientRect().top - y;
 }
 
 /** `at` is how far down the list they were. */

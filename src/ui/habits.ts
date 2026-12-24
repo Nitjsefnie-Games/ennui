@@ -1160,6 +1160,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const short = sayShort(life, cost);
     // What changes one's own from there on is no trial, and takes what it takes.
     const real = or ? priceOf(life, game.pastimes, draft).n : 0;
+    const notReal = or && !isOpen() ? sayShort(life, real) || (refusal(life, game.pastimes, draft) ?? '') : '';
     const dear = roomless && !or ? '' : sayPrice(game, life, draft, first);
     const idle = no ? '' : sayIdle(game, life, draft);
     const full = cardsIn(draft) >= MOST_CARDS;
@@ -1198,12 +1199,12 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('label', { class: 'named' }, 'What you call it', field),
       asking ? night!.el : eve ? eve.note : '',
       asking ? '' : once ?? like?.el ?? '',
-      h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), unread,
+      h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), !!notReal && !no && h('span', { class: 'unread', role: 'status' }, `${or!.say}? ${notReal}`), unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
           onclick: (e: Event) => { if (isSure(e, cost) && take(draft)) close(true); },
         }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
-        !!or && h('button', { disabled: isOpen() || real > life.ennui || refusal(life, game.pastimes, draft) !== undefined, onclick: (e: Event) => { if (isSure(e, real) && or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
+        !!or && h('button', { disabled: isOpen() || notReal !== '', onclick: (e: Event) => { if (isSure(e, real) && or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();

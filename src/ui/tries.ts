@@ -24,6 +24,8 @@ function between(was: Some, now: Some): { anew: [old: HabitDraft, now: HabitDraf
 }
 /** So many cards that are others name a habit that was written anew. With more it is another habit. */
 const FEW = 2;
+/** What there is to say of one on which nothing else is written than before. */
+const NAMELESS = 'The same in another order';
 /** So much of what was done is named, and the rest counted. */
 const NAMED = 2;
 /** What sets a slate apart from whichever of those that were tried is most like it, the later of two that are. */
@@ -38,15 +40,16 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
     const other = (cards: string[], others: string[]) => cards.flatMap((y, i) => (others.includes(y) ? [] : [i]));
     const say = (of: HabitDraft, those: number[]) => listed(those.map((i) => `“${sayCard(game, life, of, i)}”`));
     const [come, gone] = [other(b, a), other(a, b)];
+    if (come.length + gone.length === 0) return `${nameOf(x, now.drafts)} with the same cards, in another order or number`;
     if (come.length > FEW) return `with ${nameOf(x, now.drafts)}`;
     // Mostly a habit is called by what it does. Where that is another it says so itself, and else it is said which habit it is.
-    const on = [...(come.length > 0 ? come.map((i) => i > x.ifs.length) : [false])].some((x) => x) ? '' : `${nameOf(x, now.drafts)}: `;
+    const on = come.some((i) => i > x.ifs.length) ? '' : `${nameOf(x, now.drafts)}: `;
     return `${on}${come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`}`;
   };
   const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${x.name}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
   // What was there before anybody took note of what is tried is nothing that was done to another.
   if (tried.length === 0 && all.length > NAMED) return 'The slate as it was';
-  if (all.length === 0) return 'The same in another order';
+  if (all.length === 0) return NAMELESS;
   return capital([...all.slice(0, NAMED), ...(all.length > NAMED ? [`and ${all.length - NAMED} more`] : [])].join(', '));
 }
 
@@ -88,8 +91,8 @@ export function triesList(tries: readonly Try[], needs: readonly Need[], now: So
   const row = (x: Try, name = '') => {
     const on = isSlate(x, now);
     const say = lines.map((i) => `${needs[i]!.say}: ${x.came.map((came) => sayCame(needs[i]!, came[i]!)).join(', ')}`).join('; ');
-    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name} `}number ${x.no}, ${x.say}. ${say}`, onclick: () => back(tries.indexOf(x)) },
-      h('span', { class: 'what' }, h('b', {}, `${name && `${name} `}${x.no}. `), x.say, on && h('small', {}, ' on the slate now')),
+    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name} `}number ${x.no}, ${x.say || NAMELESS}. ${say}`, onclick: () => back(tries.indexOf(x)) },
+      h('span', { class: 'what' }, h('b', {}, `${name && `${name} `}${x.no}. `), x.say || NAMELESS, on && h('small', {}, ' on the slate now')),
       numbers(x.came));
   };
   return h('div', { class: 'tries' }, best && row(best, doesIt(best) ? 'It did:' : best.ok ? 'It did on other nights:' : 'Best:'), ...last.map((x) => row(x)),

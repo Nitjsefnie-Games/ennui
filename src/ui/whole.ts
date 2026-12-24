@@ -50,7 +50,8 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       const those = [field, ...shelves.querySelectorAll<HTMLElement>('summary, .word')].filter((x) => x.checkVisibility({ contentVisibilityAuto: true }));
       const at = those.indexOf(document.activeElement as HTMLElement);
       const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : undefined;
-      if (e.key === 'Enter' && at === 0 && sought() !== '') shelves.querySelector<HTMLElement>('.word')?.click();
+      // It puts away the keys of a phone as well, so it only leads to the first: the next one chooses it.
+      if (e.key === 'Enter' && at === 0 && sought() !== '') shelves.querySelector<HTMLElement>('.word')?.focus();
       else if (to === undefined || at < 0) return;
       else those[to]?.focus();
       e.preventDefault();
