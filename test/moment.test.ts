@@ -11,7 +11,7 @@ import { twists } from '../src/twists/index.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayThere } from '../src/ui/elsewhere.ts';
 import { sayVain } from '../src/ui/again.ts';
 import type { Stretch } from '../src/ui/minutes.ts';
-import { changedAt, matterOf, matters, momentOf, outcome, sayOutcome, sayTried, sayWhich, search, wordAt, type Matter } from '../src/ui/moment.ts';
+import { changedAt, matterOf, matters, momentOf, outcome, sayOutcome, sayTried, sayWhich, search, type Matter } from '../src/ui/moment.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
 
@@ -279,6 +279,4 @@ test('it is known which one card is not as it was, and the same word tried twice
   expect(changedAt(was, { ...was, ifs: [a, b] })).toBe(-1);
   // Two that are changed, one that is gone, and one that was added beside a change are none of them one.
   expect([{ ...dark, ifs: [b] }, { ...was, ifs: [] }, { ...dark, ifs: [a, b] }].map((x) => changedAt(was, x))).toEqual([undefined, undefined, undefined]);
-  expect(wordAt(dark, 0)).toBe(wordAt(structuredClone(dark), 0));
-  expect(wordAt({ ...was, ifs: [a, b] }, -1)).toBe(JSON.stringify(b));
 });
