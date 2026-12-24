@@ -121,6 +121,14 @@ export const staysIn = (life: Pick<Life, 'pastimes'>, pastimes: Places, place: s
     return stay?.p === place ? [stay.say] : [];
   });
 
+/** How many nights there are to be asked for in the places of this life, and those from elsewhere that were had, and how many were had. */
+export function nightsThere(life: Pick<Life, 'pastimes' | 'deal'>, pastimes: Places): { all: number; had: number } {
+  const done = tasksOf(life)?.done ?? {};
+  const names = new Set([...Object.keys(done), ...life.deal.flatMap((p) => Object.keys(pastimes.get(p)?.tasks ?? {}).map((key) => `${p}.${key}`))]);
+  const count = (name: string) => { const [p = '', key = ''] = name.split('.'); return specOf(pastimes, { p, key })?.times ?? 1; };
+  return { all: [...names].reduce((n, x) => n + Math.max(count(x), done[x] ?? 0), 0), had: Object.values(done).reduce((n, x) => n + x, 0) };
+}
+
 /** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
 function cameOf(s: Tasks, pastimes: Places, story: Story): Came[] | undefined {
   const tally = [s.tally, s.was].find((x) => x?.from === story.from);
@@ -172,7 +180,7 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   return (s.tally = newTally(from, needs));
 }
 
-/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of the first places, and never the same twice running where there is another. */
+/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, then those of the first places, and never the same twice running where there is another. */
 function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
   const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
@@ -180,7 +188,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
     const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
-    return d ? [{ p, key, d, order: done * 3 + (again ? 2 : 0) - (fresh ? 1 : 0) }] : [];
+    return d ? [{ p, key, d, order: done * 6 + (again ? 4 : s.last?.task.p === p ? 1 : 0) - (fresh ? 2 : 0) }] : [];
   }));
   const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };

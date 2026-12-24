@@ -8,6 +8,7 @@ import { burning, IN_IT, keeps } from './box.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { asked, CALLED, lamps, NEXT, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
+import { knocks, leaves } from './left.ts';
 import { answerable, byPost, ERRANDS, isWet, OPENS, sealed } from './post.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { busyAt, chair, dog, flutter, fox, moth, shows, vanes, works, type Wall } from './shadows.ts';
@@ -321,6 +322,17 @@ export const emberView: View = {
           g.moveTo(left + wide / 2, up);
           g.lineTo(left + wide / 2, up + tall);
           g.stroke();
+          // Somebody has answered, and it still does.
+          if (host.world<Readonly<Record<string, number>>>('had', {})['ember.knock'] && (reduced() || knocks(t))) {
+            const [fx, fy] = [left + wide * 0.23, up + tall * 0.86];
+            const far = g.createRadialGradient(fx, fy, 0.5, fx, fy, 9);
+            far.addColorStop(0, `rgba(255, 196, 112, ${0.75 * clear})`);
+            far.addColorStop(1, 'rgba(255, 176, 92, 0)');
+            g.fillStyle = far;
+            g.fillRect(fx - 9, fy - 9, 18, 18);
+            g.fillStyle = `rgba(255, 220, 160, ${clear})`;
+            dot(fx, fy, 1.6);
+          }
         }
         if (eye.dark > 0.75 && s.steady >= 5) {
           const blink = Math.sin(t * 0.7) > 0.96 ? 0 : 1;
@@ -513,6 +525,7 @@ export const emberView: View = {
             }
           });
           if (eye.seen < 0.45) return;
+          if (eye.clear > 0.5) leaves(on, host.world<Readonly<Record<string, number>>>('had', {}));
           const alone = eye.seen > 0.9 && eye.clear < 0.5;
           FOLK.forEach((fx, i) => {
             const goes = alone ? { x: fx, y: 0 } : busyAt(i, n, eye.grown, fx, t * calm);

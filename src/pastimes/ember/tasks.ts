@@ -1,5 +1,5 @@
 import { nightsHad, often } from '../../core/tasks.ts';
-import type { TaleData, TaskSpec } from '../../core/types.ts';
+import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import type { Ember } from './rules.ts';
 
 /** Matches in the box. The second time it is about what else lies in the drawer, and that is asked for under a number of its own. */
@@ -9,8 +9,17 @@ const [CUTS, SPOONS] = [90, 165];
 const again = (d: TaleData) => Number(d.n) !== BOX;
 const PLACE = { p: 'ember' } as const;
 const lit = { ...PLACE, key: 'lit', op: 'is', v: 'lit' } as const;
+const out = { ...lit, v: 'out' } as const;
+const isLeft = (ctx: Ctx, ...what: string[]): boolean => what.every((x) => ctx.world<readonly string[]>('left', []).includes(x));
+const had = (ctx: Ctx, name: string): number => ctx.world<Readonly<Record<string, number>>>('had', {})[name] ?? 0;
 /** Strokes of a clock. One each winter are ten of a night, or sixteen where nothing has folded yet, and one every twenty minutes 23. A card that asks for the marks on the door frame can say ten, twelve or fifteen, and not thirteen, so it takes two that share them. */
 const STRIKES = 13;
+/** The next time each of them has to last: by a timer of five minutes for all thirteen it is dark for 135 and light for 865. Whoever waits like that each time that it goes out has it light for 670 to 780, and whoever leaves it out for each winter 750. */
+const [RINGS, AWAKE] = [100, 820];
+/** How many habits may have to do with it, and spoons of tallow. Five are what everybody has. Whoever leaves the scissors out has four, and takes 160 to 200 spoons, since a long wick eats for two; with one habit that does something else as well it is 98 to 132. */
+const [HANDS, FED] = [4, 145];
+/** It goes out twice for a short time and then for a long one, over and over: every third time for so much of the night, light for so much, and so many times. Whoever makes all of them long has 140 to 230 and light for 350 to 590, and no more than 16 of them. Whoever goes by the winters has 150 to 170 of the first, or not enough light. */
+const [LONG, BETWEEN, KNOCKS] = [190, 530, 15];
 /** Thieves with a place at the wick, and dogs no larger than a thumb. By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23. */
 const [SUPPERS, THUMBS] = [15, 14];
 /** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 150. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
@@ -48,23 +57,50 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   },
   /** The only thing that puts it out by the habits’ own doing and by nobody else’s are the scissors, so there can be exactly so many, and something has to count them. */
   thirteen: {
-    asks: (_s, _, ctx) => (ctx.folded && nightsHad(ctx) >= 2 && ctx.world<readonly string[]>('left', []).includes('chalk') ? { n: STRIKES } : undefined),
-    called: () => 'a night on which it strikes thirteen',
-    say: () => 'They have no clock down there. They have you: when the candle goes out it has struck, and when it is light again they say how late it is. Now one of them has heard of a clock that struck thirteen, and that nothing was the same after that. They would like to see. Only the scissors count. A draught has no idea what time it is.',
-    needs: () => [
+    times: 2,
+    asks: (_, done, ctx) => (ctx.folded && nightsHad(ctx) >= (done ? 6 : 2) && isLeft(ctx, 'chalk', ...(done ? ['egg'] : [])) ? { n: STRIKES, ...(done && { long: 1 }) } : undefined),
+    called: (d) => (d.long ? 'a night on which it strikes thirteen, and each of them can be heard' : 'a night on which it strikes thirteen'),
+    say: (d) => (d.long
+      ? 'It is about the clock. It has struck thirteen, they all agree on that. But some say that they have only seen somebody blink. You are so quick with the match. A stroke has to be let ring: one sits up, one says “listen”, one looks for the slippers, and then it may be light again. So it is thirteen, as before, and each of them for a while. And no longer than that, or somebody goes to bed.'
+      : 'They have no clock down there. They have you: when the candle goes out it has struck, and when it is light again they say how late it is. Now one of them has heard of a clock that struck thirteen, and that nothing was the same after that. They would like to see. Only the scissors count. A draught has no idea what time it is.'),
+    needs: (d) => [
       { say: 'times that scissors put it out, thirteen, and not one more', of: 'tale', name: 'ember.snipped', least: STRIKES, most: STRIKES },
-      { say: 'light for 80 of a hundred hours at least', of: 'time', so: [lit], least: 800 },
+      ...(d.long ? [{ say: `dark for ${RINGS / 10} of a hundred hours at least`, of: 'time' as const, so: [out], least: RINGS }] : []),
+      { say: `light for ${(d.long ? AWAKE : 800) / 10} of a hundred hours at least`, of: 'time', so: [lit], least: d.long ? AWAKE : 800 },
       { say: 'a light when you are back', of: 'morning', so: lit },
     ],
-    well: () => 'It has struck thirteen. They have all stood in the street in their nightshirts and waited for whatever comes after that. It was breakfast.',
+    well: (d) => (d.long
+      ? 'It has struck thirteen, and they have heard every one of them to the end. Between the seventh and the eighth somebody has finished a sock. In the morning they were all wide awake, and had their slippers on, and nowhere to go.'
+      : 'It has struck thirteen. They have all stood in the street in their nightshirts and waited for whatever comes after that. It was breakfast.'),
     amiss: [
       (_, n) => (n === 0 ? 'It has not struck once. They have sat up all night with their hats on, and nobody knows how late it is.'
         : n === STRIKES - 1 ? 'It has struck twelve. Everybody has waited for one more, and so has whoever counts, who has looked for the number on the door frame and has not found it.'
         : n < STRIKES ? `It has struck ${n}. That is a time like any other, and they have gone to bed by it.` : `It has struck ${n}. At thirteen they held their breath. At fourteen somebody said that it only had a cough, and after that nobody has kept count, on either side of the wall.`),
-      (_, n) => `It struck thirteen, and took its time over each. It was light for ${Math.round(n / 10)} of a hundred hours, and nobody can say of the others whether that was the clock.`,
+      (d, n) => (d.long ? `It has struck thirteen, one after the other, and it was dark for ${n < 10 ? 'none' : Math.round(n / 10)} of a hundred hours in all. They had only just said “listen”.` : `It struck thirteen, and took its time over each. It was light for ${Math.round(n / 10)} of a hundred hours, and nobody can say of the others whether that was the clock.`),
+      (d, n) => (d.long ? `They have heard each of them, and then they have heard the dark. It was light for ${Math.round(n / 10)} of a hundred hours, and somebody has said that this is no clock, this is a night.` : `It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.`),
       () => 'It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.',
     ],
-    stays: () => ({ p: 'ember', say: 'Over a door on the wall somebody has painted a clock. It has thirteen hours on it and no hands, since for that they have you.' }),
+    stays: (times) => ({ p: 'ember', say: times > 1 ? 'Over a door on the wall there is a clock with thirteen hours on it. By now somebody stands beside it with a pan and a spoon, and looks at you, and waits.' : 'Over a door on the wall somebody has painted a clock. It has thirteen hours on it and no hands, since for that they have you.' }),
+  },
+  /** Whatever a habit does it can do together with something else, and what comes to the same hour can go on the same habit. */
+  four: {
+    asks: (s, _, ctx) => (ctx.folded && s.kind === '' && had(ctx, 'ember.box') > 0 && nightsHad(ctx) >= 3 && ctx.habits.filter((h) => h.on && h.dos.some((d) => d.p === 'ember')).length > HANDS ? { n: HANDS } : undefined),
+    called: () => 'a night that a child can learn by heart',
+    say: () => 'There is a child on the wall who would like to know how you do it, with the light. They have begun to explain: when this is so you do that, and when that is so you do this. By then there were five of them, and more behind those, and the child can count to four. So they would like a night on which no more than four of your habits have anything to do with the candle. The rest as before: twelve matches, and nobody wants to have been fed to it for nothing.',
+    needs: () => [
+      { say: 'habits that do anything at the candle, four at most', of: 'hands', p: 'ember', most: HANDS },
+      { say: 'matches, twelve at most', of: 'deed', name: 'ember.light', most: BOX },
+      { say: `times that it is fed, ${FED} at most`, of: 'deed', name: 'ember.feed', most: FED },
+      { say: 'a light when you are back', of: 'morning', so: lit },
+    ],
+    well: () => 'The child knows it by heart. It has said it to all of them, and to the hens. Then it has asked what happens if one leaves out the third one, and since then everybody has had something to do at home.',
+    amiss: [
+      (_, n) => `There were ${n} of them. The child has got as far as the fourth, and has asked whether that was the end. They have said yes. It has not believed them.`,
+      (_, n) => `The child has learnt all of it, and has counted along. It took ${n} matches. It knows now what comes after twelve, and that nobody had wanted it to.`,
+      (_, n) => `It was simple, and it has eaten ${n} spoons of tallow. The child has asked who that was. They have given it something to do.`,
+      () => 'The child has said it all without a mistake, and it was dark. It thinks that this belongs to it.',
+    ],
+    stays: () => ({ p: 'ember', say: 'On the wall a child plays candle. It stands quite still with its arms up. The others have to be the draught, and it is always the smallest who has to be you.' }),
   },
   /** Whoever comes to the light is somebody to be got rid of, and here they are not. A thief wants more in the dish than there mostly is, and the small dog a lower flame. */
   guests: {
@@ -83,6 +119,24 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       () => 'They have all been, and in the morning it was dark. One of them must have put it out on the way home, so as not to wake you.',
     ],
     stays: () => ({ p: 'ember', say: 'On the wall the fox has a chair of its own by now, at the end, where it is darkest. Nobody else sits down on it. The hens say that it is only polite.' }),
+  },
+  /** Something has to know how often it was by now, something else how long it is to be, and a third thing when it is time for the next one. */
+  knock: {
+    asks: (_, __, ctx) => (ctx.folded && nightsHad(ctx) >= 5 && isLeft(ctx, 'chalk', 'egg') && had(ctx, 'hamlet.stars') > 0 ? { n: 0 } : undefined),
+    called: () => 'a night on which it goes out short, short, and long',
+    say: () => 'From down there one can see another light, a very long way off. You cannot, they say: you sit too close to your own. It goes out for a moment, and once more for a moment, and then for a good while, and then it begins again from the beginning. It has been doing that for as long as anybody can remember. They think that it is a question. They would like yours to do the same, all night, with enough light in between that one knows where the one ends and the next one begins. It would be rude not to say anything.',
+    needs: () => [
+      { say: `each third time it stays dark for long, for ${LONG / 10} of a hundred hours at least`, of: 'time', every: 3, so: [out], least: LONG },
+      { say: `light for ${BETWEEN / 10} of a hundred hours at least`, of: 'time', so: [lit], least: BETWEEN },
+      { say: 'times that it was dark for a while, fifteen at least', of: 'tale', name: 'ember.night', least: KNOCKS },
+    ],
+    well: () => 'Short, short, long, all night. Towards the morning the other light stayed on. It stayed on for so long that they were afraid for it. Then it went out: short, short, short, long. They have written that down, and nobody knows what it means, but it is about something else.',
+    amiss: [
+      (_, n) => (n < 5 ? 'It has not gone out for long at any third time. The other light has gone on asking, patiently, as one does with the deaf.' : `Of every third time it was dark for ${Math.round(n / 10)} of a hundred hours. They were all much the same, or the long one came now after one and now after three. Over there it was quiet for a while. Then it has asked again, more slowly.`),
+      (_, n) => `It was light for ${Math.round(n / 10)} of a hundred hours, and in the others it was dark, short, or long, nobody could say where the one ended. That is not an answer, they say. That is mumbling.`,
+      (_, n) => (n === 0 ? 'It has not gone out for as long as one needs to see it. It was a very bright silence.' : `It went out for a while ${often(n)}, all night. Whoever was watching over there had gone to get something to eat in between.`),
+    ],
+    stays: () => ({ p: 'ember', say: 'When the candle goes out there is another light in the window, a very long way off. It goes out as well then: short, short, and long. It may only be polite.' }),
   },
   /** What everybody’s first habit does is what is not wanted, and the moth and the fox are good for something: each keeps the doors shut for a while. */
   hand: {

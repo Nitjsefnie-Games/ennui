@@ -390,6 +390,8 @@ export const lived = (s: Hamlet, p: Person): number => Math.min(age(s, p), Math.
 export const WAITED = 12;
 export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+/** Where the bucket is wanted in each season, for whoever asks that it goes round. */
+export const BUCKET_ROUND: readonly Place[] = ['field', 'wood', 'chandlery', 'watch'];
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
 const able = (s: Hamlet, p: Person, day = s.day) =>
   grown(s, p) && p.hurt <= day && p.ill <= day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
@@ -3173,6 +3175,9 @@ export const hamlet: Pastime<Hamlet> = {
       show: (v) => (v === 'something' ? 'full of something' : 'empty'), options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
     },
     season: { say: 'the season', read: (s) => SEASONS[season(s.day)]!, show: String, options: () => SEASONS.map((value) => ({ value, say: value })) },
+    // Nobody meets these two: they are only for what a night is asked to be.
+    sat: { say: 'the time that somebody has sat at the Watch without a break', read: (s) => s.people.reduce((n, p) => (p.at === 'watch' ? Math.max(n, s.day - p.since) : n), 0), show: (v) => `${v} days` },
+    behind: { say: 'the goat', read: (s) => (goatAt(s) === BUCKET_ROUND[(season(s.day) + 3) % 4] ? 'yes' : 'no'), show: (v) => (v === 'yes' ? 'where the bucket belonged the season before' : 'somewhere else') },
     people: { say: 'how many people there are', read: (s) => s.people.filter((p) => p.trait !== 'goat').length, steps: [4, 6, 8, 10, 12, 15, 18] },
     bowls: { say: 'the number of empty bowls', read: (s, ctx) => empty(s, ctx.world('light', 700)), steps: [1, 2, 3, 4, 6, 8] },
     cradle: { say: 'the days since the last child', read: childless, steps: [3, 6, 9, 12, 18, 24] },

@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byWorth, isFor, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, withSlate, type Try } from '../src/twists/tasks.ts';
+import { byWorth, isFor, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, withSlate, type Try } from '../src/twists/tasks.ts';
 import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
 import { sayTry, shownOf } from '../src/ui/tries.ts';
@@ -397,9 +397,9 @@ test('of two places it is said which one was not as it should be', () => {
 });
 
 /** What each need of a night comes to, on two of them. */
-function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[]): readonly (readonly boolean[])[] {
+function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[], more = {}): readonly (readonly boolean[])[] {
   const place = life.pastimes[TASKS]!;
-  const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d: { n }, at: life.now, nights: 0 }, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
+  const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d: { n, ...more }, at: life.now, nights: 0 }, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
   return [1, 2].map((i) => {
     let last: Life = eve;
     for (const x of game.along(withChances(eve, i), [eve.now + NIGHT], undefined, [])) last = x as Life;
@@ -424,13 +424,15 @@ test('what did it the first time does not do it the second time, and is where th
   for (const met of comes(life, 'hamlet', 'stars', 1, [...no, snuff, thaw])) expect(met).toEqual([true, true]);
 });
 
+/** A habit from words: `p.when`, `p.sense op value`, and `p.deed slot=value`. */
+const card = (when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
+  const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; };
+  const sense = (x: string): IfCard => { const [word, op, v] = x.split(' ') as [string, 'is', string]; return { ...at(word), op, v: /^\d+$/.test(v) ? Number(v) : v }; };
+  return { name: `${when} ${dos.join()}`, when: at(when), ifs: ifs.map(sense), dos: dos.map((x) => { const [deed, ...args] = x.split(' ') as [string, ...string[]]; return { ...at(deed), args: Object.fromEntries(args.map((y) => y.split('='))) }; }) };
+};
+
 test('each of the others takes a thought of its own: the plain card for it is not enough, and there are two ways that are', () => {
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
-  const card = (when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
-    const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; };
-    const sense = (x: string): IfCard => { const [word, op, v] = x.split(' ') as [string, 'is', string]; return { ...at(word), op, v: /^\d+$/.test(v) ? Number(v) : v }; };
-    return { name: `${when} ${dos.join()}`, when: at(when), ifs: ifs.map(sense), dos: dos.map((x) => { const [deed, ...args] = x.split(' ') as [string, ...string[]]; return { ...at(deed), args: Object.fromEntries(args.map((y) => y.split('='))) }; }) };
-  };
   const snip = ['ember.trim', 'ember.trim'];
   const [sup, small] = [card('ember.thief', [], 'ember.thief how=join'), card('ember.fox', [], 'ember.fox how=dog')];
   const [moth, dusk] = [card('ember.moth', ['ember.air is still'], 'ember.moth how=catch'), card('ember.fox', [], 'ember.fox how=dark')];
@@ -459,24 +461,81 @@ test('each of the others takes a thought of its own: the plain card for it is no
   }
 });
 
+test('the answers to earlier nights do not bring the later ones about, and two others do', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const [snip, mark, wipe, rings, dark, still] = [['ember.trim', 'ember.trim'], `${TASKS}.mark`, `${TASKS}.wipe`, `${TASKS}.rings`, 'ember.dark', `${TASKS}.egg is still`];
+  const [marks, turn] = [(op: string, n: number) => `${TASKS}.marks ${op} ${n}`, (long: number) => `${TASKS}.turn long=${long}`];
+  const no = 'hamlet.season isNot winter';
+  const put = (who: string, to: string) => `hamlet.put who=${who} to=${to}`;
+  const fed = [...everybody, card('hamlet.grown', [], put('@it', '@missed'))];
+  const [bare, unlit] = [fed.slice(1).filter((x) => x.when.key !== 'draught').concat(careful[3]!), [careful[3]!, ...fed.slice(1).filter((x) => x.when.key !== 'draught')]];
+  const [light, waits] = [card(dark, [still], 'ember.light'), card(rings, [], 'ember.light')];
+  // Dark in the snow and light at any other time: what the second night with stars takes.
+  const stars = [...unlit, card(dark, [no], 'ember.light'), card('hamlet.thaw', [], 'ember.light')];
+  const turns = [...stars, card('hamlet.snow', [], mark), card('hamlet.snow', [marks('atLeast', 2)], wipe), card('hamlet.snow', [marks('atLeast', 1)], ...snip), card(dark, [marks('under', 1)], 'ember.light')];
+  const home = put('@from-watch', 'field');
+  const carry = (when: string, to: string, goat: string, ...ifs: string[]) => card(when, ifs, `hamlet.carry to=${to}`, ...(goat ? [put('@is-goat', goat)] : []));
+  const round = (goat: boolean) => [...fed, carry('hamlet.thaw', 'field', goat ? 'watch' : ''), carry('hamlet.snow', 'watch', goat ? 'chandlery' : ''), carry('ember.draught', 'wood', goat ? 'field' : '', 'hamlet.season is summer'), carry('ember.draught', 'chandlery', goat ? 'wood' : '', 'hamlet.season is autumn')];
+  const follow = (when: string) => ['spring watch', 'summer field', 'autumn wood', 'winter chandlery'].map((x) => { const [season, to] = x.split(' ') as [string, string]; return card(when, [`hamlet.season is ${season}`], put('@is-goat', to)); });
+  const left = (what: string, ...ifs: string[]) => card('hamlet.post', ifs, `hamlet.leave-${what}`);
+  const [spring, autumn] = ['hamlet.season is spring', 'hamlet.season is autumn'];
+  const lamp = [...unlit.filter((x) => x.when.key !== 'draught'), card(dark, ['hamlet.at-edge atLeast 1'], 'ember.light'), card('ember.draught', ['hamlet.at-edge under 1'], ...snip)];
+  const thirteen = (...more: string[]) => [card('ember.draught', [still, marks('under', 10)], ...snip, mark, ...more), card('ember.smoke', [still, marks('atLeast', 10), marks('under', 15)], ...snip, mark, mark, ...more)];
+  const knocks = (when: string) => [...unlit, light, waits, card(when, [still, marks('under', 2)], ...snip, mark, turn(300)), card(when, [still, marks('atLeast', 2)], ...snip, wipe, turn(1200))];
+  const both = card('ember.low', [], 'ember.feed', 'ember.trim');
+  const swap = card('hamlet.grown', [], put('@from-watch', 'field'), put('@it', 'watch'));
+  const fill = card('ember.draught', ['hamlet.at-watch under 1'], put('@from-field', 'watch'));
+  const off = card('ember.draught', ['hamlet.at-watch atLeast 2'], home);
+  const nights: readonly [p: string, key: string, d: Record<string, number>, earlier: readonly HabitDraft[][], ...ways: readonly HabitDraft[][]][] = [
+    ['ember', 'thirteen', { n: 13, long: 1 }, [[...bare, everybody[0]!, ...thirteen()]],
+      [...unlit, light, waits, ...thirteen(turn(300))],
+      [...unlit, light, waits, card('hamlet.snow', [], ...snip, turn(300)), card('hamlet.thaw', [marks('under', 3)], ...snip, mark, turn(300))]],
+    ['ember', 'four', { n: 4 }, [careful, careful.filter((x) => x.when.key !== 'smoke')],
+      [careful[0]!, both, careful[3]!, careful[4]!], [careful[0]!, careful[2]!, careful[3]!, card('ember.door', [], 'ember.shield', 'ember.trim')]],
+    ['ember', 'knock', { n: 0 }, [[...stars, card('hamlet.snow', [], ...snip)], knocks('ember.draught')], knocks('ember.fox'), knocks('hamlet.post')],
+    ['hamlet', 'turns', { n: 0 }, [[...stars, card('hamlet.snow', [], ...snip)], [...stars, card('hamlet.snow', [marks('under', 1)], ...snip, mark), card('hamlet.snow', [marks('atLeast', 1)], wipe)]],
+      turns, [...stars, card('hamlet.snow', [still], ...snip, turn(3600), mark), card('hamlet.thaw', [], wipe), card(dark, [marks('under', 1)], 'ember.light')]],
+    ['hamlet', 'turns', { n: 1 }, [turns], [...turns, fill, card(dark, [], home, home, home), card('hamlet.dark', [], home, home, home)]],
+    ['hamlet', 'year', { n: 0 }, [[...fed, carry('hamlet.thaw', 'field', ''), carry('hamlet.frost', 'chandlery', ''), carry('hamlet.snow', 'watch', '')]],
+      round(false), [...fed, card('hamlet.thaw', [], 'hamlet.carry to=field', turn(300)), carry('hamlet.snow', 'watch', ''), card(rings, [], turn(300)), carry(rings, 'wood', '', 'hamlet.season is summer'), carry('hamlet.frost', 'chandlery', '')]],
+    ['hamlet', 'year', { n: 1 }, [round(false)], round(true), [...round(false), ...follow('ember.draught')]],
+    ['hamlet', 'guard', { n: 4 }, [[...fed, fill, off]],
+      [...fed, swap, fill, off], [...fed, fill, card('hamlet.died', [], home, put('@from-wood', 'watch')), off]],
+    ['hamlet', 'rounds', { n: 2 }, [[...fed, left('grain', 'hamlet.gave is goat'), left('wood', 'hamlet.gave is grain'), left('goat', 'hamlet.gave is wood'), left('grain', 'hamlet.gave isNot grain')]],
+      [...fed, card('hamlet.post', [spring], 'hamlet.leave-goat', mark), card('hamlet.post', [autumn, marks('atLeast', 2)], 'hamlet.leave-grain', wipe), left('wood', autumn)], [...fed, left('goat', spring), left('grain', autumn, 'hamlet.grain atLeast 300'), left('wood', autumn)]],
+    ['hamlet', 'lamp', { n: 1 }, [[...lamp, card('hamlet.died', ['hamlet.at-edge under 1'], put('@oldest', 'edge'))], [...lamp, card('hamlet.post', [], put('@idle', 'edge'), put('@oldest', 'edge'))]],
+      [...lamp, card('hamlet.died', [no, 'hamlet.season isNot autumn'], put('@oldest', 'edge'))], [...lamp, card('hamlet.thaw', [], put('@oldest', 'edge')), card('ember.smoke', ['hamlet.season is summer', 'hamlet.at-edge under 1'], put('@oldest', 'edge')), card('ember.smoke', [spring], put('@oldest', 'edge'))]],
+  ];
+  for (const [p, key, { n, ...more }, earlier, ...ways] of nights) {
+    for (const [i, some] of [fed, ...earlier].entries()) for (const met of comes(life, p, key, n!, some, more)) expect(met, `${key} ${n}, earlier ${i}`).toContain(false);
+    for (const [i, way] of ways.entries()) for (const met of comes(life, p, key, n!, way, more)) expect(met, `${key} ${n}, way ${i}`).not.toContain(false);
+  }
+});
+
 test('what is of another kind is asked for once some nights have been had, and from one place after the other', () => {
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
   const place = life.pastimes[TASKS]!;
-  const next = (done: Record<string, number>) => {
-    const had = { ...tasksOf(life)!, shut: true, now: null, last: null, gifts: ['chalk' as const, 'egg' as const], done };
-    return tasksOf(deed({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: had } } }, 'open'))!.now?.key;
+  const done: Record<string, number> = {};
+  const next = (last: string) => {
+    const [p = '', key = ''] = last.split('.');
+    const had = { ...tasksOf(life)!, shut: true, now: null, last: last ? { task: { p, key, d: {}, at: 0, nights: 1 }, came: [], ok: true, to: life.now } : null, gifts: ['chalk' as const, 'egg' as const], done };
+    const { now } = tasksOf(deed({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: had } } }, 'open'))!;
+    return now ? `${now.p}.${now.key}` : '';
   };
   const asked: string[] = [];
-  const done: Record<string, number> = {};
-  for (let key = next(done); key && asked.length < 9; key = next(done)) {
-    asked.push(key);
-    const name = `${['box', 'thirteen', 'guests', 'hand'].includes(key) ? 'ember' : 'hamlet'}.${key}`;
+  for (let name = next(''); name && asked.length < 60; name = next(name)) {
+    asked.push(name);
     done[name] = (done[name] ?? 0) + 1;
   }
-  expect(asked[0]).toBe('box');
-  for (const key of ['thirteen', 'guests', 'hand', 'rounds', 'lamp', 'stars']) expect(asked).toContain(key);
-  // No more than two running are about the candle alone.
-  expect(asked.join(' ')).not.toMatch(/(?:(?:box|thirteen|guests|hand)(?: |$)){3}/);
+  expect(asked[0]).toBe('ember.box');
+  // One each evening is more than two weeks of them, by two places alone, and none is asked for more often than it is another one.
+  expect(asked.length).toBeGreaterThan(14);
+  for (const [name, n] of Object.entries(done)) expect(n, name).toBeLessThanOrEqual(specOf(game.pastimes, { p: name.split('.')[0]!, key: name.split('.')[1]! })!.times ?? 1);
+  // As long as there are new ones in both places they take turns, and nothing comes for the second time before all of them have been there once.
+  const first = asked.slice(0, asked.findIndex((x, i) => asked.indexOf(x) !== i));
+  expect(first).toHaveLength(new Set(asked).size);
+  expect(first.join(' ')).not.toMatch(/(?:ember\.\w+(?: |$)){3}/);
+  expect(nightsThere({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, done } } } }, game.pastimes)).toMatchObject({ had: asked.length });
 });
 
 test('there is as much ennui in the second one as in the first, and it is counted by its own words', () => {
@@ -535,7 +594,7 @@ test('of so many habits at most each counts once, however often it does somethin
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75] }[key] ?? [0, 1]) {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2] }[key] ?? [0, 1]) {
     const needs = spec.needs({ n });
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {
