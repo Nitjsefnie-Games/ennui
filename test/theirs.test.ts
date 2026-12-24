@@ -12,6 +12,7 @@ import { rightOf } from '../src/twists/right.ts';
 import { dearly, isDear } from '../src/ui/ennui.ts';
 import { Session } from '../src/ui/session.ts';
 import { concerns, sayFirst } from '../src/ui/theirs.ts';
+import { burning } from '../src/pastimes/ember/box.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 
@@ -242,6 +243,13 @@ test('of what is paid for bit by bit all of it is said when it is begun, and not
   const begun = all.step(life, { do: 'deed', ...card });
   expect(begun.ennui).toBeLessThan(60);
   expect(dearly(all, begun, card)).toBeUndefined();
+});
+
+test('what comes once is said before it is paid for however much there is', () => {
+  const life: Life = structuredClone({ ...all.begin(1, ['ember']), ennui: 99 });
+  const s = life.pastimes.ember!.s as Ember;
+  s.box.open = 0;
+  expect(dearly(all, life, { p: 'ember', key: 'burn', args: { what: 'map' } })?.n).toBe(burning(s.box));
 });
 
 test('whatever ennui could be for is marked on its page, so that the way there leads to it', () => {
