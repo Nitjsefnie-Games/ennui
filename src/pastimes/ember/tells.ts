@@ -105,11 +105,20 @@ function left({ over }: Hall): string {
   const no = asked ? fill(wish.came === 'poor' ? `It was one ${asked.one}, says ${WHO[wish.who]}, and not much of an evening.` : `{x} had wanted one ${asked.one}.`, WHO[wish.who]!) : '';
   return [no, roof === HIGHEST && `It was the best one so far: they put up ${x} on the highest roof.`].filter(Boolean).join(' ');
 }
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+/** One picture of a row, so that it can be told from all the others: by what it was, or how near it was held as well, or by its place. */
+export function apart(row: readonly Picture[], at: number): string {
+  const { what, size } = row[at]!;
+  const same = row.filter((x) => x.what === what);
+  if (same.length === 1) return CALLED[what];
+  const near = `${CALLED[what]} ${SIZES[size]!.say}`;
+  return same.filter((x) => x.size === size).length === 1 ? near : `the ${NTH[at] ?? 'best'} picture, ${near}`;
+}
 /** Letters that a phone has room for when it is over. */
 const ROOM = 290;
 /** How it has ended, and what has come of it. */
 function ends(hall: Hall): string {
-  const { how, mood, same, late, bored, lamps, had, peak } = hall.over!;
+  const { how, mood, same, late, bored, lamps, had, peak, row } = hall.over!;
   const { plays } = hall;
   const lit = lamps < hall.lamps ? 'No window is bright that was not so before.' : LAMPS[lamps]!;
   const good = lamps > 0 && lamps >= hall.lamps && nth(GOOD[lamps > 1 ? 1 : 0], plays);
@@ -119,9 +128,9 @@ function ends(hall: Hall): string {
   if (how === 'empty') return 'The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.';
   if (how === 'dark') return all(mood === 'gasp' && !bored ? 'The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.' : 'The light goes out, and that was that. One hears them look for their chairs, and find each other’s.');
   if (mood === '') return `You take your hands down. They wait for it to begin. ${lit}`;
-  const why = peak ? fill(nth(PEAK, plays), CALLED[peak]) : nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
+  const why = peak !== undefined ? fill(nth(PEAK, plays), apart(row, peak)) : nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
   // Where something has come of it, or not, that is told, and not what else could be said of it.
-  return all(nth(ENDS[mood], plays), (came === '' || !!peak) && why);
+  return all(nth(ENDS[mood], plays), (came === '' || peak !== undefined) && why);
 }
 
 /** What has been asked for, for whoever looks at the page or is about to hold up their hands. */

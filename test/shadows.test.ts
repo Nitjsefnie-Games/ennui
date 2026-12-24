@@ -11,7 +11,7 @@ import { flame } from '../src/pastimes/ember/kinds.ts';
 import { came, HIGHEST, WISHES } from '../src/pastimes/ember/roofs.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { emberView } from '../src/pastimes/ember/view.ts';
-import { house, says, theirs, windows, wishes } from '../src/pastimes/ember/tells.ts';
+import { apart, house, says, theirs, windows, wishes } from '../src/pastimes/ember/tells.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -178,6 +178,10 @@ describe('what an evening leaves behind', () => {
     const late = does(row(peak, 'thumb', 'life', 'roofs', 'thumb'), 'lower');
     expect(hall(late).over!.peak).toBeDefined();
     expect(says(candle(late))).toMatch(/It would have been a good one|They will talk of|it had been nearly perfect/);
+    // It is told from every other picture there was.
+    const picture = (what: Shape, size: Size): Picture => ({ what, size, got: 'gasp' });
+    const all = [picture('hen', 1), picture('dog', 1), picture('dog', 2), picture('dog', 1)];
+    expect(all.map((_, i) => apart(all, i))).toEqual(['a hen', 'the second picture, a dog as large as life', 'a dog larger than the roofs', 'the fourth picture, a dog as large as life']);
   });
 });
 
