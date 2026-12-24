@@ -12,7 +12,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
-import { staysIn, TASKS, wasLent } from '../twists/tasks.ts';
+import { loanOf, staysIn, TASKS, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
@@ -518,6 +518,7 @@ function refresh() {
   tellHarm();
   tellSpent(DEAR);
   tellFirst();
+  tellUndone();
   speak();
   tellSpent();
   tellNames();
@@ -863,6 +864,15 @@ function tellFirst() {
   theirs.first = [];
   const [one] = all;
   if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => showHabits() : () => edit(one, -1, () => sheet.close()));
+}
+/** A night that they had solved for somebody is not any more: that and why stands there once, until it has been read, and leads to it. */
+let undone = '';
+function tellUndone() {
+  if (resting() || session.away > 0) return;
+  if (!sheet.open) nights.watch(() => !sheet.open, (text) => { undone = text; });
+  if (!undone || sheet.open || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  stand(quoted(undone), false, () => nights.show());
+  undone = '';
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
 const reminded = new Set<string>();
@@ -1229,8 +1239,10 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
       h('button', { class: 'main', onclick: back }, 'So be it'),
       habit && h('button', { onclick: () => edit(habit, -1, here, back) }, 'Rewrite it again'))));
   const p = habit ? placeOf(habit) : shown;
+  // What was lent for that night is gone, whatever has been changed since.
+  const own = before ? undefined : loanOf(session.left)?.own;
   twice.live({
-    habits: life.habits, before, p,
+    habits: life.habits, before: before ?? own, ...(own && { lent: true }), p,
     then: (night, why) => {
       session.send({ do: 'lookBack', unanswered: night.unanswered });
       refresh();
@@ -1582,7 +1594,9 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   const offered = cures;
   // What is to be done about the habits is known last of all but one, and until then the sheet can be read.
+  const asked = story === night && nights.morning(story.to, back);
   const after = function* (): Generator<void, void> {
+    if (asked && asked.work) yield* asked.work;
     yield* tryCures(game, session, offered);
     yield* judgeAll(game, session, () => {}, session.stayedAt);
     yield* findBetter(game, session, offered);
@@ -1649,7 +1663,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   const page = h('div', { class: 'first-things' },
     // First what they had been asked for, then whom they had to do with and what they have changed, and then one thing to do.
-    story === night && nights.morning(story.to, back), ...sayBecame(paid),
+    asked && asked.el, ...sayBecame(paid),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), mine.deeds && numbers()),
     wanted?.el, most, !most && keyed && h('section', { class: 'foremost' }, thing.el),
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),

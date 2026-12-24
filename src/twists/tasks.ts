@@ -113,6 +113,12 @@ export const SLATE = 1_000_000;
 /** The habits there are with all that is on the slate, as they stand when it is lent: each is written after the one before it, and takes no room. */
 export const withSlate = (habits: readonly Habit[], { drafts, struck }: Slate, now: Tick): Habit[] =>
   drafts.reduce<Habit[]>((all, x, i) => written(all, { ...fresh(x, SLATE + i, now), nature: true }), habits.map((h) => (struck.includes(h.id) ? { ...h, on: false } : h)));
+/** What was lent for the night that began with this life, and the habits that there would have been without that. Nothing where nothing was lent. */
+export function loanOf(left: Life | undefined): { drafts: Habit[]; struck: readonly number[]; own: Habit[] } | undefined {
+  const out = left && tasksOf(left)?.out;
+  if (!out || out.lent.length + out.rest.length === 0) return undefined;
+  return { drafts: left.habits.filter((h) => out.lent.includes(h.id)), struck: out.rest, own: left.habits.filter((h) => !out.lent.includes(h.id)).map((h) => (out.rest.includes(h.id) ? { ...h, on: true } : h)) };
+}
 /** Whether a habit with this number was only lent for the night that began with this life. */
 export const wasLent = (left: Pick<Life, 'pastimes'> | undefined, id: number | undefined): boolean => id !== undefined && !!left && !!tasksOf(left)?.out?.lent.includes(id);
 

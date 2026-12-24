@@ -12,6 +12,7 @@ import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
 import { countedBy, helps, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
+import { sayOtherwise } from './since.ts';
 import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, opposite, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { isAgainst, isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
@@ -32,7 +33,14 @@ function awake(game: Game, session: Session, all: readonly Habit[], then: (odds:
   const { life } = session;
   if (!isForetold(life)) return false;
   const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); then(odds); line.tell(sayAwake(game, odds, life) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
+  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all);
+    then(odds);
+    const [said, turned] = [sayAwake(game, odds, life), sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))];
+    line.tell(said + turned);
+    // What was read an hour ago is nearer than what was said when they were laid to rest.
+    const since = yield* sayOtherwise(game, session, all, odds);
+    if (since) line.tell(`${said} ${since}`);
+  })(), () => line.el.isConnected);
   return line.el;
 }
 /** From so many lots on those that can rest on take one line together. */

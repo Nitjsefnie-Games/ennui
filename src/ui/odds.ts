@@ -256,9 +256,23 @@ export function tonight(game: Game, session: Session): Life {
   if (old && !isAnother(game, old, life)) return old;
   const now = leaving(game, life, life.at || session.page);
   // After a night nobody takes it for the same one.
-  if (old && lived.has(old) && lastNight(old)?.to === lastNight(life)?.to && old.seed === life.seed && old.no === life.no) turned.set(session, life.now);
+  if (old && lived.has(old) && isSameDay(old, life)) turned.set(session, life.now);
+  if (old) over(session, old);
   eves.set(session, now);
   return now;
+}
+/** Whether no night has been between them, and it is one life. */
+const isSameDay = (old: Life, life: Life): boolean => old.now >= (lastNight(life)?.to ?? 0) && old.seed === life.seed && old.no === life.no;
+/** Of so many evenings that have given way to another since the last night it is kept what was said in them. */
+const EARLIER = 3;
+const gone = new WeakMap<Session, readonly Life[]>();
+const over = (session: Session, eve: Life): void => { gone.set(session, [eve, ...(gone.get(session) ?? [])].slice(0, EARLIER)); };
+/** Those evenings, the last of them first. */
+export const earlier = (session: Session): readonly Life[] => (gone.get(session) ?? []).filter((x) => isSameDay(x, session.life));
+/** The same evening with something else put into it that nobody has done: with the same page before whoever leaves. */
+export function sameEve(eve: Life, as: Life): Life {
+  pageOf.set(as, pageOf.get(eve) ?? '');
+  return as;
 }
 
 /** When an evening of which something had been asked already gave way to another one, with somebody there. */
@@ -282,6 +296,8 @@ export function whichEvening(game: Game, session: Session): { say: string; old: 
 }
 /** From now on it is asked of the evening as it is at this moment. */
 export function askAnew(session: Session): void {
+  const old = eves.get(session);
+  if (old) over(session, old);
   eves.delete(session);
   session.judged = undefined;
 }
