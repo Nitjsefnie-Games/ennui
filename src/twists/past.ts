@@ -92,9 +92,18 @@ export function athome(life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean {
 
 const wasKept = (life: Life, h: Readonly<Habit>): boolean => life.kept.some((k) => k.kind === 'habit' && k.data === h.id);
 
-/** A habit that has nowhere to go yet, and has not taken on anything else than this. */
+/** The habits that were all at home when that was last asked, and in which places. It is so until there is another list or a longer one: what has opened stays open, and what a habit does never changes. */
+let atHome: Pick<Life, 'habits' | 'pastimes'> & { among: number } | undefined;
+/** A habit that has nowhere to go yet, and has not taken on anything else than this. Mostly there is none, and it is asked for every signal that nobody answers. */
 function homeless(s: Past, life: Life, p: string, key: string): Habit | undefined {
-  for (const h of life.habits) if (h.on && !athome(life, h) && (s.lent[h.id] ?? `${p}.${key}`) === `${p}.${key}`) return h;
+  const { habits, pastimes } = life;
+  if (atHome?.habits === habits && atHome.among === habits.length && atHome.pastimes === pastimes) return undefined;
+  let all = true;
+  for (const h of habits) if (!athome(life, h)) {
+    all = false;
+    if (h.on && (s.lent[h.id] ?? `${p}.${key}`) === `${p}.${key}`) return h;
+  }
+  if (all) atHome = { habits, pastimes, among: habits.length };
   return undefined;
 }
 
@@ -166,7 +175,6 @@ export const past: Twist<Past> = {
 
   unanswered(s, { p, key }, subject, ctx) {
     const { life, pastimes } = ctx.mind!;
-    // Most of the time everybody is at home, and that is asked for every signal that nobody answers.
     const h = homeless(s, life, p, key);
     if (!h || pastimes.get(p)!.no < 0) return;
     const name = `${p}.${key}`;
