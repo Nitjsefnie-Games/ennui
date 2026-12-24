@@ -147,7 +147,8 @@ export function mourned({ losses }: Hamlet): string {
 }
 
 export const sinceTales: Readonly<Record<string, TaleSpec>> = {
-  'yours-told': { many: 'people who had heard something from you', say: [
+  // Somebody could be told about them in turn, and once somebody has been this is no news.
+  'yours-told': { many: 'people who had heard something from you', help: (s, { who }) => ((s as Hamlet).dead.find((x) => x.name === who)?.told === undefined ? '' : undefined), say: [
     (d) => `${d.who} is dead, to whom you had told all of ${d.of}. So there are two of them now whom only you remember.`,
     has('still', (d) => `${d.who} has died. It was you who had told ${d.who} what ${d.of} was like, and ${d.who} had kept to it, up to yesterday.`),
     has('still', (d) => `They have found ${d.who} ${d.at}. ${d.who} had ${d.of}’s way of doing things, and had it from you. They have tidied it up with the rest.`),

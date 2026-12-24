@@ -199,8 +199,8 @@ export class Session {
       if (this.worked.habit(p, all, at)) last.push({ h: h.id, at });
     } };
     // What came of something that they have set going is all that is asked of an absence, and nothing once that is known.
-    const waits: Witness = { call() {}, tale: (t, w) => { if (this.theirs.sent.length > 0) this.theirs.comes([{ ...t, w }]); } };
-    const next = this.#game.step(this.life, input, !alone ? witness : this.theirs.sent.length > 0 ? waits : undefined);
+    const waits: Witness = { call() {}, tale: (t, w) => { if (this.theirs.awaits) this.theirs.comes([{ ...t, w }]); } };
+    const next = this.#game.step(this.life, input, !alone ? witness : this.theirs.awaits ? waits : undefined);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
@@ -308,9 +308,9 @@ export class Session {
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
   end(keep: readonly Keepsake[]): void {
     const { life, left, kept, read: looked, laid, tried } = this;
-    const [evening, went, lacked] = [this.#evening, this.#went, this.#lacked];
+    const [evening, went, lacked, { sent }] = [this.#evening, this.#went, this.#lacked, this.theirs];
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...this.#wanted(), ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...this.#wanted(), ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), ...(sent.length > 0 && { sent }), laid };
     this.left = undefined;
     this.judged = undefined;
     [this.wish, this.wished] = [undefined, undefined];
@@ -329,13 +329,14 @@ export class Session {
   takeBack(): void {
     if (!this.ended) return;
     this.#remember(this.ended);
+    const { sent } = this.ended;
     [this.wish, this.wished] = [this.ended.wish, this.ended.wished];
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening = {}, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.#awake = {};
     this.judged = undefined;
     this.minutes.forget();
-    this.#listen();
+    this.#listen(new Theirs(this.#game, this.life, sent));
     this.keep();
   }
 

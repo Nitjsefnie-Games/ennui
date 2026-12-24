@@ -49,7 +49,7 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
   /* It has the room that is left over beside the others, and is as high as they are. How many cards are held is said on the page of habits as well. */
   #game > header .awaits:not([hidden]) ~ button .held { display: none; }
   #game > header .awaits { flex: 1 1 0; min-width: 0; height: 36px; min-height: 0; margin-right: auto; padding: 0 2px 0 4px; overflow: hidden; white-space: normal; text-align: left; font-size: 0.72rem; line-height: 17px; text-underline-offset: 2px; }
-  #game > header .awaits.close { font-size: 0.64rem; }
+  #game > header .awaits.close { font-size: 0.66rem; }
   header { gap: 0; padding: 4px 6px; }
   header button, .mood { font-size: 0.8rem; padding-inline: 0.36em; white-space: nowrap; }
   /* They get a line of their own, on which six of them have to fit. */

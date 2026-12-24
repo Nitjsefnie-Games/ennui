@@ -91,11 +91,15 @@ test('a kept night ends with its life, and is back when the end is taken back', 
   sleep(session);
   const { kept } = session;
   session.life = { ...session.life, deal: ['ember', 'hamlet'] };
+  session.theirs.waits('hamlet', ['way-1'], session.life.now);
   session.end([]);
   expect(session.life.no).toBe(2);
   expect(session.kept).toBeUndefined();
   expect(read(session.text(), game.pastimes).ended!.kept!.to).toBe(kept!.to);
+  expect(session.theirs.sent).toEqual([]);
   session.takeBack();
+  // Whatever was out is out still.
+  expect(session.theirs.sent.map((x) => x.kinds)).toEqual([['way-1']]);
   expect(session.kept).toBe(kept);
 });
 

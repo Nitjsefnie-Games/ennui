@@ -41,7 +41,7 @@ export interface Save {
   acted?: Readonly<Record<string, number>>;
   /** What came of what a hand had worked for, the oldest first: it can be read again, whatever was said after it. */
   earned?: readonly Tale[];
-  /** What a hand has set going and has not heard of since. */
+  /** What a hand has set going, until somebody has read what came of it. */
   sent?: readonly Sent[];
   /** What each place lacked when somebody was last told of it, and when that was. */
   lacked?: Readonly<Record<string, Lacked>>;
@@ -76,8 +76,10 @@ export interface Sent {
   p: string;
   at: Tick;
   kinds: readonly string[];
+  /** What came of it, for as long as nobody has read that. */
+  told?: Tale;
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'wish' | 'wished'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -185,7 +187,8 @@ export function read(text: string, pastimes: Known): Save {
     const spec = isRecord(x) ? pastimes.get(x.p ?? '') : undefined;
     return isRecord(x) && !!spec && (typeof x.part === 'string' ? !!spec.fares?.words[x.part] : typeof x.tale === 'string' && !!spec.tales[x.tale]?.many);
   };
-  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, wish, wished }: Raw): Ended => {
+  const isTale = (x: Partial<Tale> | null): x is Tale => typeof x?.at === 'number' && isRecord(x.d) && !!pastimes.get(x.p ?? '')?.tales[x.kind ?? ''];
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, sent, wish, wished }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
@@ -200,12 +203,13 @@ export function read(text: string, pastimes: Known): Save {
       ...(isRecord(arranged) && { arranged }), ...(isRecord(stood) && { stood }), ...(isRecord(stayed) && { stayed }), ...(typeof stayedAt === 'string' && { stayedAt }), ...(did && { acted: did }), ...(isWish(wish) && { wish }), ...(isWish(wished) && { wished }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null).map(wentOf) }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       // Whatever nobody has words for any more is left out.
-      ...(Array.isArray(earned) && { earned: earned.filter((x: Partial<Tale> | null): x is Tale => typeof x?.at === 'number' && isRecord(x.d) && !!pastimes.get(x.p ?? '')?.tales[x.kind ?? '']) }),
+      ...(Array.isArray(earned) && { earned: earned.filter(isTale) }),
+      ...(Array.isArray(sent) && { sent: sent.filter((x: Partial<Sent> | null): x is Sent => typeof x?.at === 'number' && typeof x.p === 'string' && Array.isArray(x.kinds) && (x.told === undefined || isTale(x.told))) }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };
   const isJudged = (x: Partial<Judged> | undefined): x is Judged => typeof x?.at === 'number' && Array.isArray(x.worth) && Array.isArray(x.words) && typeof x.tried === 'string';
-  return { wall: Number(raw.wall) || 0, ...one(raw), ...(isRecord(raw.awake) && { awake: Object.fromEntries(Object.entries(raw.awake as Record<string, unknown>).filter((x): x is [string, Said] => !!x[1] && isSaid(x[1]))) }), ...(isJudged(raw.judged) && { judged: raw.judged }), ...(Array.isArray(raw.sent) && { sent: raw.sent.filter((x: Partial<Sent> | null): x is Sent => typeof x?.at === 'number' && typeof x.p === 'string' && Array.isArray(x.kinds)) }), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
+  return { wall: Number(raw.wall) || 0, ...one(raw), ...(isRecord(raw.awake) && { awake: Object.fromEntries(Object.entries(raw.awake as Record<string, unknown>).filter((x): x is [string, Said] => !!x[1] && isSaid(x[1]))) }), ...(isJudged(raw.judged) && { judged: raw.judged }), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
     ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}) };
 }
 

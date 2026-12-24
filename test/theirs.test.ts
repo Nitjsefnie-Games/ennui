@@ -141,6 +141,9 @@ test('what comes of something that a hand has set going is theirs, once, however
   session.send({ do: 'deed', p: 'road', key: 'go' });
   passes(session, 40, 'elsewhere');
   expect(comesOf(session)).toEqual(['back']);
+  expect(session.theirs.awaits).toBe(false);
+  const [t] = session.theirs.unread;
+  session.theirs.reads(t!);
   expect(session.theirs.sent).toEqual([]);
   session.life = { ...session.life, ennui: 50 };
   session.send({ do: 'write', habit: { name: 'go', when: { p: 'road', key: 'dawn' }, ifs: [], dos: [{ p: 'road', key: 'go', args: {} }] } });
@@ -156,8 +159,13 @@ test('it is still theirs when the page has been closed over it, and a save from 
   vi.stubGlobal('localStorage', { getItem: () => saved, setItem() {} });
   vi.setSystemTime(1e12 + 300_000);
   session = new Session(roads);
-  expect([session.away, session.theirs.came(session.left!.now).map((t) => t.kind), session.theirs.sent]).toEqual([300, ['back'], []]);
-  expect(session.theirs.came(session.life.now)).toEqual([]);
+  expect([session.away, session.theirs.awaits, session.theirs.unread.map((t) => t.kind)]).toEqual([300, false, ['back']]);
+  // Closed once more over what nobody has read, and then over what somebody has.
+  const again = () => { const text = session.text(); vi.stubGlobal('localStorage', { getItem: () => text, setItem() {} }); return new Session(roads); };
+  session = again();
+  expect(session.theirs.unread.map((t) => [t.kind, session.theirs.of(t)?.out])).toEqual([['back', true]]);
+  session.theirs.reads(session.theirs.unread[0]!);
+  expect(again().theirs.unread).toEqual([]);
   const { sent, ...before } = JSON.parse(saved);
   expect(sent).toHaveLength(1);
   expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();

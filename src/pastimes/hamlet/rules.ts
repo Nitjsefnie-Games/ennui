@@ -2766,7 +2766,7 @@ const madeOf = (ctx: Ctx): number => (ctx.habit > 0 ? (ctx.habits.find((h) => h.
 const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
   // What somebody has left for it the next time.
-  comes: () => ['left-2', 'left-3', 'left-4'],
+  comes: () => ['left-2', 'left-3', 'left-4', 'left-more'],
   needs: posted, can: (s) => s.thing && can(s),
   because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
   touches: (s) => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` },
