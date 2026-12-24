@@ -1347,6 +1347,7 @@ export const bazaar: Pastime<Bazaar> = {
     s.idle = 0;
     const seconds = Math.min(FOLDED, ctx.now - (s.last ?? ctx.now));
     attend(s.voice, ctx, seconds);
+    const came = ctx.looked && !s.eyes;
     s.eyes = ctx.looked;
     s.n += 1;
     // Whoever can give away what they have two of can ask whether there is any.
@@ -1383,7 +1384,7 @@ export const bazaar: Pastime<Bazaar> = {
     sitters(s, ctx);
     across(s, ctx, watched(ctx));
     comes(s, ctx, watched(ctx), () => { const far = s.roads.filter((r) => r !== 'village'); const road = far[ctx.roll(50, Math.max(1, far.length))] ?? 'hills'; return { name: named(s, ctx, road, 51), road }; });
-    sells(s, ctx, seconds, watched(ctx), (road, salt) => { const name = named(s, ctx, road, salt); return { name, trait: ctx.world('people', [] as readonly { name: string; trait: string }[]).find((p) => p.name === name)?.trait ?? '' }; });
+    sells(s, ctx, seconds, watched(ctx), came, (road, salt) => { const name = named(s, ctx, road, salt); return { name, trait: ctx.world('people', [] as readonly { name: string; trait: string }[]).find((p) => p.name === name)?.trait ?? '' }; });
     const come = arrivals(s, ctx);
     const back = returns(s, ctx);
     paints(s, ctx, seconds);
@@ -1856,7 +1857,8 @@ export const bazaar: Pastime<Bazaar> = {
       const within = Math.max(1, x.till - s.n) * beat;
       return { key: `s${x.id}`, say: 'Somebody has all they came for', left: minutes(within), within };
     });
-    if (s.sale && s.sale.round === 0) all.push({ key: `sale${s.sales.held}`, say: 'Three stools stand there', ...closes(s.sale), want: 'stool' });
+    const free = s.sale && closes(s.sale, ctx.now - (s.last ?? ctx.now));
+    if (free) all.push({ key: `sale${s.sales.held}`, say: 'Three stools', ...free, want: 'stool' });
     if (s.signs.aim === '' && s.signs.offer.length > 0) all.push({ key: `sign${s.signs.held}`, say: 'The painter waits for a word' });
     return all;
   },

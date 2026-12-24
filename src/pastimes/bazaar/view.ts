@@ -79,6 +79,12 @@ export function sayAlone(life: Life): string {
   return `While you are away people stop here as they do now, one after the other, and nobody gives them anything. They go home with what they came with, and say so.${n > SOME && !s.missed.tended ? ` The last time that was ${roughly(n)} of them.` : ''} Some only come to a table that people speak well of. It would take a habit that is there when someone stands at the table, and gives them whatever they will take.`;
 }
 
+/** Who sits beside the table still, and what for. */
+function sayStools({ lot, round, rivals }: Sale): string {
+  const names = rivals.filter((r) => r.last > round).map((r) => r.name);
+  return `Beside the table ${list(names)} ${names.length === 1 ? 'sits' : 'sit'} for ${LOTS[lot].say}, which goes to whoever gets up last.`;
+}
+
 export const bazaarView: View = {
   describe(life) {
     const s = state(life);
@@ -90,7 +96,7 @@ export const bazaarView: View = {
       s.nap && (s.nap.over === '' ? `${s.nap.name} sits at the end of the table, has not slept for ${s.nap.nights} nights and wants to be bored.` : `${s.nap.name} sleeps under the table and says: ${mumble(s)}`),
       s.parcels.now && `Beside the table is ${whatOf(s.parcels.now).say}, left there until it is fetched. It wants ${sayNeeds(s.parcels.now)}${wrong(s) ? '' : ', and has that'}.`,
       s.over && s.over.told !== 'gone' && (s.over.asks ? 'The table across the road has no card up.' : `Across the road stands another table. Its card says: ${sayCard(s.over.card)}. It has ${LEFT[s.over.left]}.`),
-      s.sale && `Beside the table ${list(s.sale.rivals.filter((r) => r.last > s.sale!.round).map((r) => r.name))} sit for ${LOTS[s.sale.lot].say}, which goes to whoever gets up last.`,
+      s.sale && sayStools(s.sale),
       s.nail && `Over the table hangs ${LOTS[s.nail.lot].say}. ${LOTS[s.nail.lot].then}`,
       ...s.gifts.map((g) => `${g.who} is holding ${GOODS[g.kind].say} for you, until there is room for it.`),
       ...s.signs.up.map((x) => `Over the table it says: ${sayLine(x)}.`),

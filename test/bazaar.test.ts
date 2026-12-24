@@ -565,6 +565,22 @@ test('a sale that nobody sits down to is over by itself, and the stools are not 
   expect(at(life).sale).toMatchObject({ round: 1, paid: 1 });
 });
 
+test('how long the third stool stays free is counted down from any page, and whoever turns to it then has a minute', () => {
+  let life = stools(9, 9, 30);
+  life.pastimes.bazaar!.folded = true;
+  const goes = (seconds: number, page: string) => { for (let t = 0; t < seconds; t += 4) life = game.step(life, { do: 'pass', to: life.now + 4, here: true, at: page }); };
+  const left = () => bazaar.waits!(at(life), game.look(life, 'bazaar')!).find((x) => x.want === 'stool')?.within;
+  const all: (number | undefined)[] = [];
+  for (let i = 0; i < 14; i++) { goes(20, 'ember'); all.push(left()); }
+  // It goes down by as much as has gone by, also between two beats of a table that nobody looks at.
+  for (let i = 1; i < all.length; i++) expect(all[i - 1]! - all[i]!).toBe(20);
+  expect(all.at(-1)).toBeLessThan(60);
+  goes(50, 'bazaar');
+  expect(at(life).sale).not.toBeNull();
+  goes(20, 'bazaar');
+  expect(at(life).sale).toBeNull();
+});
+
 test('what hangs over the table and what stands there are named with what they do, and can be tried without', () => {
   const life = table(['egg'], (s) => { s.nail = { lot: 'barrow', till: 99_999 }; s.signs.up = ['is-loud', 'leaves']; });
   const chosen = bazaar.chosen!(at(life));
