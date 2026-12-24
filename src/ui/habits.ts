@@ -873,7 +873,7 @@ export function sayPrice(game: Game, life: Life, draft: HabitDraft, was?: Price)
   const price = priceOf(life, game.pastimes, draft);
   const said = (by: string) => `“${sayDeed(game, { p: by.slice(0, by.indexOf('.')), key: by.slice(by.indexOf('.') + 1) })}”`;
   const paid = life.habits.find((x) => x.id === draft.id)?.paid;
-  if (paid) return price.n > 0 ? `It was only ${paid.n} for ${listed(paid.by.map(said))}, which it does not do any more. The rest is due.` : '';
+  if (paid) return price.n > 0 ? `It was only ${paid.n} for ${listed(paid.by.map(said))}, which it does not do any more. To have it like this is ${price.n} more${life.ennui < price.n ? `, and you have ${life.ennui}` : ''}.` : '';
   if (draft.id !== undefined || price.by === was?.by) return '';
   return price.by ? `Only ${price.n}, since you are tired of ${said(price.by)}.` : `It was only ${was!.n} for ${said(was!.by!)}, which is on no card any more.`;
 }
@@ -1099,7 +1099,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const no = isOpen() ? 'It does not know when yet.' : refusal(life, game.pastimes, draft, roomless && 0) ?? '';
     const cost = roomless ? 0 : priceOf(life, game.pastimes, draft).n;
     const short = sayShort(life, cost);
-    const dear = roomless ? '' : sayPrice(game, life, draft, first);
+    // What changes one's own from there on is no trial, and takes what it takes.
+    const real = or ? priceOf(life, game.pastimes, draft).n : 0;
+    const dear = roomless && !or ? '' : sayPrice(game, life, draft, first);
     const idle = no ? '' : sayIdle(game, life, draft);
     const full = cardsIn(draft) >= MOST_CARDS;
     // As many lines as the name takes, and it is one name all the same.
@@ -1134,7 +1136,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
           class: 'main', disabled: no !== '' || short !== '',
           onclick: () => { if (take(draft)) close(true); },
         }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
-        !!or && h('button', { disabled: isOpen() || refusal(life, game.pastimes, draft) !== undefined, onclick: () => { if (or.take(draft)) close(true); } }, or.say),
+        !!or && h('button', { disabled: isOpen() || real > life.ennui || refusal(life, game.pastimes, draft) !== undefined, onclick: () => { if (or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();
