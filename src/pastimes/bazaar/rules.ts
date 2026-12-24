@@ -11,6 +11,7 @@ import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatc
 import { became, comeFor, gave, newSigns, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { tales } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { ASKED, tell, told } from './tongue.ts';
 
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
@@ -1862,6 +1863,8 @@ export const bazaar: Pastime<Bazaar> = {
 
   // What is painted over the table is there for good.
   settled: (then, now) => (then.signs.up.join() === now.signs.up.join() ? undefined : { ...then, signs: { ...then.signs, up: now.signs.up } }),
+
+  tasks,
 
   fares: {
     by: 'what was said of the table',

@@ -17,11 +17,14 @@ function isSo(card: IfCard, life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<
   const [place, sense] = [life.pastimes[card.p], pastimes.get(card.p)?.senses[card.key]];
   return !!place && !!sense && passes(card, sense.read(place.s, look(card.p)));
 }
+/** Whether what a need asks of how things stand is so at this moment. */
+export const soThat = (need: Extract<Need, { so: unknown }>, life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): boolean =>
+  (need.of === 'time' ? need.so : [need.so]).every((c) => isSo(c, life, pastimes, look));
 /** One look at how things stand. */
 export function lookAt(tally: Tally, needs: readonly Need[], life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): void {
   needs.forEach((need, i) => {
-    if (need.of === 'time') tally.n[i]! += need.so.every((c) => isSo(c, life, pastimes, look)) ? 1 : 0;
-    else if (need.of === 'morning' || (need.of === 'evening' && tally.looks === 0)) tally.n[i] = isSo(need.so, life, pastimes, look) ? 1 : 0;
+    if (need.of === 'time') tally.n[i]! += soThat(need, life, pastimes, look) ? 1 : 0;
+    else if (need.of === 'morning' || (need.of === 'evening' && tally.looks === 0)) tally.n[i] = soThat(need, life, pastimes, look) ? 1 : 0;
   });
   tally.looks += 1;
 }
@@ -35,6 +38,8 @@ export interface Came {
   n: number;
   ok: boolean;
 }
+/** Whether it was what somebody had asked for. */
+export const isMet = (came: readonly Came[]): boolean => came.length > 0 && came.every((x) => x.ok);
 export function judgeNight(needs: readonly Need[], { counts }: Pick<Story, 'counts'>, tally: Tally): Came[] {
   return needs.map((need, i): Came => {
     const n = tally.n[i]!;

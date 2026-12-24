@@ -1,5 +1,6 @@
 import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
+import { withDraft } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
@@ -11,6 +12,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
+import { TASKS } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
@@ -48,6 +50,7 @@ import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/telling.ts';
 import { foretoldOf, type How } from '../twists/foretold.ts';
+import { Nights } from './tasks.ts';
 import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
@@ -115,6 +118,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
+const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key) => session.send({ do: 'deed', p: TASKS, key }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate, then: back }), done: () => refresh() });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -621,7 +625,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });
-  all.push(...mine.offer());
+  all.push(...mine.offer(), ...nights.offer());
   // What there may be several of, one after another, is another offer for each.
   const ask = (key: string, say: string, note: string, go: () => void, p = '') => all.push({ key: ` ${key} ${note}`, p, say, note, go });
   const can = (p: string, key: string) => life.pastimes[p] && game.offers(life, (x, k) => x === p && k === key).length > 0;
@@ -1067,7 +1071,7 @@ function open(title: string, body: HTMLElement) {
 /** `at` is how far down the list they were. */
 function showHabits(at = 0) {
   looked = session.life.now;
-  open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark, as) => {
+  open('Habits', h('div', {}, nights.entry(), mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark, as) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
   }, (these) => showTogether(undefined, these)), ofTonight(game, session)));
@@ -1193,6 +1197,13 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else back();
     refresh();
   }, matter, (other, of) => edit(other, -1, back, leave, of), price, as));
+  const asked = nights.over();
+  if (asked) {
+    const box = sheet.querySelector('.editor')!;
+    box.before(asked.el);
+    asked.live(habit.id === undefined || as ? withDraft(session.life, as ?? habit) : session.life.habits);
+    box.addEventListener('tries', (e) => asked.live((e as CustomEvent<Habit[]>).detail));
+  }
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -1636,8 +1647,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     meanwhile.replaceChildren(say.slice(0, at), now ? wayIn(name, () => edit(now, -1, back, back)) : name, say.slice(at + name.length), ' So it is on nights to come as well.');
   };
   const page = h('div', { class: 'first-things' },
-    // First whom the player had to do with, then what they have changed, and then one thing to do.
-    ...sayBecame(paid),
+    // First whom the player had to do with, then what they had been asked for and what they have changed, and then one thing to do.
+    ...sayBecame(paid), story === night && nights.morning(story.to),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), mine.deeds && numbers()),
     wanted?.el, most, !most && keyed && h('section', { class: 'foremost' }, thing.el),
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),
@@ -1741,6 +1752,8 @@ function welcomeBack() {
   const ready = readyFor(session.life, session.night()!, session.said);
   if (ready) session.saying(ready.what);
   const lacks = session.lacks();
+  // What a night came to for whoever had asked for one is known before anybody reads of it.
+  session.send({ do: 'deed', p: TASKS, key: 'see' });
   /** It stands there until somebody has done it, whatever else of the sheet is gone into. */
   const hint = () => {
     if (ready?.what === 'again' && !canLookBack(session)) {

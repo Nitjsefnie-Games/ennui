@@ -5,6 +5,7 @@ import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, h
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
 import { speaks, workTales } from './works.ts';
 
@@ -508,6 +509,8 @@ export const ember: Pastime<Ember> = {
   },
 
   gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: asks, kept },
+
+  tasks,
 
   fares: {
     parts: (s) => [{ key: 'light', n: flame(s) }],

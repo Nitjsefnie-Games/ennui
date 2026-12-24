@@ -567,3 +567,29 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 [data-pastime='hamlet'][data-laughs] .folk .one:not(.down, .pail) svg { rotate: -13deg; animation: laughs 0.32s ease-in-out var(--late) infinite alternate; }
 [data-pastime='hamlet'][data-laughs] .folk .one:nth-child(even):not(.down, .pail) svg { rotate: 13deg; animation-direction: alternate-reverse; }
 @keyframes laughs { from { translate: 0 0; } to { translate: 0 -7%; } }
+
+/* Nights that somebody asks for: four of them side by side, a line for each thing that has to be so. */
+.asked .they-say { margin: 0 0 12px; line-height: 1.45; }
+.nights-asked table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.nights-asked caption { text-align: right; color: var(--dim); font-size: 0.86rem; padding-bottom: 4px; }
+.nights-asked th { text-align: left; font-weight: normal; padding: 6px 8px 6px 0; line-height: 1.3; }
+.nights-asked td { width: 2.9em; min-width: 2.9em; height: 2.4em; text-align: center; border: 2px solid #17100a; background: #0f0a06; color: var(--dim); font-variant-numeric: tabular-nums; }
+.nights-asked td.met { background: #e9c46a; color: #17100a; font-weight: bold; }
+.nights-asked td.missed { color: #f2a58e; box-shadow: inset 0 -2px #8c3b26; }
+.nights-asked .came-of-it { min-height: 3.9em; margin: 8px 0 0; line-height: 1.3; }
+.asked:has(+ .editor) { position: sticky; top: 54px; z-index: 3; background: #17100a; border-bottom: 1px solid var(--edge); padding-bottom: 4px; }
+.nights-asked.brief th { padding: 2px 8px 2px 0; font-size: 0.86rem; }
+.nights-asked.brief td { height: 2.5em; line-height: 1.1; }
+.nights-asked.brief .came-of-it { min-height: 2.6em; font-size: 0.86rem; margin-top: 4px; }
+.asked:has(+ .editor) > .note { margin: 0; }
+.came-to { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.92rem; }
+.came-to .missed b { color: #f2a58e; }
+.came-to .met b { color: #e9c46a; }
+.nights-asked td small { display: block; font-size: 0.68rem; font-weight: normal; opacity: 0.8; text-decoration: line-through; }
+.nights-asked td small:empty { display: none; }
+.nights-asked.all-met .came-of-it { color: #e9c46a; }
+.how-it-stood p { margin: 6px 0; font-size: 0.92rem; line-height: 1.35; }
+.on-slate { border-left: 3px dashed var(--edge); padding-left: 10px; margin-bottom: 10px; }
+.on-slate .wide { margin-top: 0; }
+/* Whoever is at work on what somebody has asked for is not led to something else. */
+.asked + .editor .what-is-wrong { display: none; }
