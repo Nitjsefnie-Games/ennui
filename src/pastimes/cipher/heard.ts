@@ -48,7 +48,7 @@ export function hears(s: Cipher, ctx: Ctx, w: Coin): void {
 export const found = (s: Cipher): Coin[] => s.coined.tried.toReversed();
 const say = (w: Coin): string => `“${sayIt(w)}”`;
 export const lastWord: SenseSpec<Cipher> = {
-  say: 'the last word made of two that was heard', means: 'Whoever listens needs four minutes for each. What is said sooner than that after another one is not heard.',
+  say: 'the last word that was heard', means: 'It is about the words that are made of two signs. Whoever listens needs four minutes for each, and does not hear what is said sooner.',
   read: (s) => s.heard[0]?.w ?? 'none', show: (v) => (v === 'none' ? 'none' : say(v as Coin)),
   options: (s) => [...found(s).map((w) => ({ value: w, say: say(w) })), { value: 'none', say: 'none' }],
 };

@@ -1,4 +1,5 @@
 import type { Game } from '../core/game.ts';
+import { titleOf } from '../core/habits.ts';
 import { shortBy } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
 import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, triedOf, withSlate, type Slate, type Try } from '../twists/tasks.ts';
@@ -46,7 +47,7 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
     const on = come.some((i) => i > x.ifs.length) ? '' : `${nameOf(x, now.drafts)}: `;
     return `${on}${come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`}`;
   };
-  const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${x.name}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
+  const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${titleOf(game.pastimes, x, life)}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
   // What was there before anybody took note of what is tried is nothing that was done to another.
   if (tried.length === 0 && all.length > NAMED) return 'The slate as it was';
   if (all.length === 0) return NAMELESS;

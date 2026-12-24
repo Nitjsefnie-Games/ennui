@@ -109,7 +109,7 @@ export function sayGaps(to: Among, need: Gapped, i: number, tried: readonly Trie
   const held = heldOn(mine.map((x) => x.held));
   const [first] = most as [Gap];
   const why = id === undefined ? ', and none of your habits did anything for that' : sum([...held.values()].map((x) => x.n)) * 2 > sum(mine.map((x) => x.n)) ? `. ${nameOf(to, id)} brings it back, but often ${sayHeld(to, id, held)}` : '';
-  const ends = first.tale ? `over this: ${sayWrong(to, first.tale)}${first.h !== undefined ? `, by ${nameOf(to, first.h)}` : ''}` : first.h !== undefined ? `because of ${nameOf(to, first.h)}` : 'by itself';
+  const ends = first.tale ? `over this: ${sayWrong(to, first.tale).replace(/^this: /, '')}${first.h !== undefined ? `, by ${nameOf(to, first.h)}` : ''}` : first.h !== undefined ? `because of ${nameOf(to, first.h)}` : 'by itself';
   return { say: `${it} came to an end ${often} a night ${ends}. ${long < 60 ? 'It was soon so again' : `Each time it took about ${sayTime(long)} until it was so again`}${why}.`, by: first.h, tale: first.tale };
 }
 

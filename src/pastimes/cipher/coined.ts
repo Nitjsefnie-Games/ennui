@@ -164,10 +164,12 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   keeps(s, ctx, w, right || !want);
   ctx.first('rule', `word-${w}`);
   // What somebody has found is worth more than that it was not what was wanted: the page says that where the riddle stands.
-  tellsOf(s, ctx, w, right ? 14 : 12, { w, by: by ?? '', ...early(s) }, known, right);
+  tellsOf(s, ctx, w, right ? 14 : ctx.habit === 0 ? 12 : 3, { w, by: by ?? '', ...early(s) }, known, right);
   if (right) {
     Object.assign(coined, { want: null, found: coined.found + 1, at: coined.time, night: coined.nights });
     coined.vogue = { d: w, left: VOGUE };
+    const all = wordsFor(ctx);
+    if (all.includes(w) && all.every((x) => coined.tried.includes(x))) ctx.tell('all-found', 16, { words: all.map((x) => `“${sayIt(x)}”`).join(', ').replace(/, ([^,]*)$/, ' and $1') });
   } else if (want && want.w !== 'name') want.tries.push(w);
   if (isIdea(w)) happens(clause('', w));
   else if (by) happens(clause(by, w));

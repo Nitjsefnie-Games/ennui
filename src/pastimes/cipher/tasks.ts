@@ -13,8 +13,8 @@ const STORY: readonly Coin[] = ['cat*shrink', 'grow*water', 'water*cat'];
 const DRY: Coin = 'water*not';
 /** How often it is told by the draughts is 23 to 32 times, by whatever comes with a stone once, and by the smoke 3 to 8 times. In turn it is 30 times with chalk, and up to 16 by luck. */
 const [TOLD, TURNS] = [12, 18];
-/** The last word of the story sends the cat out. By one who calls it back it is there for 21 hours, since nobody listens to the same for the 25th time, and by a word that brings it along in the same breath for 55 and more. */
-const CAT = 450;
+/** The last word of the story sends the cat out. By one who calls it back it is there for 21 hours, since nobody listens to the same for the 25th time, and by a word that brings it along in the same breath for 49 and more. */
+const CAT = 400;
 const [RING, WIDE] = [4, 6];
 /** Of the 90 words that can be heard in a night. */
 const STEPS = 50;
