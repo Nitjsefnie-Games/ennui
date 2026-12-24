@@ -190,24 +190,30 @@ export class Nights {
   /** The evening as it is, for as long as time stands still: whatever is tried is tried on the same one. */
   #eve: { key: string; life: Life } | undefined;
   readonly #known = new Map<string, Tried>();
-  /** The one on the slate that is being changed, or none of them while a new one is written. */
-  #open: HabitDraft | undefined;
+  /** Where on the slate the one stands that is being written, or nowhere while none of them is. */
+  #open: number | undefined;
   constructor(to: Around) { this.#to = to; }
 
   get #task(): Asked | null { return tasksOf(this.#to.session.life)?.now ?? null; }
 
   get #slate(): Slate { return tasksOf(this.#to.session.life)?.slate ?? { drafts: [], struck: [] }; }
-  /** The habits there are but for those that are struck out, and those on the slate but for the one that is open. */
-  #all(habits: readonly Habit[] = this.#to.session.life.habits): Habit[] {
+  /**
+   * The habits there are but for those that are struck out, and after them those on the slate, in the order in which they are lent. What is being written for the slate (`it`) stands where it is going to
+   * be there: whose turn it is among those that wait for the same thing makes another night of it.
+   */
+  #all(habits: readonly Habit[] = this.#to.session.life.habits, it?: Habit): Habit[] {
     const { life } = this.#to.session;
     const { drafts, struck } = this.#slate;
-    return [...habits.map((x) => (struck.includes(x.id) ? { ...x, on: false } : x)), ...drafts.filter((x) => x !== this.#open).map((x, i) => fresh(x, SLATE + i, life.now))];
+    const slate = drafts.map((x, i) => fresh(x, SLATE + i, life.now));
+    if (it && this.#open !== undefined) slate[this.#open] = it;
+    return [...habits.map((x) => (struck.includes(x.id) ? { ...x, on: false } : x)), ...slate];
   }
   #write(draft: HabitDraft | undefined, back: () => void): void {
     const { game, session, edit, deed } = this.#to;
     const leave = () => { this.#open = undefined; back(); };
-    const at = draft ? String(this.#slate.drafts.indexOf(draft)) : '';
-    this.#open = draft;
+    const { drafts } = this.#slate;
+    const at = draft ? String(drafts.indexOf(draft)) : '';
+    this.#open = draft ? drafts.indexOf(draft) : drafts.length;
     edit(draft ?? blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), leave, (as) => {
       const { id: _, ...mine } = as;
       return deed('note', { at, draft: JSON.stringify(mine) });
@@ -285,7 +291,7 @@ export class Nights {
         el.classList.toggle('all-met', good === OTHERS);
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
         if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
-        said.textContent = good === OTHERS ? `All four are what they want. ${sayMet(needs, all)} They have heard, and are getting out their good shoes. Tonight is a fifth.` : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
+        said.textContent = good === OTHERS ? `${['All four are what they want.', sayMet(needs, all)].filter(Boolean).join(' ')} They have heard, and are getting out their good shoes. Tonight is a fifth.` : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
         looks?.replaceChildren(looks.firstElementChild!, ...all.map(({ last }, k) => h('p', {}, h('b', {}, `${k + 1}. `), placesIn(needs).map((p) => this.#to.describe(p, last)).join(' '))));
         then?.(all);
         if (still) said.textContent = yield* sayStill(game, yield* eveOf(game, this.#evening(), 1), habits, this.#seconds, id, all);
@@ -366,10 +372,10 @@ export class Nights {
     const bare = this.#slate.drafts.length + this.#slate.struck.length === 0;
     const more = bare && h('button', { class: 'all-else', onclick: () => { more && more.parentElement!.classList.add('told'); more && more.remove(); } }, 'And what else comes of it?');
     return { el: h('section', { class: 'asked', 'aria-label': `What they ask for: ${spec.called(task.d)}` }, h('p', { class: 'note' }, `${capital(spec.called(task.d))}:`), el, more), live: (habits) => {
-      // One that is written stands last among them, and one that is changed is where it was.
       const { life } = this.#to.session;
       const it = id ?? life.nextHabit;
-      live(this.#all(habits), undefined, this.#all(this.#open ? [...life.habits, fresh(this.#open, it, life.now)] : undefined), it);
+      if (this.#open === undefined) return live(this.#all(habits), undefined, this.#all(), it);
+      live(this.#all(life.habits, habits.find((x) => x.id === it)), undefined, this.#all(), it);
     } };
   }
 
@@ -406,7 +412,7 @@ export class Nights {
       h('p', {}, ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n)), h('ul', { class: 'came-to' }, ...needs.map(line)),
       ok && mine.length > 0 && h('p', { class: 'note' }, `It took ${mine.length === 1 ? 'one habit' : `${mine.length} habits`} and ${mine.reduce((n, x) => n + cardsIn(x), 0)} cards.${mine.every((x) => x.made === undefined || x.made >= last.task.at) ? ' None of them was there, as it is, before they had asked.' : ''}`),
       !!gift && h('p', {}, GIFT[gift]),
-      ...(lent.length > 0 ? this.#lentLast(back) : []),
+      lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 1 ? 'One habit was' : `${lent.length} habits were`} lent to you for it, and can still be kept`), ...this.#lentLast(back).slice(1)),
       !ok && !!this.#task && h('button', { class: 'card do answer', onclick: () => this.show() }, h('span', {}, 'There is another night tonight. ', h('small', {}, 'see what was in the way'))));
   }
 }
