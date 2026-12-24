@@ -45,7 +45,7 @@ function soon(s: Hamlet): { soil: number; ends: number } {
   for (let day = s.day + 1; day <= s.day + 2 * YEAR; day++) {
     const winter = season(day) === 3;
     if (day > s.day + YEAR && !winter) sum += soil;
-    soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, day % 6 === 0 ? holy : plain)));
+    soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, day % 6 === 0 ? holy : plain, soil)));
   }
   return { soil: Math.floor(sum / (YEAR - SNOW)), ends: soil };
 }
@@ -75,11 +75,14 @@ export const COUNTED = 11;
 /** How many bowls stay empty. */
 export const empty = (s: Hamlet, light?: number): number => { const { full, mouths } = table(s, light); return Math.max(0, mouths - full); };
 
-/** What a snow gives back to the soil, and how many stretches of six days there are between two of them. */
-const [BACK, STRETCHES] = [180, 3];
-/** Whether the soil is worse with every year under those who dig there now: seven on grey soil fill fewer bowls than four on black. */
-const wearing = (s: Hamlet): boolean => s.soil < GOOD && STRETCHES * soilGoes(s).six + BACK < 0;
-const GOOD = 900;
+/** How many stretches of six days there are between two winters, which are one each. */
+const STRETCHES = 3;
+/**
+ * Whether the soil would be worse with every year under those who dig there now: seven on grey soil fill fewer bowls than four on black. While it is black nobody has to think of that yet, and once it is grey there is
+ * nothing left to spare: then only more hands bring in more.
+ */
+const wearing = (s: Hamlet): boolean => s.soil < GOOD && s.soil >= GREY && STRETCHES * soilGoes(s).six + SNOW * turns(s, true, 0) < 0;
+const [GREY, GOOD] = [600, 900];
 /** Whether it is the Field that they are missed in: more hands there would fill a bowl, or have one over (`over`), and not only for a year or two. */
 export const starved = (s: Hamlet, light?: number, over = 0): boolean => { const { full, mouths, barn } = table(s, light); return full < mouths + over && !barn && !wearing(s); };
 /** Where one more of them does the most: where bread is made until a bowl is over, or whoever falls ill in autumn is an empty bowl in winter, then where there is nobody, and then wherever there are fewest. */

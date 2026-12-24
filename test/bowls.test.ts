@@ -100,6 +100,9 @@ test('what the bowls say comes true: with one over for each of them nobody goes 
 test('the emptiest place is no good to anybody while a bowl stays empty and there are many places, and then there is a word for where they are missed', () => {
   const offered = (life: Life) => hamlet.deeds.put!.slots![1]!.options(village(life), true).some((o) => o.value === '@missed');
   let life = having(at(town(9), ['wood', 2], ['field', 1], ['chandlery', 1], ['watch', 1], ['hill', 1]), put('grown', '@idle', '@bare'));
+  // Whoever has had a day without bread knows as well where somebody is missed.
+  expect(offered(life)).toBe(true);
+  village(life).hunger.bare = -99;
   expect(offered(life)).toBe(false);
   const next = day(life);
   const [habit] = next.habits;

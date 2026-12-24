@@ -808,12 +808,14 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
 }
 
 /** The worst and the best that the soil can be. */
-export const WORN = 400;
+export const WORN = 480;
 export const RICH = 1000;
 /** How much one of them does in a day, in tenths. */
 const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
+/** What a day under the snow gives back to the soil, and twice as much to one that is thin or worse: nobody has worn it out for good. */
+const [SNOWED, THINNER] = [30, 700];
 /** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. */
-export const turns = (s: Hamlet, winter: boolean, farmers: number) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? 30 : 24 - Math.floor((farmers * 4) / 5));
+export const turns = (s: Hamlet, winter: boolean, farmers: number, soil = s.soil) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? (soil < THINNER ? 2 * SNOWED : SNOWED) : 24 - Math.floor((farmers * 4) / 5));
 /**
  * What those who are in the Field now do to the soil when there is no snow: on a day of digging, and in six days, of which one may be too holy
  * to dig on. Below 0 it wears out, above it mends.
@@ -892,7 +894,7 @@ function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, l
   return {
     grain: (goatAt(s) === 'field' ? Math.max(0, barn - 15) : barn) + Math.floor(cutters / 3) + (cutters > 0 && s.bucket.at === 'wood' ? MUSHROOMS : 0) - s.people.length * (thin ? 5 : 10),
     fuel: Math.min(FULL, was.fuel + Math.floor(cutters * 3)) - (winter ? Math.floor((s.people.length * (7 + Math.floor(bleak / 3))) / (bed ? 2 : 1)) : 0),
-    soil: Math.max(WORN, Math.min(RICH, was.soil + turns(s, winter, farmers))),
+    soil: Math.max(WORN, Math.min(RICH, was.soil + turns(s, winter, farmers, was.soil))),
   };
 }
 
@@ -1404,8 +1406,8 @@ function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number) {
 function arrivals(s: Hamlet, ctx: Ctx) {
   const comer = s.day <= 10 && FIRST_COMERS.find(([day, trait]) => day === s.day && !(ctx.again > 0 && WAITING.includes(trait)));
   const n = s.people.length;
-  // Nobody comes back in the morning to many fewer than they left.
-  const few = n < 5 || (n < 8 && s.day % 4 === 0 && !crowdedOut(s, ctx)) || (overnight(ctx) && n < Math.min(s.were, MOST));
+  // Nobody comes back in the morning to many fewer than they left. The last quarter of them only come to where there is something to eat, or more would go hungry with every one that does.
+  const few = n < 5 || (n < 8 && s.day % 4 === 0 && !crowdedOut(s, ctx)) || (overnight(ctx) && n < Math.min(s.were, MOST) && (n * 4 < s.were * 3 || s.grain >= n * 10));
   if (n < 7 && s.day > 20 && s.day % 3 === 0) {
     ctx.first('sense', 'people');
     ctx.signal('few');
@@ -2662,8 +2664,8 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     },
   },
 };
-/** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room. */
-const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => x !== '@missed' || s.told.thinly);
+/** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room, or has had a day without bread. */
+const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => x !== '@missed' || s.told.thinly || s.hunger.bare >= 0);
 /** The signals that are about somebody who can still be told where to stand. */
 const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
 const sayWho = (who: string): string => WHO[who]?.say
