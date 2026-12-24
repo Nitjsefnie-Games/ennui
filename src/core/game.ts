@@ -34,6 +34,8 @@ const SLOWER = 4;
 export interface Witness {
   /** `did` are the deeds that could be done, whether or not they did any good. One that was held back by another is heard of as well. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
+  /** A habit is about to look at its cards, and has done nothing yet. `look` gives what each pastime has before it: with that whoever watches can read senses here and in `call`, and so know what this habit has changed. */
+  asks?(h: Habit, look: (p: string) => Ctx): void;
   /** `worth` is what it weighs before a rule of the life has kept it from being said aloud. */
   tale(t: Tale, worth: number): void;
   /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. */
@@ -722,6 +724,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const call: Call = asked ? { at: life.now, card: 0, asked } : { at: life.now, card: 0 };
       called(h, about, call);
       if (h.owed?.own) traces = [];
+      witness?.asks?.(h, ctxOf);
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
       if (handled && cards.length > 0 && call.card === 0 && h.when.p === spoiltOn) righted = true;

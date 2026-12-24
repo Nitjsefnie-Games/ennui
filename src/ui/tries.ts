@@ -1,4 +1,5 @@
 import type { Game } from '../core/game.ts';
+import { shortBy } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
 import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
@@ -53,19 +54,43 @@ export function shownOf(tries: readonly Try[], needs: readonly Need[]): { best: 
 /** Those lines of numbers in which any of them was not what is wanted. What all of them had is nothing to tell them apart by. */
 const tellsApart = (tries: readonly Try[], needs: readonly Need[]): number[] => { const some = needs.flatMap((_, i) => (tries.some((x) => x.came.some((came) => !came[i]?.ok)) ? [i] : [])); return some.length > 0 ? some : needs[0] ? [0] : []; };
 
+/** Of how much was missing at first there may be so much left for each of the large steps, and at first it has to have been worth a step: something that is nearly there needs none. */
+const [STEPS, WORTH] = [[1 / 2, 1 / 5, 1 / 20], 0.5];
+const farOf = (came: Try['came'], needs: readonly Need[]): number => came.reduce((sum, x) => sum + shortBy(needs, x), 0) / Math.max(1, came.length);
+/** How many large steps nearer to what is wanted these nights are than the first ones were. Once they are what is wanted there are none any more: that is said by itself. */
+export function stepsFrom(began: Try['came'], came: Try['came'], needs: readonly Need[]): number {
+  const [first, now] = [farOf(began, needs), farOf(came, needs)];
+  return first < WORTH || now === 0 || began.some((x) => x.length !== needs.length) ? 0 : STEPS.filter((x) => now <= first * x).length;
+}
+const NEARER = [
+  'More than half of what was missing is not missing any more. Nobody has noticed but you, and now the page.',
+  'Four fifths of what was missing are there. Whoever has asked for it has heard, and has begun to look for a clean shirt.',
+  'There is next to nothing missing. They say that this is the longest part.',
+];
+/** What somebody is told once at each of those steps, with what came the longest way: how it was at first, and how it is. */
+export function sayNearer(step: number, began: Try['came'], came: Try['came'], needs: readonly Need[]): string {
+  const by = needs.map((need, i) => [began, came].map((all) => farOf(all.map((x) => [x[i]!]), [need])) as [number, number]).map(([a, b]) => a - b);
+  const i = by.indexOf(Math.max(...by));
+  const row = (all: Try['came']) => listed(all.map((x) => sayCame(needs[i]!, x[i]!)));
+  return `${NEARER[step - 1]} ${capital(needs[i]!.say.replace(/, .*$/, ''))}: ${row(came)}, and ${row(began)} at first.`;
+}
+
 /** A list of them, for the sheet and for whoever has the cards of one before them. `now` is what is on the slate, and `isOld` says of one that its numbers are of other nights than those that are tried now. */
-export function triesList(tries: readonly Try[], needs: readonly Need[], now: Some, isOld: (x: Try) => boolean, back: (at: number) => void): HTMLElement {
+export function triesList(tries: readonly Try[], needs: readonly Need[], now: Some, isOld: (x: Try) => boolean, back: (at: number) => void, began?: Try['came']): HTMLElement {
   const lines = tellsApart(tries, needs);
   const { best, last, others } = shownOf(tries, needs);
+  const numbers = (all: Try['came']) => h('span', { class: 'numbers' }, ...lines.flatMap((i) => all.map((came) => h('i', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(needs[i]!, came[i]!)))));
   const row = (x: Try, name = '') => {
     const on = isSlate(x, now);
     const say = lines.map((i) => `${needs[i]!.say}: ${x.came.map((came) => sayCame(needs[i]!, came[i]!)).join(', ')}`).join('; ');
     return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name}, `}${x.say}. ${say}`, onclick: () => back(tries.indexOf(x)) },
       h('span', { class: 'what' }, name && h('b', {}, `${name} `), x.say, on && h('small', {}, ' on the slate now')),
-      h('span', { class: 'numbers' }, ...lines.flatMap((i) => x.came.map((came) => h('i', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(needs[i]!, came[i]!))))));
+      numbers(x.came));
   };
   return h('div', { class: 'tries' }, best && row(best, doesIt(best) ? 'It did:' : best.ok ? 'It did on other nights:' : 'Best:'), ...last.map((x) => row(x)),
-    others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x))));
+    others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x))),
+    // Where somebody began is worth knowing for as long as it is another place.
+    !!began && began.every((x) => x.length === needs.length) && !tries.some((x) => JSON.stringify(x.came) === JSON.stringify(began)) && h('p', { class: 'try began' }, h('span', { class: 'what' }, h('b', {}, 'At first')), numbers(began)));
 }
 /** The slate on which a habit stands in these words, in the place of the one that it has there or of one's own. */
 export function slateWith(slate: Slate, own: readonly Habit[], at: number | undefined, x: HabitDraft): Some {

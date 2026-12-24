@@ -658,6 +658,12 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .look-at[aria-expanded='false'] > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-at::after { content: '+' / ''; flex: none; align-self: center; margin-left: 0.6em; }
 .look-at[aria-expanded='true']::after { content: '−' / ''; }
+#game .nights-asked td button { display: block; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; line-height: inherit; opacity: 1; box-shadow: none; }
+#game .nights-asked td.missed button:not([disabled]) { text-decoration: underline dotted; text-underline-offset: 3px; }
+.nights-asked td.told { background: #3a1d12; }
+.nights-asked .came-of-it.more { min-height: 0; padding-left: 10px; border-left: 3px solid #8c3b26; }
+.sheet .spoils { flex-basis: 100%; margin: 6px 0; color: #f2a58e; line-height: 1.3; }
+.sheet .spoils:empty { display: none; }
 .nights-asked.brief th { padding: 2px 8px 2px 0; font-size: 0.86rem; }
 .nights-asked.brief td { height: 2.5em; line-height: 1.1; }
 .nights-asked.brief .came-of-it { min-height: 2.6em; font-size: 0.86rem; margin-top: 4px; }
@@ -678,6 +684,7 @@ ul.came-to .met b { color: #e9c46a; }
 .try .numbers { flex: none; display: grid; grid-template-columns: repeat(4, 2.35em); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; }
 .try .numbers i { font-style: normal; color: #f2a58e; }
 .try .numbers i.met { color: #e9c46a; font-weight: bold; }
+.sheet .try.began { min-height: 34px; color: var(--dim); }
 .try.old .numbers { opacity: 0.6; }
 .sheet .tried-before > summary { min-height: 0; margin: 0; padding: 3px 0; font-size: 0.86rem; color: var(--dim); }
 .tried-before[open] .tries { max-height: 40vh; overflow-y: auto; margin-top: 4px; }
