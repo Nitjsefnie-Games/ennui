@@ -407,7 +407,7 @@ the daylight is still the candle.
 - **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. *Whatever they will take* is a word from the first minute on, *something you have two of* from the second, *whatever has lain there longest* from the fifth, *something nobody sitting
   needs* once somebody wants two things. A card that names a thing does something about once a night, since then there is none of it. In the night after a first evening at the table 212 people leave with what they came with; with *whatever they will take* it is 20, and the table fares 310 of a thousand and
   not 80, because the road soon knows that rule. With another card before it, that one gets part of the deals, and it fares 510, or 680.
-  - *What goes on without you* stands at the foot of the page for as long as no habit gives anything away there, and says what comes of that. Later it says how many the habits have let go in the last night, and what those had wanted, and never which card would do.
+  - *What goes on without you* stands at the foot of the page, where there are not four other things already, for as long as no habit gives anything away there, and says what comes of that. Later it says how many the habits have let go the last time that nobody was there for more than an hour, and what those had wanted, and never which card would do.
 - **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
 - **Drift:** left alone, the road works out the rule that makes most of the deals and brings rubbish for it, until that card says
   something else, or until another rule makes three times as many. On each of the next three days they dare a little more, and it is told: more of it is rubbish, and from the second day on each such deal takes twice as much from what is said of the table.
@@ -428,9 +428,9 @@ the daylight is still the candle.
   | a whisper | something that holds things | | a very small cloud | something soft |
   | a piece of last winter | nothing warm | | a parcel with the player's name on it | something warm, and nothing loud |
 
-  - What the table has not got comes first, and nothing that a sign makes impossible. The parcel is the last of the twelve, and nobody fetches it: there is a coat in it with all its buttons. After that they come again, each with two wishes.
+  - What lacks something as the table is comes first. What is painted over the table is enough for one that wants something of a kind, and nothing to one that cannot bear it. The parcel is the last of the twelve, and nobody fetches it: there is a coat in it with all its buttons. After that they come again, each with two wishes.
   - Somebody who plays well takes one to eight minutes for each, those that want nothing of a kind the longest, and an hour and a half for all of them. A habit can wait for *what was left here lacks something*, and ask what that is.
-- **Whoever sits is given what is in the hand,** with all the rest they came for. What is not all of it they nod at and leave lying there, and what they have not come for they look at and shake their head, and say what is missing.
+- **Whoever sits is given what is in the hand,** with all the rest they came for, if all of it is there. What is not all of it they nod at and leave lying there, and what they have not come for they look at and shake their head, and say what is missing.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.
 - **What is said** at the table is not said again in the same words within an hour of anybody being there, nor in the morning after it was said in the evening. What comes back changed is told once, once more in other words, and is then only

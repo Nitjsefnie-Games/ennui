@@ -244,8 +244,8 @@ export interface Bazaar {
   parcels: Parcels;
   /** When somebody last looked at the table, and who has gone since with what they had come with. */
   away: { at: Tick; left: Pick<Guest, 'name' | 'has' | 'want'>[] };
-  /** What those had wanted who went home with what they came with, the last time that nobody was there: `on` for as long as that is now. */
-  missed: { on: boolean; by: Partial<Record<Want, number>> };
+  /** What those had wanted who went home with what they came with, the last time that nobody was there for more than an hour: `on` for as long as that is now. */
+  missed: { on: boolean; by: Partial<Record<Want, number>>; /** Whether a habit gave anything away here then. */ tended: boolean };
   /** What a habit has last given away that a hand was after, and what is to be kept for the hand as soon as there is one. */
   snatch: Snatch | null;
   spare: Kind | '';
@@ -297,8 +297,17 @@ function answering(s: Bazaar, wants: readonly Want[], used: number[] = []): numb
   return undefined;
 }
 export const complete = (s: Bazaar, who: Sitter): boolean => covered(s, who.wants) === who.wants.length;
+/** The places that would answer whoever sits, with this among them if that can be: what is in a hand is what they are given. */
+function handed(s: Bazaar, wants: readonly Want[], held?: string): number[] | undefined {
+  const place = held ? s.table.findIndex((t) => t?.kind === held) : -1;
+  for (const [i, want] of place < 0 ? [] : wants.entries()) {
+    const all = fits(s, held as Kind, want) && answering(s, [want, ...wants.filter((_, j) => j !== i)], [place]);
+    if (all) return all;
+  }
+  return answering(s, wants);
+}
 /** What they would be given for it by a hand, if all of it is there. */
-export const handsOver = (s: Bazaar, who: Sitter): Kind[] | undefined => answering(s, who.wants)?.map((i) => s.table[i]!.kind);
+export const handsOver = (s: Bazaar, who: Sitter, held?: Kind): Kind[] | undefined => handed(s, who.wants, held)?.map((i) => s.table[i]!.kind);
 /** The table as it is without what lies in these places. */
 const without = (s: Bazaar, places: readonly number[]): Bazaar => (places.length === 0 ? s : { ...s, table: s.table.map((t, i) => (places.includes(i) ? null : t)) });
 /** Whether whoever sits is waiting for what lies in this place. */
@@ -629,13 +638,13 @@ function wished(s: Bazaar, ctx: Ctx): Quality | undefined {
     .sort((a, b) => b.by - a.by).slice(0, 3);
   return ways[ctx.roll(40, Math.max(1, ways.length))]?.q;
 }
-/** Something good for whoever is looking: what somebody who sits there lacks, or a treasure. Where there is no room, it takes the place of what is of no use to anybody, or is held until there is some. */
+/** Something good for whoever is looking: what somebody who sits there lacks, or a treasure. Where there is no room, it takes the place of what is of no use to anybody, or is held until there is some. What somebody waits for is of use. */
 function present(s: Bazaar, ctx: Ctx, salt: number): { gift: Kind; place: number; sitter?: Sitter | undefined } {
   const sitter = s.sitters.find((x) => !x.ready);
   const lack = sitter ? KINDS.filter((k) => k !== 'goat' && k !== 'mud' && covered(s, sitter.wants, -1, k) > covered(s, sitter.wants)) : [];
   const all = lack.length > 0 ? lack : TREASURES;
   const free = s.table.indexOf(null);
-  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t) => !GOODS[t!.kind].then && !t!.mine), sitter: lack.length > 0 ? sitter : undefined };
+  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t, i) => !GOODS[t!.kind].then && !t!.mine && !kept(s, i) && !needs(s, foreseen(s), i)), sitter: lack.length > 0 ? sitter : undefined };
 }
 function puts(s: Bazaar, ctx: Ctx, kind: Kind, place: number, who: string) {
   if (lay(s, ctx, kind, place)) s.table[place]!.gift = true;
@@ -764,6 +773,8 @@ function ask(s: Bazaar, ctx: Ctx, come: number) {
   for (const g of s.guests) if (g.id !== come && !g.yours && served(s, g)) ctx.signal('comes', `g${g.id}`);
 }
 
+/** Whether any habit gives anything away here. */
+export const isTended = ({ habits }: Pick<Ctx, 'habits'>): boolean => habits.some((x) => x.on && x.dos.some((d) => d.p === 'bazaar' && d.key === 'swap'));
 /** Whether somebody has been on another page for a while and is back. Then they are told who has not waited for them. */
 function returns(s: Bazaar, ctx: Ctx): boolean {
   if (!s.eyes) return false;
@@ -795,10 +806,12 @@ function leaving(s: Bazaar, ctx: Ctx) {
       s.guests.splice(i, 1);
       if (s.missed.on) s.missed.by[g.want] = (s.missed.by[g.want] ?? 0) + 1;
       const unseen = ctx.now - s.away.at > 3 * BEAT && watched(ctx);
-      if (unseen && s.away.left.length < 4) s.away.left.push({ name: g.name, has: g.has, want: g.want });
-      s.word -= s.word >> (s.table.some((t) => t && fits(s, t.kind, g.want)) ? 6 : 7);
+      const stays = went(s, ctx, g);
+      if (unseen && s.away.left.length < 4) s.away.left.push({ name: g.name, has: stays ? '' : g.has, want: g.want });
+      // Nobody has kept them waiting who has been sent off before their time.
+      if (!unseen || !ctx.folded) s.word -= s.word >> (s.table.some((t) => t && fits(s, t.kind, g.want)) ? 6 : 7);
       s.past.waved ??= s.seen;
-      if (went(s, ctx, g)) leavesBehind(s, ctx, g);
+      if (stays) leavesBehind(s, ctx, g);
       // Whoever comes back is told of all of them at once.
       else if (unseen) ctx.tell('left', 1, { who: g.name, what: sayWant(g.want) }, 'comes', { way: 0, quiet: true });
       else tell(s, ctx, 'left', 2, { who: g.name, what: sayWant(g.want) }, 'comes', () => so.goes(s, g));
@@ -1241,8 +1254,10 @@ function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {
 /** Whether a hand has called something out, and not all of those whom it was meant for have heard it. */
 export const calling = (s: Bazaar): boolean => s.cries > 0 && s.by === 0;
 export const doubted = (s: Bazaar, what: string) => s.doubt === what && s.n < s.doubted;
-const seated = (s: Bazaar, who: string, ctx: Ctx) =>
-  (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who, 's')))
+/** A hand can say as well what it is holding out to them: “s80 ring”. */
+const inHand = (who = ''): string | undefined => (who.startsWith('s') ? who.split(' ')[1] : undefined);
+const seated = (s: Bazaar, [who]: string[], ctx: Ctx) =>
+  (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who!, 's')))
     // Whoever has a story waits to tell it to somebody.
     .find((x) => complete(without(s, heldBack(s, ctx)), x) && (ctx.habit === 0 || !(x.key in STORY) || (watched(ctx) && settled(s, x))));
 const lying = (s: Bazaar): Kind[] => [...new Set(s.table.filter((t) => t !== null).map((t) => t.kind))];
@@ -1288,14 +1303,14 @@ export const bazaar: Pastime<Bazaar> = {
     // Whatever the road knew by then it has only just found out.
     5: (s, life) => ({ ...(s as object), signs: newSigns(), gifts: [], since: life.now, dared: 0 }),
     6: (s) => ({ ...(s as object), snatch: null, spare: '' }),
-    7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {} } }),
+    7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {}, tended: false } }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: UNHEARD, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: { on: false, by: {} },
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: { on: false, by: {}, tended: false },
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1308,7 +1323,8 @@ export const bazaar: Pastime<Bazaar> = {
     const away = !ctx.folded && ctx.now - ctx.here > HOUR;
     if (!away) s.alone = 0;
     if (watched(ctx)) s.traded = 0;
-    if (watched(ctx) === s.missed.on) s.missed = watched(ctx) ? { ...s.missed, on: false } : { on: true, by: {} };
+    const alone = ctx.now - ctx.here > HOUR;
+    if (alone !== s.missed.on) s.missed = alone ? { on: true, by: {}, tended: isTended(ctx) } : { ...s.missed, on: false };
     if (away && ++s.idle * IDLE < LONG) return IDLE;
     s.idle = 0;
     const seconds = Math.min(FOLDED, ctx.now - (s.last ?? ctx.now));
@@ -1551,8 +1567,8 @@ export const bazaar: Pastime<Bazaar> = {
         name: 'who',
         options: (s, forHabit) => (forHabit ? [{ value: '@any', say: 'whoever sits' }, { value: '@it', say: 'the one it is about' }] : s.sitters.map((x) => ({ value: `s${x.id}`, say: x.name }))),
       }],
-      fits: (_, args, ctx) => ['who=@any', ...(args.who === ctx.subject ? ['who=@it'] : [])],
-      can: (s, args, ctx) => seated(s, args.who ?? '', ctx) !== undefined,
+      fits: (_, args, ctx) => ['who=@any', ...(args.who?.split(' ')[0] === ctx.subject ? ['who=@it'] : [])],
+      can: (s, args, ctx) => seated(s, (args.who ?? '').split(' '), ctx) !== undefined,
       because(s, { who }, ctx) {
         const all = who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : s.sitters;
         const full = all.find((x) => complete(without(s, heldBack(s, ctx)), x));
@@ -1562,15 +1578,15 @@ export const bazaar: Pastime<Bazaar> = {
         return all.length > 1 ? 'nobody there could have been given all they came for' : all.length > 0 ? `not all that ${midway(all[0]!.name)} had come for was on the table` : who === '@it' && s.sitters.length > 0 ? 'they had got up and gone' : 'nobody sat there';
       },
       touches(s, args, ctx) {
-        const x = seated(s, args.who ?? '', ctx);
+        const x = seated(s, (args.who ?? '').split(' '), ctx);
         if (!x) return [];
-        const gives = answering(without(s, heldBack(s, ctx)), x.wants)!.map((i) => s.table[i]!.kind);
+        const gives = handed(without(s, heldBack(s, ctx)), x.wants, inHand(args.who))!.map((i) => s.table[i]!.kind);
         return [...gives.map((what) => ({ what, say: `gave it to ${midway(x.name)}, with all the rest` })), ...errand(x.key).pays.filter((k) => !gives.includes(k)).map((what) => ({ what, say: `took it from ${midway(x.name)}, for all they came for` }))];
       },
       act(s, args, ctx) {
-        const x = seated(s, args.who ?? '', ctx)!;
+        const x = seated(s, (args.who ?? '').split(' '), ctx)!;
         const { pays } = errand(x.key);
-        const places = answering(without(s, heldBack(s, ctx)), x.wants)!;
+        const places = handed(without(s, heldBack(s, ctx)), x.wants, inHand(args.who))!;
         deal(s, ctx, { gave: places.map((i) => s.table[i]!.kind), got: [...pays], who: x.name, guest: 0, place: places[0]! });
         for (const place of places) take(s, place);
         s.sitters.splice(s.sitters.indexOf(x), 1);

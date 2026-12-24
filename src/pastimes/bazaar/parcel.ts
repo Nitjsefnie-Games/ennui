@@ -1,8 +1,8 @@
 import type { Ctx, TaleData, TaleSpec } from '../../core/types.ts';
-import { QUALITY_SAY, type Kind, type Quality } from './goods.ts';
+import { GOODS, QUALITY_SAY, type Kind, type Quality } from './goods.ts';
 import { awake } from './nap.ts';
 import type { Bazaar } from './rules.ts';
-import { isLike, sortOf } from './signs.ts';
+import { isLike } from './signs.ts';
 import { tell } from './tongue.ts';
 
 /**
@@ -117,9 +117,8 @@ const PARCELS: Readonly<Record<string, What>> = {
   },
 };
 const KEYS = Object.keys(PARCELS);
-const YOURS = 'yours';
-/** What is on it is once in a life. After that they are particular about two things. */
-const ONCE = KEYS.length;
+/** This one is for the player, and once in a life. */
+export const YOURS = 'yours';
 /** Beats that it takes, seconds until the next one is left, and minutes of the road before the first. */
 const WELL = 15;
 const REST = 300;
@@ -132,18 +131,18 @@ const AGAIN = 20;
 export const whatOf = ({ key }: Pick<Parcel, 'key'>): What => PARCELS[key]!;
 export const needsOf = ({ key, also }: Pick<Parcel, 'key' | 'also'>): readonly Need[] => [...PARCELS[key]!.needs, ...(also ? PARCELS[also]!.needs : [])];
 const parts = (need: string): [How, Quality] => need.split('-') as [How, Quality];
-/** Those things on the table that are like that. */
-const alike = (s: Bazaar, q: Quality): Kind[] => s.table.flatMap((t) => (t && isLike(s, t.kind, q) ? [t.kind] : []));
+/** Those things on the table that are like that. Whether they say so over the table is enough for what wants to have it, and nothing to what cannot bear it: an egg makes no noise because of a sign. */
+const alike = (s: Bazaar, need: Need): Kind[] => { const [how, q] = parts(need); return s.table.flatMap((t) => (t && (how === 'with' ? isLike(s, t.kind, q) : GOODS[t.kind].is.includes(q)) ? [t.kind] : [])); };
 /** Whether it lacks this at the moment. */
-export const lacks = (s: Bazaar, need: Need): boolean => { const [how, q] = parts(need); return (alike(s, q).length > 0) !== (how === 'with'); };
+export const lacks = (s: Bazaar, need: Need): boolean => (alike(s, need).length > 0) !== (parts(need)[0] === 'with');
 /** What is wrong for it at this moment, the first of it if there is more. */
 export const wrong = (s: Bazaar): Need | undefined => s.parcels.now ? needsOf(s.parcels.now).find((need) => lacks(s, need)) : undefined;
 /** What lies there that it cannot bear. */
-export const disturbs = (s: Bazaar): Kind[] => [...new Set(s.parcels.now ? needsOf(s.parcels.now).flatMap((need) => { const [how, q] = parts(need); return how === 'without' ? alike(s, q) : []; }) : [])];
+export const disturbs = (s: Bazaar): Kind[] => [...new Set(s.parcels.now ? needsOf(s.parcels.now).flatMap((need) => (parts(need)[0] === 'without' ? alike(s, need) : [])) : [])];
 /** Whether this is the only thing on the table of a kind that it wants to have beside it. */
 export function leansOn(s: Bazaar, place: number): boolean {
   const kind = s.table[place]?.kind;
-  return !!s.parcels.now && kind !== undefined && needsOf(s.parcels.now).some((need) => { const [how, q] = parts(need); return how === 'with' && isLike(s, kind, q) && alike(s, q).length === 1; });
+  return !!s.parcels.now && kind !== undefined && needsOf(s.parcels.now).some((need) => { const [how, q] = parts(need); return how === 'with' && isLike(s, kind, q) && alike(s, need).length === 1; });
 }
 /** How far it is, of so many dots. */
 export const DOTS = 5;
@@ -162,17 +161,16 @@ export function sayWrong(value: string): string {
 }
 export const metNeeds = ({ parcels: { now, kept } }: Bazaar): Need[] => [...new Set([...Object.keys(kept), ...(now ? [now.key] : [])].flatMap((key) => PARCELS[key]!.needs))];
 
-/** What is left next: of those that nobody has kept yet one that lacks something as the table is, and nothing that could never be content here. */
+/** What is left next: one that nobody has kept yet, then the one for the player, and from then on whichever has been here least often, with a second thing to it. What lacks something as the table is comes first. */
 function next(s: Bazaar, ctx: Ctx): Pick<Parcel, 'key' | 'also'> {
-  const n = fetched(s.parcels);
-  const never = (key: string) => PARCELS[key]!.needs.some((need) => { const [how, q] = parts(need); return how === 'without' && (s.signs.up.includes(`is-${q}`) || (sortOf(s.signs.aim) === 'is' && s.signs.aim === `is-${q}`)); });
-  const some = (keys: string[]) => { const good = keys.filter((key) => !never(key)); const open = good.filter((key) => PARCELS[key]!.needs.some((need) => lacks(s, need))); const all = open.length > 0 ? open : good.length > 0 ? good : keys; return all[ctx.roll(97, all.length)]!; };
-  if (n < ONCE - 1) return { key: some(KEYS.filter((key) => key !== YOURS && times(s.parcels, key) === 0)), also: '' };
-  if (n === ONCE - 1) return { key: YOURS, also: '' };
+  const { parcels } = s;
+  const some = (keys: string[]) => { const open = keys.filter((key) => PARCELS[key]!.needs.some((need) => lacks(s, need))); const all = open.length > 0 ? open : keys; return all[ctx.roll(97, all.length)]!; };
   const rest = KEYS.filter((key) => key !== YOURS);
-  const key = some(rest.filter((x) => times(s.parcels, x) === Math.min(...rest.map((y) => times(s.parcels, y)))));
+  const least = Math.min(...rest.map((key) => times(parcels, key)));
+  if (least > 0 && times(parcels, YOURS) === 0) return { key: YOURS, also: '' };
+  const key = some(rest.filter((x) => times(parcels, x) === least));
   const q = parts(PARCELS[key]!.needs[0]!)[1];
-  return { key, also: some(rest.filter((x) => !PARCELS[x]!.needs.some((need) => parts(need)[1] === q))) };
+  return { key, also: least === 0 ? '' : some(rest.filter((x) => !PARCELS[x]!.needs.some((need) => parts(need)[1] === q))) };
 }
 
 /**
@@ -188,7 +186,7 @@ export function minds(s: Bazaar, ctx: Ctx, seconds: number, back: boolean, someb
     parcels.now = it;
     const first = ctx.first('rule', `left-${it.key}`);
     ctx.first('sense', 'wrong');
-    if (fetched(parcels) < ONCE) tell(s, ctx, `left-${it.key}`, first ? 12 : 9, { who: it.from });
+    if (it.also === '') tell(s, ctx, `left-${it.key}`, first ? 12 : 9, { who: it.from });
     else tell(s, ctx, 'left-again', 6, { who: it.from, what: whatOf(it).say, needs: sayNeeds(it) });
     if (wrong(s)) ctx.signal('uneasy');
     return;
@@ -206,9 +204,10 @@ export function minds(s: Bazaar, ctx: Ctx, seconds: number, back: boolean, someb
   parcels.kept[key] = times(parcels, key) + 1;
   s.word += (1000 - s.word) >> 3;
   ctx.first('rule', `kept-${key}`);
-  const who = key === YOURS ? '' : somebody();
+  // The coat is in it until there is room for a coat.
+  const who = key === YOURS ? 'The parcel' : somebody();
   const gift = thanks(who, key === YOURS ? 'coat' : undefined);
-  if (fetched(parcels) <= ONCE) tell(s, ctx, `fetched-${key}`, key === YOURS ? 16 : 10, { who, gift });
+  if (now.also === '') tell(s, ctx, `fetched-${key}`, key === YOURS ? 16 : 10, { who, gift });
   else tell(s, ctx, 'fetched-again', 6, { who, what: whatOf(now).say, gift });
 }
 

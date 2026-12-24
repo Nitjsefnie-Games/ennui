@@ -40,7 +40,7 @@ export function goes(s: Bazaar, g: Guest): TaleData {
 /** These have gone while whoever looks at the table was on another page. */
 export function meanwhile(s: Bazaar, left: Bazaar['away']['left']): TaleData {
   const pair = left.flatMap((a) => left.filter((b) => a !== b && b.has !== '' && a.want !== 'any' && fits(s, b.has, a.want)).map((b) => ({ one: a.name, other: b.name, has: GOODS[b.has as Kind].say })))[0];
-  return yes({ ...pair, several: left.length > 1, others: s.guests.length > 0, bare: s.guests.length === 0, brought: left[0]!.has !== '' && GOODS[left[0]!.has as Kind].say });
+  return yes({ ...pair, several: left.length > 1, brought: left[0]!.has !== '' && GOODS[left[0]!.has as Kind].say });
 }
 /** What somebody sat waiting for has been given to somebody else. */
 export const loses = (x: Sitter, kind: Kind, before: Sitter['lost'], pays: boolean): TaleData => yes({ key: x.key, times: x.lost!.n, same: before?.kind === kind, pays });
