@@ -1,11 +1,16 @@
 import type { Game } from '../core/game.ts';
-import type { Habit } from '../core/types.ts';
+import type { Habit, Input, Life } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { nameIn } from './words.ts';
 
 /** What a press on the page of habits has just done at once, and the press that takes it back. It is told where the page is laid out next, in sight wherever somebody is on it, and once. */
 let just: { say: string; key: string; back(): void } | undefined;
+
+/** Whether what this would take back is still as it was done: somebody may have woken the habit elsewhere since, or forgotten it. */
+export const isStill = (game: Pick<Game, 'offers'>, life: Life, undo: Input): boolean =>
+  undo.do === 'rest' ? life.habits.some((x) => x.id === undo.id && x.on !== undo.on)
+    : undo.do === 'deed' && game.offers(life, (p, key) => p === undo.p && key === undo.key).some((o) => JSON.stringify(o.args) === JSON.stringify(undo.args ?? {}));
 
 const them = (game: Game, { life }: Pick<Session, 'life'>, all: readonly Habit[]): string => (all.length === 1 ? `“${nameIn(game, life, all[0]!)}”` : `${all.length} habits`);
 /** Lays these to rest, or wakes them, and says so. */

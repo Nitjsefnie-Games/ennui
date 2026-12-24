@@ -16,6 +16,7 @@ import { points } from '../src/ui/again.ts';
 import { cameTo, extremes, namesOf, sayDeeds, sayMine, sayName, sayPaid, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { askAnew, foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { isStill } from '../src/ui/justnow.ts';
 import { isKept, promisedIn, sayKept, sayMissed, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
@@ -288,7 +289,22 @@ test('the morning answers the line of the evening in its own measure, with what 
 test('a night that was clearly another than had been said is held against others, which say whether it was that night or what had been said', () => {
   expect([isKept(922, 718), isKept(60, 20), isKept(320, -12), isKept(56, -200)]).toEqual([true, true, false, false]);
   expect(sayMissed(320, 300)).toBe('That was one night. Eight others from that evening are better by 30, on average.');
-  expect(sayMissed(320, 2)).toBe('What you had been told was asked some time before you left. Eight other nights from that moment on are much the same, on average.');
+  expect(sayMissed(320, 2)).toBe('That was not so any more as you left: eight other nights that begin at that moment are much the same, on average.');
+});
+
+test('the way back from a press is there only for as long as that is still so', () => {
+  const session = page();
+  const { id } = session.life.habits.find((x) => x.on)!;
+  const undo = { do: 'rest', id, on: true } as const;
+  expect(isStill(game, session.life, undo)).toBe(false);
+  session.send({ do: 'rest', id, on: false });
+  expect(isStill(game, session.life, undo)).toBe(true);
+  // Whoever has woken it elsewhere is not told that it rests, nor is whoever has forgotten it.
+  session.send(undo);
+  expect(isStill(game, session.life, undo)).toBe(false);
+  session.send({ do: 'rest', id, on: false });
+  session.send({ do: 'forget', id });
+  expect(isStill(game, session.life, undo)).toBe(false);
 });
 
 test('what was lent for a night takes nothing from what the player is said to have changed in the evening', () => {
