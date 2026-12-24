@@ -328,7 +328,7 @@ function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat: true | string = ''
 /** Mornings until the one whose side you have not taken has the next of it: somebody has to be found on the one, and does it on the next. */
 export const due = ({ help, rush, mine }: Quarrel): number => (help && help.x !== mine ? 1 : Math.max(2, RUSH - rush));
 /** Whoever has nothing to do with it, and would do somebody a favour. */
-const friendOf = (s: Statute): string => { const all = s.cast.filter((p) => !p.for && !WANTS[p.want]!.self && !BOTH.some((x) => s.sides.open![x].who === p.name)); return (all[s.day % Math.max(1, all.length)] ?? s.cast[0]!).name; };
+const friendOf = (s: Statute): string => { const all = s.cast.filter((p) => !p.for && !away(s, p.name) && !WANTS[p.want]!.self && !BOTH.some((x) => s.sides.open![x].who === p.name)); return (all[s.day % Math.max(1, all.length)] ?? s.cast[0]!).name; };
 /** Whose things that is done to. */
 const ownerOf = (s: Statute, { who, x }: NonNullable<Quarrel['help']>): string => { const p = s.last.cast[doer(s, x)]; return p && p.of !== who ? p.of : (s.cast.find((c) => c.name !== who) ?? s.cast[0]!).name; };
 /** A day has been lived: whether one of them has got nearer. The last of it is never without somebody there. */
