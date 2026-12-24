@@ -7,7 +7,7 @@ import type { Args, Ctx, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { heads, price } from '../src/pastimes/statute/head.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
-import { harms, meanings, misses, outcome, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
+import { harms, meanings, misses, outcome, type Board, type Day, type Edit, type Law, type Person } from '../src/pastimes/statute/law.ts';
 import { bad, retold, sayLaw, statute, type Statute } from '../src/pastimes/statute/rules.ts';
 import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { ACTS, kindOf, KINDS, THINGS, WHEN, WHO, WHY } from '../src/pastimes/statute/words.ts';
@@ -420,4 +420,26 @@ test('a board from before any line stood on its head goes on as it was', () => {
   const { life } = read(text, whole.pastimes);
   expect(of(life)).toMatchObject({ laws: was.laws, amends: was.amends, day: was.day, how: was.how, customs: [], answered: null, head: { open: false } });
   expect(of(whole.step(life, { do: 'pass', to: life.now + 120, here: true, at: 'statute' })).day).toBeGreaterThan(was.day);
+});
+
+test('nobody goes on asking for what a hand has seen to, or about a line that is gone', () => {
+  const asks = (edit: Edit) => tidy(200, undefined, (s) => { s.can.when = true; s.laws.push({ ...s.laws[0]!, id: 2, act: 'act:ring', thing: 'thing:bell' }); s.petition = { by: 'Oda', edit, day: s.day }; });
+  const done = deed(asks({ do: 'count', atom: 'thing:egg', word: 'thing:goose', on: true }), 'count', { what: 'thing:egg', as: 'thing:goose' });
+  expect(of(done).petition).toBeNull();
+  expect(of(done).asked.at(-1)).toEqual({ by: 'Oda', what: 'An egg is a goose', how: 'granted' });
+  expect(done.lately.map((x) => x.kind)).toContain('moot');
+  const gone = deed(asks({ do: 'word', law: 2, kind: 'when', to: 'when:night' }), 'strike', { law: 'L2' });
+  expect(of(gone).petition).toBeNull();
+  expect(gone.lately.find((x) => x.kind === 'withdrawn')!.d.what).toBe('Nobody rings a bell after dark');
+  // What is about something else is asked for as before.
+  expect(of(deed(asks({ do: 'word', law: 1, kind: 'when', to: 'when:night' }), 'strike', { law: 'L2' })).petition).not.toBeNull();
+});
+
+test('what a hand has said yes or no to can be read for some days', () => {
+  for (const [key, how] of [['grant', 'granted'], ['refuse', 'refused']] as const) {
+    const life = tidy(200, undefined, (s) => { s.can.when = true; s.due = 9999; s.petition = { by: 'Oda', edit: { do: 'word', law: 1, kind: 'when', to: 'when:night' }, day: s.day }; });
+    const after = deed(deed(life, 'hear'), key);
+    expect(of(after)).toMatchObject({ petition: null, answered: { what: 'Nobody takes a goose after dark', how, habit: 0 } });
+    expect(of(pass(after, 60 * 20)).answered).toBeNull();
+  }
 });

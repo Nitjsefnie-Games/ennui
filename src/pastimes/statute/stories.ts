@@ -1,5 +1,6 @@
 import type { TaleSpec } from '../../core/types.ts';
 import type { Statute } from './rules.ts';
+import { STAYS } from './street.ts';
 
 export interface Story {
   /** What somebody has to be after for any of it to come to their mind. */
@@ -178,7 +179,7 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:win', 'thing:hen'], 'To win is no crime, says {w}, and with a hen it is hardly winning.'],
       ],
       came: ['Somebody was about to say something to somebody, and has let it be. {w} has thanked them.', '{w} has sat in the sun for an hour, and nobody has asked what that was for.'],
-      end: 'There is room for one thing more, since then, that nobody minds. {w} was asked which it should be, and said that it did not matter. {o} has gone home and has made a list of everything that it could have been.',
+      end: 'There is room for one thing more, since then, that nobody minds, and such a thing is what is left of a day on which a line stands on its head. {w} was asked which it should be, and said that it did not matter. {o} has gone home and has made a list of everything that it could have been.',
     },
   },
   table: {
@@ -225,7 +226,7 @@ export const sideTales: Readonly<Record<string, TaleSpec<Statute>>> = {
       [`nearer-${key}-${x}`, { say: [(d) => put(it[x].came[d.n === 2 ? 1 : 0], d)] }],
       [`got-${key}-${x}`, { say: [(d) => put(it[x].end, d)] }],
     ]),
-    [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : ''}${put(it.both, d)}`] }],
+    [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : ''}${put(it.both, d)} Since then ${STAYS[`${key}.a`]!.say}, and ${STAYS[`${key}.b`]!.say}.`] }],
   ])),
   brink: { many: 'times that two people were both one thing short of it', stays: waits, help: (s) => (waits(s) ? '' : undefined), say: [
     (d) => `${d.a} and ${d.b} are both one thing short of it. They have begun to greet each other, as one does before something.`,

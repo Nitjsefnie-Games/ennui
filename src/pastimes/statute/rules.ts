@@ -1,11 +1,11 @@
 import type { Args, Ctx, Habit, Memory, Option, Pastime, Touch } from '../../core/types.ts';
 import {
-  bad, boardOf, countsAs, edited, harms, lawWords, meanings, misses, MOST, nearest, outcome, sayLaw, sayWay, tell, versus, waysOf,
+  bad, boardOf, countsAs, edited, forbidder, harms, lawWords, meanings, misses, MOST, nearest, outcome, sayLaw, sayWay, tell, versus, waysOf,
   type Amend, type Board, type Day, type Edit, type End, type How, type Law, type Outcome, type Person, type Way,
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { begins, calls, inTheWay, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { begins, calls, goal, inTheWay, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
@@ -86,7 +86,7 @@ export interface Petition {
   /** Somebody has it before them: no habit answers it until they are gone from there. */
   open?: true;
 }
-/** A petition that a habit has answered before anybody had read it. */
+/** A petition that has been answered lately, to be read again: by a hand, or by a habit before anybody had read it. */
 export interface Answered { petition: Petition; what: string; how: 'granted' | 'refused'; day: number; habit: number }
 export interface Statute extends Board {
   cast: Person[];
@@ -520,7 +520,8 @@ function dawn(s: Statute, ctx: Ctx) {
     if (p) had.set(p, o);
     // Whoever knows that a day off is coming waits for it, and thinks of nothing. Nor does anybody whose name stands there, with everybody looking.
     // Whoever somebody else is waiting for thinks about it in any case.
-    if (p && (o.end === 'turnips' || o.end === 'without') && (p.for || (s.how !== 'turns' && !s.street.includes('memory.b') && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + THINK));
+    // Where no line is in their way there is no day off to wait for.
+    if (p && (o.end === 'turnips' || o.end === 'without') && (p.for || (!s.street.includes('memory.b') && (o.law === undefined || (s.how !== 'turns' && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + THINK));
   }
   if (!seen) s.alone += 1;
   // The board does not dry until somebody is there to see it.
@@ -530,6 +531,7 @@ function dawn(s: Statute, ctx: Ctx) {
   }
   // What was waited for yesterday is waited for no more, and the next thing is.
   if (s.sides.open || s.wish.length > 0) minds(s);
+  const asked = asking(s);
   s.day += 1;
   s.asis = true;
   if (s.end === 6) return empty(s, ctx);
@@ -588,19 +590,18 @@ function dawn(s: Statute, ctx: Ctx) {
     ctx.tell('remembered', 13);
     scrawl(s, ctx);
   } else if (s.alone === SCRAWL) scrawl(s, ctx);
+  settles(s, ctx, asked);
   // Whoever has turned away leaves it to their habits, who hear of it once this day has been told.
   if (s.petition?.open && !ctx.looked) {
     const { open: _, ...rest } = s.petition;
     s.petition = rest;
   } else if (s.petition && s.day - s.petition.day >= SILENCE && !theirs(s)) {
     const { by, edit } = s.petition;
-    if (valid(s, edit)) {
-      const what = sayEdit(s, edit);
-      grant(s, ctx);
-      ctx.first('failure', 'silence');
-      speak(s, ctx, 'silence', 7, { who: by, what }, 'petition');
-      s.asked = keep(s.asked, { by, what, how: 'granted' });
-    } else s.petition = null;
+    const what = sayEdit(s, edit);
+    grant(s, ctx);
+    ctx.first('failure', 'silence');
+    speak(s, ctx, 'silence', 7, { who: by, what }, 'petition');
+    s.asked = keep(s.asked, { by, what, how: 'granted' });
   }
 
   // Once it has been found out what that is like, somebody carries a lantern for a while.
@@ -619,7 +620,11 @@ function dawn(s: Statute, ctx: Ctx) {
   s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark, shy: !seen, keen, still: false, ...(off !== undefined && { off }), ...(upside && { fest: { line: upside.id, ways: festive(s, upside, ctx) } }) };
   live(s, ctx, ctx.counts(RARE) || !!s.called);
   delete s.called;
-  if (upside) lets(s, upside);
+  if (upside) {
+    const asked = asking(s);
+    lets(s, upside);
+    settles(s, ctx, asked);
+  }
   if (s.answered && s.day - s.answered.day >= SILENCE) s.answered = null;
   if (!upside && !s.petition && s.step > STORY.indexOf('petition') && !theirs(s) && s.day >= s.due) bring(s, ctx);
   s.told = ctx.now + (seen ? 1 + Math.ceil(s.cast.length * EACH) : 1);
@@ -876,7 +881,10 @@ function bring(s: Statute, ctx: Ctx) {
   if (found.length === 0) return;
   // Once the board has been washed, whoever is missing a line says which.
   const lines = s.end >= WASHED ? found.filter((f) => f.edit.do === 'law') : [];
-  const petition = (lines.length > 0 ? lines : found)[ctx.roll(150, lines.length || found.length)]!;
+  const some = lines.length > 0 ? lines : found;
+  const at = ctx.roll(150, some.length);
+  const petition = [...some.slice(at), ...some.slice(0, at)].find((x) => !against(s, x));
+  if (!petition) return;
   s.petition = petition;
   ctx.first('sense', 'effect');
   const what = sayEdit(s, petition.edit);
@@ -889,6 +897,40 @@ function bring(s: Statute, ctx: Ctx) {
   });
 }
 const HONEST_WHY = ['why:own', 'why:asked', 'why:ill'];
+
+/** Whoever is the worse for what became of somebody: they themselves, or the one whose things they were at. */
+export const sufferer = (p: Person, o: Outcome): string => (o.end === 'wrong' && !o.made ? p.of : p.name);
+/** Whether somebody asks for what they would be the worse for, or for what would keep them from the thing they are waiting for. */
+export function against(s: Statute, { by, edit }: Petition): boolean {
+  const q = s.sides.open;
+  const x = q ? (['a', 'b'] as const).find((y) => q[y].who === by) : undefined;
+  if (q && x) {
+    if (edit.do === 'count' && edit.on && wishOf(q, x).includes(edit.atom)) return true;
+    const way = goal(s, x);
+    if (way && !forbidder(s, way) && forbidder(with_(s, edit), way)) return true;
+  }
+  const [was, then] = [retold(s), retold(s, with_(s, edit))];
+  const hurt = (all: Outcome[]) => all.filter((o, i) => bad(o) && sufferer(s.last.cast[i]!, o) === by).length;
+  return hurt(then) > hurt(was);
+}
+/** What has become of the thing that a petition asks for: it can still be done, the board says `so` already, or what it is about is `gone` from there. */
+export function standing(s: Statute, e: Edit): 'open' | 'so' | 'gone' {
+  if (e.do === 'count' ? !used(s).includes(e.word) : e.do === 'word' && !lawOf(s, e.law)) return 'gone';
+  if (valid(s, e)) return 'open';
+  return e.do === 'count' && meanings(s)(e.word, e.atom) !== e.on ? 'gone' : 'so';
+}
+/** What somebody is asking for, in the words that it has while the line it is about is there. */
+const asking = (s: Statute): string => (s.petition ? sayEdit(s, s.petition.edit) : '');
+/** Nobody goes on asking for what the board says by now, or about what is not there any more. */
+function settles(s: Statute, ctx: Ctx, what: string) {
+  if (!s.petition || theirs(s)) return;
+  const { by, edit } = s.petition;
+  const how = standing(s, edit);
+  if (how === 'open') return;
+  [s.petition, s.due] = [null, s.day + PEN];
+  speak(s, ctx, how === 'so' ? 'moot' : 'withdrawn', 5, { who: by, what });
+  if (how === 'so') s.asked = keep(s.asked, { by, what, how: 'granted' });
+}
 
 /** Whether something is as good as the same, because nobody has said that it is not: only where what was meant counts, and then it can be said. */
 export const nearly = (s: Board, word: string, atom: string, on = false): boolean =>
@@ -1057,9 +1099,9 @@ export const undecided = (s: Statute): boolean => done(s).length > 0;
 const TAKEN = 'you had taken that into your own hands';
 /** Whether a petition is a hand's to answer: it is being read, or has been had back. */
 const minded = (s: Statute): boolean => !!(s.petition?.open || s.petition?.yours);
-/** A habit answers what nobody has read: that can be read for some days, and had back. */
+/** What has been answered can be read for some days, and had back from a habit that has refused it before anybody had read it. */
 function unheard(s: Statute, ctx: Ctx, how: Answered['how']) {
-  s.answered = ctx.habit !== 0 && !s.petition!.seen && here(ctx) ? { petition: s.petition!, what: sayEdit(s, s.petition!.edit), how, day: s.day, habit: ctx.habit } : null;
+  s.answered = here(ctx) && (ctx.habit === 0 || !s.petition!.seen) ? { petition: s.petition!, what: sayEdit(s, s.petition!.edit), how, day: s.day, habit: ctx.habit } : null;
 }
 const UNSAID = 'it was not about anything that anybody had done';
 /** Why a change is none, or cannot be made to the board. */
@@ -1111,11 +1153,13 @@ function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'roo
       }
     }
   }
+  const asked = asking(s);
   makeRoom(s, ctx, edit, over === '@old' ? sharing(s)[0] : idlest(s));
   const said = sayEdit(s, edit);
   const struck = edit.do === 'strike' ? sayLaw(lawOf(s, edit.law)!) : '';
   set(s, edit);
   if (edit.do === 'count') ctx.first('rule', 'counted');
+  settles(s, ctx, asked);
   if (ctx.habit === 0) {
     // What two words cannot say one after the other is what makes somebody wish for more.
     if (!s.counts) {
@@ -1446,7 +1490,7 @@ export const statute: Pastime<Statute> = {
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');
-        speak(s, ctx, 'granted', 3, { who: by, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, line: edit.do !== 'strike' }) });
+        speak(s, ctx, 'granted', 3, { who: by, what, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, line: edit.do !== 'strike' }) });
         s.asked = keep(s.asked, { by, what, how: 'granted' });
         return better.length >= worse.length;
       },
@@ -1465,7 +1509,7 @@ export const statute: Pastime<Statute> = {
         if (ctx.habit === 0) s.hand = ctx.now;
         ctx.first('rule', 'refused');
         if (ctx.habit !== 0 && stale(ctx, times(s.asked.map((x) => x.what), what))) ctx.tell('refused', 1, { who: by, habit: 1 });
-        else speak(s, ctx, 'refused', 3, { who: by, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, same }) });
+        else speak(s, ctx, 'refused', 3, { who: by, what, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, same }) });
         s.asked = keep(s.asked, { by, what, how: 'refused' });
         return better.length <= worse.length;
       },
@@ -1523,8 +1567,8 @@ export const statute: Pastime<Statute> = {
     ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; s.hand = ctx.now; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
     reopen: {
       say: 'have {what} back', handOnly: true, light: true,
-      slots: [{ name: 'what', options: (s) => (s.answered?.how === 'refused' && !s.petition ? [{ value: 'petition', say: 'the petition that a habit has refused' }] : []) }],
-      can: (s, { what }) => what === 'petition' && s.answered?.how === 'refused' && !s.petition && !theirs(s) && !s.last.still,
+      slots: [{ name: 'what', options: (s) => (s.answered?.how === 'refused' && s.answered.habit !== 0 && !s.petition ? [{ value: 'petition', say: 'the petition that a habit has refused' }] : []) }],
+      can: (s, { what }) => what === 'petition' && s.answered?.how === 'refused' && s.answered.habit !== 0 && !s.petition && !theirs(s) && !s.last.still,
       act(s, _, ctx) {
         s.petition = { ...s.answered!.petition, seen: true, yours: true, day: s.day };
         s.answered = null;
@@ -1532,7 +1576,7 @@ export const statute: Pastime<Statute> = {
         return true;
       },
     },
-    // While something waits, this is all there is to press, in the place of the morning.
+    // While something waits it cannot be morning.
     hear: {
       say: 'read the petition', handOnly: true, light: true,
       can: (s) => waits(s) === 'petition',

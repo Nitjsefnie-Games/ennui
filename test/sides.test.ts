@@ -7,7 +7,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { done, loses } from '../src/pastimes/statute/head.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { countsAs, edited, meanings, outcome, waysOf, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
-import { free, retold, statute, undecided, type Statute } from '../src/pastimes/statute/rules.ts';
+import { against, free, retold, statute, undecided, type Statute } from '../src/pastimes/statute/rules.ts';
 import { between, goal, happens, minds, settling, STEPS, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { fits, STAYS, streetOf, thinkable } from '../src/pastimes/statute/street.ts';
@@ -295,4 +295,28 @@ test('a board from before anybody wanted anything of anybody goes on as it was, 
   const whole = createGame(pastimes, twists, rooms);
   const old = read(readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8'), whole.pastimes).life;
   expect(of(old)).toMatchObject({ sides: { open: null }, head: { left: [] } });
+});
+
+test('whoever is kept from it by no line, but by what has stayed in the street, thinks of another hour also where lines have their days off', () => {
+  const life = structuredClone(begun);
+  const s = of(life);
+  Object.assign(s, { how: 'turns', petition: null, reader: '', unread: false, due: 9999, told: 0, hand: -99 });
+  Object.assign(s.sides, { open: null, next: 9999, ends: { night: { how: 'a', a: 'Oda', b: 'Bram', n: 1 } } });
+  minds(s);
+  Object.assign(s.cast.find((p) => !WANTS[p.want]!.nice && !WANTS[p.want]!.self)!, { want: 'noise', wit: 9, since: s.day });
+  s.laws = [];
+  s.last.cast = s.cast.map((p) => ({ ...p }));
+  const noisy = (l: Life) => { const i = of(l).last.cast.findIndex((p) => p.want === 'noise'); return retold(of(l))[i]!; };
+  expect(noisy(life)).toMatchObject({ end: 'turnips', way: { when: 'when:night' } });
+  expect(noisy(pass(deed(life, 'morning'), 25))).toMatchObject({ end: 'wrong', way: { act: 'act:ring', when: 'when:dusk' } });
+});
+
+test('nobody asks for what would keep them from the thing they wait for', () => {
+  const s = of(far(1, 0, '', (x) => open(x, 'a')));
+  const q = s.sides.open!;
+  const way = goal(s, 'a')!;
+  const line = { must: false, who: 'who:grown', act: way.act, thing: way.thing, when: '', why: '' };
+  const asks = (by: string) => against(s, { by, edit: { do: 'law', law: line }, day: s.day });
+  expect(asks(q.a.who)).toBe(true);
+  expect(asks('Nobody they know')).toBe(false);
 });
