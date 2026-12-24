@@ -1,8 +1,8 @@
 import type { Args } from '../../core/types.ts';
 import { NAMES } from './keeping.ts';
-import { boardOf, excusing, forbidder, meanings, misses, sayLaw, versus, type Edit, type Law, type Way } from './law.ts';
-import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, type Statute } from './rules.ts';
-import { LINE, markOf, missing, type Missing, type Which } from './sides.ts';
+import { boardOf, excusing, forbidder, meanings, misses, sayLaw, type Edit, type Law, type Way } from './law.ts';
+import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, wouldGo, type Statute, type WouldBe } from './rules.ts';
+import { LINE, markOf, missing, withAll, type Missing, type Which } from './sides.ts';
 import { KINDS, sayAtom, type Kind } from './words.ts';
 
 /** What a hand can do so that somebody does what is waited for, and what is missing after that. */
@@ -113,10 +113,11 @@ export function offered(all: readonly Step[]): Step[] {
   const [other] = large.toSorted((a, b) => a.left.sooner.length - b.left.sooner.length || brief(a, b));
   return [...some.sort(brief), ...(other ? [other] : [])];
 }
+/** Such a yesterday, as it would have gone with it. */
+export const wouldStep = (s: Statute, { moves, left }: Pick<Step, 'moves' | 'left'>): WouldBe => wouldGo(withAll(s), taken(s, moves, left.p.name)!);
 /** Whoever else would be the worse for it. */
-export function hurt(s: Statute, { moves, left }: Step): string[] {
-  const then = retold(s, taken(s, moves, left.p.name)!);
-  return [...new Set(versus(retold(s), then).worse.filter((i) => i !== left.i).map((i) => sufferer(s.last.cast[i]!, then[i]!)))];
+export function hurt(s: Statute, step: Pick<Step, 'moves' | 'left'>, would = wouldStep(s, step)): string[] {
+  return [...new Set(would.worse.filter((i) => i !== step.left.i).map((i) => sufferer(s.last.cast[i]!, would.then[i]!)))];
 }
 /** So many steps are gone through to see where one leads. */
 const FAR_ENOUGH = 16;
