@@ -253,7 +253,7 @@ export const sideTales: Readonly<Record<string, TaleSpec<Statute>>> = {
       [`nearer-${key}-${x}`, { say: [(d) => put(it[x].came[((d.n === 2 ? 1 : 0) + (d.next ? 2 : 0)) as 0 | 1 | 2 | 3], d)] }],
       [`got-${key}-${x}`, { say: [(d) => put(it[x].end, d)] }],
     ]),
-    [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : ''}${put(it.both, d)} Since then ${STAYS[`${key}.a`]!.say}, and ${STAYS[`${key}.b`]!.say}.`] }],
+    [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : d.by ? `${d.by} has sat between them until it was light, in your place, and says that this was a large one. ` : ''}${put(it.both, d)} Since then ${STAYS[`${key}.a`]!.say}, and ${STAYS[`${key}.b`]!.say}.`] }],
   ])),
   'got-still': { many: 'things that somebody has kept', say: KEPT.map((x) => (d) => put(x, d)) },
   brink: { many: 'times that two people were both one thing short of it', stays: waits, help: (s) => (waits(s) ? '' : undefined), say: [

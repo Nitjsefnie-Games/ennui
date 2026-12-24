@@ -1,8 +1,11 @@
 import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
+import { keptElsewhere } from '../gifts.ts';
 import { from, has, yes } from '../tongue.ts';
 import { roomFor } from './head.ts';
-import { boardOf, edited, forbidders, KEEN, meanings, misses, opener, outcome, sayLaw, sayWay, waysOf, type Board, type Edit, type Law, type Outcome, type Person, type Way } from './law.ts';
-import { sharing, valid, type Statute } from './rules.ts';
+import { pledged } from './keeping.ts';
+import { bad, boardOf, edited, forbidders, KEEN, meanings, misses, opener, outcome, sayLaw, sayWay, waysOf, type Board, type Edit, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { retold, sharing, valid, type Statute } from './rules.ts';
+import { putBy } from './sides.ts';
 import { streetOf, thinkable } from './street.ts';
 import { QUARRELS } from './stories.ts';
 import { speak } from './tongue.ts';
@@ -33,16 +36,24 @@ export interface Dare {
   /** What they last got past with, and that in a sentence, as it was on that morning. */
   last: string;
   did: string;
+  /** What the player has put on it. */
+  stake?: number;
 }
 export interface Dares {
   open: Dare | null;
   /** Who owes you a favour, and the day on which somebody can come with such a thing again. */
   owes: string[];
+  /** Who owes you a large one, since there was something on it. */
+  large: string[];
+  /** Who is seeing to somebody for you, what that one was after, and the day on which that one is back. That one is not in the street so long, and whoever listens for so long to what it is good for wants it as well. */
+  minds: { who: string; name: string; want: string; day: number }[];
+  /** The day on which whoever owes you anything asks after it. */
+  asks: number;
   next: number;
   /** Who it was the last time. */
   was: string;
 }
-export const noDares = (): Dares => ({ open: null, owes: [], next: 0, was: '' });
+export const noDares = (): Dares => ({ open: null, owes: [], large: [], minds: [], asks: 0, next: 0, was: '' });
 
 /** Whoever has so many mornings first has it. */
 export const NEED = 3;
@@ -56,6 +67,13 @@ const LEAST = 2;
 const MOST = 8;
 /** So many favours are remembered. */
 const OWED = 3;
+/** What there has to be on it for a large favour, and how much more for each two who have what they wanted: it is worth as much as sitting between the next two, for somebody who thinks ahead. */
+const [STAKE, MORE] = [25, 10];
+export const stakeOf = (s: Statute): number => STAKE + MORE * Object.values(s.sides.ends).filter((e) => e.how === 'both').length;
+/** Days until somebody asks after a favour that they owe, and between two times, and for how many they see to somebody. */
+const [SOON, LATER, MINDS] = [2, 10, 5];
+/** With so few of them there nobody is taken along. */
+const FEWEST = 3;
 
 const darer = (s: Statute, d: Dare): Person | undefined => s.cast.find((p) => p.name === d.who);
 /** Whether that is going on. */
@@ -120,7 +138,7 @@ function fair(s: Statute, p: Person, turn: number): Pick<Dare, 'line' | 'from' |
 export function challenges(s: Statute, ctx: Ctx, after: readonly string[], turnTo: (p: Person, want: string) => void): boolean {
   if (s.dares.open || s.day < s.dares.next || !s.counts) return false;
   const turned = <T>(all: readonly T[], salt: number): T[] => { const at = ctx.roll(salt, Math.max(1, all.length)); return [...all.slice(at), ...all.slice(0, at)]; };
-  const all = turned(s.cast.filter((p) => !WANTS[p.want]!.nice && !WANTS[p.want]!.self && !p.for), 520).sort((a, b) => Number(a.name === s.dares.was) - Number(b.name === s.dares.was));
+  const all = turned(s.cast.filter((p) => !WANTS[p.want]!.nice && !WANTS[p.want]!.self && !p.for && !away(s, p.name)), 520).sort((a, b) => Number(a.name === s.dares.was) - Number(b.name === s.dares.was));
   const some = [...all.map((p) => ({ p, want: p.want })), ...turned(after, 522).flatMap((want) => all.slice(0, 2).map((p) => ({ p, want })))];
   for (const { p, want } of some) {
     const is = fair(s, { ...p, want }, ctx.roll(521, PACES.length));
@@ -142,6 +160,14 @@ export function overhears(s: Statute, ctx: Ctx) {
   const d = daring(s);
   if (d && ctx.habit === 0 && d.at !== ctx.now) [d.at, d.said] = [ctx.now, d.said + 1];
 }
+/** With something on it they think as fast as they can and still be beaten by whoever thinks ahead, which may be no faster than they do in any case. */
+export function hurried(s: Statute, d: Dare): number {
+  const [law, p] = [s.laws.find((l) => l.id === d.line), darer(s, d)];
+  if (!law || !p) return d.pace;
+  return PACES.findLast((pace) => pace > d.pace && ideas(s, law, p).filter((x) => x.cost <= d.from + pace * 2 * NEED).length <= MOST && goes(s, law, p, d.from, pace, true)) ?? d.pace;
+}
+/** The line that somebody has staked something on: nobody can take it from the board meanwhile. */
+export const staked = (s: Statute): number | undefined => (s.dares.open?.stake ? s.dares.open.line : undefined);
 /** The night before a day: whoever has said so thinks as far as they can, and nobody further than that while nobody looks. */
 export function thinksOn(s: Statute, keen: boolean) {
   const d = s.dares.open;
@@ -156,6 +182,40 @@ function over(s: Statute, rest: number) {
 export const owing = (s: Statute): string | undefined => { const q = s.sides.open; return q?.mine && !q.asked && !q.put && q.help?.x !== q.mine ? s.dares.owes.find((name) => name !== q.a.who && name !== q.b.who) : undefined; };
 /** Whether anybody will ever wait for a favour again: once every two of them have what they wanted, both of them and for good, nobody does. */
 export const useful = (s: Statute): boolean => Object.keys(QUARRELS).some((key) => s.sides.ends[key]?.how !== 'both');
+/** Whoever could sit between the two for you: both have to have got something already, or nobody would believe that they mean it. */
+export const sitting = (s: Statute): string | undefined => { const q = s.sides.open; return q && q.a.step > 0 && q.b.step > 0 ? s.dares.large.find((name) => name !== q.a.who && name !== q.b.who) : undefined; };
+/** Whoever could see to somebody, by their place in yesterday, as a favour: to anybody who is after something that is not theirs, a child or the goat as well, unless somebody is waiting for them, or they for somebody. A large one does for that too. */
+export function seesTo(s: Statute, i: number): string | undefined {
+  const p = s.last.still || s.last.fest || s.last.cast.length <= FEWEST ? undefined : s.cast.find((c) => c.name === s.last.cast[i]?.name && c.want === s.last.cast[i]?.want);
+  return !p || p.for || p.dares || WANTS[p.want]!.nice || away(s, p.name) || (s.sides.open && [s.sides.open.a.who, s.sides.open.b.who].includes(p.name)) ? undefined : [...s.dares.owes, ...s.dares.large].find((name) => name !== p.name);
+}
+/** Whether somebody has been taken along by whoever sees to them. */
+export const away = (s: Statute, name: string): boolean => s.dares.minds.some((x) => x.name === name && x.day > s.day);
+/** Whoever would be seen to first: the first of those who made trouble yesterday. */
+const worst = (s: Statute): number => retold(s).findIndex((o, i) => bad(o) && seesTo(s, i) !== undefined);
+/** Whoever owes you anything asks after it, where there is something that they could do, and whoever has seen to somebody for some days has caught it. */
+export function repays(s: Statute, ctx: Ctx, seen: boolean, turnTo: (p: Person, want: string) => void) {
+  const { dares } = s;
+  if (!seen) return;
+  const [back] = dares.minds.filter((x) => x.day <= s.day);
+  if (back) {
+    dares.minds = dares.minds.filter((x) => x !== back);
+    const p = s.cast.find((c) => c.name === back.who);
+    // A child stays one, and so does a goat.
+    if (p && !WANTS[back.want]!.self && !p.for && !p.dares && !WANTS[p.want]!.self && !streetOf(s.street).gone.has(back.want) && !s.cast.some((c) => c.want === back.want)) {
+      turnTo(p, back.want);
+      speak(s, ctx, 'favour-caught', 12, { who: back.who, name: back.name, does: WANTS[back.want]!.say });
+    } else speak(s, ctx, 'favour-home', 9, { who: back.who, name: back.name, ...yes({ goat: back.want === 'goat' }) });
+  }
+  if (s.day < dares.asks) return;
+  const i = worst(s);
+  const [who, how] = sitting(s) ? [sitting(s), 'large'] : owing(s) ? [owing(s), 'side'] : i >= 0 ? [seesTo(s, i), 'see'] : [];
+  if (!who) return;
+  dares.asks = s.day + LATER;
+  speak(s, ctx, 'favour-back', 12, { who, ...yes({ [how!]: true, name: how === 'see' && s.last.cast[i]!.name, w: how === 'side' && s.sides.open![s.sides.open!.mine as 'a'].who }) });
+}
+/** Every morning on which there is something that a favour would do. */
+export const owed = (s: Statute): string | undefined => { const i = worst(s); return i >= 0 ? `p${i}` : undefined; };
 /** A day has been lived. `seen` says that somebody was there. Where nobody waits for a favour whoever has lost mends their ways, as they had staked: `mends` gives them something else to want. */
 export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean, mends: (p: Person) => void) {
   const d = s.dares.open;
@@ -175,7 +235,9 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
   const past = got(o);
   Object.assign(d, { more: d.more + Math.max(0, d.said - 1), said: 0, marks: d.marks + Number(past), ...(past && { last: o.way.act, did: sayWay(s.last.cast[i]!, o.way) }) });
   const n = [...d.marks].filter((m) => m === String(Number(past))).length;
-  if (n < NEED) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
+  // Whoever has nothing left to try gives up, and nobody waits for mornings on which there is nothing to say.
+  const early = !past && n < NEED && guesses(s).length === 0;
+  if (n < NEED && !early) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
   over(s, REST);
   ctx.first('rule', past ? 'dare-lost' : 'dare-won');
   if (!past && !useful(s)) {
@@ -184,28 +246,34 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
     return;
   }
   if (!past) {
-    s.dares.owes = [...s.dares.owes, d.who].slice(-OWED);
-    speak(s, ctx, 'dare-won', 14, { who: d.who });
+    const to = d.stake ? 'large' : 'owes';
+    s.dares[to] = [...s.dares[to], d.who].slice(-OWED);
+    s.dares.asks = s.day + SOON;
+    speak(s, ctx, 'dare-won', 14, { who: d.who, ...yes({ early, large: d.stake }) });
     return;
   }
   // One cannot well mind something that everybody has clapped for.
   const has = s.customs.some((c) => c.act === d.last);
   const [gone] = !has && s.customs.length >= roomFor(s) ? s.customs : [];
   if (!has) s.customs = [...s.customs.filter((c) => c !== gone), { act: d.last, at: s.time }];
-  speak(s, ctx, 'dare-lost', 14, { who: d.who, act: sayAtom(d.last), ...yes({ gone: gone && sayAtom(gone.act) }) });
+  speak(s, ctx, 'dare-lost', 14, { who: d.who, act: sayAtom(d.last), ...yes({ stake: d.stake, gone: gone && sayAtom(gone.act) }) });
 }
 
 export const dareSignals: Readonly<Record<string, SignalSpec>> = {
   dared: { say: 'somebody says that they can get past a line', once: true, quiet: true },
+  owed: { say: 'somebody who owes you a favour could see to it', quiet: true },
 };
-const ANSWERS = [{ value: 'yes', say: 'that they may try' }, { value: 'no', say: 'that it is not the day for it' }];
-export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record<string, DeedSpec<Statute>>> => ({
+const ANSWERS = [{ value: 'yes', say: 'that they may try' }, { value: 'dear', say: 'that they may try, and that there is ennui on it' }, { value: 'no', say: 'that it is not the day for it' }];
+/** `hold` gives whoever has said something the time to go on, and `mends` has somebody want something that harms nobody. */
+export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void, mends: (s: Statute, ctx: Ctx, p: Person) => void): Readonly<Record<string, DeedSpec<Statute>>> => ({
   dare: {
     say: 'tell whoever says that they can get past a line {what}', chore: 'answering whoever dares you', answers: 'dared', light: true,
-    called: ({ what }) => (what === 'no' ? 'take up no dare' : 'take up every dare'),
-    slots: [{ name: 'what', options: (s, forHabit) => (forHabit || (s.dares.open && !s.dares.open.on) ? ANSWERS : []) }],
-    can: (s, { what }) => !!s.dares.open && !s.dares.open.on && (what === 'yes' || what === 'no'),
-    because: (s) => (s.dares.open ? 'you had shaken hands on it already' : 'nobody had said that they could'),
+    called: ({ what }) => (what === 'no' ? 'take up no dare' : what === 'dear' ? 'take up every dare, with ennui on it' : 'take up every dare'),
+    costs: (s, { what }) => (what === 'dear' ? `${stakeOf(s)} ennui, and it is gone if they win` : undefined),
+    slots: [{ name: 'what', options: (s, forHabit) => (forHabit || (s.dares.open && !s.dares.open.on) ? ANSWERS.filter((x) => x.value !== 'dear' || forHabit || useful(s)) : []) }],
+    can: (s, { what }, ctx) => !!s.dares.open && !s.dares.open.on && (what === 'yes' || what === 'no' || (what === 'dear' && useful(s) && ctx.ennui >= stakeOf(s) + (ctx.habit === 0 ? 0 : pledged(s) + putBy(s) + keptElsewhere(ctx, 'pledged')))),
+    because: (s, { what }, ctx) => (!s.dares.open ? 'nobody had said that they could' : s.dares.open.on ? 'you had shaken hands on it already' : what !== 'dear' ? 'nobody had said that they could'
+      : !useful(s) ? 'nobody was waiting for a large favour any more' : ctx.ennui < stakeOf(s) ? `it takes ${stakeOf(s)} ennui to have something on it, and there was less than that` : 'what there was had been put by for something else'),
     act(s, { what }, ctx) {
       const d = s.dares.open!;
       hold(s, ctx);
@@ -214,7 +282,13 @@ export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
         // Then somebody else has the days.
         s.sides.next = Math.min(s.sides.next, s.day + 1);
       } else [d.on, d.said] = [true, 0];
-      speak(s, ctx, what === 'no' ? 'dare-no' : 'dare-on', 6, { who: d.who });
+      if (what === 'dear') {
+        d.stake = stakeOf(s);
+        ctx.spend(d.stake, `to have something on it that ${d.who} does not get past you`);
+        d.pace = hurried(s, d);
+        ctx.first('rule', 'stake');
+      }
+      speak(s, ctx, what === 'no' ? 'dare-no' : what === 'dear' ? 'dare-dear' : 'dare-on', what === 'dear' ? 9 : 6, { who: d.who });
       return true;
     },
   },
@@ -233,7 +307,31 @@ export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
       return true;
     },
   },
+  see: {
+    say: 'have {whom} seen to, as a favour', chore: 'calling in favours', answers: 'owed', light: true, needs: (s) => s.dares.owes.length + s.dares.large.length > 0,
+    called: () => 'have them seen to, as a favour',
+    starts: () => ({ whom: '@it' }),
+    slots: [{ name: 'whom', options: (s, forHabit) => [...(forHabit ? [{ value: '@it', say: 'the one it is about' }] : []), ...s.last.cast.flatMap((p, i) => (seesTo(s, i) ? [{ value: `p${i}`, say: p.name }] : []))] }],
+    fits: (_, { whom }, ctx) => [whom === ctx.subject ? 'whom=@it' : `whom=${whom}`],
+    can: (s, { whom }, ctx) => seesTo(s, seat(whom, ctx)) !== undefined,
+    because: (s) => (s.dares.owes.length + s.dares.large.length === 0 ? 'nobody owed you a favour' : 'it was about nobody who could be talked out of anything'),
+    act(s, { whom }, ctx) {
+      const { name } = s.last.cast[seat(whom, ctx)]!;
+      const [who, p] = [seesTo(s, seat(whom, ctx))!, s.cast.find((c) => c.name === name)!];
+      const from = s.dares.owes.includes(who) ? 'owes' : 'large';
+      s.dares[from] = s.dares[from].toSpliced(s.dares[from].indexOf(who), 1);
+      const { want } = p;
+      s.dares.minds = [...s.dares.minds, { who, name, want, day: s.day + MINDS + 1 }];
+      // They come back with something else to do.
+      if (!WANTS[want]!.self) mends(s, ctx, p);
+      hold(s, ctx);
+      ctx.first('rule', 'seen-to');
+      speak(s, ctx, 'favour-see', 9, { who, name, does: WANTS[want]!.say });
+      return true;
+    },
+  },
 });
+const seat = (whom = '', ctx: Ctx): number => { const at = whom === '@it' ? ctx.subject : whom; return /^p\d+$/.test(at) ? Number(at.slice(1)) : -1; };
 
 export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
   dares: { many: 'dares', stays: (s) => !!s.dares.open && !s.dares.open.on, help: (s) => (s.dares.open && !s.dares.open.on ? '' : undefined), say: [
@@ -247,6 +345,11 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `You have shaken hands on it. ${d.who} has counted the fingers afterwards, and was fair enough to count yours.`,
     (d) => `You have said that ${d.who} may try. ${d.who} has gone home to think, and can be heard doing it.`,
     (d) => `It is settled, and everybody has said what they would do in your place. They do not agree, and ${d.who} has written all of it down.`,
+  ] },
+  'dare-dear': { many: 'dares with ennui on them', say: [
+    (d) => `You have put your ennui on the table, and ${d.who} has walked round it once. “All that,” says ${d.who}, “for me.” Since then ${d.who} has been thinking so hard that one can hear it from the street.`,
+    (d) => `There is something on it now. ${d.who} has gone home, and has sent the family out for a walk, all of them, until this is over.`,
+    (d) => `“A large favour, then,” says ${d.who}, “if you win,” and has stopped smiling, and has asked for a pencil.`,
   ] },
   'dare-no': { many: 'dares that you turned down', say: [
     (d) => `Not today, you have said. ${d.who} rolls both sleeves down again, one after the other, so that everybody can see.`,
@@ -267,6 +370,9 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
   ] },
   'dare-won': { better: 'more', many: 'dares that you won', say: [
     (d) => `Three of the mornings are yours. ${d.who} has shaken your hand, and owes you a favour, and has had that written down by somebody with a good hand.`,
+    has('early', (d) => `There is nothing left that ${d.who} could think of. ${d.who} has stood before the board until noon, and has then come over and shaken your hand. ${d.large ? 'It is a large favour that you have owing.' : 'You have a favour owing.'}`),
+    has('early', (d) => `“That was all of them,” says ${d.who}, and turns out both pockets. Nobody waits for the other mornings. ${d.large ? 'The favour is a large one, and has been written down large' : 'You are owed a favour'}.`),
+    has('large', (d) => `Three of the mornings are yours, and so is a large favour. ${d.who} has asked how large. You have shown it with both arms, and ${d.who} has sat down.`),
     (d) => `${d.who} has lost, and says that it was close, and shows with two fingers how close. You have a favour owing. Between the fingers there is room for a goose.`,
     (d) => `“A favour, then,” says ${d.who}. “It will have to be a small one.” Then ${d.who} has asked what you do all day, to know such things.`,
   ] },
@@ -276,9 +382,33 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `You were ahead three times, and ${d.who} has gone over to those who mean no harm. They have moved up a little on the bench, and are holding on to their things.`,
   ] },
   'dare-lost': { bad: true, many: 'dares that you lost', say: [
+    has('stake', (d) => `${d.who} has got past you for the third time, and has picked up your ennui, all ${d.stake} of it, and has looked bored at once. Nobody minds ${d.act} any more.${d.gone ? ` They have let go of ${d.gone} for it.` : ''}`),
     (d) => `${d.who} has got past you for the third time, and has bowed. They clapped, all of them, and so nobody can very well mind ${d.act} any more.${gone(d.gone)}`,
     (d) => `That was three. ${d.who} was carried round the board, twice, and set down where it had begun. Since then nobody minds ${d.act}.${d.gone ? ` They have had enough of ${d.gone}, for that.` : ''}`,
     (d) => `${d.who} has won, and would like it to be remembered. It is to be ${d.act}: nobody minds that from today.${d.gone ? ` It has been put where ${d.gone} was, and one does not do that any more.` : ''}`,
+  ] },
+  'favour-back': { many: 'people who would have liked to be rid of a favour', stays: (s) => s.dares.owes.length + s.dares.large.length > 0, help: (s) => (s.dares.owes.length + s.dares.large.length > 0 ? '' : undefined), say: [
+    (d) => `${d.who} still owes you a favour, and has not slept. Is there really nothing?${d.name ? ` There is ${d.name}, for one.` : ''}`,
+    has('name', (d) => `“It is about the favour,” says ${d.who}, who has been standing by the board since early. “I could have a word with ${d.name}. I have several.”`),
+    has('name', (d) => `${d.who} would like to be rid of that favour, and has been looking at ${d.name} all morning, and then at you.`),
+    has('w', (d) => `${d.who} has heard what ${d.w} is waiting for, and has pointed out that there is a favour owing, and that one is not getting any younger.`),
+    has('large', (d) => `${d.who} has looked at the two of them, and at the bench between them, and at you. “It was a large one, wasn’t it,” says ${d.who}.`),
+  ] },
+  'favour-see': { many: 'people who were seen to', say: [
+    (d) => `${d.who} has had a word with ${d.name}, and then most of the others, and has taken ${d.name} home. Nobody is to come by for five days. There is soup.`,
+    (d) => `You have only looked at ${d.who}, and then at ${d.name}. ${d.who} has taken ${d.name} by the arm, and they have gone for a walk. It is going to be a walk of some days.`,
+    (d) => `${d.who} is seeing to ${d.name} for you, indoors. It mostly takes the form of listening. ${d.name} has a great deal to say about it all.`,
+  ] },
+  'favour-home': { many: 'people who were brought back', say: [
+    has('goat', (d) => `The goat is back in the street, brushed. ${d.who} has not said anything. There is straw in ${d.who}’s hair, and ${d.who} is a door short.`),
+    has('goat', (d) => `${d.who} has brought the goat back, five days to the hour, and says that you are even, and that the goat had been told about you.`),
+    (d) => `${d.name} is back in the street. ${d.who} has slept since, in the middle of the day, on a bench. You are said to be even now.`,
+    (d) => `${d.who} has brought ${d.name} back, and has learned a song about a duck, all of it. It has a great many ducks.`,
+  ] },
+  'favour-caught': { many: 'people who had listened for too long', say: [
+    (d) => `${d.name} is back, and cured. ${d.who} has listened for five days to what ${d.name} had been after, and sees the point of it now: ${d.who} ${d.does}.`,
+    (d) => `${d.who} has come back from seeing to ${d.name}, rather quiet. It turns out that it can be caught. ${d.who} ${d.does}.`,
+    (d) => `“It is a good deal more interesting than you had said,” says ${d.who}, about ${d.name}’s old trouble. ${d.who} ${d.does}, and has some ideas of their own.`,
   ] },
   favour: { many: 'favours', say: [
     (d) => `${d.what}. It was for ${d.w}, and nobody had to. It was a favour, and no law has anything to say to those.`,

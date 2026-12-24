@@ -4,7 +4,7 @@ import { keptElsewhere } from '../gifts.ts';
 import { HOUR, yes } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
 import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
-import { overhears } from './dare.ts';
+import { away, overhears, sitting } from './dare.ts';
 import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, STAYS, streetOf, thinkable } from './street.ts';
@@ -208,7 +208,7 @@ export function minds(s: Statute) {
 function finds(s: Statute, key: string, whom: readonly Which[], nice: (p: Person) => boolean, self: (p: Person) => boolean, not: readonly (string | undefined)[]): Person[] | undefined {
   const all: Person[] = [];
   const themes = BOTH.map((x) => QUARRELS[key]![x].theme);
-  const bad = s.cast.filter((p) => !nice(p) && !self(p) && !p.for && !not.includes(p.name)).sort((a, b) => a.since - b.since);
+  const bad = s.cast.filter((p) => !nice(p) && !self(p) && !p.for && !away(s, p.name) && !not.includes(p.name)).sort((a, b) => a.since - b.since);
   for (const x of whom) {
     const { theme } = QUARRELS[key]![x];
     const p = bad.find((p) => p.want === theme) ?? bad.find((p) => !all.includes(p) && !themes.includes(p.want));
@@ -235,10 +235,10 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const was = sides.ends[key];
   const doers = finds(s, key, BOTH, nice, self, [was?.a, was?.b]);
   if (!doers) return false;
-  const left = s.cast.filter((p) => !doers.includes(p) && !self(p)).sort((a, b) => Number(nice(b)) - Number(nice(a)));
+  const left = s.cast.filter((p) => !doers.includes(p) && !self(p) && !away(s, p.name)).sort((a, b) => Number(nice(b)) - Number(nice(a)));
   const at = ctx.roll(501, Math.max(1, left.length));
   const names = [...left.slice(at), ...left.slice(0, at)].map((p) => p.name);
-  const here = (name?: string) => (name && s.cast.some((p) => p.name === name) ? name : undefined);
+  const here = (name?: string) => (name && !away(s, name) && s.cast.some((p) => p.name === name) ? name : undefined);
   const a = here(was?.a) ?? names.find((n) => n !== was?.b);
   const b = here(was?.b) ?? names.find((n) => n !== a);
   if (!a || !b) return false;
@@ -266,7 +266,7 @@ function over(s: Statute) {
   s.wish = wish;
   s.customs = s.customs.slice(-roomFor(s));
 }
-function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
+function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat: true | string = '') {
   const { sides } = s;
   const q = sides.open!;
   const kept = sides.ends[q.key]?.how === how;
@@ -274,7 +274,7 @@ function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
   over(s);
   ctx.first('rule', `stays-${q.key}-${how}`);
   if (kept && how !== 'both') { speak(s, ctx, 'got-still', 16, { w: q[how].who, o: q[other(how)].who, s: STAYS[`${q.key}.${how}`]!.say }); return; }
-  ctx.tell(`got-${q.key}-${how}`, 16, how === 'both' ? { a: q.a.who, b: q.b.who, ...(sat && { sat: 1 }) } : { w: q[how].who, o: q[other(how)].who });
+  ctx.tell(`got-${q.key}-${how}`, 16, how === 'both' ? { a: q.a.who, b: q.b.who, ...(sat === true ? { sat: 1 } : sat && { by: sat }) } : { w: q[how].who, o: q[other(how)].who });
 }
 /** Mornings until the one whose side you have not taken has the next of it: somebody has to be found on the one, and does it on the next. */
 export const due = ({ help, rush, mine }: Quarrel): number => (help && help.x !== mine ? 1 : Math.max(2, RUSH - rush));
@@ -376,6 +376,18 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
     act(s, _, ctx) {
       ctx.spend(settling(s), `to sit between ${s.sides.open!.a.who} and ${s.sides.open!.b.who}`);
       ends(s, ctx, 'both', true);
+      hold(s, ctx);
+      return true;
+    },
+  },
+  seat: {
+    say: 'call in a large favour for the two of them', answers: 'sides', light: true, needs: (s) => s.dares.large.length > 0,
+    can: (s) => sitting(s) !== undefined,
+    because: (s) => (!s.sides.open ? 'nobody wanted anything of anybody' : s.dares.large.length === 0 ? 'nobody owed you a large favour' : s.sides.open.a.step === 0 || s.sides.open.b.step === 0 ? 'one of them had not got anything yet' : 'whoever owed you one was one of the two'),
+    act(s, _, ctx) {
+      const who = sitting(s)!;
+      s.dares.large = s.dares.large.toSpliced(s.dares.large.indexOf(who), 1);
+      ends(s, ctx, 'both', who);
       hold(s, ctx);
       return true;
     },

@@ -8,7 +8,7 @@ import { ON_ITS_WAY } from '../../ui/offers.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { countsAs, edited, sayShort, type Board } from './law.ts';
-import { guesses, NEED, owing as owes, useful } from './dare.ts';
+import { guesses, hurried, NEED, owing as owes, seesTo, sitting, stakeOf, useful } from './dare.ts';
 import { advice, deedOf, hurt, sayStep, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe,
@@ -308,7 +308,22 @@ export const statuteView: View = {
         h('p', { class: 'dim' }, `Nobody minds it any more then, and no line speaks of it.${midway(givesWay(s))}`)];
     }
 
+    /** Somebody who owes you a favour could see to them. */
+    const seen = (s: Statute, i: number): HTMLElement | undefined => {
+      const [who, p] = [seesTo(s, i), s.last.cast[i]];
+      return !who || !p ? undefined : h('button', { 'data-key': `see-${i}`, onclick: () => { does('see', { whom: `p${i}` }); pick({ at: 'who', i }); } }, midway(`Have ${who} see to ${p.name}`), h('small', {}, midway(`It is a favour that ${who} owes you. For five days ${p.name} is not in the street then. ${WANTS[p.want]!.self ? 'After that it all begins again.' : `After that ${p.name} means no harm, and ${who} has listened to all of it.`}`)));
+    };
+    /** What somebody did, and what there is to be done about it: with the words, and by whoever owes you something. */
     function aboutWho(s: Statute, i: number): (Node | string)[] {
+      const all = whatDid(s, i);
+      const button = i < told && !s.last.still && !!s.last.cast[i] && bad(retold(s)[i]!) && seen(s, i);
+      if (!button) return all;
+      const acts = all.find((x): x is HTMLElement => x instanceof HTMLElement && x.className === 'acts');
+      if (acts) acts.append(button);
+      else all.splice(1, 0, h('div', { class: 'acts' }, button));
+      return all;
+    }
+    function whatDid(s: Statute, i: number): (Node | string)[] {
       const p = s.last.cast[i];
       if (!p || s.day === 0) return [h('p', {}, `${s.cast[0]!.name} ${WANTS[s.cast[0]!.want]!.say}, and is reading the board.`)];
       if (i >= told) return [h('p', { class: 'dim' }, 'It is still going on.')];
@@ -600,6 +615,7 @@ export const statuteView: View = {
       const stays = h('p', {}, `If ${who} gets there first, ${STAYS[`${q.key}.${x}`]!.say}.${brink(s) ? ' If you sit between them, both of them have what they wanted, for good.' : ''}`);
       return [
         h('p', { class: `did side-${x}` }, step === 0 && !mine ? `${who} ${wants}. First it takes ` : `${who} ${step === 0 ? '' : 'still '}waits for `, h('b', {}, `somebody who ${sayWish(wish, theme)}`), '.'),
+        ...(sitting(s) ? [h('div', { class: 'acts' }, h('button', { 'data-key': 'seat', class: 'main', onclick: () => does('seat', {}) }, `Have ${sitting(s)!} sit between them`, h('small', {}, `It is the large favour that ${sitting(s)!} owes you. Both of them have what they wanted then, for good.`)))] : []),
         // What sitting between them comes to is read before it is done.
         ...(brink(s) ? [stays, h('div', { class: 'acts' }, h('button', { 'data-key': 'settle', class: 'main', 'aria-disabled': String(!enough), onclick: () => (enough ? does('settle', {}) : host.hinder(`It takes ${n} ennui to sit between them until it is light, and there is less than that.`)) }, `Sit between them until it is light (${n} ennui)`),
             put || !enough ? h('button', { 'data-key': 'promise', onclick: () => does('promise', { when: put ? 'not' : 'soon' }) }, put ? 'Do not have them wait for that' : 'Say that you will, and have them wait') : '')] : []),
@@ -616,8 +632,8 @@ export const statuteView: View = {
       const { who } = d;
       if (!law) return [h('p', { class: 'did' }, `The line is gone, and ${who} is looking at the place where it was.`)];
       if (!d.on) return [h('p', { class: 'did side-a' }, `“${sayLaw(law)}.” `, h('b', {}, `${who} will be past that on ${many(NEED)} mornings of ${many(2 * NEED - 1)}.`)),
-        h('div', { class: 'acts' }, h('button', { 'data-key': 'dare-yes', class: 'main', onclick: () => does('dare', { what: 'yes' }) }, `Let ${who} try`), h('button', { 'data-key': 'dare-no', onclick: () => does('dare', { what: 'no' }) }, 'Not now')),
-        h('p', {}, `${useful(s) ? `If not, ${who} owes you a favour, and there will be somebody who waits for one.` : `If not, ${who} means no harm to anybody from then on.`} If so, nobody minds any more what ${who} did then, and no line speaks of it.`),
+        h('div', { class: 'acts' }, h('button', { 'data-key': 'dare-yes', class: 'main', onclick: () => does('dare', { what: 'yes' }) }, `Let ${who} try`), ...(useful(s) ? [bet(s)] : []), h('button', { 'data-key': 'dare-no', onclick: () => does('dare', { what: 'no' }) }, 'Not now')),
+        h('p', {}, `${useful(s) ? `If not, ${who} owes you a favour, and takes somebody out of the street for you, or does what somebody waits for. With ennui on it that is a large one: ${who} sits between two people in your place.${hurried(s, d) > d.pace ? ` ${who} thinks faster then.` : ''}` : `If not, ${who} means no harm to anybody from then on.`} If so, nobody minds any more what ${who} did then, and no line speaks of it.`),
         h('p', { class: 'dim' }, `${who} thinks a little further every night, so it is no use to forbid only what was done yesterday. One word a morning is fair. With each one more that you say ${who} thinks further as well.`)];
       const last = d.marks.at(-1);
       const i = s.last.cast.findIndex((p) => p.name === who);
@@ -625,8 +641,14 @@ export const statuteView: View = {
       return [h('p', { class: `did ${last === '1' ? 'bad' : last ? 'good' : ''}` }, !last ? `${who} ${WANTS[s.last.cast[i]?.want ?? 'bird']!.say}, and has gone home to think.` : last === '1' ? `${d.did}.` : `${who} had thought of nothing that you had not thought of first.`),
         h('p', { class: 'now' }, all.length === 0 ? `There is nothing left that ${who} could think of.` : d.said === 0 ? `What will ${who} think of ${last ? 'next' : 'first'}? Say one word before it is morning.` : `You have said your word. ${d.said > 1 ? `You have also said ${many(d.said - 1)} more, and ${who} is thinking harder.` : `With another one ${who} would think further too.`}`),
         h('div', { class: 'acts' }, ...all.map((e) => { const worse = versusNow(s, e); return h('button', { 'data-key': `g-${e.atom}`, onclick: () => doEdit(e) }, sayEdit(s, e), worse.length > 0 ? h('small', {}, `${list(worse)} would be the worse for it.`) : ''); })),
-        h('p', { class: 'dim' }, `It is about “${sayLaw(law)}”. Whoever has three mornings first has won. What your habits say costs nothing.`)];
+        h('p', { class: 'dim' }, `It is about “${sayLaw(law)}”. Whoever has three mornings first has won${d.stake ? `, and there are ${d.stake} ennui on it` : ''}. What your habits say costs nothing.`)];
     }
+    /** The same with something on it, and what that is, whether or not there is enough. */
+    const bet = (s: Statute): HTMLElement => {
+      const n = stakeOf(s);
+      const enough = host.life().ennui >= n;
+      return h('button', { 'data-key': 'dare-dear', 'data-want': 'stake', 'aria-disabled': String(!enough), onclick: () => (enough ? does('dare', { what: 'dear' }) : host.hinder(`It takes ${n} ennui to have something on it, and there is less than that.`)) }, `With ${n} ennui on it`);
+    };
     /** Who would be the worse for a word, by their names. */
     const versusNow = (s: Statute, e: Edit): string[] => { const [was, then] = [retold(s), retold(s, with_(s, e))]; return s.last.cast.flatMap((p, i) => (!bad(was[i]!) && bad(then[i]!) ? [p.name] : [])); };
 
@@ -777,7 +799,7 @@ export const statuteView: View = {
       draw(life) {
         const s = state(life);
         if (life !== last) {
-          if (said(s) !== before || ((ready(s) || s.head.open) && life.ennui !== purse)) update(life);
+          if (said(s) !== before || ((ready(s) || s.head.open || s.dares.open?.on === false) && life.ennui !== purse)) update(life);
           else last = life;
           purse = life.ennui;
         }

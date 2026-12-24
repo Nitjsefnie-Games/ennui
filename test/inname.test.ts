@@ -5,9 +5,10 @@ import { read, write } from '../src/core/save.ts';
 import type { DoCard, Habit, HabitDraft, Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { giversIn, onlyOnes, sayGivers, sayOnly, sayVow } from '../src/ui/inname.ts';
+import { giversIn, onlyOnes, promisedBy, sayGivers, sayOnly, sayVow } from '../src/ui/inname.ts';
 import { Session } from '../src/ui/session.ts';
 
 /** What habits do in the player's name: it is said before several are woken or laid to rest, and as they promise something. */
@@ -74,6 +75,19 @@ test('a promise that a habit gives is known as it is given, with whose doing it 
   const { text, of } = sayVow(game, session.life, vow!);
   expect(of!.id).toBe(900);
   expect(text).toMatch(/“.*” has promised that in your name\. It takes about \d+ ennui, later\.$/);
+});
+
+test('a word that a habit offers without having been asked is a promise like any other, and leads to the same place', () => {
+  const life = having(on('grown', card('offer', { who: '@oldest' })), on('last', card('lend', { who: '@it', of: '@heir' })));
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  s.asks.ever = true;
+  expect(promisedBy(game, life, life.habits[0]!.dos)).toMatch(/^(about \d+|one) ennui.*, later$/);
+  // What days take depends on whose they are, and both numbers are said.
+  expect(sayGivers(game, life, giversIn(game, life, life.habits.slice(1)))).toMatch(/takes 25 to 40 ennui\.$/);
+  const p = s.people.find((x) => x.trait !== 'goat' && x.name !== s.soul)!;
+  s.word = { who: p.id, given: true, till: 0 };
+  const { by } = wantsOf('hamlet', s).all.find((x) => x.key === 'word')!;
+  for (const key of by!) expect(game.pastimes.get('hamlet')!.deeds[key]!.costs!(s, {}, game.look(life, 'hamlet'))).toMatch(/, later$/);
 });
 
 test('of a night it is known as well, once for all of it', () => {

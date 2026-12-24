@@ -1,6 +1,7 @@
 import type { Ctx } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { answers, faster, hamlet, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet } from './rules.ts';
+import { asksFor, givers, minds, waning } from './lend.ts';
+import { age, answers, CRAFT_SAY, crafts, faster, hamlet, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet, type Person } from './rules.ts';
 import { FASTING, remedies, type Remedy } from './short.ts';
 
 /** Something to say to what is asked, and what anybody there could guess would come of it. Without a deed it is the page that goes on asking. */
@@ -20,6 +21,19 @@ const GIFTS = {
   wood: ['leave ten armfuls', 'It must be cold out there. They seem to have a garden.', 'There was good black earth for that. The Field would be the better for it.'],
   goat: ['leave the goat', 'For one night. It is felt that they would give it back.', 'It came back fed, and with some grain in its coat.'],
 } as const;
+
+/** What somebody is to somebody else, for whoever does not know the family. */
+const tie = (p: Person, q: Person): string => (q.love === p.id ? `Goes home with ${p.name}` : q.parents.includes(p.id) ? `A child of ${p.name}’s` : p.parents.includes(q.id) ? `${p.name} is their child` : q.parents.some((x) => p.parents.includes(x)) ? `Grew up with ${p.name}` : `Is nothing to ${p.name}`);
+/** What can be done for somebody who has not long left: whose days they could have, with what that comes to, and your word. */
+export function lastDays(s: Hamlet, p: Person): Answer[] {
+  if (!waning(s, p)) return [];
+  const who = `p${p.id}`;
+  const knows = (q: Person) => { const all = crafts(q.knows); return all.length === 0 ? 'knows nothing' : `knows ${CRAFT_SAY[all[0]!]}${all.length > 1 ? ', and more' : ''}`; };
+  return [
+    ...givers(s, p).map((q): Answer => { const foe = minds(s, q, p); return { key: 'lend', args: { who, of: `p${q.id}` }, say: `twelve of ${q.name}’s days`, guess: `${asksFor(p, q)} ennui. ${tie(p, q)}, is ${age(s, q)} days old, and ${knows(q)}.${foe ? ` ${foe.name} would not forgive ${p.name} that.` : ''}` }; }),
+    ...(hamlet.deeds.offer!.can(s, { who }, { habit: 0, subject: '' } as Ctx) ? [{ key: 'offer', args: { who }, say: 'offer them your word', guess: `Nobody has asked for it. It takes about ${span(p)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}` }] : []),
+  ];
+}
 
 /** What they wait to be told by whoever is there. `at` is the place that somebody has asked about, which may have a question of its own, and `busy` whoever is putting somebody somewhere and needs the places for it. What they have asked is answered where it can be read, and that is not said over somebody in hand, nor over a place. */
 export function questions(s: Hamlet, at: string | undefined, light: number, bleak: number, busy = false): Answer[] {
