@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { sayTale } from '../src/core/chronicle.ts';
 import { read } from '../src/core/save.ts';
-import type { Args, Life } from '../src/core/types.ts';
+import type { Args, Life, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { listeners } from '../src/pastimes/skirmish/bore.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
@@ -27,7 +28,7 @@ const { life: saved } = read(readFileSync(new URL('./saves/v21-pastimes-1-3-4-an
 const at = <S>(life: Life, p: string) => life.pastimes[p]!.s as S;
 /** Nobody but the hand does anything, but for whoever minds the candle. */
 const start = (p: string): Life => pass({ ...structuredClone(saved), habits: structuredClone(saved.habits.filter((x) => x.dos.every((c) => c.p === 'ember'))), ennui: 200, learnt: {}, twists: [] }, p, p === 'ember' ? 900 : 300);
-interface Told { kind: string; d: Readonly<Record<string, string | number>> }
+type Told = Tale;
 function pass(life: Life, p: string, seconds: number, told: Told[] = []): Life {
   const to = life.now + seconds;
   while (life.now < to) life = game.step(life, { do: 'pass', to: life.now + 2, here: true, at: p, still: 0 }, { call() {}, stuck() {}, touched() {}, tale: (t) => { if (t.p === p) told.push(t); } });
@@ -63,9 +64,22 @@ test('without the map every second one of those who come up to the candle does n
 test('a letter that nobody has opened comes back a word at a time', () => {
   const told: Told[] = [];
   pass(deed(start('ember'), 'ember', 'burn', { what: 'letter' }), 'ember', 900, told);
-  const words = told.filter((t) => t.kind === 'word').map((t) => t.d.word);
+  const words = told.filter((t) => t.kind.startsWith('word-'));
   expect(words).toHaveLength(7);
-  expect(told.find((t) => t.kind === 'letter-read')!.d.all).toBe(`${words.join(' ')}.`);
+  // Each is worth being said in any case, and all of them are in what is said in the end, in that order.
+  expect(words.every((t) => t.w >= 12)).toBe(true);
+  const said = words.map((t) => /“(\w+)”/.exec(sayTale(t, game.pastimes))![1]);
+  expect(told.find((t) => t.kind === 'letter-read')!.d.all).toBe(`${said.join(' ')}.`);
+});
+
+test('what is grave is said as it happens, also where it had been written beforehand', () => {
+  // The twentieth player's kind of life: everything is written a minute before.
+  const life = deed({ ...start('ember'), twists: ['foretold'] }, 'ember', 'burn', { what: 'letter' });
+  const { told } = twists.find((t) => t.id === 'foretold')!;
+  const tale = { at: life.now, p: 'ember', kind: 'word-1', d: {}, w: 12, h: 0, card: 0 } as Tale;
+  const text = sayTale(tale, game.pastimes);
+  const says = (w: number) => told!({ written: [{ at: life.now, p: 'ember', kind: 'word-1', text, bad: false, warned: false }], right: 0 }, { ...tale, w }, () => text, { mind: { pastimes: game.pastimes } } as never);
+  expect([says(12), says(8)]).toEqual([true, false]);
 });
 
 test('without the almanac the season stays as it is for a day and a night, and then goes on', () => {

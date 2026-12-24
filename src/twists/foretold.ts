@@ -42,6 +42,8 @@ const HOUR = 3600;
 /** After a day nobody can be expected to read it, and it stops. */
 const UNREAD = 86_400;
 const WORTH = 4;
+/** What is worth so much is said as it happens, whether or not it had been written: nobody has to have read that. */
+const GRAVE = 12;
 /** What was to happen by a certain moment and happens so many seconds after it has only taken its time. */
 const LATE = 20;
 
@@ -94,8 +96,7 @@ export const foretold: Twist<Foretold> = {
     if (i < 0) return true;
     s.written.splice(i, 1);
     s.right += 1;
-    // It has been said.
-    return false;
+    return tale.w >= GRAVE;
   },
 
   signals: { ill: { say: 'the Chronicle has something bad to say' } },

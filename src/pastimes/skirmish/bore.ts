@@ -49,7 +49,7 @@ export function backAgain(s: Skirmish, ctx: Ctx, banner: Banner, ours: number): 
   put(it.foe);
   const more = clan.line.length <= ours;
   if (more) put({ x: 2, y: 0, order: { ...it.foe.order }, read: it.foe.read });
-  tell(s, ctx, 'bored-back', 14, { banner: BANNER_SAY[banner], ...(more && { more: 1 }) });
+  tell(s, ctx, 'bored-back', 16, { banner: BANNER_SAY[banner], ...(more && { more: 1 }) });
 }
 
 export const boreDeeds: Readonly<Record<string, DeedSpec<Skirmish>>> = {
