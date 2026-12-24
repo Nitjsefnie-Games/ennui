@@ -944,10 +944,11 @@ const nightOf = (s: Skirmish, as: string, clan = clanOf(s, s.banner)): Night | u
 /** The one card that has stood everybody somewhere on most of the visits that nobody saw, if they know by now what it says, and what a second card could say, and to whom. */
 function learnt(s: Skirmish): TaleData {
   const [card, use] = Object.entries(s.uses).filter(([, { at }]) => at >= s.raids - s.alone).sort((a, b) => b[1].n - a[1].n)[0] ?? ['', { n: 0 }];
+  // Before that they come out about even, and no other card would do any better.
+  if (use.n < WISE || use.n * 2 <= s.alone) return {};
   const night = card.startsWith('n') ? nightOf(s, card) : undefined;
-  if (use.n * 2 <= s.alone || (!night && use.n < WISE)) return {};
   const [who, other] = card === '@last' ? ['stands as they did the last time', '@long'] : ['stands in a new way', '@last'];
-  return { card: night ? sayNight(night) : WHICH[card]!.say, whoever: who!, other: WHICH[other!]!.say };
+  return { card: night ? sayNight(night) : (WHICH[card]?.say ?? card.slice(card.indexOf(':') + 1)), whoever: who!, other: WHICH[other!]!.say };
 }
 
 const again = (s: Skirmish) => {

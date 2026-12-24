@@ -286,9 +286,11 @@ test('whoever comes back is told which card has chosen each time, and what a sec
   const told = (uses: Skirmish['uses'], lost: number) => pass(but(game.begin(1), (s) => Object.assign(s, { raids: 100, alone: 60, lost, uses, nights: [{ id: 4, name: 'the night a boot kept you awake', line: [], used: 0, banner: '' }] })), 2).lately.find((t) => t.kind === 'morning')!.d;
   const always = { '@long': { n: 80, at: 99 } };
   expect(told(always, 40)).toMatchObject({ card: 'as these have not seen for longest', whoever: 'stands in a new way', other: 'as when these last went home' });
-  expect(told({ 'n4:x': { n: 40, at: 99 } }, 40)).toMatchObject({ card: 'as when a boot kept you awake' });
+  expect(told({ 'n4:x': { n: 50, at: 99 } }, 40)).toMatchObject({ card: 'as when a boot kept you awake' });
+  // A night that has been forgotten since is still on the card.
+  expect(told({ 'n9:as when it rained': { n: 50, at: 99 } }, 40)).toMatchObject({ card: 'as when it rained' });
   expect(told({ '@last': { n: 60, at: 99 } }, 40)).toMatchObject({ other: 'as these have not seen for longest' });
-  for (const d of [told(always, 20), told({}, 40), told({ '@long': { n: 49, at: 99 } }, 40), told({ '@long': { n: 80, at: 30 } }, 40)]) expect(d).not.toHaveProperty('card');
+  for (const d of [told(always, 20), told({}, 40), told({ '@long': { n: 49, at: 99 } }, 40), told({ 'n4:x': { n: 49, at: 99 } }, 40), told({ '@long': { n: 80, at: 30 } }, 40)]) expect(d).not.toHaveProperty('card');
 });
 
 test('whoever only came to look can be given soup, and leaves a question behind', () => {

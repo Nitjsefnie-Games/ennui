@@ -80,9 +80,9 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Drift:** what worked is answered, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper
   stands there with the same card.
   After eight days of nobody they hardly bother: a raid every four hours.
-- **Whoever comes back** is told how often they came and how often they got in. Where they got in more often than not and one habit has stood everybody somewhere most of the time, by a night it names or by a card that they have seen through, the line says which card that was and
+- **Whoever comes back** is told how often they came and how often they got in. Where they got in more often than not, and most of the time it was one card that stood everybody somewhere and they have seen through it, the line says which card that was and
   what to write beside it: a second habit for whoever stands in a new way, which goes back to what sent these home last (or, where that is the card they know, to what they have not seen for longest).
-  Left alone for three days, the lives of ten seeds come to 370 of 1000 on average, and to 460 with that second habit. A line-up that puts whoever had least to do where they got through, and calls no night at all, comes to nearly 800.
+  Left alone for three days, the lives of ten seeds come to 370 of 1000 on average, and to 460 with that second habit. A line-up that puts whoever had least to do where they got through, and calls no night at all, comes to nearly 800. Two people who know four nights come out about even whatever is written, and are told nothing of the kind until their card is known.
 - **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to
   the mistake, in your words. Ten beats of looking at each other, after which both candles are
   said to be burning still, and that it is five steps from their light to yours. For the first time somebody has to go over there. When their
