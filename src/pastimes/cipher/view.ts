@@ -5,10 +5,10 @@ import { beyond } from '../../ui/beyond.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
-import { isWornOut, leftBelow, sayFloor } from './below.ts';
+import { isWornOut, leftBelow, PLACES, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
 import { canLay, SAID_ALOUD, sayJoined, sayThem, sayWant } from './coined.ts';
-import { agrees, lineRead, lineSeen, reading, sayReading, SHELF, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
+import { agrees, lineRead, lineSeen, reading, sayReading, SHELF, signsOf, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
 import { isDoing, isIdea, isJoined, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
 import { belowPage, newPile } from './under.ts';
 import { lit, YARD } from './yard.ts';
@@ -77,6 +77,7 @@ export const cipherView: View = {
     if (leftBelow(s) !== '') return leftBelow(s);
     if (s.coined.want) return s.coined.want.w === 'name' ? 'Somebody below the floor has looked for a word for themselves, and there is none.' : `Somebody below the floor would like a word for “${sayIt(s.coined.want.w)}”, and there is none yet.`;
     if (s.coined.name && s.coined.visits === 0) return `Somebody is called ${sayIt(s.coined.name)} by now, and nobody has called them.`;
+    if (done && s.below.been > 0 && s.below.lines.length < PLACES) return 'Everything on the wall has been said, and below the floor there is room for more of your habits on the one of your next life.';
     if (done) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';
     return s.door ? 'There is a door in the wall, and nobody has been through it.' : s.read ? 'You can read the whole of the wall, and it is still waiting.' : s.lines.length > 0 ? 'The wall has begun to give in, and has not said everything.' : 'There is writing on the wall that you cannot read yet.';
   },
@@ -312,7 +313,24 @@ export const cipherView: View = {
     const ownLine = (s: Cipher) => !!s.own && h('div', { class: 'line given own' }, h('div', { class: 'signs' }, ...s.own.row.map((x, k) => signButton(s, x, `own-${k}`, () => open(x), 'Write under it.'))),
       h('p', { class: 'read' }, h('small', {}, 'Your own: '), sayReading(s, s.own.row.slice(1)), h('small', {}, ` ${sayOffice(s, HERE, host.life().now)}`)));
 
-    const wallPage = (s: Cipher) => h('section', { class: 'page wall-page', 'aria-label': 'The wall' }, ...s.wall.map((l, i) => (lineSeen(s, i)
+    /** What the wall waits for, or what there is of it once it has said everything. */
+    const waitsFor = (s: Cipher): string => {
+      if (s.read) return 'The wall has said all that it had to say to you. They were your habits once.';
+      const i = s.lines.length === 0 ? 0 : s.wall.findIndex((_, k) => !s.lines.includes(k));
+      if (i < 0 || !lineSeen(s, i)) return '';
+      const none = s.wall[i]!.row.filter((x) => !readAs(s.gloss, x)).length;
+      return `The next line waits for somebody who has the right word under each of its signs. ${none === 0 ? 'All of them have one.' : none === 1 ? 'One of them has none yet.' : `${cap(BLOWS[none] ?? 'many')} of them have none yet.`}`;
+    };
+    /** What the crack in the floor is good for, for whoever has been down there: what is cut there, and the two ways to have a say in it. */
+    const crackLine = (s: Cipher) => {
+      if (s.below.been === 0) return s.read && leftBelow(s) !== '' && h('p', { class: 'note' }, leftBelow(s));
+      const [n, tired] = [s.below.lines.length, isWornOut(s, host.life().now)];
+      const fall = () => host.deed('speak', { who: `=${signsOf(s, [{ w: 'me', d: 'fall', o: '' }]).join(' ')}`, does: 'name', whom: 'none' });
+      return h('div', { class: 'floor' }, h('p', { class: 'note' }, `Below the crack in the floor somebody cuts the wall of your next life. ${n === 0 ? 'There is room on it for six of your habits.' : `${cap(BLOWS[n]!)} of your habits ${n === 1 ? 'is' : 'are'} on it${n < PLACES ? `, and there is room for ${BLOWS[PLACES - n]} more` : ''}.`} `
+        + `${tired ? 'At present they rest.' : 'They cut your stones as well, and listen to what is said down there.'}`),
+      h('div', { class: 'ways' }, h('button', { 'data-at': 'fall', onclick: fall }, 'Go down there'), h('button', { 'data-at': 'say-down', onclick: () => go('own') }, 'Say something down there')));
+    };
+    const wallPage = (s: Cipher) => h('section', { class: 'page wall-page', 'aria-label': 'The wall' }, waitsFor(s) !== '' && h('p', { class: 'note' }, waitsFor(s)), crackLine(s), ...s.wall.map((l, i) => (lineSeen(s, i)
       ? h('div', { class: `line${s.lines.includes(i) ? ' given' : ''}${lineRead(s, l) ? ' whole' : ''}` }, h('div', { class: 'signs' }, ...l.row.map((x, k) => signButton(s, x, `wall-${i}-${k}`,
         () => open(x), 'Write under it.'))),
       s.lines.includes(i) && h('p', { class: 'read' }, sayReading(s, l.row), l.name !== '' && h('small', {}, l.cut ? ` You called it “${l.name}”, and had it cut.${l.says ? l.off ? ' Nobody keeps it at present.' : ' It is kept.' : ''}` : ` You called it “${l.name}”.`)),
