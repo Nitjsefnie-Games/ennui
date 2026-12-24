@@ -1,4 +1,4 @@
-import { cardsHeld, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
+import { but, cardsHeld, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Tick, Twist } from '../core/types.ts';
 import { nameVariant, takenBy, variants, wouldDo } from '../core/vary.ts';
 
@@ -300,7 +300,7 @@ function grow(s: Children, l: Line, h: Habit, y: Young, ctx: Ctx) {
   // It waits for its like to be answered, so that those who are born ask different things.
   if (full(s) || s.young.some((x) => x.born >= 0 && kindOf(x) === kindOf(y))) return;
   const { life, pastimes } = ctx.mind!;
-  const asked = Object.create(ctx, { habit: { value: h.id } }) as Ctx;
+  const asked = but(ctx, { habit: h.id });
   const mine = wouldDo(pastimes, life, y, asked);
   y.acts ||= mine.length > 0;
   y.differs ||= JSON.stringify(mine) !== JSON.stringify(wouldDo(pastimes, life, h, asked));
