@@ -8,6 +8,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
+import { would } from '../src/pastimes/skirmish/reckon.ts';
 import { against, clanOf, lastOf, recalled, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { flipped, turned } from '../src/pastimes/skirmish/twin.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -731,4 +732,31 @@ test('whoever gets in where a habit always mends it comes another way in the end
   const later = pass(its(MEND), 4 * 86_400, false);
   expect(later.story.counts['skirmish.dodge']).toBeGreaterThan(0);
   expect(later.firsts).toHaveProperty(['failure:skirmish.dodge']);
+});
+
+test('what a flag promises is how it goes if that band comes as it did the last time, habits and all', () => {
+  const sets: Card[][] = [[], [LONG], [LAST], [[LONG[0], LONG[1], LONG[2], 'no'], ['edge', 'place', { who: '@idle', to: '@candle' }, 'yes']], [LAST, ['edge', 'come', {}], LONG]];
+  let [turned, asked] = [0, 0];
+  for (const cards of sets) {
+    const start = its(...cards);
+    for (const { banner, past } of of(start).clans.filter((c) => c.past && !c.past.far)) {
+      const life = but(start, (s) => {
+        const clan = clanOf(s, banner)!;
+        clan.line = structuredClone(past!.theirs);
+        clan.was = clan.line.map((f) => `${f.x}${f.y}`).sort().join();
+        s.taken = { ...past!.taken };
+        s.clans = s.clans.filter((c) => c.banner !== 'light');
+        Object.assign(s, { banner, phase: 'edge', ready: false, until: start.now + 50, rang: start.now - 40, hand: start.now - 30, relit: false, look: false, step: 99, latest: banner });
+      });
+      const said = would(life, clanOf(of(life), banner)!.past!);
+      let after = life;
+      while (of(after).raids === of(life).raids) after = pass(after, 1);
+      expect(clanOf(of(after), banner)!.past!.result.held, `${banner} ${JSON.stringify(cards)}`).toBe(said.holds);
+      asked += 1;
+      turned += Number(said.holds !== against(of(life), past!));
+    }
+  }
+  expect(asked).toBeGreaterThan(20);
+  // It would be no use if the habits never made a difference.
+  expect(turned).toBeGreaterThan(3);
 });
