@@ -6,13 +6,14 @@ import { placeOf, waitsLike } from '../core/habits.ts';
 import { ACT, OTHERS, SURE, type Odds, type Side } from '../core/odds.ts';
 import type { Judged } from '../core/save.ts';
 import type { Habit, Life, Tale, Tick } from '../core/types.ts';
+import { ageOf, askingOf, type Age, type Asking } from './age.ts';
 import { points, sayFor } from './again.ts';
 import { abreast } from './frames.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
 import { MANY } from './kept.ts';
 import { changedAt } from './moment.ts';
-import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, sayOccasion, sayOften, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, sayOccasion, sayOften, settledIn, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { asClearly, countedBy, helps, isCounted, isOfDays, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayTurnedOver } from './since.ts';
@@ -55,6 +56,8 @@ export interface Worth {
   /** What else is plainly otherwise on these nights because of it, and whether there is anything bad among it that nobody has met yet: see `tells.ts`. */
   tells?: readonly Tell[];
   unmet?: true;
+  /** What it was asked of: see `ageOf`. Nobody knows in a save from before that was kept. */
+  of?: Asking;
 }
 /** Another way to write it. `child`: it is the way of its child, which can be let have it with one press. */
 export interface Way extends OtherWay {
@@ -93,6 +96,10 @@ export interface Verdict extends Worth, Clash {
   waits?: true;
   /** How often it has done something since the last evening. Undefined where nobody knows. */
   since?: number | undefined;
+  /** Why its number is not of now, where it is not, and whether it is asked again just now. */
+  age?: (Age & { asked: boolean }) | undefined;
+  /** The number that it had until it was asked again, where that was clearly another one. */
+  before?: string;
 }
 
 /** By how much, of 1000, nights of the evening before the last night go better for something, and by how much nights like this one do. */
@@ -118,8 +125,9 @@ const SAME = 2;
 const mayDiffer = (x: Purpose | undefined): boolean => !!x?.steady && Math.abs(x.now - x.was) * 4 >= Math.max(x.now, x.was, 1);
 /** Lives those nights with it and without it. Where it is only for a list, no more of them than it takes to know that there is nothing to be said. */
 export function* worthOf(game: Game, session: Session, habits: readonly Habit[], id: number, short = false): Generator<void, Worth> {
+  const of = askingOf(game, tonight(game, session), habits, habits.find((x) => x.id === id)!);
   const worth = yield* worthInAll(game, session, habits, id, short);
-  return { ...worth, ...(session.wish && (yield* worthForWish(game, session, habits, id, worth.idle))) };
+  return { ...worth, of, ...(session.wish && (yield* worthForWish(game, session, habits, id, worth.idle))) };
 }
 /** What it does for what the player wants most, by the same nights as far as they go. */
 function* worthForWish(game: Game, session: Session, habits: readonly Habit[], id: number, idle: boolean): Generator<void, Pick<Worth, 'wish' | 'wanted'>> {
@@ -179,6 +187,17 @@ function* recounted(game: Game, session: Session, habits: readonly Habit[], x: H
   if (old.idle || (short && !old.purpose?.differs && old.minded.every((y) => !y.often))) return { ...others, wish, purpose: asItIs(game, session, habits, x, old.idle) };
   const { purpose, minded, tells, unmet } = yield* worthInAll(game, session, habits, x.id, short);
   return { ...others, purpose, minded, wish, ...(tells && { tells }), ...(unmet && { unmet }) };
+}
+
+/** From so much on, of 1000, two numbers are not the same to whoever has read both. What chance makes of one is less. */
+export const APART = 50;
+export const signed = ({ better, by }: Pick<Odds, 'better' | 'by'>): number => (better === 0 ? 0 : by);
+/** Whether one is no other number than chance makes of it. */
+const isSameNumber = (a: Odds, b: Odds): boolean => !!a.torn === !!b.torn && a.better === b.better && Math.abs(signed(a) - signed(b)) < APART;
+/** The same habit asked again, since something has changed that its number hangs on. Where that comes to the same but for chance it keeps the number that somebody has read, and that is of now again. */
+function* renewed(game: Game, session: Session, habits: readonly Habit[], x: Habit, old: Worth, short = false): Generator<void, Worth> {
+  const worth = yield* worthOf(game, session, habits, x.id, short);
+  return isSameNumber(old.odds, worth.odds) ? { ...worth, odds: { ...worth.odds, by: old.odds.by } } : worth;
 }
 
 /** By how much nights of the evening before the last night go better for it: nothing where there was none. */
@@ -347,7 +366,7 @@ export function* clashes(game: Game, session: Session, habits: readonly Habit[])
 /** Whether that is known already of one that rests, if it were awake. */
 export const isKnownToHarm = (game: Game, session: Session, x: Habit): boolean => { const worth = courtOf(game, session).worth.get(keyOf(x)); return !!worth && !isUnasked(session, worth) && doesHarm(worth); };
 
-/** What is known of the habits of an evening. A habit keeps its worth while others are changed, so that nobody finds another number each time that they look. */
+/** What is known of the habits of an evening. What is known of one is there until something else is, also where it is not of now any more: see `ageIn`. */
 interface Court {
   worth: Map<string, Worth>;
   /** What is to be done, by habit, and who undoes whose work, and with which habits that was tried. */
@@ -363,8 +382,12 @@ interface Court {
   without: Map<string, Without>;
   /** The same by their cards and what was wanted, for whoever lays them to rest and is told of waking them. */
   laid: Map<string, Without>;
-  /** The habits that there were when a number of `worth` or `waking` was found. Nobody knows those of a number from the save. */
-  beside: Map<string, readonly Habit[]>;
+  /** The evening in which a number of `worth` or `waking` was found, and the habits that there were. Nobody knows those of a number from the save. */
+  from: Map<string, Eve>;
+  /** What a number was until it was asked again and came to be clearly another one. */
+  was: Map<string, SaidThen>;
+  /** Those that are asked again just now. */
+  asking: Set<string>;
 }
 const courts = new WeakMap<Life, Court>();
 /** Those of a session that have been found out while its page is open: any other it has from the save. */
@@ -378,7 +401,10 @@ function courtOf(game: Game, session: Session): Court {
   const isOld = ({ odds: { torn, nights = SURE } }: Worth) => !!torn && nights < SURE;
   // One that says of fewer than eight nights that they do not agree is from when nobody asked any more, one that says nothing of what they were written for is from before anybody asked, one that goes by how often something came up from when that was still counted, and one that has what each night came to from when three of four were enough.
   const old = judged && !mine.has(judged) && isEvening(session.life, judged.at) && (judged.worth as [string, Worth][]).every(([, x]) => x.purpose && (isCounted(x.purpose) || !x.purpose.differs) && !('gains' in x) && !isOld(x)) ? judged : undefined;
-  const court: Court = { worth: new Map(old?.worth as [string, Worth][]), words: new Map(old?.words as [string, Found][]), tried: old?.tried ?? '', lots: new Map(), asked: new Set(), waking: new Map(), without: new Map(), laid: new Map(), beside: new Map() };
+  // What was known of the evening before this one stands until it has been asked again.
+  const [last] = old ? [] : earlier(session).flatMap((x) => courts.get(x) ?? []);
+  const from = old ? { worth: old.worth as [string, Worth][], words: old.words as [string, Found][], tried: old.tried } : last;
+  const court: Court = { worth: new Map(from?.worth), words: new Map(from?.words), tried: from?.tried ?? '', lots: new Map(last?.lots), asked: new Set(), waking: new Map(), without: new Map(), laid: new Map(), from: new Map(last && [...last.from].filter(([key]) => last.worth.has(key))), was: new Map(), asking: new Set() };
   // It is of the same evening for as long as it would have been with the page open.
   if (old) {
     began.set(court, old.at);
@@ -388,6 +414,22 @@ function courtOf(game: Game, session: Session): Court {
   return court;
 }
 const began = new WeakMap<Court, Tick>();
+/** Why the number that is known of one is not of now, among these habits: nothing where it is, or where none is known. */
+export function ageIn(game: Game, session: Session, x: Habit, habits: readonly Habit[] = session.life.habits): Age | undefined {
+  const court = courtOf(game, session);
+  const worth = court.worth.get(keyOf(x));
+  return worth && ageOf(game, session.life, habits, x, worth.of, court.from.get(keyOf(x))?.habits, settledIn(session));
+}
+/** Takes down what has been found out about one, and what it had been told to be before that. */
+function takeDown(game: Game, session: Session, habits: readonly Habit[], x: Habit, worth: Worth): void {
+  const [court, key, evening] = [courtOf(game, session), keyOf(x), tonight(game, session)];
+  const then = toldIn(court, key);
+  if (then && !worth.wish && !worth.odds.torn && Math.abs(signed(then.odds) - signed(worth.odds)) >= APART) court.was.set(key, then);
+  court.worth.set(key, worth);
+  court.from.set(key, { life: evening, habits });
+  court.asking.delete(key);
+  keep(session, evening, court);
+}
 /** Has it kept with the life. */
 function keep(session: Session, evening: Life, court: Court): void {
   session.judged = { at: began.get(court) ?? evening.now, worth: [...court.worth], words: [...court.words], tried: court.tried };
@@ -425,7 +467,8 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   const known = court.tried === allOf(session);
   const found = known ? { word: 'leave' as const, ...court.words.get(keyOf(x)) } : { word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' as const : undefined };
   const since = worth.idle && { since: session.since(x) };
-  const v = settled({ ...worth, ...found, ...since });
+  const [age, was] = [ageIn(game, session, x), court.was.get(keyOf(x))];
+  const v = settled({ ...worth, ...found, ...since, ...(age && { age: { ...age, asked: court.asking.has(keyOf(x)) } }), ...(was && !age && !worth.wish && { before: was.odds.better === 0 ? '0' : `${was.odds.better > 0 ? '+' : '−'}${points(was.odds.by)}` }) });
   const why = v.word === 'leave' ? inTheWay(game, session, x) : undefined;
   if (why !== undefined) return { ...v, word: 'redo', why };
   const tale = v.word === 'leave' && !x.nature ? complaintOf(game, session, x) : undefined;
@@ -498,31 +541,53 @@ export const allJudged = (game: Game, session: Session): boolean => courtOf(game
 /** Of how many of them it is known what they are worth. */
 export const judgedSoFar = (game: Game, session: Session): number => session.life.habits.filter((x) => { const worth = x.on && courtOf(game, session).worth.get(keyOf(x)); return worth && !isUnasked(session, worth); }).length;
 
-/** Finds out what each of them is worth, those of the page `own` first, and what is to be done. `tell` hears of each, and of nobody once all of it is known. */
-export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => void, own?: string): Generator<void, void> {
+/** Whether there is anything to find out about one: it is not known, or not of now, and somebody `sees` it. */
+function isDue(game: Game, session: Session, x: Habit, sees: (x: Habit) => boolean): boolean {
+  if (!x.on) return false;
+  const known = courtOf(game, session).worth.get(keyOf(x));
+  if (!known || isStale(session, known)) return true;
+  const age = ageIn(game, session, x);
+  // What is to be done goes by those that do harm, wherever on the page they are.
+  return !!age && (!!age.over || isKnownToHarm(game, session, x) || sees(x));
+}
+/** Whether any of them is not of now that somebody sees. */
+export const isAnyDue = (game: Game, session: Session, sees: (x: Habit) => boolean): boolean => session.life.habits.some((x) => isDue(game, session, x, sees));
+/** Finds out what each of them is worth, those that somebody `sees` and those of the page `own` first, and what is to be done. `tell` hears of each, and of nobody once all of it is known. A number that is not of now is only asked again where somebody sees it: one change makes all of a place old. */
+export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => void, own?: string, sees: (x: Habit) => boolean = () => true): Generator<void, void> {
   const { habits } = session.life;
   // Of a few each has all of it said beside it.
   const many = habits.length >= MANY;
   const [evening, court] = [tonight(game, session), courtOf(game, session)];
-  const old = habits.some((x) => x.on && isStale(session, court.worth.get(keyOf(x))));
-  if (court.tried === allOf(session) && !old) {
+  const due = new Set(habits.filter((x) => isDue(game, session, x, sees)));
+  court.asking.clear();
+  if (court.tried === allOf(session) && due.size === 0) {
     if (session.wish && !court.lots.has(allOf(session))) court.lots = new Map([[allOf(session), yield* inTheirWay(game, session)]]);
     return tell();
   }
   yield* liveOthers(game, nightAhead(session), [{ life: evening, habits }]);
-  // Those that somebody is waiting to hear of come first.
-  const near = (x: Habit) => (placeOf(x) === session.wish?.p ? 2 : 0) + (placeOf(x) === own ? 1 : 0);
-  yield* abreast(habits.filter((y) => y.on).sort((a, b) => near(b) - near(a)).map(function* (x): Generator<void, void> {
-    const known = court.worth.get(keyOf(x));
-    const anew = !known || isStale(session, known);
-    if (anew || isOutdated(game, session, habits, x, known)) {
-      court.worth.set(keyOf(x), anew ? yield* worthOf(game, session, habits, x.id, many) : yield* recounted(game, session, habits, x, known, many));
-      if (anew) court.beside.set(keyOf(x), habits);
+  // Those that something is wrong with come first, then those that somebody is waiting to hear of.
+  const near = (x: Habit) => (complaintOf(game, session, x) || isKnownToHarm(game, session, x) ? 8 : 0) + (sees(x) ? 4 : 0) + (placeOf(x) === session.wish?.p ? 2 : 0) + (placeOf(x) === own ? 1 : 0);
+  let news = court.tried !== allOf(session);
+  yield* abreast(habits.filter((y) => y.on).map((x) => ({ x, at: near(x) })).sort((a, b) => b.at - a.at).map(function* ({ x }): Generator<void, void> {
+    const [key, known] = [keyOf(x), court.worth.get(keyOf(x))];
+    if (due.has(x)) {
+      if (known) {
+        court.asking.add(key);
+        tell(x);
+      }
+      const anew = known && !isStale(session, known) ? yield* renewed(game, session, habits, x, known, many) : yield* worthOf(game, session, habits, x.id, many);
+      news ||= !known || known.idle !== anew.idle || !isSameNumber(known.odds, anew.odds);
+      takeDown(game, session, habits, x, anew);
+    // Of another evening than this one, or beside others, it is told as what it was then.
+    } else if ((court.from.get(key)?.life ?? evening) === evening && !ageIn(game, session, x) && isOutdated(game, session, habits, x, known!)) {
+      court.worth.set(key, yield* recounted(game, session, habits, x, known!, many));
       keep(session, evening, court);
     }
     yield* wantedOf(game, session, habits, x, court);
     tell(x);
   }));
+  // What is to be done about any of them goes by numbers that are what they were.
+  if (!news) return tell();
   const words: Court['words'] = new Map();
   // Several that do harm one by one may be making up for each other: each is left out of what is left without those before it.
   let left: readonly Habit[] = habits;
@@ -555,21 +620,27 @@ export const lotsInTheWay = (game: Game, session: Session): readonly { all: read
 /** Seconds after which one that had nothing to do is asked again: somebody may have said or promised just what it waits for. */
 const ASKED = 60;
 const isStale = ({ life }: Pick<Session, 'life'>, worth: Worth | undefined): boolean => !!worth?.idle && life.now - (worth.at ?? 0) > ASKED;
-/** What a habit is worth as it is written, for whoever looks at it alone. Its number stays, whatever was changed beside it since, and what is found out is kept: once it is theirs the list says the same. */
+/** What a habit is worth as it is written, for whoever looks at it alone. Its number stays for as long as it is of now, and what is found out is kept: once it is theirs the list says the same. */
 export function* judgeOne(game: Game, session: Session, habits: readonly Habit[], x: Habit): Generator<void, Worth> {
   const court = courtOf(game, session);
   const known = court.worth.get(keyOf(x));
   // What was found out for the list alone may be of fewer nights than there are to be seen.
-  const is = known && !isStale(session, known) && (known.idle || known.odds.nights) ? known : undefined;
+  const age = ageIn(game, session, x, habits);
+  const is = known && !age && !isStale(session, known) && (known.idle || known.odds.nights) ? known : undefined;
   if (is) yield* liveOthers(game, nightAhead(session), [{ life: tonight(game, session), habits }]);
   if (is && !is.purpose?.half && !isOutdated(game, session, habits, x, is)) {
     yield* wantedOf(game, session, habits, x, court);
     return court.worth.get(keyOf(x))!;
   }
-  const worth = is ? yield* recounted(game, session, habits, x, is) : yield* worthOf(game, session, habits, x.id);
-  court.worth.set(keyOf(x), worth);
-  if (!is) court.beside.set(keyOf(x), habits);
-  keep(session, tonight(game, session), court);
+  if (is) {
+    const worth = yield* recounted(game, session, habits, x, is);
+    court.worth.set(keyOf(x), worth);
+    keep(session, tonight(game, session), court);
+    return worth;
+  }
+  if (age) court.asking.add(keyOf(x));
+  const worth = known && age && !isStale(session, known) && known.odds.nights ? yield* renewed(game, session, habits, x, known) : yield* worthOf(game, session, habits, x.id);
+  takeDown(game, session, habits, x, worth);
   return worth;
 }
 /** The same with what is to be done about it: what does harm is tried here as it is in the list. `tell` hears of it once it is known how much that is. */
@@ -597,22 +668,26 @@ const isAmong = (all: readonly Pick<Habit, 'id'>[], { id }: Pick<Habit, 'id'>): 
 const wakingOf = ({ wish }: Pick<Session, 'wish'>, all: readonly Habit[]): string => `${all.map(keyOf).join()} ${keyOfWish(wish)}`;
 /** What had been said of a habit, or of waking several, in an evening before this one since the last night: the number, and the habits that there were then, where that is known. */
 export interface SaidThen {
-  eve: Life;
   odds: Odds;
-  beside?: readonly Habit[];
+  from?: Eve;
 }
-export function saidThen(session: Session, of: Habit | readonly Habit[]): SaidThen | undefined {
+/** That number of a habit, or of several to wake, as it was told of in one evening. */
+function toldIn(court: Court | undefined, key: string): SaidThen | undefined {
+  const [worth, from] = [court?.worth.get(key), court?.from.get(key)];
+  // What was said for a wish had another number than this one.
+  if (worth?.wish) return undefined;
+  const odds = worth?.odds ?? court?.waking.get(key);
+  // Nor has harm been told of that nothing is to be done about.
+  if (!odds || ('wish' in odds && odds.wish) || (worth && odds.better < 0 && !['rest', 'change'].includes(court!.words.get(key)?.word ?? ''))) return undefined;
+  return { odds, ...(from && { from }) };
+}
+export function saidThen(game: Game, session: Session, of: Habit | readonly Habit[]): SaidThen | undefined {
   const key = 'id' in of ? keyOf(of) : wakingOf(session, of);
+  const was = courtOf(game, session).was.get(key);
+  if (was) return was;
   for (const eve of earlier(session)) {
-    const court = courts.get(eve);
-    const worth = 'id' in of ? court?.worth.get(key) : undefined;
-    // What was said for a wish had another number than this one.
-    if (worth?.wish) continue;
-    const odds = 'id' in of ? worth?.odds : court?.waking.get(key);
-    const beside = court?.beside.get(key);
-    // Nor has harm been told of that nothing is to be done about.
-    if (!odds || ('wish' in odds && odds.wish) || (worth && odds.better < 0 && !['rest', 'change'].includes(court!.words.get(key)?.word ?? ''))) continue;
-    return { eve, odds, ...(beside && { beside }) };
+    const told = toldIn(courts.get(eve), key);
+    if (told) return told;
   }
   return undefined;
 }
@@ -625,7 +700,7 @@ export function* ifSure(game: Game, session: Session, was: readonly Habit[], now
 }
 /** What comes of waking these all at once. It stays said for the evening, whatever is changed beside them, like the number of a habit. */
 export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): Generator<void, Told> {
-  const [{ life }, { waking, beside }] = [session, courtOf(game, session)];
+  const [{ life }, { waking, from }] = [session, courtOf(game, session)];
   const key = wakingOf(session, all);
   const known = waking.get(key);
   if (known) return known;
@@ -637,7 +712,7 @@ export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): G
   let odds: Told = { ...asTold(life, yield* oddsBetween(game, nightAhead(session), ...both)), wish: yield* wishBetween(game, session, ...both) };
   if (!odds.wish && odds.better > 0) odds = yield* ifSure(game, session, both[0].habits, both[1].habits, odds);
   waking.set(key, odds);
-  beside.set(key, life.habits);
+  from.set(key, { life: eve, habits: life.habits });
   return odds;
 }
 /** What nights are without several at once. */
@@ -894,7 +969,9 @@ export function sayForWish(game: Game, session: Session): string {
 /** What a hand would find to do about all of them, in one line. */
 export function sayAll(game: Game, session: Session): string {
   const all = session.life.habits.filter((x) => x.on);
-  if (!allJudged(game, session)) return `The page goes through nights like this one, each time without one of them. ${judgedSoFar(game, session)} of ${all.length}.`;
+  const known = judgedSoFar(game, session);
+  if (known < all.length) return `The page goes through nights like this one, each time without one of them. ${known} of ${all.length}.`;
+  if (!allJudged(game, session)) return 'The page tries what is to be done about those that do harm.';
   const verdict = (x: Habit) => verdictOf(game, session, x);
   const count = (word: Word) => all.filter((x) => verdict(x)?.word === word).length;
   const [rest, change, redo] = [count('rest'), count('change'), count('redo')];

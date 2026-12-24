@@ -556,7 +556,7 @@ export class Nights {
       h('button', { class: 'strike', 'aria-label': `Rub out ${name}`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'rub out')); });
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
-    const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', {}, 'And tonight?')), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
+    const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', { class: 'not-known' }, 'And tonight? The page does not know yet.')), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
     tries.draw();
     const anew = lastSlate(tasksOf(life)!, life.habits);
     /** Whoever else changes what the cards on the slate go by, on whichever page. */

@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayKept } from '../src/ui/promise.ts';
 import { findBetter } from '../src/ui/nobody.ts';
-import { askAnew, eveOf, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayOccasion, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
+import { eveOf, foresee, knownOdds, liveOthers, moveOn, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayOccasion, sayTurned, sayUntried, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -111,7 +111,7 @@ test('each of a few other nights begins a minute after the one before, with some
   // They have left it by then, and what was told until then is no part of the night.
   for (const x of all) expect(x).toMatchObject({ at: '', here: x.now, story: { from: x.now, counts: {} } });
   // It is the page that they are on as the evening is asked about.
-  askAnew(session);
+  session.life = { ...session.life, now: session.life.now + 1801 };
   const looked: string[] = [];
   whole(eveOf({ ...game, *along(...how) { for (const x of game.along(...how)) { looked.push(x.at); yield x; } } }, tonight(game, session), 2));
   expect(new Set(looked)).toEqual(new Set(['ember']));
@@ -144,20 +144,21 @@ test('a change is tried on other nights before it is made, and that is what is p
   expect(tonight(game, session)).toEqual(game.step(session.life, { do: 'leave' }));
 });
 
-test('where a place has become another one since the evening that is asked about, that is said, and it can be asked anew', () => {
+test('where a place has become another one since the evening that is asked about another one begins, and that is said', () => {
   const session = page();
   const { life } = read(readFileSync(new URL('./saves/v16-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
   const [place, all] = [life.pastimes.hamlet!, (life.pastimes.hamlet!.s as { people: unknown[] }).people];
   const having = (n: number, now: number) => ({ ...life, now, pastimes: { ...life.pastimes, hamlet: { ...place, s: { ...(place.s as object), people: all.slice(0, n) } } } });
   session.life = life;
-  tonight(game, session);
-  expect(whichEvening(game, session)).toBeUndefined();
-  const n = Math.floor(all.length / 2);
-  session.life = having(n, life.now + 600);
-  expect(whichEvening(game, session)).toMatchObject({ old: true, say: expect.stringMatching(/^All of this is asked of the evening as it was 10 minutes ago\. Hamlet, people: \d+ then, and \d+ now\.$/) });
-  askAnew(session);
-  expect(whichEvening(game, session)).toBeUndefined();
+  const eve = tonight(game, session);
+  whole(liveOthers(game, 600, [{ life: eve, habits: [] }], 1));
+  session.life = having(all.length - 1, life.now + 300);
+  expect([moveOn(game, session), tonight(game, session) === eve]).toEqual([false, true]);
+  session.life = having(Math.floor(all.length / 2), life.now + 600);
+  expect(moveOn(game, session)).toBe(true);
   expect(tonight(game, session).now).toBe(session.life.now);
+  expect(sayTurned(session)).toMatch(/^Hamlet, people: \d+ 10 minutes ago, and \d+ now\. Other nights are asked than a while ago\.$/);
+  expect(moveOn(game, session)).toBe(false);
 });
 
 test('what is offered for a complaint is tried on other nights before anybody pays for it, and one that does harm is not called a cure', () => {

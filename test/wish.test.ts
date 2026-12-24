@@ -178,7 +178,7 @@ test('with a wish the page of habits begins with who does most for it, a habit k
   expect(sayAll(game, session)).toBe(said);
 });
 
-test('what a habit does for the wish stays the same for the evening, whatever is laid to rest beside it and woken again', () => {
+test('what a habit does for the wish is asked again where another one is laid to rest beside it, and is what it was once that one is woken', () => {
   const session = opened();
   session.wants({ p: 'hamlet', part: 'places' });
   const read = () => { run(judgeAll(game, session, () => {})); return new Map(session.life.habits.filter((x) => x.on).map((x) => [x.id, verdictOf(game, session, x)!.wish])); };
@@ -188,7 +188,8 @@ test('what a habit does for the wish stays the same for the evening, whatever is
   const other = session.life.habits.find((x) => x.on && !x.nature && x.when.p === 'hamlet' && !before.get(x.id))!;
   session.send({ do: 'rest', id: other.id, on: false });
   const without = read();
-  for (const [id, wish] of without) expect([id, wish?.way, wish?.by]).toEqual([id, before.get(id)?.way, before.get(id)?.by]);
+  expect(without.size).toBe(before.size - 1);
+  expect(session.life.habits.filter((x) => x.on).map((x) => verdictOf(game, session, x)!.age)).toEqual([...without].map(() => undefined));
   session.send({ do: 'rest', id: other.id, on: true });
   expect(read()).toEqual(before);
   // Those that are in the way together wait for the same thing, and there is more of what is wanted without them.

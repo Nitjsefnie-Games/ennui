@@ -17,7 +17,7 @@ import { quietLots, sayLot, wornLots } from '../src/ui/many.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { allJudged, idleOnes, ifAwake, ifWithout, isAstray, isSaidBefore, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { allJudged, APART, idleOnes, ifAwake, ifWithout, isAstray, isSaidBefore, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 import { hasDone, lostCards, sayIdle } from '../src/ui/why.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -78,7 +78,7 @@ test('a habit has one number: over its cards before it is kept, in the list afte
   expect(after.odds.by).toBeCloseTo(by.reduce((a, b) => a + b, 0) / OTHERS, 0);
 });
 
-test('the number stays while somebody does something else, and other habits are changed', () => {
+test('the number stays while somebody does something else, and is asked again where a habit beside it has changed: until then it is said to be old', () => {
   const session = page();
   judge(session);
   const all = session.life.habits;
@@ -86,16 +86,30 @@ test('the number stays while somebody does something else, and other habits are 
   expect(was.some((by) => by > 0)).toBe(true);
   session.send({ do: 'deed', p: 'ember', key: 'trim' });
   session.life = { ...session.life, now: session.life.now + 600, ennui: 100 };
-  session.send({ do: 'write', habit: drowns });
-  expect(allJudged(game, session)).toBe(false);
   judge(session);
-  expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
   // Nor does it change for somebody who opens one of them.
   for (const x of all) whole(judgeOne(game, session, session.life.habits, x));
-  expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
+  expect(all.map((x) => [verdictOf(game, session, x)!.odds.by, verdictOf(game, session, x)!.age])).toEqual(was.map((by) => [by, undefined]));
+  session.send({ do: 'write', habit: drowns });
+  expect(allJudged(game, session)).toBe(false);
+  const ages = () => all.map((x) => verdictOf(game, session, x)!.age?.say);
+  expect(ages()).toEqual(all.map(() => 'From before “drowns” was there.'));
+  // Only those that somebody sees are asked again, and the others go on looking old.
+  const [seen, ...others] = all as [Habit, ...Habit[]];
+  whole(judgeAll(game, session, () => {}, undefined, (x) => x.id === seen.id));
+  expect(ages()).toEqual([undefined, ...others.map(() => 'From before “drowns” was there.')]);
+  expect(others.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was.slice(1));
+  judge(session);
+  expect(ages()).toEqual(all.map(() => undefined));
+  // Beside one that drowns the candle at every draught they are worth something else, and it is known what they were.
+  const { habits } = session.life;
+  const now = all.map((x) => verdictOf(game, session, x)!);
+  const gains = all.map((x) => gain(session, habits.filter((y) => y.id !== x.id), habits).reduce((sum, by) => sum + by, 0) / OTHERS);
+  expect(now.some((v) => v.before !== undefined)).toBe(true);
+  for (const [i, v] of now.entries()) if (v.before !== undefined && v.odds.better !== 0 && v.odds.nights === OTHERS) expect(v.odds.by).toBeCloseTo(gains[i]!, 0);
 });
 
-test('in one evening the same thing has the same number beside every habit, whatever is written in between, and the number of a habit stays', () => {
+test('in one evening the same thing has the same number beside every habit, whatever is written in between, and the number of each is what these nights say', () => {
   const text = readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8');
   vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
   vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
@@ -114,7 +128,11 @@ test('in one evening the same thing has the same number beside every habit, what
   const now = counted();
   expect([now.length, new Set(now).size]).toEqual([4, 1]);
   expect(now[0]).not.toBe(was[0]);
-  expect(session.life.habits.slice(0, -1).map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(mine);
+  // One more in the same place makes the others another number, and what is chance does not.
+  const all = session.life.habits;
+  const numbers = all.map((x) => verdictOf(game, session, x)!.odds.by);
+  expect(numbers.some((by, i) => i < mine.length && Math.abs(by - mine[i]!) >= APART)).toBe(true);
+  expect(all.map((x) => verdictOf(game, session, x)!.age)).toEqual(all.map(() => undefined));
   // How it is without one is said only where those nights have been asked, and over its cards they always are.
   const { habits } = session.life;
   const seconds = nightAhead(session);
