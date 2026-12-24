@@ -372,7 +372,7 @@ export interface Chosen<S = unknown> {
   without(s: S): void;
 }
 
-/** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others or adds to them, and is never named. */
+/** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others, or what is added to all of them alike, and is never named. */
 export interface Part {
   key?: string;
   n: number;
