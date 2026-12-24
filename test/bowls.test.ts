@@ -138,6 +138,7 @@ test('a habit can wait for an empty bowl, and one word that is changed, or one h
     return sum / n;
   };
   const [as, word, more] = [start, { ...start, habits: missed }, having({ ...start, habits: missed }, ...(['hill', 'watch', 'chandlery', 'school'] as const).map((x) => put('bowl', `@from-${x}`, 'field')))].map(people) as [number, number, number];
+  // A barn that holds a winter for all of them does good to every village, and less is left for a habit to do.
   expect(word).toBeGreaterThan(as + 0.3);
   expect(more).toBeGreaterThan(as + 1);
 });

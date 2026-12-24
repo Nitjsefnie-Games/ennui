@@ -492,7 +492,8 @@ test('what a habit got wrong by a rule of the life is told like any other fault'
   const start = save('v7-finished');
   let l = start;
   const heard = new Set<string>();
-  for (let i = 0; i < 4; i++) {
+  // A morning tells of three things, and there are many like it.
+  for (let i = 0; i < 16 && !heard.has('thanks.hollow'); i++) {
     l = night(there(l, 10));
     for (const x of tell(all.pastimes, l, l.past.at(-1)!).lines) if (all.pastimes.get(x.t.p)!.no < 0 && x.t.h > 0) heard.add(`${x.t.p}.${x.t.kind}`);
   }

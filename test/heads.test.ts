@@ -73,10 +73,10 @@ test('a goat is not counted among the people, as on the page', () => {
 });
 
 test('a rule of the evening of which every night says the same is named, and where nothing was changed nobody is', () => {
-  // Everybody who is ready goes to where the food comes from, and there is more of them for it on any night.
-  const session = page('v11-pastime-2');
+  // Whenever somebody dies the youngest goes to where the food comes from, and there is more of them for it on any night.
+  const session = page('v17-pastime-2');
   session.life = { ...session.life, ennui: 100 };
-  session.send({ do: 'write', habit: { name: 'to the field', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'field' } }] } });
+  session.send({ do: 'write', habit: { name: 'to the field', when: { p: 'hamlet', key: 'died' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@youngest', to: 'field' } }] } });
   sleep(session);
   const named = () => { const heads = headsOf(game, session); return heads && first(session, (book) => handIn(game, session, heads, book)); };
   const hand = named()!;
@@ -125,7 +125,7 @@ test('an answer says its number first, and whether the thing itself would have h
 });
 
 test('of a trouble that many had a hand in the one is named without which there is less of it, and it is one that the page of the place names as well', () => {
-  const session = page('v10-pastime-2');
+  const session = page('v11-pastime-2');
   sleep(session);
   const worst = foremost(game, session).worst.find((x) => isShared(game, x))!;
   expect(worst.kinds).toEqual(['hamlet.ebb']);

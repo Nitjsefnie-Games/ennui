@@ -1,5 +1,5 @@
 import type { Ctx, TaleSpec } from '../../core/types.ts';
-import { lasting, isAble, season, THIN_SKY, type Hamlet, type Person } from './rules.ts';
+import { custom, isAble, lasting, PLACE_SAY, season, THIN_SKY, type Hamlet, type Person, type Place } from './rules.ts';
 import { cap } from './tales.ts';
 import { ALONE, has, is, tell } from './tongue.ts';
 
@@ -7,9 +7,9 @@ import { ALONE, has, is, tell } from './tongue.ts';
 export interface Vow {
   /** The grain was going to last. */
   holds: boolean;
-  /** Who was there, and who was fit to dig in the Field. */
+  /** Who was there, and who brought in something to eat, and where. */
   all: number[];
-  dug: number[];
+  fed: { id: number; at: Place }[];
   /** Their sky was out. */
   dark: boolean;
   /** What has taken sacks since then: a feast, the post, a river. */
@@ -17,23 +17,25 @@ export interface Vow {
   /** What it was that broke it, until the snow goes. Completes “It would have lasted, but …”. */
   why: string;
 }
-export const noVow = (): Vow => ({ holds: false, all: [], dug: [], dark: false, took: '', why: '' });
+export const noVow = (): Vow => ({ holds: false, all: [], fed: [], dark: false, took: '', why: '' });
 
-const diggers = (s: Hamlet): Person[] => s.people.filter((p) => p.at === 'field' && isAble(s, p));
+/** Three in the Wood find enough for one. */
+const feeds = (s: Hamlet, p: Person): boolean => (p.at === 'field' || p.at === 'wood') && isAble(s, p);
 /** Sacks have gone for something, whoever has said so. */
 export function took(s: Hamlet, what: string) {
   if (season(s.day) >= 2) s.vow.took = what;
 }
 /** What is otherwise than on the last day on which it was going to last: what has taken the most first. */
-function broken(s: Hamlet, dark: boolean): { why: string; who?: string; kind: string } | undefined {
+function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: string; kind: string } | undefined {
   const { vow } = s;
   if (vow.took) return { why: vow.took, kind: 'took' };
   if (dark && !vow.dark) return { why: 'their sky has gone out', kind: 'dark' };
-  const gone = vow.dug.filter((id) => !diggers(s).some((p) => p.id === id));
-  const p = s.people.find((x) => gone.includes(x.id));
-  if (p) return { why: p.at === 'field' ? `${p.name} cannot work` : `${p.name} is not in the Field any more`, who: p.name, kind: p.at === 'field' ? 'down' : 'left' };
-  const dead = s.just.day === s.day ? s.just.died[0] : undefined;
-  if (gone.length > 0) return { why: dead ? `${dead.who} has died` : 'somebody has died who dug', ...(dead && { who: dead.who }), kind: 'dead' };
+  // Whoever is missed in the Field is missed the most.
+  const gone = vow.fed.filter(({ id, at }) => !s.people.some((p) => p.id === id && p.at === at && isAble(s, p))).sort((a, b) => Number(b.at === 'field') - Number(a.at === 'field'));
+  const left = gone.map(({ id, at }) => ({ p: s.people.find((x) => x.id === id), at })).find((x) => x.p);
+  if (left?.p) return { why: left.p.at === left.at ? `${left.p.name} cannot work` : `${left.p.name} is not at ${PLACE_SAY[left.at]} any more`, who: left.p.name, at: PLACE_SAY[left.at], kind: left.p.at === left.at ? 'down' : 'left' };
+  const dead = s.dead.find((d) => gone.some((x) => x.id === d.id));
+  if (gone.length > 0) return { why: dead ? `${dead.name} has died` : 'somebody has died who brought something in', ...(dead && { who: dead.name }), kind: 'dead' };
   const more = s.people.find((x) => !vow.all.includes(x.id));
   return more && { why: `${more.name} has come, and eats as well`, who: more.name, kind: 'more' };
 }
@@ -44,15 +46,15 @@ export function keeps(s: Hamlet, ctx: Ctx) {
     if (s.vow.holds || s.vow.why) s.vow = noVow();
     return;
   }
-  const dark = ctx.world('light', 700) < THIN_SKY;
+  const dark = !custom(s, 'lantern') && ctx.world('light', 700) < THIN_SKY;
   if (lasts.short === 0) {
-    s.vow = { holds: true, all: s.people.map((p) => p.id), dug: diggers(s).map((p) => p.id), dark, took: '', why: '' };
+    s.vow = { holds: true, all: s.people.map((p) => p.id), fed: s.people.filter((p) => feeds(s, p)).map((p) => ({ id: p.id, at: p.at as Place })), dark, took: '', why: '' };
     return;
   }
   if (!s.vow.holds) return;
   const it = broken(s, dark);
   s.vow = { ...noVow(), why: it?.why ?? '' };
-  if (it && ctx.now - ctx.here <= ALONE) tell(s, ctx, 'broke', 12, { why: it.why, kind: it.kind, ...(it.who && { who: it.who }), ...(season(s.day) === 3 && { winter: 1 }) });
+  if (it && ctx.now - ctx.here <= ALONE) tell(s, ctx, 'broke', 12, { why: it.why, kind: it.kind, ...(it.who && { who: it.who }), ...(it.at && { at: it.at }), ...(season(s.day) === 3 && { winter: 1 }) });
 }
 
 export const vowTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
@@ -62,7 +64,7 @@ export const vowTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     is('kind', 'took', (d) => `${cap(String(d.why))}. It was a good deal of grain, and the winter had been counting on it.`),
     is('kind', 'dead', (d) => `${cap(String(d.why))}, and the winter has got longer than the grain. It had been the other way about yesterday.`),
     is('kind', 'more', (d) => `The grain was going to last for all who were there. Now ${d.why}. Nobody has mentioned it to ${d.who}. They have only counted once more.`),
-    is('kind', 'left', (d) => `It had been enough grain for the winter with ${d.who} in the Field. ${d.who} is somewhere else now, and so is the end of the grain.`),
+    is('kind', 'left', (d) => `It had been enough grain for the winter with ${d.who} at ${d.at}. ${d.who} is somewhere else now, and so is the end of the grain.`),
     has('winter', (d) => `The snow is here, and the grain was going to last as long as it does. Now ${d.why}. They have drawn a new line in the barn, further down.`),
   ] },
 };

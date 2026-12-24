@@ -30,13 +30,15 @@ export function against(s: Hamlet, habits: readonly Habit[]): string {
   };
   const [took, put] = [side('took'), side('put')];
   if (took.n === 0) return '';
-  return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'nothing of yours has put anybody there' : `${put.who} ${put.one ? 'has' : 'have'} put ${spelt(put.n)} there`}.`;
+  return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.who} ${put.one ? 'has' : 'have'} put ${spelt(put.n)} there`}.`;
 }
 
+/** Whatever waits for one of these is asked while something still grows. */
+const IN_TIME = ['scant', 'bowl'];
 /** What a habit begins with that sees to it in time, where there is not enough and none does: while something still grows, and not once there is nothing. */
 export function inTime(life: Life): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('signal:hamlet.scant' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'scant')) return undefined;
+  if (!('signal:hamlet.scant' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && IN_TIME.includes(h.when.key))) return undefined;
   if (!lacks(s).some((x) => x.key === 'grain') && !(season(s.day) >= 2 && lasting(s, 'grain')!.short > 0)) return undefined;
-  return { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@youngest', to: 'field' } }] };
+  return { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] };
 }

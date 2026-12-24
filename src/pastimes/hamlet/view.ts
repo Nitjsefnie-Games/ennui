@@ -372,7 +372,7 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
   else if (grown(s, p) && !rooted(p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
   const like = s.dead.find((d) => d.name === p.name && d.trait && d.id !== p.id);
-  if (like && p.name !== s.soul) more.push(`Is not the ${p.name} who ${WAS[like.trait!]}, and is dead.`);
+  if (like && p.name !== s.soul) more.push(`Is not the ${p.name} who ${WAS[like.trait!]}. That one is dead.`);
   // A day off somebody’s life is noticed by whoever counts along.
   if (s.grain < s.people.length * 10 && s.without.who !== 'all' && (faster(s) ?? eldest(s)) === p) more.push('Goes without whenever there is not enough, and a day of that is as long as five.');
   const waited = age(s, p) - lived(s, p);
@@ -406,7 +406,7 @@ export const hamletView: View = {
     const s = state(life);
     const [d, days, p] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day, s.people.find((x) => x.id === s.word.who)];
     // Nothing has run out while nobody was there, and whoever had lain down over it would not have known.
-    const waits = d ? `You gave ${late(s, d)} your word, and it has waited for you: ${days > 1 ? `${days} days are left` : 'one day is left'}.` : asking(s) || (p && !s.word.given ? `${p.name} would like your word that somebody will be told about them.` : '') || owing(s);
+    const waits = d ? `You gave ${s.people.some((x) => x.name === d.name) ? 'the late ' : ''}${d.name} your word, and it has waited for you: ${days > 1 ? `${days} days are left` : 'one day is left'}.` : asking(s) || (p && !s.word.given ? `${p.name} would like your word that somebody will be told about them.` : '') || owing(s);
     const short = lacks(s).map((x) => x.say);
     if (short.length > 0) return [waits, ...(waits ? short.slice(0, 1) : short)].filter(Boolean).join(' ');
     // There is room for one thing beside how many they are.

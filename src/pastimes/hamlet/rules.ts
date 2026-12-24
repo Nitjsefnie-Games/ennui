@@ -3481,12 +3481,12 @@ export const hamlet: Pastime<Hamlet> = {
       can(s, args, ctx) {
         // What a hand has said about it stands.
         if (ctx.habit !== 0 && s.without.hand) return false;
-        const whom = runsLow(s) || (args.who === '@all' && s.short.winter) ? withoutWhom(s, args.who ?? '', ctx) : undefined;
+        const whom = runsLow(s) ? withoutWhom(s, args.who ?? '', ctx) : undefined;
         // That it is to be the oldest can be said by hand, and then nobody asks any more.
         return whom !== undefined && (whom !== s.without.who || (ctx.habit === 0 && !s.without.hand));
       },
       because(s, args, ctx) {
-        if (!runsLow(s) && !(args.who === '@all' && s.short.winter)) return s.short.winter ? 'there was grain for everybody still' : 'there was grain for everybody';
+        if (!runsLow(s)) return 'there was grain for everybody';
         if (s.without.hand) return 'you had said yourself who was to go without';
         const p = args.who === '@all' || args.who === '@oldest' ? undefined : who(s, args.who ?? '', ctx);
         if (withoutWhom(s, args.who ?? '', ctx) !== undefined) return `${args.who === '@all' ? 'everybody' : p ? midway(p) : 'the oldest'} went without already`;
@@ -3504,7 +3504,21 @@ export const hamlet: Pastime<Hamlet> = {
         const [p, old, habit] = [faster(s), eldest(s)!, ctx.habit !== 0 && { habit: 1 }];
         if (p?.trait === 'goat') tell(s, ctx, 'without-goat', 9);
         else if (p) tell(s, ctx, 'without', 9, { who: p.name, temper: p.trait, ...(p.kept && { kept: 1 }), ...(old !== p && old.trait !== 'goat' && { old: old.name }), ...habit });
-        else tell(s, ctx, whom !== 'all' ? 'without-oldest' : runsLow(s) ? 'without-all' : 'without-early', 9, { ...(old.trait === 'goat' && { goat: 1 }), ...habit });
+        else tell(s, ctx, whom === 'all' ? 'without-all' : 'without-oldest', 9, { ...(old.trait === 'goat' && { goat: 1 }), ...habit });
+        return true;
+      },
+    },
+    thin: {
+      say: 'make the soup thin, once it snows', answers: 'scant', about: ['grain'],
+      costs: () => 'a day off each of them for every day of it, for as long as there would not be enough otherwise',
+      needs: (s) => s.short.winter,
+      can: (s, _, ctx) => s.short.winter && s.without.who !== 'all' && (ctx.habit === 0 || !s.without.hand),
+      because: (s) => (!s.short.winter ? 'the grain was going to last the winter' : s.without.who === 'all' ? 'they were going to have thin soup already' : 'you had said yourself who was to go without'),
+      touches: (s) => [{ what: 'field', say: 'had the soup made thin for the winter', less: String(s.day) }],
+      act(s, _, ctx) {
+        if (ctx.habit === 0) s.hand = ctx.now;
+        s.without = { ...NOBODY, who: 'all', hand: ctx.habit === 0, by: ctx.habit, made: madeOf(ctx) };
+        tell(s, ctx, 'thin', 9, { ...(ctx.habit !== 0 && { habit: 1 }) });
         return true;
       },
     },
