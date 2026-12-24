@@ -7,7 +7,7 @@ import {
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
 import { away, challenges, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
-import { begins, calls, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
@@ -472,7 +472,7 @@ export const rested = (s: Statute): Law[] => {
   return all.length > 0 ? all : s.laws.filter((l) => l.id !== s.last.off && l.id !== daring(s)?.line);
 };
 /** Whether the day after so many is one of those. */
-export const offers = (s: Statute, day = s.day + 1): boolean => s.how === 'turns' && day % Math.max(ROUND, s.laws.length) < s.laws.length;
+export const offers = (s: Statute, day = s.day + 1): boolean => s.how === 'turns' && day % Math.max(ROUND, s.laws.length) < s.laws.length && !stay(s);
 /** The line that has this day off, if any. */
 function dayOff(s: Statute, ctx: Ctx): number | undefined {
   if (!offers(s, s.day)) return undefined;
@@ -541,6 +541,9 @@ function dawn(s: Statute, ctx: Ctx) {
     // Where no line is in their way there is no day off to wait for.
     if (p && (o.end === 'turnips' || o.end === 'without') && (p.for || (!s.street.includes('memory.b') && (o.law === undefined || (s.how !== 'turns' && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + (p.for ? EAGER : THINK)));
   }
+  // Whoever somebody waits for has it in mind by the morning, once there is nothing else that would come first.
+  const idea = seen && !s.last.still ? occurs(s) : undefined;
+  if (idea) { const p = s.cast.find((q) => q.name === idea.name && q.for); if (p) p.wit = Math.max(p.wit, idea.wit); }
   if (!seen) s.alone += 1;
   // The board does not dry until somebody is there to see it.
   if ((s.end === 6 && !seen) || waits(s) === 'still') {
@@ -1239,6 +1242,7 @@ function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'roo
   const said = sayEdit(s, edit);
   const struck = edit.do === 'strike' ? sayLaw(lawOf(s, edit.law)!) : '';
   set(s, edit);
+  costs(s, ctx);
   if (edit.do === 'count') ctx.first('rule', 'counted');
   settles(s, ctx, asked);
   if (ctx.habit === 0) {
@@ -1636,6 +1640,7 @@ export const statute: Pastime<Statute> = {
         leaves(s, ctx);
         s.laws = s.laws.map((l) => (l === law ? { ...l, names: [...(l.names ?? []), p.name].slice(-BESIDE), used: s.day } : l));
         touched(s, ctx);
+        costs(s, ctx);
         if (ctx.habit !== 0) speak(s, ctx, 'named', 3, { who: p.name, law: sayLaw(law) });
         return true;
       },
@@ -1654,6 +1659,7 @@ export const statute: Pastime<Statute> = {
         leaves(s, ctx);
         s.laws = s.laws.map((l) => (l.names?.includes(p.name) ? { ...l, names: l.names.filter((x) => x !== p.name) } : l));
         touched(s, ctx);
+        costs(s, ctx);
         return true;
       },
     },

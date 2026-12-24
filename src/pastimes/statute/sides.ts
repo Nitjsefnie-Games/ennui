@@ -3,9 +3,9 @@ import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { HOUR, yes } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
-import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Day, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { bad, boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Amend, type Day, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { away, overhears, sitting } from './dare.ts';
-import { offers, rested, type Statute } from './rules.ts';
+import { offers, rested, retold, sufferer, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, STAYS, streetOf, thinkable } from './street.ts';
 import { roomFor } from './head.ts';
@@ -37,6 +37,8 @@ export interface Quarrel {
   /** The words that a hand has said since it was last morning, and when the last of them was: the first is free. */
   said: number;
   at: number;
+  /** How soon that was before the last of them, and for whom yesterday was a matter for the law by then: whoever has become the worse for it opens their door. */
+  before?: { rush: number; bad: string };
   /** Who does it for one of the two tomorrow, as a favour, and for which. */
   help?: { x: Which; who: string; yours?: true };
   /** You have called one in already. */
@@ -153,16 +155,19 @@ export function between(s: Statute, x: Which): Between | undefined {
   const { o, p, laws } = it;
   const { off: _, ...day } = s.last;
   const done = tell(boardOf(s), day, s.words).some((o) => happens(o, wishOf(s.sides.open!, x)));
-  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: done ? 0 : nightsTo(s, it), next: done || !it.sooner[0] ? 0 : nightsTo(s, { p, way: it.sooner[0] }) };
+  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: done ? 0 : it.sooner.length === 0 && x === s.sides.open!.mine ? 1 : nightsTo(s, it), next: done || !it.sooner[0] ? 0 : nightsTo(s, { p, way: it.sooner[0] }) };
 }
 /** How much further whoever somebody waits for thinks after an evening with turnips: the whole street is looking at them. */
 export const EAGER = 20;
 /** Evenings until something comes to somebody's mind. */
 const nightsTo = (s: Statute, { p, way }: Pick<Missing, 'p' | 'way'>): number => Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / EAGER));
-/** What tells one board from another, whatever the day. */
+const hash = (x: string): number => { let n = 0; for (let i = 0; i < x.length; i++) n = mix(n, x.charCodeAt(i)); return n; };
+/** What a word means does not change, only when it was last of use. */
+const marks = new WeakMap<Amend, number>();
+const markOfOne = (a: Amend): number => { let n = marks.get(a); if (n === undefined) marks.set(a, (n = hash(`${a.atom},${a.word},${a.on}`))); return n; };
+/** What tells one board from another, whatever the day, and in whichever order it was written. */
 export const markOf = ({ laws, amends, customs }: Pick<Statute, 'laws' | 'amends' | 'customs'>): number =>
-  [...[...laws.map((l) => [l.who, l.act, l.thing, l.when, l.why, l.must, ...[...(l.names ?? [])].sort()].join()), ...amends.map((a) => [a.atom, a.word, a.on].join()), ...customs.map((c) => c.act)].sort().join(' ')]
-    .reduce((n, x) => mix(n, x.charCodeAt(0)), 0);
+  [...laws.map((l) => hash([l.who, l.act, l.thing, l.when, l.why, l.must, ...[...(l.names ?? [])].sort()].join())), ...amends.map(markOfOne), ...customs.map((c) => hash(c.act))].reduce((n, x) => (n + x) >>> 0, 0);
 /** So many boards are remembered, each of them once: with fewer than there are on the way round, whoever goes by what is offered goes round for good. */
 const TRIED = 1000;
 /** A hand is about to change the board, which is taken note of. What is changed in one go is one word. What a habit changes can always be put back, and costs nobody a morning. */
@@ -171,7 +176,8 @@ export function leaves(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
   if (!q?.mine || ctx.habit !== 0 || q.at === ctx.now) return;
   [q.at, q.said] = [ctx.now, q.said + 1];
-  if (q.said > 1 && !q.help) q.rush += 1;
+  q.before = { rush: q.rush + Number(q.said > 1 && !q.help), bad: badly(s) };
+  q.rush = q.before.rush;
   const was = markOf(s);
   q.tried = [...q.tried.filter((t) => t.was !== was), { at: ctx.now, was }].slice(-TRIED);
 }
@@ -183,6 +189,16 @@ export function withAll(s: Statute): Statute {
   if (!last) { const { off: _, ...rest } = s.last; plain.set(s.last, (last = rest)); }
   return { ...s, last };
 }
+/** For whom yesterday is a matter for the law, one letter for each, but for whoever is waited for. */
+const badly = (s: Statute, all = retold(withAll(s))): string => all.map((o, i) => Number(bad(o) && s.last.cast[i]!.for !== s.sides.open!.mine)).join('');
+/** A hand has changed the board. Whoever is the worse for it opens the door when the other one comes round. All that is changed in one go is held against the board from before it. */
+export function costs(s: Statute, ctx: Ctx) {
+  const q = s.sides.open;
+  if (!q?.mine || !q.before || ctx.habit !== 0 || q.at !== ctx.now || q.help) return;
+  const { rush, bad: was } = q.before;
+  const all = retold(withAll(s));
+  q.rush = rush + new Set([...badly(s, all)].flatMap((x, i) => (x > was[i]! ? [sufferer(s.last.cast[i]!, all[i]!)] : []))).size;
+}
 /** The words that have come to mean what they wait for, and so forbid it. */
 export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {
   const it = between(s, x);
@@ -192,12 +208,35 @@ export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[]
   return wishOf(s.sides.open!, x).flatMap((atom) => { const word = law[kindOf(atom)]; return word !== '' && word !== atom && means(word, atom) ? [{ atom, word }] : []; });
 }
 
+/** It comes to somebody's mind overnight once nothing else would come to them sooner: nobody has to wait for that where there is nothing left to say. */
+export function occurs(s: Statute): { name: string; wit: number } | undefined {
+  const mine = s.sides.open?.mine;
+  const it = mine ? missing(s, mine) : undefined;
+  return it && it.laws.length === 0 && it.sooner.length === 0 ? { name: it.p.name, wit: it.way.cost } : undefined;
+}
+/** Whether what somebody waits for would be done on a day on which this line is off. */
+function without(s: Statute, x: Which, off: Law): boolean {
+  const { name, wit = 0 } = occurs(s) ?? {};
+  const day = { ...s.last, off: off.id, cast: s.last.cast.map((p) => (p.name === name ? { ...p, wit: Math.max(p.wit, wit) } : p)) };
+  return tell(boardOf(s), day, s.words).some((o) => happens(o, wishOf(s.sides.open!, x)));
+}
 /** The line without which nobody would do it, where that has the next day off. */
 export function spoils(s: Statute, x: Which): Law | undefined {
   const all = rested(s);
   const off = offers(s) ? all.find((l) => l.id === s.off) ?? all[0] : undefined;
-  const next = off && tell(boardOf(s), { ...s.last, off: off.id }, s.words);
-  return next && !next.some((o) => happens(o, wishOf(s.sides.open!, x))) ? off : undefined;
+  return off && !without(s, x, off) ? off : undefined;
+}
+let looks: { id: string; is: boolean } | undefined;
+/** Whether no line takes its day off: tomorrow somebody would do what your side waits for, and whichever of them were gone, nobody would. Then they all want to see it. */
+export function stay(s: Statute): boolean {
+  const { mine } = s.sides.open ?? {};
+  if (!mine || s.last.still || s.last.fest) return false;
+  const id = JSON.stringify([s.last.n, s.last.cast, s.laws, s.amends, s.customs, s.street, s.words.length, s.rota, s.last.off, wishOf(s.sides.open!, mine)]);
+  if (looks?.id !== id) {
+    const it = missing(s, mine);
+    looks = { id, is: !!it && it.laws.length === 0 && it.sooner.length === 0 && !rested(s).some((l) => without(s, mine, l)) };
+  }
+  return looks.is;
 }
 /** What it takes to sit between them. */
 export const settling = (s: Statute): number => LEAST + MORE * Object.values(s.sides.ends).filter((e) => e.how === 'both').length;
@@ -298,7 +337,7 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
   const { help } = q;
   // Whoever has nobody on their side goes round and asks. What waits for you waits also for that.
   if (seen && q.mine && !q.put && !help) q.rush += 1;
-  if (seen) q.said = 0;
+  if (seen) { q.said = 0; delete q.before; }
   const may = (x: Which) => q[x].step < STEPS - 1 || (seen && !q.put);
   const got = BOTH.filter((x) => (all.some((o) => happens(o, wishOf(q, x))) || (seen && help?.x === x)) && may(x));
   if (help && seen) {

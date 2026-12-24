@@ -199,10 +199,10 @@ test('nothing is offered twice, and what is said to shut it out does', () => {
   for (const x of ['a', 'b'] as const) {
     let life = racing((s) => { s.sides.open!.mine = x; });
     for (let i = 0; i < 15 && of(life).sides.open; i++) {
-      const { fresh, shuts } = advice(of(life), x);
-      const all = [...fresh, ...shuts].map((y) => sayStep(of(life), y));
+      const { fresh, wrong } = advice(of(life), x);
+      const all = [...fresh, ...wrong].map((y) => sayStep(of(life), y));
       expect(new Set(all).size, all.join('; ')).toBe(all.length);
-      for (const y of shuts) expect(y.left.laws.length).toBeGreaterThan(0);
+      for (const y of wrong.filter((z) => z.is === 'shuts')) expect(y.left.laws.length).toBeGreaterThan(0);
       life = morning(life);
     }
   }
