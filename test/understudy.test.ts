@@ -417,6 +417,30 @@ describe('over here', () => {
     expect(tricks).toBeGreaterThan(1);
   });
 
+  test('the more often their own hand has fooled them, the more of their book they try such a card on, and they forget it again', () => {
+    let tricks = 0;
+    for (const life of evenings.filter((l) => !at(l).none && at(l).tonight!.goal.kind === 'dark')) {
+      const { wall, tonight, book } = at(life);
+      const shows = (f: { id: number; key: string }) => book.map((e) => !holds(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, f))));
+      const bad = wall.flatMap((h) => waysOf(beside(life), tonight!, wall, h).map((w) => ({ id: h.id, key: w.key, kind: w.kind })))
+        .find((f) => !at(life).known.some((k) => k.id === f.id && k.kind === f.kind) && does(ANY_TIME, effect(live(beside(life), tonight!, wall), live(beside(life), tonight!, wall, changed(life, tonight!, wall, f)))) && shows(f).some(Boolean));
+      if (!bad) continue;
+      const last = shows(bad).lastIndexOf(true);
+      for (let doubt = 0; doubt <= 3; doubt++) {
+        const rich = structuredClone(life);
+        Object.assign(at(rich), { pens: 2, doubt });
+        const next = at(deed(rich, 'forge', { habit: String(bad.id), way: bad.key }));
+        const fooled = last < book.length - doubt;
+        expect(next).toMatchObject(fooled ? { slipped: { end: 'dark', hand: true }, pens: 1, doubt: Math.min(3, doubt + 1) } : { slipped: { end: 'caught' }, pens: 2, doubt });
+      }
+      tricks += 1;
+    }
+    expect(tricks).toBeGreaterThan(1);
+    const life = structuredClone(evenings.find((l) => !at(l).none && at(l).open.length > 0)!);
+    at(life).doubt = 2;
+    expect(at(on(answered(life))).doubt).toBe(1);
+  });
+
   test('a good turn on a card in their own hand is told as a good turn, and nothing is said of a darkness', () => {
     const life = structuredClone(games.flat().find((l) => at(l).end === 0 && at(l).tonight!.goal.kind === 'burn' && !at(l).none)!);
     at(life).pens = 1;

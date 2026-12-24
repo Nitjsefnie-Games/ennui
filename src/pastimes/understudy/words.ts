@@ -201,8 +201,13 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
     'They have lent out a page of their book, and do not remember to whom.',
   ]) },
   veiled: { say: [() => 'They have noticed that you read their evenings with them, and have moved the lamp. You can still see what each of those evenings was. What a card would have made of it they find out first.'] },
+  doubted: { many: 'cards in their own hand that they did not believe', say: inTurn([
+    'Your card comes back. It is in their own hand, and they have tried it all the same. “I never make my k like that,” they have written under it.',
+    'Your card comes back, and it was in their hand. They have begun to ask everybody next door for a sample, and there is only the one of them.',
+    'It comes back, in their hand, with a second line under it in their hand: “This was not me.” It is not clear which of the two is meant.',
+  ]) },
   forged: { many: 'cards in their own hand', say: inTurn([
-    'It is dark next door. The card is in their own hand, so they have not tried it on anything. They are looking at the hand.',
+    'It is dark next door. The card is in their own hand, and nobody there has written it. They are looking at the hand.',
     'It is dark next door. They remember writing it, they say, and that is the worst of it.',
     'It is dark next door. They have found one of their own cards at fault, and are being very kind to it.',
     'It is dark next door. They have written their name twice, and held the two side by side.',

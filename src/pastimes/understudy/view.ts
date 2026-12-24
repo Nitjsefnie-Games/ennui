@@ -67,6 +67,9 @@ interface Strip {
   unread?: boolean;
 }
 
+/** On how much of their book they try a card in their own hand, by how often it has fooled them lately. */
+const DOUBTED = ['nothing', 'the last evening', 'the last two evenings', 'every evening'] as const;
+
 export const understudyView: View = {
   ownControls: true,
   describe(life) {
@@ -498,7 +501,7 @@ export const understudyView: View = {
         mine.length === 0 ? 'First draw a curtain over one of the lines, or have the card wait for something else.' : wrong && `That is not it yet. ${wrong}`, found.length > 0 && !wrong ? 'and be found out' : '');
       if (s.pens === 0 || mine.length === 0 || wrong) return;
       pen.hidden = false;
-      pen.replaceChildren('In their hand', h('small', {}, s.pens === 1 ? 'they will not try it' : `you have ${s.pens}`));
+      pen.replaceChildren('In their hand', h('small', {}, s.doubt > 0 ? `tried on ${DOUBTED[Math.min(s.doubt, s.book.length)]}` : s.pens === 1 ? 'they will not try it' : `you have ${s.pens}`));
       pen.onclick = () => { host.deed('forge', { habit: String(first!.id), way: second ? `${first!.key}+${second.id}:${second.key}` : first!.key }); reset(); };
     }
 
@@ -539,7 +542,8 @@ export const understudyView: View = {
       said.replaceChildren(...{
         caught: () => [line(found, true), ...done.why.map((x) => line(words(with_, x))), ...(s.book.length > 1 ? [line(others)] : []),
           ...(!over ? [] : [line(s.none ? 'There was nothing for tonight.' : `This would have done it: ${cards(wallWith(beside, tonight, s.wall, best!.id, best!.key)!, best!.id, best!.key)}.`)])],
-        dark: () => [line(kind === 'seen' ? `It went out while somebody passed, from ${spanSaid(tonight.goal.at)}.` : kind === 'burn' ? `It burnt while somebody passed, from ${spanSaid(tonight.goal.at)}.` : `Dark for ${minutes(done.long)}.`, true), ...done.why.map((x) => line(words(with_, x))), ...(kind === 'burn' ? [] : [line(done.key.includes('+') ? 'They will never make out which of the two it was, and so they know no trick the more.' : 'They will know that trick on this card, for as long as it hangs there.')])],
+        dark: () => [line(kind === 'seen' ? `It went out while somebody passed, from ${spanSaid(tonight.goal.at)}.` : kind === 'burn' ? `It burnt while somebody passed, from ${spanSaid(tonight.goal.at)}.` : `Dark for ${minutes(done.long)}.`, true), ...done.why.map((x) => line(words(with_, x))), ...(kind === 'burn' ? [] : [line(done.key.includes('+') ? 'They will never make out which of the two it was, and so they know no trick the more.' : 'They will know that trick on this card, for as long as it hangs there.')]),
+          ...(done.hand ? [line(`They do not trust that hand any more: tomorrow they would try a card in it on ${DOUBTED[s.doubt]} in their book.`)] : [])],
         right: () => whose ? [line(`Somebody had made this of it: ${card}.`, true), ...done.why.map((x) => line(words(with_, x)))] : [line(`Whatever would have done it tonight, they would have found. ${card}, for one: ${lower(found)}`)],
         wrong: () => whose ? [line(`Somebody had made this of another one: ${card}.`, true), ...done.why.map((x) => line(words(with_, x)))] : [line(`${card} would have done it.`)],
         left: () => [],
@@ -601,7 +605,7 @@ export const understudyView: View = {
       now.textContent = refused || lay(s, s.mine.toReversed().map((e, i): Strip => ({ id: `kept${i}`, name: `In your own book: ${lower(e.n < BEFORE ? 'an evening from before' : ago(s, e))}`, e, wall: s.wall })), () => undefined, undefined, () => false)
         || (door === 'shut' ? 'Leave the door open, and they come over as soon as they have thought of something for one of your cards.'
           : door === 'stuck' ? 'They can think of nothing for your cards as they are. They try again tomorrow evening.' : 'They have your cards before them, and are thinking. That takes some minutes, and goes on while you play next door. Once they have been here a red sheet says so.');
-      said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in with “In their hand”: they hang it up without trying it on their book.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
+      said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in with “In their hand”: they hang it up without trying it on their book, the first time. After that they look twice, until some evenings have gone by.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
       wall.replaceChildren(...inHand(s));
       set(leave, '‹ Next door', () => { reset(); mine = false; });
       if (door === 'shut') set(go, 'Leave the door open', () => { host.deed('invite'); });
@@ -634,7 +638,7 @@ export const understudyView: View = {
         const no = c.ifs.findIndex((x) => lastNo && !passes(x, lastNo[x.key as Sense]));
         const first: Blame[] = c.when.key === asWritten.when.key && lastNo && no >= 0 ? [{ finger: `${c.id}.${no + 1}`, why: 'refused', at: lastNo.at, key: c.ifs[no]!.key, saw: lastNo[c.ifs[no]!.key as Sense] }] : [];
         said.replaceChildren(line(`They had written “${cardSaid(c)}”.`, true), ...[...first, ...why.filter((x) => !first.some((y) => y.finger === x.finger))].slice(0, 2).map((x) => line(words(went, x))), ...(own.yours ? [line('They have that from you.')] : []),
-          ...(own.done === 'found' ? [line(`${s.pens < 3 ? 'You may keep the card. It is in their own hand: whatever you write on the back of it' : 'You have three cards now that are in their own hand, and a fourth they would miss. Whatever you write on the back of one'} they will hang up next door without trying it first.`)] : []),
+          ...(own.done === 'found' ? [line(`${s.pens < 3 ? 'You may keep the card. It is in their own hand: whatever you write on the back of it' : 'You have three cards now that are in their own hand, and a fourth they would miss. Whatever you write on the back of one'} they will hang up next door without trying it first${s.doubt > 0 ? `, once they have forgotten the last one. As things stand they would try it on ${DOUBTED[s.doubt]}` : ''}.`)] : []),
           line(own.kept ? 'An evening has gone into your own book. Whatever they try next has to get past it.' : 'If you keep that evening in your own book, whatever they try next has to get past it.'));
         wall.replaceChildren(...(own.done === 'found' ? inHand(s) : []));
         if (own.kept || keepable(s)[0] === undefined) leave.hidden = true;

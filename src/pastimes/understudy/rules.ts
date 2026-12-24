@@ -110,6 +110,8 @@ export interface Understudy {
     by: number;
     /** They wrote a card because of it. */
     due: boolean;
+    /** It was in their own hand. */
+    hand?: true;
   } | null;
   /** So many cards have come back tonight. */
   backs: number;
@@ -127,10 +129,12 @@ export interface Understudy {
   seeking: Seeking | null;
   /** The cards that they have tried over here, the latest first. */
   theirs: string[];
-  /** So many cards in their own hand the player has: whatever is on one of those they hang up without trying it. */
+  /** So many cards in their own hand the player has: whatever is on one of those they try on no more of their book than `doubt` says. */
   pens: number;
   /** What stands on the front of each of those, the oldest first: what they had written over here, and the player has found. Of one from an older save it is not known. */
   fronts: Card[];
+  /** On so many evenings of their book, the latest first, they try a card although it is in their own hand: one more each time that they have been fooled by that, and one less for each evening without. */
+  doubt: number;
   evenings: number;
   won: number;
   caught: number;
@@ -643,6 +647,7 @@ const have = (s: Understudy, main: readonly string[], tags: readonly Thought[], 
 
 function morning(s: Understudy, ctx: Ctx) {
   if (comesNow(s, ctx)) s.due = true;
+  if (!s.slipped?.hand) s.doubt = Math.max(0, s.doubt - 1);
   [s.slipped, s.tonight, s.fresh] = [null, null, 0];
   s.evenings += 1;
   // Nobody remembers for ever what they have thought of before.
@@ -807,7 +812,9 @@ const slipSlots: NonNullable<DeedSpec<Understudy>['slots']> = [
   { name: 'way', options: (s, forHabit) => (forHabit ? Object.entries(LOOKS_FOR).filter(([t]) => t === 'number' || s.words.includes(t as Thought)).map(([t, say]) => ({ value: `@${t}`, say })) : s.open.map((a) => ({ value: a.key, say: a.key }))) },
   { name: 'habit', options: (s, forHabit) => (forHabit ? [{ value: '@any', say: 'whichever card it is on' }, ...namesOf(s.wall)] : s.wall.map((h) => ({ value: String(h.id), say: String(h.id) }))) },
 ];
-/** A card is slipped in. They try it on the evenings in their book, unless it is in their own hand: then they take it for one of theirs. */
+/** From which evening of their book on they try a card: all of them, or, where it is in their own hand, only as many as that has fooled them on lately. */
+export const tries = (s: Pick<Understudy, 'book' | 'doubt'>, forged: boolean): number => (forged ? Math.max(0, s.book.length - s.doubt) : 0);
+/** A card is slipped in. They try it on the evenings in their book, unless it is in their own hand: then they take it for one of theirs, for as long as that has not been too often. */
 function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
   const beside = ctx.beside!;
   const chosen = args.way!.startsWith('@') ? pick(s, args)! : { id: Number(args.habit), key: args.way! };
@@ -820,7 +827,7 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
   // Whatever does nothing is not worth getting up for: the page says so before.
   const does_ = effect(live(beside, s.tonight!, s.wall), live(beside, s.tonight!, s.wall, wall));
   if (!does(goal, does_)) return false;
-  const page = forged ? -1 : s.book.findIndex((e) => !holds(live(beside, e, s.wall), live(beside, e, s.wall, wall)));
+  const page = s.book.findIndex((e, i) => i >= tries(s, forged) && !holds(live(beside, e, s.wall), live(beside, e, s.wall, wall)));
   const on = page < 0 ? s.tonight! : s.book[page]!;
   const [without, night] = [live(beside, on, s.wall), live(beside, on, s.wall, wall)];
   const dark = darker(without, night);
@@ -840,7 +847,7 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
       over(s, ctx, { ...what, end: 'caught' });
     }
     ctx.first('sense', 'backs');
-    tellNext(s, ctx, s.backs < backsOf(s) ? 'caught' : 'over');
+    tellNext(s, ctx, forged ? 'doubted' : s.backs < backsOf(s) ? 'caught' : 'over');
     ctx.signal('back');
     return false;
   }
@@ -848,6 +855,9 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
   if (forged) {
     if (s.fronts.length >= s.pens) s.fronts = s.fronts.slice(1);
     s.pens -= 1;
+    // The hand is theirs, and it has not been them: they look twice from now on.
+    if (s.doubt === 0) ctx.first('rule', 'doubt');
+    s.doubt = Math.min(PAGES, s.doubt + 1);
   }
   // Of two at once they never make out which of them it was, and nobody is the wiser for a good turn.
   if (changes.length === 1 && fools(s.tonight!)) {
@@ -858,7 +868,7 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
   }
   have(s, is?.main ?? [], is?.tags ?? [], ctx);
   if (goal.kind !== 'dark') s.seen += 1;
-  over(s, ctx, { ...what, end: 'dark' });
+  over(s, ctx, { ...what, end: 'dark', ...(forged && { hand: true }) });
   if (forged && fools(s.tonight!)) tellNext(s, ctx, 'forged', 9);
   else tellNext(s, ctx, goal.kind === 'dark' || goal.kind === 'seen' ? goal.kind : `did-${goal.kind}`);
   return true;
@@ -949,17 +959,17 @@ function withMore(old: Understudy): Understudy {
 
 /** Before what they do over here waited to be found, and before their book was shut. Whatever they were asking about just then comes the new way, as soon as they have it. */
 function withOwn({ home, tries: _, ...old }: Understudy & { home?: { done: unknown } | null; tries?: string[] }): Understudy {
-  return { ...old, theirs: [], peeks: PEEKS, shown: [], mine: [], own: null, ready: null, due: !!home && !home.done, seeking: null, pens: 0, fronts: [] };
+  return { ...old, theirs: [], peeks: PEEKS, shown: [], mine: [], own: null, ready: null, due: !!home && !home.done, seeking: null, pens: 0, fronts: [], doubt: 0 };
 }
 
 export const understudy: Pastime<Understudy> = {
-  id: 'understudy', no: 8, name: 'Understudy', v: 6, later: true, last: true, asks: true,
-  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }), 2: (old) => withKinds(old as Understudy), 3: (old) => withMore(old as Understudy), 4: (old) => withOwn(old as Understudy), 5: (old) => ({ ...(old as Understudy), fronts: [] }) },
+  id: 'understudy', no: 8, name: 'Understudy', v: 7, later: true, last: true, asks: true,
+  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }), 2: (old) => withKinds(old as Understudy), 3: (old) => withMore(old as Understudy), 4: (old) => withOwn(old as Understudy), 5: (old) => ({ ...(old as Understudy), fronts: [] }), 6: (old) => ({ ...(old as Understudy), doubt: 0 }) },
   begin(ctx) {
     ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', 9);
     const s: Understudy = {
       wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, book: [], tonight: null, writing: null, looking: null, coming: null, ahead: null,
-      open: [], none: false, hole: null, met: {}, last: '', before: '', unread: false, told: {}, words: [], known: [], learnt: [], slipped: null, backs: 0, peeks: PEEKS, shown: [], past: [], mine: [], saved: {}, own: null, ready: null, due: false, seeking: null, theirs: [], pens: 0, fronts: [],
+      open: [], none: false, hole: null, met: {}, last: '', before: '', unread: false, told: {}, words: [], known: [], learnt: [], slipped: null, backs: 0, peeks: PEEKS, shown: [], past: [], mine: [], saved: {}, own: null, ready: null, due: false, seeking: null, theirs: [], pens: 0, fronts: [], doubt: 0,
       evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false, there: 0, waited: 0, folk: noFolk(),
     };
     if (!lives(ctx)) return s;
@@ -1032,7 +1042,7 @@ export const understudy: Pastime<Understudy> = {
     knows: { say: 'the number of tricks they know', read: (s) => s.known.length, steps: [1, 2, 3, 4, 6, 8] },
     sits: {
       say: 'whoever sits next door', read: (s) => s.folk.by || THEM, show: (v) => (v === THEM ? THEY : nameOf({ who: String(v), name: '' })),
-      options: (s) => [{ value: THEM, say: THEY }, ...s.folk.found.map((f) => ({ value: f.who, say: nameOf(f) }))],
+      options: (s) => [{ value: THEM, say: THEY }, ...s.folk.found.map(({ who }) => ({ value: who, say: nameOf({ who, name: '' }) }))],
     },
     backs: { say: 'the number of cards given back tonight', read: (s) => s.backs, steps: [1, 2] },
   },
