@@ -64,6 +64,13 @@ test('what is kept is there from the first moment and takes no room, and the res
   expect(pass(next, 60).habits[0]!.done).toBeGreaterThan(0);
 });
 
+test('what is kept and has nowhere to go yet makes itself useful with whatever nobody answers, again and again', () => {
+  expect(pass(end(old, [habit(old, 'Strike a match')]), 600).firsts).not.toHaveProperty(['rule:past.lent']);
+  const life = pass(end(old, [habit(old, 'Put the youngest at the Wood')]), 600);
+  expect(life.firsts).toHaveProperty(['rule:past.lent']);
+  expect(done(pass(life, 3600, false))[0]).toBeGreaterThan(done(life)[0]! + 50);
+});
+
 test('nobody keeps more than three things', () => {
   const all = game.keepable(old);
   expect(end(old, all.slice(0, MEMORIES + 1))).toBe(old);
