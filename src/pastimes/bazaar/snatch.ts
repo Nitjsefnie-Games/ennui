@@ -1,8 +1,8 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { has } from '../tongue.ts';
 import { GOODS, type Kind, type Quality } from './goods.ts';
-import { turns, type Bazaar, type Sitter, type Thing } from './rules.ts';
-import { check, isLike, pathOf, sortOf, steps } from './signs.ts';
+import type { Bazaar, Thing } from './rules.ts';
+import { check, isLike, sortOf } from './signs.ts';
 import { ASKED, tell } from './tongue.ts';
 
 /**
@@ -15,9 +15,8 @@ export interface Snatch {
   /** The one who has it, for as long as they are on their way, and what they put down for it. */
   id: number;
   paid: Kind[];
-  /** What the hand was after: a thing it had only just got, what somebody sits there for, or the sentence over the table, and whether what comes of the thing counts for that as well, or it has cost all the people in a row that there were (`row`). */
-  why: 'hand' | 'step' | 'like' | 'sits' | 'row';
-  sitter?: string;
+  /** What the hand was after: a thing it had only just got, or all the people in a row that there were for the sentence over the table. What else it is after no habit touches before its eyes. */
+  why: 'hand' | 'row';
   /** How far the line in pencil had got before that. */
   got: number;
   /** The beat, and for each thing that a hand was after the beat at which it was last said: of the same nobody hears again so soon. */
@@ -34,25 +33,16 @@ const AGAIN = 300;
 const endsRow = (s: Bazaar, kind: Kind): boolean => { const { aim, wet, got } = s.signs; return !wet && sortOf(aim) === 'for' && got > 1 && !isLike(s, kind, aim.split('-')[1] as Quality); };
 /** Whether what is gone has ended one, and the same sentence stands there still. */
 const hasEnded = ({ snatch, signs }: Bazaar): boolean => sortOf(signs.aim) === 'for' && snatch!.said[signs.aim] === snatch!.at;
-/** What a hand was after with that thing, as the table was a moment ago. */
-function after(s: Bazaar, { kind, gift, since }: Thing, loser: Sitter | undefined): { why: Snatch['why']; key: string } | undefined {
-  const { aim, wet } = s.signs;
-  if (gift && s.n - since < LATELY) return { why: 'hand', key: 'hand' };
-  if (loser) return { why: 'sits', key: 'sits' };
-  if (aim === '' || wet) return undefined;
-  if (sortOf(aim) === 'is') return isLike(s, kind, aim.split('-')[1] as Quality) ? { why: 'like', key: aim } : undefined;
-  if (sortOf(aim) === 'for') return endsRow(s, kind) ? { why: 'row', key: aim } : undefined;
-  if (sortOf(aim) !== 'becomes') return undefined;
-  const at = pathOf(aim).indexOf(kind);
-  return at >= 0 && steps(s)[at] === false ? { why: 'step', key: aim } : undefined;
-}
+/** What a hand was after with that thing, and by which name that is remembered. */
+const after = (s: Bazaar, { kind, gift, since }: Thing): { why: Snatch['why']; key: string } | undefined =>
+  (gift && s.n - since < LATELY ? { why: 'hand', key: 'hand' } : endsRow(s, kind) ? { why: 'row', key: s.signs.aim } : undefined);
 /** A habit has given this away, and somebody is looking. */
-export function snatched(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' | 'id' | 'paid'>, loser: Sitter | undefined) {
-  const it = after(s, thing, loser);
+export function snatched(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' | 'id' | 'paid'>) {
+  const it = after(s, thing);
   const said = Object.fromEntries(Object.entries(s.snatch?.said ?? {}).filter(([, at]) => s.n - at < AGAIN));
   // A row that is gone is said each time: it takes a while until there is one again.
   if (!it || isOpen(s) || (it.why !== 'row' && it.key in said)) return;
-  s.snatch = { kind: thing.kind, ...by, why: it.why, ...(it.why === 'sits' && { sitter: loser!.name }), got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n, ...(endsRow(s, thing.kind) && { [s.signs.aim]: s.n }) }, open: true };
+  s.snatch = { kind: thing.kind, ...by, why: it.why, got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n, ...(endsRow(s, thing.kind) && { [s.signs.aim]: s.n }) }, open: true };
   const on = onTheRoad(s);
   if (on) on.at = Math.max(on.at, s.n + STANDS);
   // By now it has occurred to anybody that a hand can be laid on things.
@@ -76,15 +66,12 @@ export function canReturn(s: Bazaar): boolean {
 }
 /** What is said of it: what has gone, to whom, which the page says with the name of the habit where it knows that, and what there is to be known of it. */
 export function sayTaken(s: Bazaar): [gone: string, how: string, then: string] {
-  const { kind, who, paid, why, sitter } = s.snatch!;
-  const [{ say }, on] = [GOODS[kind], onTheRoad(s)];
+  const { kind, who, paid, why } = s.snatch!;
+  const { say } = GOODS[kind];
   // Of all the things there are only these are several.
   const [is, it] = kind === 'flowers' ? ['are', 'them'] : ['is', 'it'];
-  const then = s.known.includes(kind) ? turns(s, kind) : undefined;
   const back = canReturn(s);
-  const so = { hand: `You had only just got ${it}.`, like: 'It was to help make it true over the table.', sits: `${sitter} had been waiting for that.`,
-    step: on?.because === kind ? `They will be back with ${then ? GOODS[then[0]].say : 'whatever comes of it'}, and that counts for what stands over the table.` : 'It was the next step for what stands over the table.',
-    row: '' }[why];
+  const so = why === 'hand' ? `You had only just got ${it}.` : '';
   const row = !hasEnded(s) ? '' : back ? 'If you have it back the painter will not have seen it.' : 'The painter has seen it.';
   const wait = back ? 'For half a minute they wait at the bend, to see whether that was all right.' : 'There is no having it back, and for half a minute you can say that the next one is yours.';
   return [`${say.replace(/^./, (c) => c.toUpperCase())} ${is} gone.`, `A habit has given ${it} to ${who.replace(/^The /, 'the ')}${paid.length > 0 ? `, for ${paid.map((k) => GOODS[k].say).join(' and ')}` : ''}.`, [so, row, wait].filter(Boolean).join(' ')];

@@ -107,6 +107,8 @@
 @keyframes paints { from { background-size: 0 100%; } }
 @keyframes flies { 0% { translate: 0 0; } 20% { translate: -70px 12px; } 45% { translate: -150px -6px; } 70% { translate: -60px 20px; } 100% { translate: -200px 8px; } }
 [data-pastime='bazaar'] .pencil small { font-size: 0.78rem; font-weight: normal; }
+[data-pastime='bazaar'] .pencil.asks { flex-wrap: nowrap; }
+[data-pastime='bazaar'] .pencil.asks b { padding: 3px 9px; border: 2px solid #2c1b3d; border-radius: 12px; background: #f2ab27; font-size: 0.86rem; font-style: normal; }
 [data-pastime='bazaar'] .marks { display: inline-flex; align-items: center; gap: 3px; font-style: normal; }
 [data-pastime='bazaar'] .marks i { width: 9px; height: 9px; border-radius: 50%; border: 1.500px solid #2c1b3d; box-sizing: border-box; }
 [data-pastime='bazaar'] .marks i.got { background: #2c1b3d; }
@@ -173,6 +175,7 @@
 [data-pastime='bazaar'] .has { align-self: end; width: 100%; max-height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
 [data-pastime='bazaar'] .has svg { flex: 0 1 46px; min-height: 0; width: min(46px, 100%); filter: drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 1px 1px rgb(44 27 61 / 0.4)); }
 [data-pastime='bazaar'].dark .has svg { filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da); }
+[data-pastime='bazaar'] .has.either i { font-size: 0.72rem; line-height: 0.8; font-style: normal; }
 /* There would be no room for the second thing. */
 [data-pastime='bazaar'] .spills .has svg:last-child { opacity: 0.55; rotate: 24deg; translate: 0 5px; }
 [data-pastime='bazaar'] .name { grid-column: 1 / -1; font-size: 0.76rem; line-height: 1.1; min-height: 18px; max-width: 100%; align-self: start; padding-top: 2px; }
@@ -212,7 +215,7 @@
 [data-pastime='bazaar'] .thing.open { border-color: #ffd36b; background: rgb(255 211 107 / 0.3); }
 /* A label that hangs from the table over its fringe, under what it is about and on nothing else. */
 [data-pastime='bazaar'] .thing.mine { position: relative; }
-[data-pastime='bazaar'] .thing.mine::after { content: 'yours'; position: absolute; z-index: 4; top: calc(100% + 1px); left: 50%; translate: -50% 0; padding: 0 6px; background: #fff4da; color: #2c1b3d; border-radius: 0 0 3px 3px; font-size: 0.7rem; line-height: 12px; }
+[data-pastime='bazaar'] .thing.mine::after { content: attr(data-for); position: absolute; z-index: 4; top: calc(100% + 1px); left: 50%; translate: -50% 0; padding: 0 2px; background: #fff4da; color: #2c1b3d; border-radius: 0 0 3px 3px; font-size: 0.7rem; line-height: 12px; max-width: calc(100% + 3px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* This lies there now in the place of what a habit has given away. */
 [data-pastime='bazaar'] .thing.instead { border: 2px dashed #ffd36b; }
 [data-pastime='bazaar'] .thing.dud svg { filter: grayscale(0.85) opacity(0.75); }

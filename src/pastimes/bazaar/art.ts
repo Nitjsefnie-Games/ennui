@@ -76,6 +76,9 @@ const draw = (shapes: readonly Shape[]) => shapes.map(([c, d]) => (c.startsWith(
 
 export const icon = (kind: Kind): string => `<svg viewBox="0 0 48 48" aria-hidden="true">${draw(ICON[kind])}</svg>`;
 
+/** Something with a cloth over it. */
+export const draped = (): string => `<svg viewBox="0 0 48 48" aria-hidden="true">${draw([['rose', 'M5 43c2-11 5-17 8-24C16 8 32 8 35 19c3 7 6 13 8 24-4-3-7 1-10-1s-6 2-9 0-6 2-9 0-6 3-10 1z'], ['~ink', 'M17 22c-1 6-3 11-4 15M31 22c1 6 3 11 4 15M24 27v9']])}</svg>`;
+
 /** One who has come by a road, always dressed the same. */
 export function person(id: number, road: Road, sitting = false): string {
   const [coat, trim] = COATS[(id * 5) % COATS.length]!;

@@ -1,7 +1,8 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { yes } from '../tongue.ts';
-import { GOODS, type Kind, type Road } from './goods.ts';
+import { GOODS, type Kind, type Quality, type Road } from './goods.ts';
 import { awaited, complete, covered, fits, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
+import { isWay } from './yours.ts';
 
 /** What else is so at the moment at which something is told, for whoever is there to hear it. */
 
@@ -78,7 +79,8 @@ export const turned = (s: Bazaar, out: Kind | '', into: Kind | ''): TaleData => 
 });
 /** Whoever had come for the player has gone. */
 export const unheard = (s: Bazaar, g: Guest): TaleData => {
-  const by = s.table.find((t) => t && s.known.includes(t.kind) && leads(t.kind, g.yours!, s.nail?.lot, s.signs.up));
+  if (isWay(g.yours)) return { ...around(s), [g.yours]: 1 };
+  const by = s.table.find((t) => t && s.known.includes(t.kind) && leads(t.kind, g.yours as Quality, s.nail?.lot, s.signs.up));
   return { ...around(s), ...yes({ by: by && GOODS[by.kind].say, has: g.has !== '' && GOODS[g.has].say }) };
 };
 /** They are back with what they were given something for. `sitter` has been waiting for the present. */

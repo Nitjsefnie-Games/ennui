@@ -398,6 +398,10 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('want', (d) => `${d.who} would have liked to come back with ${d.want}. They have gone to see whether that comes of going home.`),
     has('by', (d) => `${d.who} has gone, and had wanted to come back with ${d.want}. It would have come of ${d.by}, and there is nothing in the way between them and that.`),
     has('has', (d) => `${d.who} had brought ${d.has} along for you, and for nobody else, and has now taken ${it(d.has)} home again.`),
+    has('cloth', (d) => `${d.who} has gone, and the cloth is still over it. They have promised to tell somebody else.`),
+    has('cloth', (d) => `${d.who} has taken it along, whatever it was. You will think of something that it may have been.`),
+    has('either', (d) => `${d.who} still has both of them, and says that this is not how it was meant.`),
+    has('either', (d) => `${d.who} has gone home with one thing in each hand, and could not wave.`),
     has('sitter', (d) => `${d.who} has asked ${mid(d.sitter)} whether one has to sit down for it to be one’s turn, and has gone.`),
     has('several', (d) => `${d.who} had wanted to deal with you in person, and has gone. The others at the table have said that one has to know you.`),
     ...serial(
