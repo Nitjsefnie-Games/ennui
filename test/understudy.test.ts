@@ -341,6 +341,13 @@ describe('over here', () => {
     }
   });
 
+  test('it is never the same card twice running', () => {
+    const cards = waits.map((life) => { const { wall, id } = at(life).own!; return wall.find((c) => c.id === id)!.when.key; });
+    // The walls of two lives stand one behind the other.
+    const other = waits.findIndex((life, i) => i > 0 && life.seed !== waits[i - 1]!.seed);
+    cards.forEach((key, i) => { if (i > 0 && i !== other) expect(key, `${i}: ${cards.join(' ')}`).not.toBe(cards[i - 1]); });
+  });
+
   test('of all that the card could have asked one thing alone is right, whatever number is on it, and the first time that evening says it by itself', () => {
     for (const [i, life] of waits.entries()) {
       const own = at(life).own!;

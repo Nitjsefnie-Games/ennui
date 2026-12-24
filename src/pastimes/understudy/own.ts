@@ -120,6 +120,10 @@ export function isFine(beside: Beside, e: Evening, wall: readonly Card[], tried 
 }
 /** So many of the last ones they do not try again. */
 const LATELY = 4;
+/** What the card is that one of those was on, by what it waits for. */
+const cardOf = (tried: string | undefined): string => tried?.split(' ')[0] ?? '';
+/** What it is worth less to be at the same card as the last time: nothing but that is found on walls where one card alone gives anything away. Twice running is the most in any case, since by the third time somebody looks there first. */
+const SAME = 9;
 /** So many evenings are in a book, and one more is looked for in case it is the one that is asked about. */
 const LEAVES = 4;
 /** So many evenings are looked at in a beat. */
@@ -152,13 +156,18 @@ export function seek(beside: Beside, l: Seeking, { from, learnt, lately, easy }:
   const { e, wall, hands } = l;
   const mine = wall.filter((c) => !hands.includes(c.id));
   const h = mine[l.at];
+  const [last, before] = [cardOf(lately[0]), cardOf(lately[1])];
+  if (h && h.when.key === last && last === before && mine.some((c) => c.when.key !== last)) {
+    l.at += 1;
+    return null;
+  }
   if (h) {
     const book = l.leaves.filter((x) => x.n !== e.n).slice(0, LEAVES - 1).sort((a, b) => b.n - a.n);
     for (const t of tricks(beside, { wall, e, book }, h)) {
       const name = asTried({ wall, id: t.id, key: t.key });
       if (lately.slice(0, LATELY).includes(name)) continue;
       const yours = learnt.includes(t.kind);
-      const worth = ((t.like === 1) === easy ? 3 : 0) + (yours ? 1 : 0) - (lately[0]?.split(' ')[0] === h.when.key ? 2 : 0) + (t.long >= DARK * STEP ? 1 : 0);
+      const worth = ((t.like === 1) === easy ? 3 : 0) + (yours ? 1 : 0) - (last === h.when.key ? SAME : 0) + (t.long >= DARK * STEP ? 1 : 0);
       if (worth > (l.spare?.worth ?? -Infinity)) l.spare = { wall, hands, e, book, id: t.id, key: t.key, yours, worth };
     }
     l.at += 1;
