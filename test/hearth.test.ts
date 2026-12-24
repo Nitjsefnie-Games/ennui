@@ -3,7 +3,8 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
-import { folk, hamlet, HELD, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { breadIn, folk, hamlet, HELD, kinOut, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { goesOn } from '../src/pastimes/hamlet/flow.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
 import { laid, table } from '../src/pastimes/hamlet/table.ts';
@@ -87,12 +88,20 @@ test('that they are getting fewer is said for as long as they are, with what wou
   Object.assign(s.most, { n: 15, day: s.day - 12, low: { n: 9, day: s.day - 1 } });
   // Six have gone in twelve days, and there are five more to go until somebody comes by every day.
   expect(wanes(s)).toBe(10);
-  const help = helps(s, 700)!;
-  expect(help).toMatchObject({ to: 'field', over: true });
-  expect(help.who.length).toBeGreaterThan(1);
-  expect(sayWanes(s, 700)).toMatch(/^Nine of them, and there were fifteen\. Why\? (Two|Three) more in the Field would help most\.$/);
+  // Somebody can go and ask others who are getting fewer, and there is bread to be made: both are there to be pressed.
+  expect(helps(s, 700).map((x) => x.to)).toEqual(['edge', 'field']);
+  expect(sends(s, 700).map((x) => x.args.to)).toEqual(['edge', 'field']);
+  s.kin = s.day;
+  const [help] = helps(s, 700);
+  expect(help!.to).toBe('field');
+  expect(help!.full).toBeGreaterThan(9);
+  expect(help!.who.length).toBeGreaterThan(1);
+  const says = /^Nine of them, and there were fifteen\. One digs, and three of nine bowls are filled\. With (two|three) more in the Field it would be all of them, and \w+ over\.$/;
+  expect(sayWanes(s, 700)).toMatch(says);
   // Where somebody is named for it there is no room for the reason as well.
-  expect(sayWanes(s, 700, true)).toMatch(/^Nine of them, and there were fifteen\. (Two|Three) more in the Field would help most\.$/);
+  expect(sayWanes(s, 700, true)).toMatch(says);
+  // A black soil is not called worn, whatever becomes of it.
+  expect(sayWanes({ ...s, soil: 1000 }, 700)).not.toContain('worn');
   expect(hamlet.fares!.counted!.people!.wanes!(s)).toBe(true);
   // Each press sends one, until a bowl is over for a child.
   let now = life;
@@ -110,6 +119,52 @@ test('that they are getting fewer is said for as long as they are, with what wou
   expect(wanes(later)).toBeUndefined();
   // And of a few it is not said that they are going to be a few.
   expect(wanes({ ...s, people: s.people.slice(0, 4) })).toBeUndefined();
+});
+
+test('whoever goes to the Edge from a village that was larger comes back with all who are left of another one, once a year', () => {
+  const small = (over: Partial<Hamlet> = {}) => { const life = town([...of('field', 3), ...of('hill', 4)], 3, { way: 1, ...over }); const s = village(life); Object.assign(s.most, { n: 12, day: s.day - 12, low: { n: 7, day: s.day - 1 } }); return life; };
+  const sent = (life: Life) => { const { key, args } = sends(village(life), 700).find((x) => x.args.to === 'edge')!; return deed(life, key, args); };
+  // A save from before this has no day on which that was last so.
+  expect('kin' in village(saved('v22-pastime-2'))).toBe(false);
+  let life = sent(small());
+  expect(sayWanes(village(life), 700)).toMatch(/N\d has gone to the Edge, and is back in four days\.$/);
+  // While they are out nobody else is asked to go.
+  expect(sends(village(life), 700).map((x) => x.args.to)).not.toContain('edge');
+  const were = new Set(village(life).people.map((p) => p.id));
+  life = days(life, 5);
+  const told = life.lately.find((t) => t.kind === 'kin')!;
+  const names = Object.values(told.d);
+  const three = village(life).people.filter((p) => !were.has(p.id) && names.includes(p.name));
+  expect(three).toHaveLength(3);
+  const [a, b, child] = three as [Person, Person, Person];
+  expect([a.love, b.love, child.parents]).toEqual([b.id, a.id, [a.id, b.id]]);
+  // Of those there are not any more so soon, and somebody who went again would bring one, as ever.
+  expect(kinOut({ ...village(life), most: { ...village(life).most, n: 20 } })).toBe(false);
+  expect(kinOut({ ...village(life), day: village(life).day + YEAR, most: { ...village(life).most, n: 20 } })).toBe(true);
+  // A village that has not been larger has no beds for them.
+  expect(kinOut(village(town([...of('field', 7)])))).toBe(false);
+});
+
+test('where nothing more can be done about the bread it is said until when it takes, and no bread is promised out of what the winter needs', () => {
+  const full = town([...of('field', 7), 'wood'], 1, { grain: 20, kin: YEAR * 9 });
+  const s = village(full);
+  Object.assign(s.most, { n: 16, day: s.day - 30, low: { n: 8, day: s.day - 20 } });
+  s.people[0]!.love = s.people[1]!.id;
+  const in_ = breadIn(s)!;
+  expect(in_).toBeGreaterThan(0);
+  expect(sayFew(s, 700)).toMatch(/^There will be bread for a child in .+, as they stand now\.$/);
+  // In autumn there is something in the barn, and it is not over.
+  const autumn = village(town([...of('hill', 8)], 14, { grain: 300 }));
+  expect(breadIn(autumn)).not.toBe(0);
+});
+
+test('what a hand can only do once a habit can go on with, and that is offered where none does', () => {
+  const life = town([...of('field', 1), ...of('hill', 5), ...of('school', 3)]);
+  const met = { ...life, firsts: { ...life.firsts, 'signal:hamlet.bowl': 1 } };
+  const draft = goesOn(met, 700)!;
+  expect(draft.when.key).toBe('bowl');
+  expect(draft.dos.slice(0, 2).map((x) => x.args.who)).toEqual(['@from-hill', '@from-school']);
+  expect(goesOn(having(met, draft), 700)).toBeUndefined();
 });
 
 test('what they have been told, and live by, can be tried without', () => {
@@ -245,7 +300,8 @@ test('a village that stays small says what keeps it so today, and what can be do
   expect(few(village(hungry))).toBeUndefined();
   const s = small(hungry);
   expect([wanes(s), few(s)]).toEqual([undefined, 'bread']);
-  expect(sayFew(s, 700)).toMatch(/^There is not bread enough for a child\. \w+ more in the Field would help most\.$/);
+  s.kin = s.day;
+  expect(sayFew(s, 700)).toMatch(/^One digs, and three of nine bowls are filled\. With \w+ more in the Field it would be /);
   expect(sends(s, 700)[0]).toMatchObject({ key: 'put', args: { to: 'field' } });
   s.hunger.why = 'mouths';
   expect(sayFew(s, 700)).toMatch(/since you had said that there are too many of them/);

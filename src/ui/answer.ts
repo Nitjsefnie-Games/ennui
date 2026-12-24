@@ -167,10 +167,10 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
     const good = worth.odds.better > 0 && !(vain && worth.idle);
     // Where leaving it is best that is what it says, first of all: that it is the price of something was read as a riddle.
     const keep = vain && worth.idle ? 'It can rest, or be rewritten.' : good ? `Keep it as it is: most nights are better with ${brief ? 'it' : `“${nameIn(game, life, h)}”`}, by about ${points(worth.odds.by)}.` : sayAlso(game, life, h, { ...worth, word: 'leave' }, -1) || 'Leave it as it is.';
-    if (brief) return `${keep} Nothing that the page tried helps against this.`;
+    if (brief) return `${keep} No habit that the page tried helps against this.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
     const would = leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`;
-    return `${keep} ${all?.length ? `Nothing that the page tried helps against this: ${listed(all)}.${would}` : 'Nothing that came to mind helps against this.'}`;
+    return `${keep} ${all?.length ? `No habit that the page tried helps against this: ${listed(all)}.${would}` : 'Nothing that came to mind helps against this.'}`;
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;

@@ -56,8 +56,8 @@ test('the morning says how many there were at bedtime, the most or the fewest in
   expect(sayHeads({ many: 'people', was: 9, now: 12 })).toBe(', people: 9 when you left, 12 now.');
   expect(sayHeads({ many: 'people', was: 9, now: 0 })).toBe(', people: 9 when you left, none now.');
   // Nine, then nineteen, and in the morning twelve.
-  expect(sayBetween({ was: 9, now: 12 }, [9, 14, 19, 12])).toBe('19 at the most.');
-  expect(sayBetween({ was: 12, now: 11 }, [12, 4, 13, 11])).toBe('4 at the fewest.');
+  expect(sayBetween({ was: 9, now: 12 }, [9, 14, 19, 12])).toBe('19 for a while.');
+  expect(sayBetween({ was: 12, now: 11 }, [12, 4, 13, 11])).toBe('4 for a while.');
   expect(sayBetween({ was: 9, now: 12 }, [9, 10, 13, 12])).toBe('Between 9 and 13 all the while.');
   expect(sayBetween({ was: 9, now: 9 }, [9, 9])).toBe('It was never otherwise.');
   expect(first(session, function* (book) { return between(game, heads, book); })).toMatch(/\d/);
@@ -85,7 +85,7 @@ test('a rule of the evening of which every night says the same is named, and whe
   session.send({ do: 'rest', id: hand.h.id, on: false });
   expect(named()).toBe(hand);
   expect(hand.by).toBeGreaterThan(0.5);
-  expect([sayHand('19 at the most.', '“X”', { by: 2 }), sayHand('19 at the most.', '“X”', { by: -2 })]).toEqual(['19 at the most, and fewer without “X”.', '19 at the most, and more without “X”.']);
+  expect([sayHand('19 for a while.', '“X”', { by: 2 }), sayHand('19 for a while.', '“X”', { by: -2 })]).toEqual(['19 for a while, and fewer without “X”.', '19 for a while, and more without “X”.']);
   expect([sayHeadsFor({ by: 1.2 }, 'people'), sayHeadsFor({ by: -3 }, 'people')]).toEqual(['More people for it on nights to come, by 1.', 'Fewer people for it on nights to come, by 3.']);
   sleep(session);
   expect(named()).toBeUndefined();
@@ -188,12 +188,12 @@ test('where nothing helped it says what was tried, and what did only that night 
   const [h, other] = life.habits.filter((x) => x.on) as [Habit, Habit];
   const worth = { odds: { better: 0 as const, by: 0, changes: [] }, minded: [], idle: false };
   const say = (more: Partial<Answer>) => sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, ...more });
-  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
-  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: leaving it out.');
+  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Leave it as it is. No habit that the page tried helps against this: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Leave it as it is. No habit that the page tried helps against this: leaving it out.');
   // What to do has to be read whole: whoever only wants that is not told all that was tried.
-  expect(sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, tried: { ways: 9, numbers: 1, out: 3 } }, false, true)).toBe('Leave it as it is. Nothing that the page tried helps against this.');
+  expect(sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, tried: { ways: 9, numbers: 1, out: 3 } }, false, true)).toBe('Leave it as it is. No habit that the page tried helps against this.');
   // It would have spared them that, and that is no reason to do it.
-  expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
+  expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Leave it as it is. No habit that the page tried helps against this: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Leave it as it is. Nothing that came to mind helps against this.');
   expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Of other nights some do, and some go worse.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);

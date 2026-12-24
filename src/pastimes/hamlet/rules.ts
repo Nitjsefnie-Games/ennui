@@ -10,7 +10,7 @@ import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from '
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { borrowed, lendDeeds, lendTales, repaid, type Loan } from './lend.ts';
-import { empty, missed as missedAt, starved, table, wears } from './table.ts';
+import { empty, isFewer, missed as missedAt, starved, table, wears } from './table.ts';
 import { cap, tales } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
@@ -242,6 +242,8 @@ export interface Hamlet {
   vow: Vow;
   flow: Flow;
   cradle: Cradle;
+  /** The day on which all who were left of some other village last came along with somebody from the Edge. */
+  kin?: number;
   /** For how many days running somebody has had this page before them. */
   looked: number;
   /** Whom a hand has put somewhere last, and how they were before that. */
@@ -313,7 +315,7 @@ export const STOPS: readonly { craft: Craft; custom?: Custom; trait?: Trait }[] 
 /** Beyond the last of them is the post. */
 export const POST = STOPS.length + 1;
 /** Days they are gone, counted from when the last of them set out. */
-const WALK = 4;
+export const WALK = 4;
 /** Below so many, whoever goes out finds somebody on the way. */
 export const HANDFUL = 9;
 /** Things found on the post at the Edge. */
@@ -990,6 +992,17 @@ export function scant(s: Hamlet): boolean {
   const few = s.people.filter((p) => p.at !== 'field' && able(s, p) && !rooted(p) && mayStand(s, p, 'field')).slice(0, Math.max(2, Math.ceil(s.people.length / 4)));
   return bare - bareDays({ ...s, people: s.people.map((p) => (few.includes(p) ? { ...p, at: 'field' as const } : p)) }) >= SPARED;
 }
+/** In how many days there will be bread enough for a child, with everybody where they stand now: 0 where there is today, and nothing where that is further off than a year. */
+export function breadIn(s: Hamlet, light = 700): number | undefined {
+  let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
+  for (let i = 0; i <= YEAR; i++) {
+    const then = { ...s, ...store, day: s.day + i };
+    if (feedsOne(then)) return i;
+    const next = aDay(s, store, then.day + 1, hands(s, then.day + 1), light, 0);
+    store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
+  }
+  return undefined;
+}
 /** What each of them needs in a day, in tenths. Where there is less than that for all of them the page says that there is none. */
 const DAILY = { grain: 10, fuel: 7 } as const;
 /** Days after the snow has gone that belong to the winter for whoever reads that it lasts. */
@@ -1334,7 +1347,7 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
 }
 
 /** Whether two people take to each other. Fixed by who they are, so it can be learnt. */
-export function suits(a: Person, b: Person): boolean {
+export function suits(a: Pick<Person, 'trait'>, b: Pick<Person, 'trait'>): boolean {
   if (a.trait === b.trait) return false;
   return (TRAITS.indexOf(a.trait) * 7 + TRAITS.indexOf(b.trait) * 7 + TRAITS.indexOf(a.trait) * TRAITS.indexOf(b.trait)) % 5 !== 2;
 }
@@ -1356,7 +1369,9 @@ function party(s: Hamlet, ctx: Ctx, a: Person, b: Person): TaleData | false {
 export const kin = (a: Person, b: Person) => a.parents.includes(b.id) || b.parents.includes(a.id) || a.parents.some((x) => b.parents.includes(x));
 
 /** Whether there is bread enough for somebody to have a child, and a bowl, where they mind that. */
-const cradled = (s: Hamlet, ctx: Ctx): boolean => s.grain > s.people.length * BREAD && s.people.length < MOST && !crowdedOut(s, ctx) && spares(s, 10 * (YEAR - (s.day % YEAR)));
+const cradled = (s: Hamlet, ctx: Ctx): boolean => s.people.length < MOST && feedsOne(s) && !crowdedOut(s, ctx);
+/** Whether there is bread for one more of them, in autumn and winter until the snow goes. */
+const feedsOne = (s: Hamlet): boolean => s.grain > s.people.length * BREAD && spares(s, 10 * (YEAR - (s.day % YEAR)));
 /** They have been told that there are too many of them, and there is no bowl over. */
 const crowdedOut = (s: Hamlet, ctx: Ctx): boolean => { if (s.hunger.why !== 'mouths') return false; const { full, mouths } = table(s, ctx.world('light', 700)); return full <= mouths; };
 function company(s: Hamlet, ctx: Ctx, turn: number) {
@@ -2029,13 +2044,24 @@ function procession(s: Hamlet, ctx: Ctx) {
   else tell(s, ctx, 'procession', 6, line.some((p, i) => p.at === 'chandlery' && places[i] === 'field') ? {} : { plain: 1 });
 }
 
-/** The temper the village has least of. */
-const scarce = (s: Hamlet): Trait =>
-  BORN.map((trait) => ({ trait, n: s.people.filter((p) => p.trait === trait).length })).sort((a, b) => a.n - b.n)[0]!.trait;
+/** The temper the village has least of, of those that `by` would take to, where somebody is named. */
+const scarce = (s: Hamlet, by?: Person): Trait =>
+  BORN.filter((trait) => !by || suits(by, { trait })).map((trait) => ({ trait, n: s.people.filter((p) => p.trait === trait).length })).sort((a, b) => a.n - b.n)[0]!.trait;
 function guest(s: Hamlet, ctx: Ctx): Person {
   const p = join(s, ctx, scarce(s), s.day - GROWN - ctx.roll(47, 5), [], 46);
   ctx.signal('grown', `p${p.id}`);
   return p;
+}
+
+/** Whether whoever goes to the Edge would find others who have been getting fewer as well: only a village that has been larger has beds for all of them, and once a year at most. */
+export const kinOut = (s: Hamlet): boolean => isFewer(s) && s.day - (s.kin ?? -YEAR) >= YEAR;
+/** All who are left of some other village: two who go home together, and a child. An errand for one more of them was no help: in 32 villages that were getting fewer it came to 0.4 of one over the next year, and this one to more than two. */
+function household(s: Hamlet, ctx: Ctx): [Person, Person, Person] {
+  const a = guest(s, ctx);
+  const b = join(s, ctx, scarce(s, a), s.day - GROWN - ctx.roll(80, 5), [], 81);
+  [a.love, b.love, s.kin] = [b.id, a.id, s.day];
+  ctx.signal('grown', `p${b.id}`);
+  return [a, b, join(s, ctx, ctx.roll(83, 2) === 0 ? a.trait : b.trait, s.day - 2, [a, b], 84)];
 }
 
 /** So much of it is remembered, and so much of that is about errands. */
@@ -2101,13 +2127,19 @@ function errands(s: Hamlet, ctx: Ctx) {
   const first = out[0]!;
   const foe = out.find((p) => out.some((q) => q.id === p.hate));
   const far = reach(s, out);
-  if (!foe && far > s.way) {
+  // Whoever has been told that somebody could go and ask is not answered with how far it is.
+  if (!foe && far > s.way && !kinOut(s)) {
     if (s.waits === '') show(s, ctx, far === POST ? 'road' : `way-${far}`, first);
     return;
   }
   if (foe) {
     ctx.first('failure', 'way-quarrel');
     tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name, it: over(s) });
+  } else if (kinOut(s)) {
+    const [a, b, child] = household(s, ctx);
+    s.grain = Math.min(BARN, s.grain + 60);
+    ctx.first('rule', 'kin');
+    tellErrand(s, ctx, out, 'kin', 12, { who: first.name, a: a.name, b: b.name, child: child.name });
   } else if (s.people.length < MOST && (custom(s, 'post') || s.people.length < HANDFUL)) {
     const other = guest(s, ctx);
     s.grain = Math.min(BARN, s.grain + 60);
@@ -3249,7 +3281,7 @@ export const hamlet: Pastime<Hamlet> = {
   deeds: {
     put: {
       say: 'put {who} {to}',
-      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met'] : []),
+      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met', 'kin'] : []),
       chore: 'telling people where to stand',
       called: ({ who: whom = '', to = '' }) => `put ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} ${sayWhere(to)}`,
       answers: 'grown',
