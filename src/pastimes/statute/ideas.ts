@@ -21,14 +21,11 @@ export interface Comes {
 /** What the columns of the sheet are: to what it is done, or when, where it is about that or there is only one thing to do it to. */
 const columns = ({ p }: Missing, wish: readonly string[]): 'thing' | 'when' => (wish.some((a) => kindOf(a) === 'when') || Object.keys(WANTS[p.want]!.thing).length < 2 ? 'when' : 'thing');
 export function comes(s: Statute, then: Statute, now: Missing, left: Missing, wish: readonly string[]): Comes {
-  const { p } = now;
-  const [was, is] = [opener(boardOf(s), p.name), opener(boardOf(then), p.name)];
-  const street = streetOf(s.street);
-  const some = waysOf(p.want, p.trait).filter((w) => w.cost <= Math.max(now.way.cost, left.way.cost) && thinkable(street, w, WANTS[p.want]!));
-  const among = some.filter((w) => w.cost <= now.way.cost && was(w) && (!fits(wish, w) || w === now.way));
-  const after = some.filter((w) => w.cost <= left.way.cost && is(w));
-  return { out: among.filter((w) => !is(w)), lets: after.filter((w) => !was(w) && w.cost <= now.way.cost), among, after, goal: now.way, by: columns(now, wish) };
+  const [was, is] = [opener(boardOf(s), now.p.name), opener(boardOf(then), now.p.name)];
+  const [among, after] = [[...now.sooner, now.way].filter(was), [...left.sooner, left.way].filter(is)];
+  return { out: among.filter((w) => !is(w)), lets: after.filter((w) => !was(w)), among, after, goal: now.way, by: columns(now, wish) };
 }
+
 /** Something that can be named: words that all of `of` have in common. */
 interface Name { act?: string; thing?: string; when?: string; of: Way[] }
 /** “sitting on a chair at dusk”. */
@@ -68,16 +65,18 @@ export function names(some: readonly Way[], all: readonly Way[]): { whole: Name[
 /** So many names are read, and the rest is only mentioned. */
 const READ = 3;
 const listed = (all: readonly string[], last: string): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} ${last} ${all.at(-1)}`);
-/** “falling in a well by day or after dark”, “sitting on a chair or in a bed”: what the same deed has in common is said once. */
+/** “falling in a well by day or after dark”, “leaning against or painting a fence”, “sitting on a chair or in a bed”: what they have in common is said once. */
 function deeds(all: readonly Name[], last: string): string {
-  const said = new Map<string, string[]>();
-  for (const { act, thing, when } of all) {
-    const id = when ? sayDoing({ act, thing }) : act!;
-    const words = when ? sayWord(when) : sayDoing({ act, thing });
-    const it = said.get(id) ?? said.set(id, []).get(id)!;
-    it.push(it.length === 0 ? (when ? `${id} ${words}` : words) : when ? words : words.slice(sayDoing({ act }).replace(/ on it$/, '').length + 1));
+  const same = (k: 'act' | 'thing' | 'when') => all.length > 1 && all.every((x) => x[k] === all[0]![k]);
+  const { act, thing, when } = all[0]!;
+  if (same('act') && same('thing')) return `${sayDoing({ act, thing })} ${listed(all.map((x) => sayWord(x.when!)), last)}`;
+  const on = (x: string) => sayDoing({ act: x, thing }).slice(0, -THINGS[keyOf(thing!)]!.a.length - 1);
+  if (thing && same('thing') && same('when') && all.every((x) => !ACTS[keyOf(x.act!)]!.after)) return `${listed(all.map((x) => on(x.act!)), last)} ${THINGS[keyOf(thing)]!.a}${when ? ` ${sayWord(when)}` : ''}`;
+  if (thing && same('act') && same('when') && all.every((x) => x.thing) && !ACTS[keyOf(act!)]!.after) {
+    const doing = sayAtom(act!).replace(/ on it$/, '');
+    return `${doing} ${listed(all.map((x) => sayDoing({ act, thing: x.thing }).slice(doing.length + 1)), last)}${when ? ` ${sayWord(when)}` : ''}`;
   }
-  return listed([...said.values()].map((l) => listed(l, last)), last);
+  return listed(all.map(sayDoing), last);
 }
 interface Say { deed: string; thing: string; when: string; end: string; some: string; last: string }
 function list({ whole, part }: ReturnType<typeof names>, goal: Way, say: Say): string {
