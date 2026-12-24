@@ -8,7 +8,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byWorth, isFor, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, withSlate, type Try } from '../src/twists/tasks.ts';
+import { byWorth, isFor, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, withSlate, type Try } from '../src/twists/tasks.ts';
 import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
 import { sayTry, shownOf } from '../src/ui/tries.ts';
@@ -297,12 +297,22 @@ test('the best of what was tried comes first and is never forgotten, and the las
   for (let v = 2; v <= TRIES + 4; v++) life = tried(life, { drafts: [under(v)], struck: [] }, 60 - v, 60, 60, 60);
   const { tries } = tasksOf(life)!;
   expect(tries).toHaveLength(TRIES);
+  // Each keeps its number, and the last of them says how many there were, also those that are forgotten.
+  expect(tries.map((x) => x.no)).toEqual([1, ...Array.from({ length: TRIES - 1 }, (_, i) => i + 6)]);
+  expect(triedOf(tries)).toBe(TRIES + 4);
   const { best, last, others } = shownOf(tries, needs);
   const of = (x: Try) => x.drafts[0]!.ifs[0]!.v;
   expect([of(best!), last.map(of), others.length]).toEqual([1, [16, 15, 14], TRIES - 4]);
   // More nights that were what is wanted come before fewer, and what came nearer before what did not.
-  const as = (...n: number[]): Try => ({ drafts: [], struck: [], say: n.join(), came: JSON.parse(came(...n)) });
+  const as = (...n: number[]): Try => ({ drafts: [], struck: [], say: n.join(), no: 1, came: JSON.parse(came(...n)) });
   expect(byWorth([{ ...as(1, 2, 3, 4), ok: true }, as(80, 80, 80, 80), as(13, 40, 40, 40), as(12, 12, 90, 90), as(13, 13, 13, 13), { ...as(99, 99, 99, 99), ok: true }], needs).map((x) => x.say)).toEqual(['1,2,3,4', '99,99,99,99', '12,12,90,90', '13,13,13,13', '13,40,40,40', '80,80,80,80']);
+});
+
+test('attempts from before they had numbers are counted in their order', () => {
+  const { life } = read(readFileSync(new URL('./saves/v22-attempts-without-a-number.json', import.meta.url), 'utf8'), game.pastimes);
+  const { tries } = tasksOf(life)!;
+  expect(tries.length).toBeGreaterThan(2);
+  expect(tries.map((x) => x.no)).toEqual(tries.map((_, i) => i + 1));
 });
 
 test('what was tried is called by what was done to the slate that is most like it', () => {
@@ -311,7 +321,7 @@ test('what was tried is called by what was done to the slate that is most like i
   const two = { drafts: [candle('draught', 'shield', { ...fresher, v: 4 })], struck: [] };
   expect(sayTry(game, life, none, [])).toBe('Your habits as they are');
   expect(sayTry(game, life, one, [none])).toMatch(/^With “.+”$/);
-  expect(sayTry(game, life, two, [none, one])).toBe('“if the air in your hand is under 4 breaths old”');
+  expect(sayTry(game, life, two, [none, one])).toMatch(/^“.+”: “if the air in your hand is under 4 breaths old”, and not “if the air in your hand is under \d+ breaths? old”$/);
   expect(sayTry(game, life, { ...two, struck: [900] }, [none, one, two])).toMatch(/^Without “.+”$/);
   expect(sayTry(game, life, two, [none, { ...two, struck: [900] }])).toMatch(/^With “.+” again$/);
   expect(sayTry(game, life, { drafts: careful, struck: [] }, [])).toBe('The slate as it was');
