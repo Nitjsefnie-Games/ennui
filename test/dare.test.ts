@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Args, Life, Pastime } from '../src/core/types.ts';
+import { retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
+import { challenges, guesses, NEED, noDares } from '../src/pastimes/statute/dare.ts';
+import type { Law, Person } from '../src/pastimes/statute/law.ts';
+import { goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statute/sides.ts';
+import { sayCount } from '../src/pastimes/statute/words.ts';
+
+const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
+const of = (life: Life) => life.pastimes.statute!.s as Statute;
+const text = readFileSync(new URL('./saves/v13-pastime-6.json', import.meta.url), 'utf8');
+const saved = read(text, game.pastimes).life;
+const deed = (life: Life, key: string, args: Args = {}) => { const next = game.step(life, { do: 'deed', p: 'statute', key, args }); expect(next, key).not.toBe(life); return next; };
+const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, ...(here && { here }) });
+/** The same life with something else on its board, on a day on which nobody waits for an answer. */
+function staged(change: (s: Statute) => void, from = saved): Life {
+  const life = structuredClone(from);
+  const s = of(life);
+  Object.assign(s, { petition: null, reader: 'here', unread: false, due: 99999, told: 0, hand: -99, news: s.time, end: 0 });
+  change(s);
+  return life;
+}
+const morning = (life: Life) => pass(deed(staged(() => {}, life), 'morning'), 9);
+const law = (id: number, act: string, thing: string): Law => ({ id, must: false, who: 'who:grown', act: `act:${act}`, thing: `thing:${thing}`, when: '', why: '', by: 'you', made: 0, used: 9999 });
+/** Somebody has said that they will be on other people's chairs, and it is about the only line there is. */
+const dared = (pace = 3): Life => staged((s) => {
+  s.sides.open = null;
+  s.sides.next = 99999;
+  for (const p of s.cast) delete p.for;
+  Object.assign(s, { laws: [law(70, 'sit', 'chair')], amends: [], customs: [], street: [], wish: [], nextLaw: 71 });
+  const p = s.cast.find((q) => !q.want.startsWith('g') && q.want !== 'kid')!;
+  Object.assign(p, { want: 'seat', trait: 'none', wit: 7 });
+  s.dares = { ...noDares(), open: { who: p.name, line: 70, on: false, day: s.day, from: 7, pace, marks: '', said: 0, at: 0, more: 0, last: '' } };
+  s.last = { n: s.day, cast: s.cast.map((q) => ({ ...q })), dark: false, shy: false, keen: false, still: false };
+});
+const says = (life: Life): string[] => guesses(of(life)).map((g) => sayCount(g.atom, g.word, g.on));
+const say = (life: Life, atom: string): Life => { const g = guesses(of(life)).find((x) => x.atom === atom)!; return deed(life, 'count', { what: g.atom, as: g.word }); };
+
+test('whoever forbids the next thing before it is thought of wins, and is owed a favour', () => {
+  let life = deed(dared(), 'dare', { what: 'yes' });
+  const { who } = of(life).dares.open!;
+  expect(says(life)).toContain('Lying is sitting');
+  // By how near each of them is to sitting on a chair.
+  for (const atom of ['act:lie', 'thing:bed', 'act:lean', 'act:fall']) if (of(life).dares.open) life = morning(say(life, atom));
+  expect(of(life).dares).toMatchObject({ open: null, owes: [who] });
+});
+
+test('whoever only ever forbids what was done yesterday loses, and nobody minds it any more', () => {
+  let life = deed(dared(9), 'dare', { what: 'yes' });
+  const marks: string[] = [];
+  let last = '';
+  while (of(life).dares.open) {
+    life = morning(life);
+    const d = of(life).dares.open;
+    if (!d) break;
+    marks.push(d.marks);
+    last = d.last;
+    const did = retold(of(life))[of(life).last.cast.findIndex((p) => p.name === d.who)]!;
+    const g = guesses(of(life)).find((x) => Object.values(did.way).includes(x.atom));
+    if (did.end === 'wrong' && g) life = say(life, g.atom);
+  }
+  expect(marks.at(-1)!.split('1').length - 1).toBe(NEED - 1);
+  expect(last).not.toBe('');
+  expect(of(life).dares.owes).toEqual([]);
+  expect(of(life).customs).toHaveLength(1);
+});
+
+test('the first word of a morning is free, and with each one more they think further', () => {
+  const wit = (life: Life, words: string[]) => { let next = life; for (const w of words) next = pass(say(next, w), 1); const { who } = of(next).dares.open!; return of(morning(next)).last.cast.find((p) => p.name === who)!.wit; };
+  const life = deed(dared(), 'dare', { what: 'yes' });
+  expect(wit(life, ['act:lean'])).toBe(wit(life, []));
+  expect(wit(life, ['act:lean', 'act:fall'])).toBe(wit(life, []) + 3);
+});
+
+test('nobody tries anything while nobody is there, and whoever has had no answer goes home', () => {
+  const life = deed(dared(), 'dare', { what: 'yes' });
+  expect(of(pass(life, 20 * 3600, false)).dares.open).toMatchObject({ marks: '', on: true });
+  let asks = dared();
+  for (let i = 0; i < 5; i++) asks = morning(asks);
+  expect(of(asks).dares.open).toBeNull();
+  expect(of(deed(dared(), 'dare', { what: 'no' })).dares.open).toBeNull();
+  // Without its line it is about nothing.
+  expect(of(morning(staged((s) => { s.laws = [law(71, 'eat', 'pie')]; }, life))).dares.open).toBeNull();
+});
+
+test('somebody only says so where it can be won by thinking ahead, on a board as they mostly are', () => {
+  const tell = { first: () => true, tell: () => {}, signal: () => {}, now: 0, here: 0, habit: 0, again: 0 };
+  let n = 0;
+  for (let i = 0; i < 12; i++) {
+    const s = of(staged((x) => { x.sides.open = null; for (const p of x.cast) delete p.for; }));
+    if (challenges(s, { ...tell, roll: (salt: number, m: number) => (salt * 7 + i) % m } as never, ['bird', 'pie', 'noise'], (p: Person, want: string) => { p.want = want; })) n += 1;
+    if (s.dares.open) expect(guesses(s).length).toBeGreaterThan(1);
+  }
+  expect(n).toBe(12);
+});
+
+test('the one whose side you have not taken gets there in the end, and a word too many brings that nearer', () => {
+  const start = staged((s) => { Object.assign(s.sides.open!, { a: { ...s.sides.open!.a, step: 0 }, b: { ...s.sides.open!.b, step: 0 }, mine: 'a', rush: 0, said: 0, at: 0 }); s.laws = [law(70, 'take', 'goose')]; s.amends = []; });
+  const until = (from: Life) => { let life = from; let n = 0; while (of(life).sides.open?.b.step === 0 && n < 20) { life = morning(life); n += 1; } return n; };
+  const plain = until(start);
+  expect(plain).toBeLessThanOrEqual(RUSH);
+  const words = of(start).words.filter((a) => a.startsWith('thing:') && a !== 'thing:goose').slice(0, 3);
+  let busy = start;
+  for (const what of words) busy = pass(deed(busy, 'count', { what, as: 'thing:goose' }), 1);
+  expect(until(busy)).toBe(plain - 2);
+});
+
+test('a favour is done on the next morning, whatever a line says, and once for the same two', () => {
+  const start = staged((s) => { Object.assign(s.sides.open!, { mine: 'a', a: { ...s.sides.open!.a, step: 0 }, rush: 0 }); s.dares.owes = ['Osk', 'Wen']; const { act, thing } = goal(s, 'a')!; s.laws = [{ ...law(70, 'take', 'goose'), act, thing }]; });
+  expect(missing(of(start), 'a')!.laws.length + missing(of(start), 'a')!.sooner.length).toBeGreaterThan(0);
+  expect(retold(of(start)).some((o) => happens(o, wishOf(of(start).sides.open!, 'a')))).toBe(false);
+  const asked = deed(start, 'favour');
+  expect(of(asked).dares.owes).toEqual(['Wen']);
+  expect(game.step(asked, { do: 'deed', p: 'statute', key: 'favour' })).toBe(asked);
+  expect(of(morning(asked)).sides.open!.a.step).toBe(1);
+});
+
+test('a board from before anybody dared anybody goes on as it was', () => {
+  const was = (JSON.parse(text) as { life: Life }).life.pastimes.statute!.s as Statute;
+  expect(of(saved)).toMatchObject({ laws: was.laws, amends: was.amends, day: was.day, dares: noDares(), sides: { open: { rush: 0, said: 0 } } });
+});
+
+test('what has been answered is not asked again while the answer stands, nor is the opposite of what was granted', () => {
+  let life = saved;
+  const what: string[] = [];
+  let days = 0;
+  for (let i = 0; i < 160; i++) {
+    const s = of(life);
+    if (s.petition) {
+      life = deed(s.petition.seen ? life : deed(life, 'hear'), what.length % 2 ? 'grant' : 'refuse');
+      const { what: said } = of(life).asked.at(-1)!;
+      expect(what.slice(-11).map((x) => x.replace(' is not ', ' is '))).not.toContain(said.replace(' is not ', ' is '));
+      what.push(said);
+    }
+    for (const key of ['hire', 'heed']) life = game.step(life, { do: 'deed', p: 'statute', key });
+    const next = game.step(life, { do: 'deed', p: 'statute', key: 'morning' });
+    days += Number(next !== life);
+    life = pass(next, 9);
+  }
+  expect(what.length).toBeGreaterThan(3);
+  expect(days / what.length).toBeGreaterThan(7);
+});

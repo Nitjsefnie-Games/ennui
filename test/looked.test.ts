@@ -148,6 +148,8 @@ describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round
   done = lone.step({ ...done, deal: [id, 'ear'], pastimes: { ...done.pastimes, [id]: { ...done.pastimes[id]!, folded: true } } }, { do: 'leave' });
   done = lone.step(done, { do: 'pass', to: done.now + 6 * HOUR });
   done = lone.step({ ...done, pastimes: { ...done.pastimes, ear: { v: 1, opened: 0, folded: false, next: done.now + 1, s: {} } } }, { do: 'return' });
+  // Where somebody has asked for something the day waits for an answer.
+  for (const key of ['hear', 'refuse']) done = lone.step(done, { do: 'deed', p: id, key });
   const live = (seconds: number, at?: string) => {
     [sent.length, heard.length] = [0, 0];
     const hear = (when: number, p: string) => { if (p === id) heard.push(when - done.now); };

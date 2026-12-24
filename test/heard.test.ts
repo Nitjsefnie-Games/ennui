@@ -49,10 +49,11 @@ class Ear {
   constructor(p = 'hamlet', step = 20) {
     [this.p, this.step] = [p, step];
   }
-  /** Nothing goes on in pastime 6 over the head of somebody who has not read what is asked of them. They say yes and no in turns. */
+  /** Nothing goes on in pastime 6 over the head of somebody who has not read what is asked of them. They say yes and no in turns, and take up every dare. */
   answers(life: Life): Life {
     if (this.p !== 'statute') return life;
     if (board(life).reader === 'offer') life = game.step(life, { do: 'deed', p: this.p, key: 'send' });
+    if (board(life).dares.open?.on === false) life = game.step(life, { do: 'deed', p: this.p, key: 'dare', args: { what: 'yes' } });
     if (!board(life).petition || board(life).petition!.seen) return life;
     const seen = game.step(life, { do: 'deed', p: this.p, key: 'hear' });
     return game.step(seen, { do: 'deed', p: this.p, key: board(life).day % 2 === 0 ? 'grant' : 'refuse' });
@@ -428,10 +429,12 @@ const ON_BOARD: readonly [says: RegExp, so: (s: Statute, d: Tale['d'], before: S
   [/Everybody knows that|had been going to do it properly/, (s, d, before) => wants(s, before, d.who).some((w) => !w.nice)],
   [/was told no the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'refused'],
   [/^It worked the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'granted'],
-  [/petition that you know already|is not the same petition/, (_, d, before) => before.asked.some((x) => x.what === d.what)],
-  [/no about that once more/, (_, d, before) => before.asked.some((x) => x.by === d.who && x.how === 'refused')],
+  [/that one line|for a long time, and has then looked at you|and points: |before “.*”, and has asked whether you are doing|There is money on it already/, (s, d) => s.dares.open?.who === d.who],
+  [/for the third time, and has bowed|That was three|would like it to be remembered/, (s) => s.customs.some((c) => c.act)],
+  [/owed you one\.|because you had asked\./, (_, d, before) => before.sides.open?.help?.who === d.who],
+  [/has gone from door to door/, (_, d, before) => before.sides.open?.help?.who === d.who],
   [/They have forgotten that before/, (_, d, before) => before.gone.includes(String(d.what))],
-  [/Your habit has said so before/, (_, d, before) => before.said.includes(String(d.what))],
+  [/^“.*” (One of y|Y)our habits?.* has said so before/, (_, d, before) => before.said.includes(String(d.what))],
   [/are both having turnips/, (s, d) => s.last.cast.some((p, i) => p.name === d.two && s.saw[i] === 'turnips')],
   [/has gone over the whole board, and this is not on it/, (s) => s.petition === null || s.petition.edit.do === 'law'],
   [/against how it goes/, (s) => s.petition === null || s.petition.edit.do === 'word'],
