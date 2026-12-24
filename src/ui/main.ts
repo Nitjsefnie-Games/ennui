@@ -24,7 +24,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { affordable, dearly, ennuiSheet, isDear, isEmpty, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
+import { affordable, dearly, ennuiSheet, isDear, isEmpty, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
@@ -441,12 +441,12 @@ function tellRight() {
   if (last && last.at !== righted && !last.away && session.away === 0) floats(`+${last.all.length * PAYS} for being right`, 6000);
   righted = last?.at;
 }
-/** Whoever has far more ennui than they need hears once what it could be for. */
+/** Whoever has far more ennui than they need hears once what it could be for. Only what has to be said comes before it, or where there is always something to say it would never have its turn. */
 function tellPlenty() {
-  if (sheet.open || session.away > 0 || resting() || pressing || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (waiting.some(isDue) || sheet.open || session.away > 0 || resting() || pressing || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
   const it = plenty(game, session);
   if (!it) return;
-  session.saying(it.key);
+  for (const key of it.keys) session.saying(key);
   aloud(it.text, readingTime(it.text.length, true), false, showEnnui, true);
 }
 /** Doing it once more is what makes ennui, and it is seen to: the word off the key goes up to where ennui is counted. */
@@ -555,11 +555,11 @@ function refresh() {
   tellVows();
   tellFirst();
   tellUndone();
+  tellPlenty();
   speak();
   tellSpent();
   tellNames();
   tellKeeping();
-  tellPlenty();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
   const doable = pages[shown]!.ownControls ? [] : game.offers(life, (p, key) => p === shown && !spec.deeds[key]!.slots);
@@ -794,6 +794,8 @@ let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
   wanted = affordable(session.life);
+  // Whoever has read what there is need not be told of it.
+  for (const key of news(game, session)) session.saying(key);
   open('Ennui', ennuiSheet(game, session, shown, (p, want) => { sheet.close(); if (want === undefined) goTo(p); else leadTo(p, want); }, refresh, (x) => (isOpen(session.life, x) ? edit(x, -1, showEnnui) : showTook(x)), (x) => edit(x, -1, showEnnui), nights.worth()));
 }
 /** What a habit took of it, and what there is to do about that. */

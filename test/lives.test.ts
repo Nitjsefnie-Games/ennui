@@ -132,6 +132,9 @@ test('whoever has too little for it keeps what they have, and early in a first l
   const young = moved(whole.begin(1), 1);
   expect(learning(young)).toBeUndefined();
   expect(learn(young)).toBe(young);
+  // After half an hour there is something in it, however few places have opened.
+  expect(learning({ ...young, now: 1799 })).toBeUndefined();
+  expect(learning({ ...young, now: 1800 })).toBe(40);
   expect(learning(end(old))).toBe(40);
 });
 

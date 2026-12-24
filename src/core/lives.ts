@@ -9,8 +9,8 @@ const BY_HEART = 2;
 export const GOES = 4;
 /** What the first takes, and by how much each takes more than the one before. */
 const [GO, MORE] = [40, 10];
-/** So many places have to have opened in a first life before there is anything in it that anybody would want to know by heart. */
-const SEEN = 3;
+/** So many places have to have opened in a first life before there is anything in it that anybody would want to know by heart, or so many seconds have to have gone by: from then on there is always something to want. */
+const [SEEN, LIVED] = [3, 1800];
 /** The pastimes every life begins with, and how many follow them in a later one. */
 const OPENING = 2;
 const DEALT = 3;
@@ -33,7 +33,7 @@ export const gone = ({ learnt }: Pick<Life, 'learnt'>): number => Object.values(
 export const placesIn = (life: Life): number => MEMORIES + Math.floor(gone(life) / GOES);
 /** What the next moment takes. Nothing where there is no more to be learnt, nor early in a first life. */
 export const learning = (life: Life): number | undefined =>
-  gone(life) >= BY_HEART * GOES || (life.no === 1 && life.deal.filter((p) => life.pastimes[p]).length < SEEN) ? undefined : GO + MORE * gone(life);
+  gone(life) >= BY_HEART * GOES || (life.no === 1 && life.now < LIVED && life.deal.filter((p) => life.pastimes[p]).length < SEEN) ? undefined : GO + MORE * gone(life);
 /** What no habit uses up, beside what is put by in places: all of it, where the player has said so, or else what the next moment takes for whoever is in the middle of the four that make room for one thing more, and knows what that is. */
 export const reserved = (life: Life): number => (life.shut ? life.ennui : gone(life) % GOES > 0 && (life.no > 1 || isOver(life)) ? (learning(life) ?? 0) : 0);
 /** The same with this one gone through once more. It is the last of them from then on: several can be gone through in one moment. */

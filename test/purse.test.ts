@@ -5,11 +5,12 @@ import { boredom, felt, idle, tedium } from '../src/core/habits.ts';
 import { reserved } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { HabitDraft, Life, Spent } from '../src/core/types.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { price, tellable, type Dead, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { plenty, sayFelt } from '../src/ui/ennui.ts';
+import { news, plenty, sayFelt } from '../src/ui/ennui.ts';
 import { inOne, sayTook, tookSince } from '../src/ui/took.ts';
 
 /** How much ennui a hand can make, what habits may use of it, and what is said of that. */
@@ -182,14 +183,27 @@ test('what habits took is told by whose doing it was, with all that was paid for
 
 test('what ennui is is said once as soon as there is any, and then once each what it could be for', () => {
   const life: Life = pass({ ...saved('v5-second-life'), ennui: 154, learnt: {} }, 1);
-  const says = (ennui: number, said: Record<string, number>, of = life) => plenty(game, { life: { ...of, ennui }, said })?.key;
+  const says = (ennui: number, said: Record<string, number>, of = life) => plenty(game, { life: { ...of, ennui }, said })?.keys[0];
   expect(says(2, {})).toBeUndefined();
   expect(says(3, {})).toBe('ennui');
   expect(says(39, { ennui: 1 })).toBeUndefined();
   expect(says(40, { ennui: 1 })).toBe('heart');
   expect(says(154, { ennui: 1, heart: 1 })).toBeUndefined();
-  // Nobody is told of what they have too little for.
   expect(says(45, { ennui: 1 }, { ...life, learnt: { ember: { n: 1, at: 1 } } })).toBeUndefined();
+});
+
+test('whoever has some to spare hears once of each large thing that there is to want, also where it takes more than that, and not while they have put something by', () => {
+  const life: Life = structuredClone({ ...saved('v12-pastime-7'), ennui: 40 });
+  const s = life.pastimes.ember!.s as Ember;
+  Object.assign(s.post, { open: s.said.company, read: false, put: false });
+  const said = Object.fromEntries(['ennui', 'heart', ...news(game, { life, said: {} }).filter((x) => x !== 'want ember.letter')].map((x) => [x, 1]));
+  const told = plenty(game, { life, said })!;
+  expect(told.keys).toEqual(['want ember.letter']);
+  expect(told.text).toContain('90');
+  expect(plenty(game, { life: { ...life, ennui: 39 }, said })).toBeUndefined();
+  expect(plenty(game, { life, said: { ...said, 'want ember.letter': 1 } })).toBeUndefined();
+  s.post.put = true;
+  expect(plenty(game, { life, said })).toBeUndefined();
 });
 
 test('with several pages to choose from one page gives only so much at one go, and all of it again after some minutes', () => {
