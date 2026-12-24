@@ -334,7 +334,7 @@ export const bazaarView: View = {
     function keeping(s: Bazaar, it: Parcel): (Node | string)[] {
       const [bad, n, off] = [wrong(s), fetched(s.parcels), disturbs(s)];
       return [h('p', {}, h('b', {}, `${capital(whatOf(it).say)}. `), `${it.from} has left it here${it.key === YOURS ? '' : ' until it is fetched'}, and it is not to be swapped. It wants ${sayNeeds(it)}. `, bad ? `Now it is ${sayWrong(bad)}. ${whatOf(it).misses}` : it.key === YOURS ? 'It has that. It will not be long now.' : 'It has that, and somebody is on the way for it.', off.length > 0 ? ` In the way of it: ${list(off.map((k) => GOODS[k].say))}.` : '', n > 0 ? ` ${n === 1 ? 'One thing has' : `${capital(NUMBER[n] ?? 'a great many')} things have`} been fetched from here so far.` : ''),
-        chip('Put it away', false, () => choose(undefined))];
+        chip('Back to the table', false, () => choose(undefined))];
     }
 
     /** What there is to do about whoever cannot sleep, and about whoever does. */
@@ -408,7 +408,7 @@ export const bazaarView: View = {
     /** What is to be true here, and what is already. */
     function signing(s: Bazaar, ennui: number): (Node | string)[] {
       const { aim, wet, offer, up } = s.signs;
-      const away = chip('Put it away', false, () => choose(undefined));
+      const away = chip('Back to the table', false, () => choose(undefined));
       const already = up.length > 0 ? h('p', { class: 'dim' }, aim === '' && offer.length === 0 ? '' : 'Already so: ', ...up.map((x) => h('span', {}, h('b', {}, `${sayLine(x)}. `), `${capital(sayThen(x))}. `))) : '';
       if (aim === '') return offer.length === 0 ? [h('div', { class: 'top' }, already, away)] : [h('div', { class: 'top' }, h('p', {}, 'The painter only paints what is true. Which of these is it to be?'), away),
         h('div', { class: 'lines' }, ...offer.map((x) => h('button', { class: 'chip sentence', onclick: () => act('aim', { line: x }) }, h('b', {}, `${sayLine(x)}.`), h('span', {}, sayTask(x, s.signs)), h('span', { class: 'dim' }, `From then on ${sayThen(x)}.`)))),
@@ -433,7 +433,7 @@ export const bazaarView: View = {
 
     /** With a shorter way to say it, for where there is no room for all of it. */
     const either = (el: HTMLButtonElement, less: string) => { el.setAttribute('aria-label', el.textContent!); el.replaceChildren(h('span', { class: 'full' }, el.textContent!), h('span', { class: 'brief' }, less)); return el; };
-    const alone = (life: Life) => [h('p', {}, sayAlone(life)), chip('Put it away', false, () => choose(undefined))];
+    const alone = (life: Life) => [h('p', {}, sayAlone(life)), chip('Back to the table', false, () => choose(undefined))];
     function saying(s: Bazaar): (Node | string)[] {
       const c = chosen;
       if (c?.what === 'thing') return [h('p', {}, h('b', {}, `${capital(GOODS[c.id as Kind].say)}. `), about(s, c.id as Kind), stays(s, c.id as Kind), ' ', host.habits(c.id as Kind, GOODS[c.id as Kind].say) ?? ''),
@@ -479,18 +479,18 @@ export const bazaarView: View = {
         const same = (q: Quality) => s.cries > 0 && s.cry === q && s.how === how;
         return [h('p', {}, how === 'bring' ? 'Six people hear it, and most of them bring what you call for, and name what they want for it.' : 'Six people hear it, and most of them want what you call out. Have it here when they come.', calling(s) ? ` What you have called out holds until ${MORE[s.cries]} heard it.` : s.by > 0 ? ' No habit calls out anything before six have heard what you say.' : '', ' ', host.habits('cry', 'what you call out') ?? ''),
           h('div', { class: 'chips two' }, chip('who bring', how === 'bring', () => { how = 'bring'; said = ''; update(host.life()); }), chip('who want', how === 'want', () => { how = 'want'; said = ''; update(host.life()); })),
-          h('div', { class: 'chips' }, ...QUALITIES.map((q) => chip(q === 'food' ? 'food' : QUALITY_SAY[q].replace('something ', ''), same(q), () => act('cry', { how, what: q }), same(q) || doubted(s, q))), chip('Put it away', false, () => choose(undefined)))];
+          h('div', { class: 'chips' }, ...QUALITIES.map((q) => chip(q === 'food' ? 'food' : QUALITY_SAY[q].replace('something ', ''), same(q), () => act('cry', { how, what: q }), same(q) || doubted(s, q))), chip('Back to the table', false, () => choose(undefined)))];
       }
       if (c?.what === 'turn') return [h('p', {}, 'Most of those who are new here come from where the post points, and bring what there is there. ', host.habits('post', 'the post') ?? ''), h('div', { class: 'chips ways-in' }, ...s.roads.map((r) => {
         const b = chip(ROAD_SAY[r] + (r === s.shut ? ', closed' : ''), s.post === r, () => act('turn', { road: r }), s.post === r);
         b.setAttribute('aria-label', `${b.textContent}: ${list(fromThere(s, r).map((k) => GOODS[k].say)) || 'nobody knows yet what they bring'}`);
         b.append(html(h('span', {}), fromThere(s, r).map(icon).join('')));
         return b;
-      }), chip('Put it away', false, () => choose(undefined)))];
+      }), chip('Back to the table', false, () => choose(undefined)))];
       if (c?.what === 'book') {
         const all = debtors(s);
         return [h('p', {}, all.length > 0 ? 'They owe you. Remind them, and they pay now, and less.' : 'Nobody owes you anything. Somebody who brings nothing might.'),
-          h('div', { class: 'chips' }, ...all.map((d) => chip(`${d.name}, for ${GOODS[d.owes as Kind].say}`, false, () => act('remind', { who: `d${d.id}` }))), chip('Put it away', false, () => choose(undefined)))];
+          h('div', { class: 'chips' }, ...all.map((d) => chip(`${d.name}, for ${GOODS[d.owes as Kind].say}`, false, () => act('remind', { who: `d${d.id}` }))), chip('Back to the table', false, () => choose(undefined)))];
       }
       if (isOpen(s)) return taken(s);
       const chips = [
@@ -632,7 +632,7 @@ export const bazaarView: View = {
         book.dataset.is = print;
         book.hidden = !open;
         const had = book.contains(focus);
-        book.replaceChildren(...(open ? [h('div', { class: 'top' }, h('h2', {}, 'What people come back with'), chip('Put it away', false, () => { choose(undefined); say.querySelector('button')?.focus(); })),
+        book.replaceChildren(...(open ? [h('div', { class: 'top' }, h('h2', {}, 'What people come back with'), chip('Back to the table', false, () => { choose(undefined); say.querySelector('button')?.focus(); })),
           h('ul', { class: 'known' }, ...s.known.map((k) => {
             const [back, want] = turns(s, k)!;
             const li = h('li', { 'aria-label': `Whoever is given ${GOODS[k].say} comes back with ${GOODS[back].say}, and wants ${sayWant(want as Want)}` });

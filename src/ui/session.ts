@@ -3,6 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went, type Wish } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
+import { canPromise, promisedBy, type Vow } from './inname.ts';
 import { rightOf } from '../twists/right.ts';
 import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
@@ -94,6 +95,8 @@ export class Session {
   trouble = '';
   /** Who was called when something was last done, and which of their deeds could be done. */
   called: { h: Habit; did: readonly DoCard[] }[] = [];
+  /** What habits have promised in the player's name, until they have been told. */
+  vows: Vow[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   why: Reasons;
   /** Since when anybody has listened: what habits did before that is known only of the last absence, which can be lived again. */
@@ -122,6 +125,7 @@ export class Session {
 
   #take(save: Save) {
     this.minutes.forget();
+    this.vows = [];
     this.life = save.life;
     this.left = save.left;
     this.kept = save.kept;
@@ -176,6 +180,7 @@ export class Session {
 
   /** What is known of habits is of this life, and begins now. */
   #listen(theirs = new Theirs(this.#game, this.life)) {
+    if (theirs !== this.theirs) this.vows = [];
     [this.why, this.listens, this.theirs] = [new Reasons(this.#game), this.life.now, theirs];
   }
 
@@ -187,7 +192,12 @@ export class Session {
     const told: Tale[] = [];
     /** Habits that have had the last word in what a hand was working with, and when. */
     const last: { h: number; at: Tick }[] = [];
+    /** What habits did that may have promised something, with what was told of it: what that takes is known once it is done. */
+    const gave: { h: number; did: readonly DoCard[]; told?: Tale }[] = [];
+    const listens = alone && canPromise(this.#game, this.life);
+    const gives = (h: Habit, did: readonly DoCard[]) => { if (did.some((c) => this.#game.pastimes.get(c.p)?.deeds[c.key]?.costs)) gave.push({ h: h.id, did, ...(!alone && { told: told.findLast((t) => t.h === h.id) }) }); };
     const witness: Witness = { call: (h, call, did) => {
+      gives(h, did);
       if (input.do === 'deed') this.called.push({ h, did });
       this.theirs.called(this.life, h, did, call.card === 0);
     }, tale: (t, w) => {
@@ -200,8 +210,16 @@ export class Session {
       if (this.worked.habit(p, all, at)) last.push({ h: h.id, at });
     } };
     // What came of something that they have set going is all that is asked of an absence, and nothing once that is known.
-    const waits: Witness = { call() {}, tale: (t, w) => { if (this.theirs.awaits) this.theirs.comes([{ ...t, w }]); } };
-    const next = this.#game.step(this.life, input, !alone ? witness : this.theirs.awaits ? waits : undefined);
+    const waits: Witness = { call: (h, _, did) => gives(h, did), tale: (t, w) => { if (this.theirs.awaits) this.theirs.comes([{ ...t, w }]); } };
+    const next = this.#game.step(this.life, input, !alone ? witness : this.theirs.awaits || listens ? waits : undefined);
+    for (const { h, did, told } of gave) {
+      const price = promisedBy(this.#game, next, did);
+      if (price === undefined) continue;
+      // Of a night each habit is told of once.
+      const same = alone ? this.vows.find((x) => x.h === h && !x.told) : undefined;
+      if (same) Object.assign(same, { n: same.n + 1, price });
+      else this.vows.push({ h, n: 1, price, ...(told && { told }) });
+    }
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);

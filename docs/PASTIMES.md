@@ -69,7 +69,8 @@ smallest complete example.
   What the habit has to do with stands above all of them without that.
 - **A deed may cost ennui,** a hand and a habit alike: `can` asks whether `ctx.ennui` is enough, `because` says so when it is not, and `act` takes it with
   `ctx.spend`, with whom and what it is for (“to tell Rook about Corrie”), which can be read afterwards. It then competes with habits, and nobody is paid for being bored by it.
-  A habit can empty the purse in a night, so give it a sense of what is left, and say in `costs` what it takes, which stands on the card before anybody has paid for it.
+  A habit can empty the purse in a night, so give it a sense of what is left, and say in `costs` what it takes, which stands on the card before anybody has paid for it, and beside the press that wakes several at once.
+  What is only promised ends in “, later”: “about 34 ennui, later”. The page says so as a habit promises it, with the way to that habit.
   Its `because` says “it takes 32 ennui to …, and there was less than that”, in these words: a habit that was short of it three times running is told apart by them, and says so.
   A deed that takes something else that is short says so there as well: “20 sacks”. That stands on its button, too.
 - **What bores a hand has been asked for.** `answers` names the signal that does so, once for each time that it comes, and so does any signal here whose subject is among the choices of the deed, once for each of those it is about. All else that a hand does, everywhere together, has only so much ennui in it (`isAsked` and `IDLE` in
@@ -283,6 +284,7 @@ life outside.
    to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
    Where one or two deeds of that row belong to what is open, the mark names them by their keys (`data-asks="grant refuse"`), and they stay beside the line.
    The question itself can be read whole at 390 by 664 for as long as its answers are on the page: it stands before all else that is said there, and what there is no room for beside it waits. One that is decided without the player says how long it waits, and that time does not run out while a hand is seeing to it.
+   An answer that holds for as long as the life lasts is chosen with one key and said with another, further down (`forLife` in `src/ui/forlife.ts`): it comes where there was something to go on with, and no tap that was meant for that may settle it.
    Leave the mark out where the answers stand in the shared row of buttons, and where they open into room that is there in any case.
 9. **Time stands still behind what is there to be read.** Whatever covers the picture with something to read, and does not live by time itself, is marked `data-still` for as long as it is there. Nobody dies behind it, and each deed done on it takes a second. What does live by time says so.
 

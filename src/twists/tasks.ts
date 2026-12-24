@@ -28,7 +28,7 @@ export interface Outcome {
   /** What it took: how many habits had a hand in it, with how many cards, and whether none of them had been there, as it is, before somebody asked. */
   took?: { habits: number; cards: number; anew: boolean };
 }
-/** What somebody has only thought of for it: habits that are nobody's yet, and those that there are but had better not be, by their numbers. */
+/** What somebody has only thought of for it: habits that are nobody's yet, and those that there are but had better not be, by their numbers. A draft with a number is the habit of that number in other words, and stands in its place. */
 export interface Slate {
   drafts: HabitDraft[];
   struck: number[];
@@ -114,9 +114,16 @@ export function soFar(life: Life, pastimes: Places): Came[] | undefined {
 
 /** Habits on the slate have numbers of their own while they are tried, which nobody else is going to have. */
 export const SLATE = 1_000_000;
-/** The habits there are with all that is on the slate, as they stand when it is lent: each is written after the one before it, and takes no room. */
-export const withSlate = (habits: readonly Habit[], { drafts, struck }: Slate, now: Tick): Habit[] =>
-  drafts.reduce<Habit[]>((all, x, i) => written(all, { ...fresh(x, SLATE + i, now), nature: true }), habits.map((h) => (struck.includes(h.id) ? { ...h, on: false } : h)));
+/** Those that rest for the slate: whatever is struck out, and whatever stands there in other words. */
+const restsFor = ({ drafts, struck }: Slate): number[] => [...struck, ...drafts.flatMap((x) => (x.id !== undefined && !struck.includes(x.id) ? [x.id] : []))];
+/** The habits there are with all that is on the slate, as they stand when it is lent: each is written after the one before it, or after the one whose place it takes, and needs no room. */
+export function withSlate(habits: readonly Habit[], slate: Slate, now: Tick): Habit[] {
+  const rest = restsFor(slate);
+  return slate.drafts.reduce<Habit[]>((all, x, i) => {
+    const [h, at] = [{ ...fresh(x, SLATE + i, now), nature: true as const }, all.findIndex((y) => y.id === x.id)];
+    return at < 0 ? written(all, h) : all.toSpliced(at + 1, 0, h);
+  }, habits.map((h) => (rest.includes(h.id) ? { ...h, on: false } : h)));
+}
 /** What was lent for the night that began with this life, and the habits that there would have been without that. Nothing where nothing was lent. */
 export function loanOf(left: Life | undefined): { drafts: Habit[]; struck: readonly number[]; own: Habit[] } | undefined {
   const out = left && tasksOf(left)?.out;
@@ -221,10 +228,10 @@ export const MOST = 8;
 function read(text: string | undefined): HabitDraft | undefined {
   try { return JSON.parse(text ?? '') as HabitDraft; } catch { return undefined; }
 }
-/** Whether all of its words have been met, and nothing on it is missing. How much there is in the mind already is no matter. */
-function isPlain(draft: HabitDraft | undefined, ctx: Ctx): boolean {
+/** Whether all of its words have been met, and nothing on it is missing. How much there is in the mind already is no matter. One that is to stand in the place of a habit needs one that can be changed, and that nothing else on the slate (`others`) stands for. */
+function isPlain(draft: HabitDraft | undefined, others: readonly HabitDraft[], ctx: Ctx): boolean {
   const { life, pastimes } = ctx.mind!;
-  return !!draft && draft.id === undefined && Array.isArray(draft.ifs) && Array.isArray(draft.dos) && !!draft.when && refusal(life, pastimes, draft, 0) === undefined;
+  return !!draft && (draft.id === undefined || (life.habits.some((h) => h.id === draft.id && !h.nature) && !others.some((x) => x.id === draft.id))) && Array.isArray(draft.ifs) && Array.isArray(draft.dos) && !!draft.when && refusal(life, pastimes, draft, 0) === undefined;
 }
 
 /** What could go on an empty slate from the last night that was had: whatever is nobody's by now, and whoever was struck out and is still there. */
@@ -232,7 +239,9 @@ export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined
   const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   const mine = new Set(habits.filter((h) => h.on).map(same));
   const { drafts, struck } = s.again ?? { drafts: s.loan, struck: [] };
-  const left = { drafts: drafts.filter((x) => !mine.has(same(x))), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
+  // Whoever has gone since, or cannot be changed any more, has nobody in their place.
+  const placed = ({ id, ...x }: HabitDraft): HabitDraft => (id !== undefined && habits.some((h) => h.id === id && h.on && !h.nature) ? { ...x, id } : x);
+  const left = { drafts: drafts.filter((x) => !mine.has(same(x))).map(placed), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
   return s.now && s.slate.drafts.length + s.slate.struck.length === 0 && left.drafts.length + left.struck.length > 0 ? left : undefined;
 }
 
@@ -250,8 +259,8 @@ export const tasks: Room<Tasks> = {
   leaves(s, ctx) {
     const mind = ctx.mind!;
     if (!s.now || !s.slate.lent || s.out) return;
-    const lent = s.slate.drafts.map((x) => { const h = mind.write(x); h.nature = true; return h.id; });
-    const rest = s.slate.struck.filter((id) => mind.life.habits.some((h) => h.id === id && h.on));
+    const lent = s.slate.drafts.map((x) => { const h = mind.write(x, x.id); h.nature = true; return h.id; });
+    const rest = restsFor(s.slate).filter((id) => mind.life.habits.some((h) => h.id === id && h.on));
     for (const id of rest) mind.rest(id, false);
     s.out = { lent, rest };
   },
@@ -340,7 +349,7 @@ export const tasks: Room<Tasks> = {
     /** A habit goes on the slate, as text, or in the place of the one that stands there (`at`). Whatever is changed there has not been tried yet. */
     note: {
       say: 'write it on the slate', handOnly: true, light: true,
-      can: (s, { at = '', draft }, ctx) => !!s.now && (at === '' ? s.slate.drafts.length < MOST : !!s.slate.drafts[Number(at)]) && draft !== undefined && isPlain(read(draft), ctx),
+      can: (s, { at = '', draft }, ctx) => !!s.now && (at === '' ? s.slate.drafts.length < MOST : !!s.slate.drafts[Number(at)]) && draft !== undefined && isPlain(read(draft), s.slate.drafts.filter((_, i) => at === '' || i !== Number(at)), ctx),
       act(s, { at = '', draft }) {
         const x = read(draft)!;
         s.slate = { drafts: at === '' ? [...s.slate.drafts, x] : s.slate.drafts.with(Number(at), x), struck: s.slate.struck };

@@ -10,6 +10,7 @@ import { h } from './dom.ts';
 import { ASLEEP, foretoldAlone, sayWake } from './foretold.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
+import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { countedBy, helps, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
@@ -50,23 +51,29 @@ export function asleep(game: Game, session: Session, redraw: () => void, first?:
   const { life } = session;
   const lots = session.asleep();
   if (lots.length === 0) return false;
-  const [good, others] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, `You have laid ${lots.flat().length} habits to rest, in ${lots.length} lots.`))];
-  const helpful = (el: HTMLElement) => { if (lots.length < LOTS) return; good.append(el); others.hidden = others.childElementCount < 2; };
+  const [good, lines] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, `You have laid ${lots.flat().length} habits to rest, in ${lots.length} lots.`))];
+  const helpful = (el: HTMLElement) => { if (lots.length < LOTS) return; good.append(el); lines.hidden = lines.childElementCount < 2; };
   const each = lots.map((all) => {
     let room = mind(life) - cardsHeld(life);
-    let fit = 0;
-    for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
+    const fitting: Habit[] = [];
+    for (const x of all) if (roomFor(life, x) <= room) { room -= roomFor(life, x); fitting.push(x); }
+    const fit = fitting.length;
     const [one, some] = [all.length === 1, fit < all.length];
+    // What they give and promise in the player's name is said before the press, and one press does without that.
+    const givers = giversIn(game, life, fitting);
+    const others = fitting.filter((x) => !givers.some((y) => y.x === x));
     const key = h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again');
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
       one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { if (isGood(game, v)) helpful(el); key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0 && first) first.append(el); else if (!odds.wish && odds.better > 0) helpful(el); if (isAgainst(odds)) key.textContent = sayWake({ word: 'rest' }, key.textContent!); }),
+      givers.length > 0 && h('p', { class: 'in-your-name' }, sayGivers(game, life, givers)),
       h('div', { class: 'row' }, key,
+        givers.length > 0 && others.length > 0 && h('button', { onclick: () => { session.wake(others); redraw(); } }, `Wake ${others.length === 1 ? 'the other one' : `the other ${others.length}`}`),
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
     return el;
   });
   if (lots.length < LOTS) return h('section', { class: 'asleep' }, ...each);
-  others.append(...each);
-  return h('section', { class: 'asleep' }, good, others);
+  lines.append(...each);
+  return h('section', { class: 'asleep' }, good, lines);
 }
 
 /** So many of the things that they were written for are named. */
@@ -131,6 +138,9 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const rest = h('button', { onclick: () => { session.lay(ids()); back(); } });
   /** All that would be laid to rest, wherever on the page they are marked. */
   const names = h('p', { class: 'marked-ones' });
+  /** Those of them whose work nobody else does, and one press that leaves them out of it. */
+  const [missed, spare] = [h('p', { class: 'in-your-name' }), h('button', { onclick: () => { const only = onlyOnes(life, marked()).flat(); choose(ids().filter((id) => !only.some((x) => x.id === id))); } })];
+  const marked = () => all.filter((x) => chosen.has(x.id));
   const leave = h('button', { onclick: back }, 'Leave them be');
   /** The one that does the better thing is lit, and neither while that is not known or cannot be said. */
   const light = (better: number) => { rest.classList.toggle('main', better > 0); leave.classList.toggle('main', better < 0); };
@@ -154,6 +164,11 @@ export function together(game: Game, session: Session, own: string, back: () => 
     rest.disabled = now.length === 0;
     sum.hidden = names.hidden = now.length === 0;
     names.textContent = `Marked: ${all.filter((x) => chosen.has(x.id)).map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`;
+    const only = onlyOnes(life, marked());
+    missed.textContent = sayOnly(game, life, only);
+    missed.hidden = only.length === 0;
+    spare.hidden = only.length === 0 || only.flat().length === now.length;
+    spare.textContent = `Unmark ${only.flat().length === 1 ? 'that one' : `those ${only.flat().length}`}`;
     hint.hidden = now.length > 0;
     mark.hidden = those.hidden && none.disabled;
   }
@@ -230,7 +245,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     mark, first, others,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',
     h('p', { class: 'note' }, SCALE),
-    h('div', { class: 'row foot' }, hint, names, sum, rest, leave));
+    h('div', { class: 'row foot' }, hint, names, missed, sum, rest, leave, spare));
   // It is lived as soon as it is on the page.
   requestAnimationFrame(live);
   return body;

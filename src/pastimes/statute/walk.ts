@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom.ts';
+import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { came, DEAREST, evening, HOURS, ready, rest, sayYours, share, SPARE, timeOf, turned, whole, wondered } from './keeping.ts';
@@ -69,7 +70,7 @@ export function walk(host: Host): { el: HTMLElement; update(s: Statute, ennui: n
     return [[p(keep.broke.length === 0 ? known(host) ? 'You have kept every one of them for a whole day. They are looking at you as one looks at somebody who has practised.' : `You have kept every one of them for a whole day. “So it can be done,” says ${keep.by}. Nobody had been sure of that, and you least.`
       : `“If you cannot, nobody has to,” says ${keep.by}. ${gone === 0 ? 'Whatever you broke is not on the board any more in any case.' : gone === 1 ? 'The line that you broke is wiped out.' : 'The lines that you broke are wiped out.'}`),
     p(known(host) ? 'They turn the board round again, and wait for you to say how it is to be read. Whatever you say holds for as long as this life lasts.' : 'They turn the board round again. “But how is one to read it?” Nobody has ever said. Whatever you say now holds for as long as this life lasts.')],
-    GUESSES.map(({ how, say, then }) => h('button', { class: 'guess', 'data-key': `how-${how}`, onclick: () => { host.deed('readby', { how }); } }, h('b', {}, `${say}.`), ' ', h('small', {}, then)))];
+    forLife(GUESSES.map(({ how, ...x }) => ({ value: how, ...x })), 'guess', (how) => { host.deed('readby', { how }); })];
   }
 
   function update(s: Statute, ennui: number) {

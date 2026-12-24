@@ -305,6 +305,13 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .kept-night p { margin: 8px 0; }
 .asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .asleep:empty { display: none; }
+/* What holds for a life is chosen with one key and said with another. */
+#game .for-life { min-height: 46px; font-weight: bold; }
+#game .for-life:disabled { opacity: 1; color: color-mix(in srgb, currentColor 62%, transparent); }
+#game [aria-pressed='true']:has(~ .for-life) { box-shadow: inset 0 0 0 2px currentColor; }
+/* What is done in the player's name, or by nobody else, before the press that brings it about. */
+.sheet .in-your-name { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--light); font-size: 0.92rem; line-height: 1.35; }
+.sheet .in-your-name:empty { display: none; }
 .asleep p { margin: 0; }
 .asleep div + div:not(.row) { margin-top: 10px; }
 .asleep .row { margin: 6px 0 0; }
@@ -327,6 +334,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .together .pick[aria-pressed='true'] span { opacity: 0.6; }
 .together .foot { border-top: 1px solid var(--edge); }
 /* All that is marked is named, also what is out of sight. */
+.together .foot .in-your-name { flex-basis: 100%; max-height: 4.2em; overflow-y: auto; font-size: 0.85rem; }
 .together .marked-ones { flex-basis: 100%; margin: 4px 0 0; max-height: 4.2em; overflow-y: auto; font-size: 0.85rem; line-height: 1.35; color: var(--dim); }
 /* The words change with every press, and the list above them does not move. */
 .together .foot .ahead { flex-basis: 100%; min-height: 5.2em; }
