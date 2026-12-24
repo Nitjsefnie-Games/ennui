@@ -794,10 +794,13 @@ function leaving(s: Bazaar, ctx: Ctx) {
     if (s.n >= g.till) {
       s.guests.splice(i, 1);
       if (s.missed.on) s.missed.by[g.want] = (s.missed.by[g.want] ?? 0) + 1;
-      if (ctx.now - s.away.at > 3 * BEAT && watched(ctx) && s.away.left.length < 4) s.away.left.push({ name: g.name, has: g.has, want: g.want });
+      const unseen = ctx.now - s.away.at > 3 * BEAT && watched(ctx);
+      if (unseen && s.away.left.length < 4) s.away.left.push({ name: g.name, has: g.has, want: g.want });
       s.word -= s.word >> (s.table.some((t) => t && fits(s, t.kind, g.want)) ? 6 : 7);
       s.past.waved ??= s.seen;
       if (went(s, ctx, g)) leavesBehind(s, ctx, g);
+      // Whoever comes back is told of all of them at once.
+      else if (unseen) ctx.tell('left', 1, { who: g.name, what: sayWant(g.want) }, 'comes', { way: 0, quiet: true });
       else tell(s, ctx, 'left', 2, { who: g.name, what: sayWant(g.want) }, 'comes', () => so.goes(s, g));
       keepLast(s.went, g.name);
       if (g.want === s.cry && s.how === 'want' && s.cries > 0 && !s.table.some((t) => t && fits(s, t.kind, g.want))) {
