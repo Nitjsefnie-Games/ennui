@@ -20,16 +20,6 @@ import { capital, nameIn } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
 
-/** By how much all of it is so, where that is a matter of more and less. */
-function sayMet(needs: readonly Need[], tried: readonly Tried[]): string {
-  return needs.flatMap((need, i) => {
-    if (need.of === 'evening' || need.of === 'morning') return [];
-    const all = tried.map((x) => Number(sayCame(need, x.came[i]!)));
-    const [least, most] = [Math.min(...all), Math.max(...all)];
-    return [`${capital(need.say)}: ${least === most ? `${least} each time` : `between ${least} and ${most}`}.`];
-  }).join(' ');
-}
-
 /** What there is on the slate is only tried, whatever is done there. */
 const TRIED = 'It is only tried, on these four nights. Once all four are what they want it is lent to you for the night, for nothing.';
 const LENT = 'It is lent to you for the night, for nothing. In the morning it is gone, but for what you want to keep.';
@@ -154,7 +144,7 @@ export class Nights {
     const begins = this.#begins(life);
     const key = JSON.stringify([life.seed, life.no, this.#task?.p, this.#task?.key, this.#task?.d, this.#night, begins]);
     const eve = tonight(game, session);
-    if (this.#bench?.key !== key || !(this.#solved || this.#slate.lent || isAskedStill(this.#bench.of, eve, life))) {
+    if (this.#bench?.key !== key || !(this.#solved || isAskedStill(this.#bench.of, eve, life))) {
       const of = begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page);
       this.#moves({ key, of, life: this.#asked(of), eves: [] });
     }
@@ -227,7 +217,7 @@ export class Nights {
         el.classList.toggle('all-met', good === OTHERS);
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
         if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
-        said.textContent = good === OTHERS ? `${['All four are what they want.', sayMet(needs, all)].filter(Boolean).join(' ')} They have heard, and are getting out their good shoes. Tonight is a fifth.` : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
+        said.textContent = good === OTHERS ? 'All four are what they want. They have heard, and are getting out their good shoes. Tonight is a fifth.' : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
         if (same && good < OTHERS) said.textContent = `So it is already: ${said.textContent!.replace(/^./, (x) => x.toLowerCase())}`;
         looks?.replaceChildren(looks.firstElementChild!, ...all.map(({ last }, k) => h('p', {}, h('b', {}, `${k + 1}. `), placesIn(needs).map((p) => this.#to.describe(p, last)).join(' '))));
         then?.(all);
