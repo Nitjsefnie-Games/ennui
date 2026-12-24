@@ -420,7 +420,7 @@ let righted = rightOf(session.life)?.last?.at;
 /** What there is in that is seen to come. Of an absence the morning tells. */
 function tellRight() {
   const last = rightOf(session.life)?.last;
-  if (last && last.at !== righted && !last.away && session.away === 0) floats(`+${last.ids.length * PAYS} for being right`, 6000);
+  if (last && last.at !== righted && !last.away && session.away === 0) floats(`+${last.all.length * PAYS} for being right`, 6000);
   righted = last?.at;
 }
 /** Whoever has far more ennui than they need hears once what it could be for. */
@@ -1529,9 +1529,10 @@ const sayYouWanted = (): string => (session.wished ? `You wanted ${sayWanted(gam
 function wereRight(to: number, back: () => void): HTMLElement | false {
   const { life } = session;
   const last = rightOf(life)?.last;
-  const all = last?.away && last.at === to ? last.ids.flatMap((id) => life.habits.find((x) => x.id === id) ?? []) : [];
-  return all.length > 0 && h('p', { class: 'were-right' }, ...all.flatMap((x, i) => [i === 0 ? '' : i === all.length - 1 ? ' and ' : ', ', wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))]),
-    ` did what you had written ${all.length === 1 ? 'it' : 'them'} for, for the first time, and nobody was there to be bored by it. That is ${last!.ids.length * PAYS} ennui, now that you are.`);
+  const all = last?.away && last.at === to ? last.all.flatMap(({ id, say }) => { const x = life.habits.find((y) => y.id === id); return x ? [{ x, say }] : []; }) : [];
+  const each = ({ x, say }: (typeof all)[number], i: number) => [i === 0 ? '' : i === all.length - 1 ? ', and ' : ', ', wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back)), say && ` ${say}`];
+  return all.length > 0 && h('p', { class: 'were-right' }, `${all.length === 1 ? 'A habit' : `${all.length} habits`} did for the first time what you had written ${all.length === 1 ? 'it' : 'them'} for: `, ...all.flatMap(each),
+    `. Nobody was there to be bored by it. That is ${last!.all.length * PAYS} ennui, now that you are.`);
 }
 
 /** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. */
@@ -1821,6 +1822,7 @@ function renew() {
   unread.forget();
   brief = undefined;
   reminded.clear();
+  righted = rightOf(session.life)?.last?.at;
   troubles = [];
   quiet = 0;
   newest = '';

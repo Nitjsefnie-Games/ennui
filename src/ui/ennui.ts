@@ -61,8 +61,9 @@ export function atHand(game: Pick<Game, 'pastimes' | 'doable' | 'look'>, life: L
   return life.deal.flatMap((p): AtHand[] => {
     const left: Life = { ...life, ennui: 0, tired: { ...life.tired } };
     const had = (key: string, asked: boolean) => { const was = left.ennui; bores(left, `${p}.${key}`, asked, false); return left.ennui - was; };
-    const mine = known.filter((x) => x.p === p).map(({ key }) => ({ key, asked: isAsked(life, p, key, game.pastimes.get(p)!.deeds[key]!.answers) })).sort((a, b) => Number(b.asked) - Number(a.asked));
-    const some = mine.filter(({ key, asked }) => {
+    const mine = known.filter((x) => x.p === p).map(({ key }) => ({ key, asked: isAsked(life, p, key, game.pastimes.get(p)!.deeds[key]!.answers) }))
+      .sort((a, b) => Number(b.asked) - Number(a.asked) || felt(life, `${p}.${b.key}`) - felt(life, `${p}.${a.key}`));
+    const some = mine.slice(0, DEEDS).filter(({ key, asked }) => {
       const first = had(key, asked);
       if (first > 0) for (let i = 1; i < GO; i++) had(key, false);
       return first > 0;
@@ -259,11 +260,11 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const [open, ...others] = life.habits.filter((x) => x.on && isOpen(life, x)).reverse();
     const key = (say: string, small: string, go: () => void) => h('button', { class: 'wide', onclick: go }, h('span', {}, say), h('small', {}, small));
     return h('div', { class: 'on-offer just-now' }, h('h3', {}, 'Where there is some just now'),
-      ...hands.slice(0, PAGES).map(({ p, keys, asked: called, n }) => key(`${name(p)}: ${listed(keys.slice(0, DEEDS).map((x) => chore(p, x)))}`, `up to ${n} ennui${called ? ', and it has been asked for' : ''}`, () => goTo(p))),
+      ...hands.slice(0, PAGES).map(({ p, keys, asked: called, n }) => key(`${name(p)}: ${listed(keys.map((x) => chore(p, x)))}`, `up to ${n} ennui${called ? ', and it has been asked for' : ''}`, () => goTo(p))),
       hands.length === 0 && h('p', { class: 'note' }, 'There is none just now in anything that a hand could do. There is again as soon as something asks for it.'),
       open && key(`“${nameIn(game, life, open)}”${others.length === 0 ? '' : ` and ${others.length === 1 ? 'one other' : `${others.length} others`}`}`, others.length === 0 ? `has not done yet what you wrote it for. ${PAYS} ennui when it does` : `have not done yet what you wrote them for. ${PAYS} ennui for each that does`, () => see(open)),
       asked && key(`They ask for ${asked.say}`, `${asked.n} ennui in the morning after it`, asked.go),
-      !open && life.habits.length > 0 && h('p', { class: 'note' }, `A habit that you have thought of yourself, and not as the page put it before you, brings ${PAYS} the first time that it does what it is for.`));
+      !open && life.habits.length > 0 && h('p', { class: 'note' }, `A new habit that you have thought of yourself, and not as the page put it before you, brings ${PAYS} the first time that it does what it is for.`));
   }
 
   /** All that ennui could be for. Undefined while there is nothing. */
@@ -352,7 +353,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
       h('p', {}, `Where nothing has asked for it there is little ennui in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} more ennui in all, for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
       h('p', {}, `Of one page there is only so much at a time, and more again after some minutes.${sated.length > 0 ? ` Just now there is little left in ${listed(sated)}.` : ''}`),
-      h('p', {}, `What a habit does bores nobody, but for the first time that one does what you have written it for, in your own words: there is nothing so dull as having been right. The same with another word on it has been thought of already. A night that somebody had asked for is worth more than that.`),
+      h('p', {}, `What a habit does bores nobody, but for the first time that a new one does what you have written it for, in your own words: there is nothing so dull as having been right. The same with another word on it has been thought of already. A night that somebody had asked for is worth more than that.`),
       h('p', {}, 'Being away bores nobody, unless something kept coming up and nobody answered it.'),
       often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
       h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.'));

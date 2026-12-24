@@ -1,5 +1,5 @@
 import { titleOf, wordsOn } from '../core/habits.ts';
-import type { Ctx, DoCard, Habit, Life, Room, TaleData, Tick } from '../core/types.ts';
+import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../core/types.ts';
 
 /** There is ennui in having been right: a habit that somebody has thought of themselves does what it was written for, and there is nothing left to wonder about. Each is had once, and what goes on running makes none. */
 
@@ -10,6 +10,8 @@ export const PAYS = 5;
 export const COMES = 600;
 /** So many of those of whom something is to come are remembered, the last ones. */
 const MOST = 40;
+/** So many seconds after one was right with nobody at the page it is looked whether somebody is back. */
+const LOOKS = 60;
 
 /** Whether two are the same but for one word. */
 function isAgain(a: readonly string[], b: readonly string[]): boolean {
@@ -23,27 +25,30 @@ export const namesIn = (text: string): string[] => text.match(NAME) ?? [];
 /** Who is named in what a tale tells of. */
 export const ofWhom = (d: TaleData): string[] => Object.values(d).filter((x): x is string => typeof x === 'string' && /^\p{Lu}\p{L}+$/u.test(x));
 
-/** A habit that has just done something, until it is known whether that was what it was written for. */
-interface Did {
+/** What a habit has done, as it was written then. */
+interface Deed {
   id: number;
+  made: Tick;
   at: Tick;
-  subject: string;
-  deeds: readonly string[];
   /** What it did, seen from what it did it to. */
   say: string;
 }
+/** One that has just done something, until it is known whether somebody else takes it back. */
+interface Did extends Deed { subject: string; deeds: readonly string[] }
 /** One of which something is to come. */
-interface Awaited extends Pick<Did, 'id' | 'at'> { p: string; kinds: readonly string[]; names: readonly string[] }
+interface Awaited extends Deed { p: string; kinds: readonly string[]; names: readonly string[] }
 export interface Right {
   /** The words of each that has been right, in whichever life. */
   had: (readonly string[])[];
   now: Did[];
   waits: Awaited[];
   /** Those that were right with nobody there. */
-  night: number[];
-  /** The last time that there was any ennui in it, for which habits, and whether that was in an absence that ended then. */
-  last: { at: Tick; ids: number[]; away?: true } | null;
+  night: Deed[];
+  /** The last time that there was any ennui in it: for which habits, and what they did. `away` where that was in an absence that ended then, and `tale` is the one that showed it, if one did. */
+  last: { at: Tick; all: { id: number; say: string }[]; away?: true; tale?: string } | null;
 }
+/** What tells a tale from the others of its moment. */
+export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string => JSON.stringify([p, kind, d]);
 export const rightOf = (life: Pick<Life, 'pastimes'>): Right | undefined => life.pastimes[RIGHT]?.s as Right | undefined;
 
 /** Whether there is ennui in it still: somebody has paid for it, there is a word on it that the page had not put there, and nobody has thought of the like before. */
@@ -52,7 +57,7 @@ function isOwn({ owed, ...h }: Pick<Habit, 'when' | 'ifs' | 'dos' | 'owed'>, had
   const words = wordsOn(h);
   return words.some((w) => !owed.includes(w)) && !had.some((x) => isAgain(words, x));
 }
-export const isOpen = (life: Pick<Life, 'pastimes'>, h: Habit): boolean => { const s = rightOf(life); return !!s && isOwn(h, s.had) && !s.night.includes(h.id); };
+export const isOpen = (life: Pick<Life, 'pastimes'>, h: Habit): boolean => { const s = rightOf(life); return !!s && isOwn(h, s.had) && !s.night.some((x) => x.id === h.id); };
 
 /** What there had better be more of once a habit has answered this: it is only right when that has come. */
 export const awaited = ({ pastimes }: Pick<NonNullable<Ctx['mind']>, 'pastimes'>, { when }: Pick<Habit, 'when'>): readonly string[] => {
@@ -60,22 +65,24 @@ export const awaited = ({ pastimes }: Pick<NonNullable<Ctx['mind']>, 'pastimes'>
   return (signals[when.key]?.shows ?? []).filter((kind) => tales[kind]?.better === 'more');
 };
 
-/** It was right. With somebody there that is said, unless what came of it has been told already. */
-function pays(s: Right, ids: readonly number[], ctx: Ctx, say?: string, away?: true) {
+/** They were right, if they are still as they were then. With somebody there that is said, unless a `tale` has shown it. */
+function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; tale?: string } = {}) {
   const { life, pastimes } = ctx.mind!;
-  const all = life.habits.filter((h) => ids.includes(h.id) && isOwn(h, s.had));
-  for (const h of all) {
-    // Two that are nearly the same have been thought of once.
-    if (!isOwn(h, s.had)) continue;
+  for (const { id, made, say } of those) {
+    const h = life.habits.find((x) => x.id === id);
+    if (!h || h.made !== made || !isOwn(h, s.had)) continue;
     s.had.push(wordsOn(h));
     delete h.owed;
     life.ennui += PAYS;
-    s.last = s.last?.at === ctx.now ? { ...s.last, ids: [...s.last.ids, h.id] } : { at: ctx.now, ids: [h.id], ...(away && { away }) };
-    if (say !== undefined) ctx.tell('right', 16, { what: titleOf(pastimes, h, life), did: say }, h.id, { way: s.had.length - 1 });
+    s.last = { at: ctx.now, all: [...(s.last?.at === ctx.now ? s.last.all : []), { id, say }], ...how };
+    if (!how.away && how.tale === undefined) ctx.tell('right', 16, { what: titleOf(pastimes, h, life), did: say }, id, { way: s.had.length - 1 });
   }
 }
 /** Whether what is on its cards beside this could only not be done just then: it has done what there was to do. What was done and did no good is another matter. */
 const isRest = ({ ifs, dos, calls }: Habit, cards: readonly DoCard[]): boolean => { const last = dos[calls.at(-1)!.card - ifs.length - 1]; return !!last && !cards.includes(last); };
+const isThere = (ctx: Ctx): boolean => ctx.mind!.life.at !== '';
+/** With nobody there everything takes longer. */
+const isRecent = ({ at }: Deed, ctx: Ctx): boolean => ctx.now - at <= (isThere(ctx) ? 1 : 2) * COMES;
 const does = ({ say }: { say: string }): string => (/\bit\b/.test(say) ? '' : say);
 
 export const right: Room<Right> = {
@@ -85,51 +92,44 @@ export const right: Room<Right> = {
   /** What has been thought of once is no news in another life. */
   goesOn: ({ had }) => ({ had, now: [], waits: [], night: [], last: null }),
 
-  did(s, { h, cards, good }, ctx) {
+  did(s, { h, cards, good, touches }, ctx) {
     if (!h) return;
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
-    if (!h.owed || !(good || isRest(h, cards)) || s.night.includes(h.id) || !isOwn(h, s.had)) return;
-    const { life } = ctx.mind!;
-    const mine = life.hands.all.filter((x) => x.by === h.id && x.at === ctx.now);
-    const [kinds, names] = [awaited(ctx.mind!, h), mine.flatMap((x) => namesIn(x.say))];
+    if (!h.owed || !(good || isRest(h, cards)) || s.night.some((x) => x.id === h.id) || !isOwn(h, s.had)) return;
+    const [kinds, names] = [awaited(ctx.mind!, h), touches.flatMap((x) => namesIn(x.say))];
+    const it: Deed = { id: h.id, made: h.made, at: ctx.now, say: touches.map(does).reduce((a, b) => (b.length > a.length ? b : a), '') };
     // Where something is to come of it for somebody that is waited for. Where it is about nobody, to have done it is all that it could do.
     if (kinds.length > 0 && names.length > 0) {
-      s.waits = [...s.waits.filter((x) => ctx.now - x.at <= COMES), { id: h.id, at: ctx.now, p: h.when.p, kinds, names }].slice(-MOST);
+      s.waits = [...s.waits.filter((x) => isRecent(x, ctx)), { ...it, p: h.when.p, kinds, names }].slice(-MOST);
       return;
     }
-    const say = mine.map(does).reduce((a, b) => (b.length > a.length ? b : a), '');
-    s.now = [...s.now.filter((x) => x.id !== h.id), { id: h.id, at: ctx.now, subject: ctx.subject, deeds: cards.map((c) => `${c.p}.${c.key}`), say }];
+    s.now = [...s.now.filter((x) => x.id !== h.id), { ...it, subject: ctx.subject, deeds: cards.map((c) => `${c.p}.${c.key}`) }];
     ctx.mind!.wake(ctx.now + 1);
   },
-  told(s, { p, kind, d }, _, ctx) {
-    if (s.waits.length === 0) return true;
-    const those = s.waits.filter((x) => x.p === p && ctx.now > x.at && ctx.now - x.at <= COMES && x.kinds.includes(kind) && ofWhom(d).some((name) => x.names.includes(name)));
-    if (those.length === 0) return true;
-    const ids = [...new Set(those.map((x) => x.id))];
-    s.waits = s.waits.filter((x) => !ids.includes(x.id));
-    if (ctx.mind!.life.at === '') s.night.push(...ids);
-    else pays(s, ids, ctx);
+  told(s, tale, _, ctx) {
+    const { p, kind, d } = tale;
+    // It is the doing of whoever had the last word in it.
+    const it = s.waits.findLast((x) => x.p === p && ctx.now > x.at && isRecent(x, ctx) && x.kinds.includes(kind) && ofWhom(d).some((name) => x.names.includes(name)));
+    if (!it) return true;
+    s.waits = s.waits.filter((x) => x.id !== it.id);
+    if (isThere(ctx)) pays(s, [it], ctx, { tale: printOf(tale) });
+    else {
+      s.night.push(it);
+      ctx.mind!.wake(ctx.now + LOOKS);
+    }
     return true;
   },
-  /** By now nobody has taken it back. */
+  /** By now nobody has taken it back. Nobody is bored who is not there. */
   beat(s, ctx) {
-    const those = s.now.filter((x) => x.at < ctx.now);
-    if (those.length > 0) s.now = s.now.filter((x) => x.at >= ctx.now);
-    // Nobody is bored who is not there.
-    if (ctx.mind!.life.at === '') s.night.push(...those.map((x) => x.id));
-    else {
-      for (const x of those) pays(s, [x.id], ctx, x.say);
-      if (s.night.length > 0) {
-        for (const id of s.night) pays(s, [id], ctx, '');
-        s.night = [];
-      }
-    }
-    return s.now.length > 0 ? 1 : 3600;
+    s.night.push(...s.now.filter((x) => x.at < ctx.now));
+    s.now = s.now.filter((x) => x.at >= ctx.now);
+    if (isThere(ctx)) pays(s, s.night.splice(0), ctx);
+    return s.now.length > 0 ? 1 : s.night.length > 0 ? LOOKS : 3600;
   },
   returns(s, ctx) {
-    if (s.night.length > 0) pays(s, s.night, ctx, undefined, true);
-    [s.night, s.now, s.waits] = [[], [], []];
+    pays(s, s.night.splice(0), ctx, { away: true });
+    [s.now, s.waits] = [[], []];
   },
 
   signals: {}, senses: {}, deeds: {},

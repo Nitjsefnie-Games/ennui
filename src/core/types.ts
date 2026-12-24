@@ -525,8 +525,8 @@ export interface Twist<S = unknown> extends Pastime<S> {
   may?(s: S, h: Readonly<Habit>, ctx: Ctx): boolean;
   /** `may` picks one of all who wait for the same thing: it is asked before any other rule, and nobody is held back by whoever leaves something be. */
   single?: true;
-  /** Something was done, by a habit or, when there is none, by a hand. `fits` is as in `DeedSpec`. */
-  did?(s: S, what: { h?: Habit; cards: readonly DoCard[]; good: boolean; fits: readonly string[] }, ctx: Ctx): void;
+  /** Something was done, by a habit or, when there is none, by a hand. `fits` is as in `DeedSpec`, and `touches` is what a habit did to things that has not been right yet (`Habit.owed`). */
+  did?(s: S, what: { h?: Habit; cards: readonly DoCard[]; good: boolean; fits: readonly string[]; touches: readonly Touch[] }, ctx: Ctx): void;
   /** Something was signalled, and no habit did anything about it. True says that it has been seen to, or will be, and is not to be brought up. */
   unanswered?(s: S, signal: WhenCard, subject: string, ctx: Ctx): boolean | void;
   /** Something is about to be told. False keeps it from being said aloud. */

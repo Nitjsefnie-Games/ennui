@@ -85,7 +85,7 @@ test('of two that undo each other in the same moment only the last has done anyt
   const both = writes(writes(start, habit('quiet', 'hang', { at: 'up' })), habit('quiet', 'hang', { at: 'down' }, 1));
   const now = pass(both, 200);
   expect(now.ennui - both.ennui).toBe(PAYS);
-  expect(rightOf(now)!.last!.ids).toEqual([both.habits[1]!.id]);
+  expect(rightOf(now)!.last!.all.map((x) => x.id)).toEqual([both.habits[1]!.id]);
 });
 
 test('where something is to come of it, it was right once that has come', () => {
@@ -103,8 +103,23 @@ test('nobody is paid while they are away, but for each that was right for the fi
   expect(gone.ennui).toBe(life.ennui);
   const back = small.step(gone, { do: 'return' });
   expect(back.ennui - life.ennui).toBe(2 * PAYS);
-  expect(rightOf(back)!.last).toEqual({ at: back.now, ids: life.habits.map((h) => h.id), away: true });
+  expect(rightOf(back)!.last).toEqual({ at: back.now, all: life.habits.map(({ id }) => ({ id, say: '' })), away: true });
   expect(away(back, 7200).ennui).toBe(back.ennui);
+});
+
+test('with nobody there it is waited for as well what comes of it, and said what it did', () => {
+  const life = writes(start, habit('forgot', 'send'));
+  // They are gone for as long as it takes to send somebody, and for not long enough to hear of it.
+  expect(away(life, 50).ennui).toBe(life.ennui);
+  const back = away(life, 120);
+  expect(back.ennui - life.ennui).toBe(PAYS);
+  expect(rightOf(back)!.last!.all).toEqual([{ id: life.habits[0]!.id, say: 'sent Osk there' }]);
+});
+
+test('what an old wording has set going is no merit of the new one', () => {
+  const life = pass(writes(start, habit('forgot', 'send')), 20);
+  const anew = writes(life, { ...habit('forgot', 'crack'), id: life.habits[0]!.id });
+  expect(gained(anew, 100)).toBe(0);
 });
 
 const game = createGame(pastimes, twists, rooms);

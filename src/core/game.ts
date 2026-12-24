@@ -180,6 +180,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     /** The pastimes in which something has just happened, as many as that. */
     const touched: Home[] = [];
     let marked = 0;
+    /** What a habit that has not been right yet has just done to things. */
+    let traces: Touch[] = [];
     const doing: Turn = { actor: undefined, card: 0, astray: false, subject: '' };
     let answered = 0;
     /** When it is the turn of another than the one that beats now. */
@@ -604,7 +606,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         life.hands.since = life.now;
         if (life.hands.all.length > 0) life.hands.all = [];
       }
-      const touches = doing.actor && (lacks || there || witness?.touched) && deed.touches?.(place.s, args, ctx);
+      const owes = !!doing.actor?.owed;
+      const touches = doing.actor && (lacks || there || owes || witness?.touched) && deed.touches?.(place.s, args, ctx);
+      if (owes && touches) traces.push(...touches);
       const good = deed.act(mine(home), args, ctx);
       if (touches) {
         witness?.touched?.(doing.actor!, life.now, id, touches);
@@ -670,7 +674,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const { ennui } = life;
       const good = act(p, key, args) === true;
       if (tires) bores(life, id, asked, life.ennui < ennui);
-      if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits });
+      if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits, touches: NONE });
       first('deed', id);
       handled = true;
       settle();
@@ -700,9 +704,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       h.heard += 1;
       const call: Call = asked ? { at: life.now, card: 0, asked } : { at: life.now, card: 0 };
       called(h, about, call);
+      if (h.owed) traces = [];
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
-      if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE });
+      if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed ? traces : NONE });
       return cards;
     }
 

@@ -3,7 +3,7 @@ import type { Game } from '../core/game.ts';
 import type { Sent } from '../core/save.ts';
 import type { DoCard, Habit, HabitDraft, Life, Tale, Tick, Touch } from '../core/types.ts';
 import { wantsOf } from '../pastimes/wants.ts';
-import { awaited, COMES, isOpen, namesIn, ofWhom } from '../twists/right.ts';
+import { awaited, COMES, isOpen, namesIn, ofWhom, printOf, type Right } from '../twists/right.ts';
 import { isSame, REMEMBERED } from './worked.ts';
 
 /** What is somebody's own concern stands on the page until they have seen it: whom they have promised something or paid for, what came of whatever they have set going, and what a habit does for the first time that they have written. */
@@ -98,10 +98,11 @@ export class Theirs {
   #keeps(it: Concern): void {
     this.#tales = [...this.#tales, it].slice(-REMEMBERED);
   }
-  /** Time has passed, and this was told meanwhile. `life` is as it was before that. */
-  tell(life: Life, habits: readonly Habit[], told: readonly Tale[]): void {
+  /** Time has passed, and this was told meanwhile. `life` is as it was before that, and `right` who was right the last time. */
+  tell(life: Life, habits: readonly Habit[], told: readonly Tale[], right?: Right['last']): void {
     for (const t of told) {
-      const by = [...this.#new].find(([id, { to: did }]) => {
+      // The core knows it also of one that had begun before the page was opened.
+      const by = (right && right.at === t.at && right.tale === printOf(t) ? right.all.at(-1)!.id : undefined) ?? [...this.#new].find(([id, { to: did }]) => {
         const h = habits.find((x) => x.id === id);
         return h?.when.p === t.p && awaited(this.#game, h).includes(t.kind) && ofWhom(t.d).some((x) => { const at = did.get(x); return at !== undefined && t.at > at && t.at - at <= COMES; });
       })?.[0];
