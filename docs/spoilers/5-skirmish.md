@@ -31,9 +31,10 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   themselves together, and stand as they did before.
 - **Nights** are the line-ups that worked, by the name they earned (*as when Bram lay down*). The eight last of use come to mind, and a
   habit can still call two dozen. The last visit of every band is kept as well, and the hem of its flag shows whether it would be kept out if it came like that again: five questions to one answer.
-  The hem reckons with the habits that will have their say first, and a small card on the flag says so. While a hand is at it, or an old visit is open, it shows how the people stand, and the line under a fight that was mended adds that a habit will have them stand otherwise. A line-up worked out too late can be remembered as the night a boot kept you
+  The hem reckons with every habit that has its say before a visit (*nobody comes*, *they stand the way you stood*, *they are at the edge of the light*), and a small card on the flag says so. Where that hangs on something elsewhere, or on whether it is quiet for long enough, the hem is grey: nobody can know. A line-up worked out too late can be remembered as the night a boot kept you
   awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
   the habits say, until three minutes after a hand last moved.
+- **What a hand has worked out stands** for the next visit of each band that it keeps out, whatever a habit says before it. So a green hem is never undone by a habit. After that visit the habits have their say again, and with nobody there only they have one.
 - **What is known already** takes less than half the time: a visit for which a habit has called a night, and one in which a band stands as it
   did the last time. The first band alone is always there to be watched.
 - **A card that names a night** is good for one visit, since the band thinks of something. The first time that happens, the way out is told:
@@ -47,6 +48,8 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
 - **They remember** how their last visit ended, and say so, and what they hold of yours comes along in what is told: the soup wanted salt, the goat has told them where everything is. Whoever ended up in the candle
   last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
+- **Two banners at once.** Once the story is over, and the last visit came to nothing, two known bands come as one, every five visits at the most, for whoever looks at the page: up to six of them, one of each in turn, as they stand by now. Of all pairs it is the one against which about six of a hundred
+  line-ups thrown together are enough, and never one that the present line-up keeps out. Whoever has a shoe to throw has the other band before them. Two of three such visits can be answered by one other word or place, and about one change in twenty-five does it. As the bands learn, no two are the same. Those who got in come again just so.
 - **They are asked in.** After eight minutes of company one of them counts the chairs, after sixteen another asks what one does here on the other evenings, and after twenty-five, when nothing else that takes a great deal is open, somebody says that one could ask
   them all to sit down. One person and one band are enough.
   - It takes 36 ennui and 3 for each guest: 48 for one band, 60 for five. It can be promised, and is put by.
@@ -114,4 +117,4 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   line-up that holds against itself. Whoever has met them can turn everybody round, left for right. In the end they have run out of
   things to copy and want to be told something, after which they come now and then, or stay at home. Later lives have the one or the other in turn.
 - **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough. Whoever goes back has a raid every
-  minute or so, and those only come because somebody is looking.
+  minute or so, and those only come because somebody is looking. A story that has folded before its end goes on for them, up to the light over there.
