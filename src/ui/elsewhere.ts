@@ -1,7 +1,8 @@
 import type { Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import type { Ctx, DoCard, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
+import { but } from '../core/habits.ts';
+import type { DoCard, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { NO_COST_THEN, placeOfMatter, stops, tryOut, type Held, type Matter, type Search, type Wording } from './moment.ts';
 import { sayDo, sayIf, saySeen, sayTime, sayWord } from './words.ts';
 
@@ -79,7 +80,7 @@ export function* byHand(game: Game, matter: Matter, held: Held, habits: readonly
     if (!best) continue;
     const { card, brings } = best;
     const { s } = life.pastimes[p];
-    const ctx = Object.create(game.look(life, p), { subject: { value: '' } }) as Ctx;
+    const ctx = but(game.look(life, p), { subject: '' });
     return { ...found, hand: { before, card, say: sayDo(game, card, s, false), fits: game.pastimes.get(p)!.deeds[card.key]!.fits?.(s, card.args, ctx) ?? [], ...(brings && { brings }) } };
   }
   return { ...found, began: sayBegan(game, matter, habits.find((h) => h.id === id)) };
@@ -101,7 +102,7 @@ function sayBegan(game: Game, matter: Matter, habit: Habit | undefined): string 
     if (!sense?.steps || !(`sense:${p}.${key}` in lives[0]!.firsts)) continue;
     let ofSomebody = false;
     const seen = lives.map((life) => {
-      const ctx = Object.create(game.look(life, p), { subject: { get: () => { ofSomebody = true; return ''; } } }) as Ctx;
+      const ctx = but(game.look(life, p), { get subject() { ofSomebody = true; return ''; } });
       return Number(sense.read(life.pastimes[p]!.s, ctx));
     });
     // Of what the habit is not about only what was lacking is worth a word.

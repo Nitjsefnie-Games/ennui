@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
-import { waitsLike } from '../core/habits.ts';
+import { but, waitsLike } from '../core/habits.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import type { Ctx, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { beginning } from './habits.ts';
@@ -171,7 +171,7 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
   const back = session.night()?.to ?? 0;
   const [since, before, then] = [session.why.did(p, what), remembered(life, { p, what }), bookOf(session)?.why.did(p, what)];
   const [s, look, { deeds }] = [life.pastimes[p]!.s, game.look(life, p), game.pastimes.get(p)!];
-  const would = (x: Habit) => x.on && x.dos.some((c) => c.p === p && deeds[c.key]?.touches?.(s, c.args, Object.create(look, { habit: { value: x.id } }) as Ctx).some((t) => t.what === what));
+  const would = (x: Habit) => x.on && x.dos.some((c) => c.p === p && deeds[c.key]?.touches?.(s, c.args, but(look, { habit: x.id })).some((t) => t.what === what));
   return life.habits.flatMap((x) => {
     const lately = since?.get(x.id) ?? before.get(x.id);
     const did = lately && lately.at >= back ? lately : then?.get(x.id);

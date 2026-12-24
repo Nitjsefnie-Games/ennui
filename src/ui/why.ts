@@ -1,6 +1,6 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game, Witness } from '../core/game.ts';
-import { isLeave } from '../core/habits.ts';
+import { but, isLeave } from '../core/habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
 import { capital, sayDo, sayWord } from './words.ts';
@@ -113,7 +113,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
 
   #yields(h: Habit, { p, key, args }: DoCard, s: unknown, ctx: Ctx): void {
     const deed = this.#game.pastimes.get(p)?.deeds[key];
-    if (!deed?.touches || !deed.because || s === undefined || !deed.can(s, args, Object.create(ctx, { habit: { value: 0 } }) as Ctx)) return;
+    if (!deed?.touches || !deed.because || s === undefined || !deed.can(s, args, but(ctx, { habit: 0 }))) return;
     const why = deed.because(s, args, ctx);
     for (const { what, say } of deed.touches(s, args, ctx)) {
       const thing = this.#yielded.get(`${p} ${what}`) ?? new Map<number, { at: Tick; say: string }>();
@@ -173,7 +173,7 @@ export function lost(game: Game, life: Life, card: IfCard | DoCard, habit = 0): 
   const s = life.pastimes[card.p]?.s;
   const spec = game.pastimes.get(card.p);
   if (s === undefined || !spec) return false;
-  const ctx = Object.create(game.look(life, card.p), { habit: { value: habit } }) as Ctx;
+  const ctx = but(game.look(life, card.p), { habit });
   if ('args' in card) {
     const deed = spec.deeds[card.key];
     return !!deed && (deed.slots ?? []).some((slot) => missing(card.args[slot.name] ?? '', slot.options(s, true))) && !deed.can(s, card.args, ctx);
@@ -224,7 +224,7 @@ export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
     const s = life.pastimes[card.p]?.s;
     // Whom it would find is known only once it is called. What it names itself is known now.
     if (!deed.slots || s === undefined || !Object.values(card.args).every(plain)) continue;
-    const ctx = Object.create(game.look(life, card.p), { habit: { value: life.nextHabit } }) as Ctx;
+    const ctx = but(game.look(life, card.p), { habit: life.nextHabit });
     if (!deed.can(s, card.args, ctx)) return `Asked at this moment it could not have done anything: “${sayDo(game, card, s)}” would not do${because(game, card, s, ctx) || ' just now'}.`;
   }
   return '';
