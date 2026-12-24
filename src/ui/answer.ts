@@ -1,12 +1,13 @@
 import type { Game } from '../core/game.ts';
 import { titleOf } from '../core/habits.ts';
+import { ACT } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
 import type { OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
-import { ACT, judgeOne, looksInto, wordFor, type Word, type Worth } from './verdict.ts';
+import { judgeOne, looksInto, wordFor, type Word, type Worth } from './verdict.ts';
 import { capital } from './words.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
 
@@ -41,7 +42,11 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     if (odds!.better > 0 && odds!.by >= ACT && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
   const { word, way } = yield* wordFor(game, session, habits, h, worth);
-  if (word === 'change') {
+  // The way of its child is the child's to take, and may have been named by now.
+  if (word === 'change' && way!.child) {
+    const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
+    if (all.length === 0 && child) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
+  } else if (word === 'change') {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
     all.push({ worth, word, way, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'rest') {
