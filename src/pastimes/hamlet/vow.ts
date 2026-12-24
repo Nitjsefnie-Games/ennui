@@ -29,11 +29,11 @@ export function took(s: Hamlet, what: string) {
 function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: string; kind: string } | undefined {
   const { vow } = s;
   if (vow.took) return { why: vow.took, kind: 'took' };
-  if (dark && !vow.dark) return { why: 'their sky has gone out', kind: 'dark' };
+  if (dark && !vow.dark) return { why: DARK, kind: 'dark' };
   // Whoever is missed in the Field is missed the most.
   const gone = vow.fed.filter(({ id, at }) => !s.people.some((p) => p.id === id && p.at === at && isAble(s, p))).sort((a, b) => Number(b.at === 'field') - Number(a.at === 'field'));
   const left = gone.map(({ id, at }) => ({ p: s.people.find((x) => x.id === id), at })).find((x) => x.p);
-  if (left?.p) return { why: left.p.at === left.at ? `${left.p.name} cannot work` : `${left.p.name} is not at ${PLACE_SAY[left.at]} any more`, who: left.p.name, at: PLACE_SAY[left.at], kind: left.p.at === left.at ? 'down' : 'left' };
+  if (left?.p) return { why: left.p.at === left.at ? DOWN(left.p) : AWAY(left.p, left.at), who: left.p.name, at: PLACE_SAY[left.at], kind: left.p.at === left.at ? 'down' : 'left' };
   const dead = s.dead.find((d) => gone.some((x) => x.id === d.id));
   if (gone.length > 0) return { why: dead ? `${dead.name} has died` : 'somebody has died who brought something in', ...(dead && { who: dead.name }), kind: 'dead' };
   const more = s.people.find((x) => !vow.all.includes(x.id));
@@ -41,7 +41,15 @@ function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: str
 }
 /** What has come between, where it was going to last yesterday and does not any more, or did not some days ago and does not since: nobody has to wait for the evening to read it. */
 export function broke(s: Hamlet, light = 700): string {
-  return s.vow.why || (s.vow.holds && (lasting(s, 'grain', 0, light)?.short ?? 0) > 0 ? broken(s, out(s, light))?.why ?? '' : '');
+  return (s.vow.why && since(s, light)) || (s.vow.holds && (lasting(s, 'grain', 0, light)?.short ?? 0) > 0 ? broken(s, out(s, light))?.why ?? '' : '');
+}
+const [AWAY, DOWN, DARK] = [(p: Person, at: Place) => `${p.name} is not at ${PLACE_SAY[at]} any more`, (p: Person) => `${p.name} cannot work`, 'their sky has gone out'];
+/** What broke it as it is by now: somebody may be back there since, or well again, and the grain is as short as it was. */
+function since(s: Hamlet, light: number): string {
+  const { why } = s.vow;
+  if (why === DARK && !out(s, light)) return 'their sky was out for a while';
+  const p = s.people.find((x) => (x.at !== '' && why === AWAY(x, x.at)) || (why === DOWN(x) && isAble(s, x)));
+  return !p ? why : why === DOWN(p) ? `${p.name} could not work for a while` : `${p.name} was not at ${PLACE_SAY[p.at as Place]} for a while`;
 }
 const out = (s: Hamlet, light: number): boolean => !custom(s, 'lantern') && light < THIN_SKY;
 /** Looks once a day whether it will still last, and says to whoever is there what has come in between, once a winter. */
@@ -62,7 +70,8 @@ export function keeps(s: Hamlet, ctx: Ctx, lasts: ReturnType<typeof lasting>) {
 }
 
 export const vowTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
-  broke: { many: 'winters that were going to be long enough, and then were not', help: (s) => (s.vow.why ? 'field' : undefined), say: [
+  // By the time that somebody can read it they may be back there, or well again.
+  broke: { so: (s, d) => s.vow.why !== '' && since(s, 0) === d.why, many: 'winters that were going to be long enough, and then were not', help: (s) => (s.vow.why ? 'field' : undefined), say: [
     (d) => `There was going to be grain until the snow goes. Now ${d.why}, and there is not.`,
     (d) => `They had done the sum, and it had come out. Then something happened that is not in a sum: ${d.why}. The grain does not last the winter any more.`,
     is('kind', 'took', (d) => `${cap(String(d.why))}. It was a good deal of grain, and the winter had been counting on it.`),

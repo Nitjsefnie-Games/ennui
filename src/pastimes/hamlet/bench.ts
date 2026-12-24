@@ -37,13 +37,17 @@ export function sits(s: Hamlet, ctx: Ctx): void {
     return;
   }
   if (bench.at === '') return;
-  for (const p of s.people) {
-    if (p.till - s.day !== OLD || p.at === '' || p.name === s.soul || !isAble(s, p) || rooted(p) || isHeld(s, p) || !mayStand(s, p, bench.at)) continue;
-    breaksOff(s, p, bench.at, 'went');
-    if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
-    Object.assign(p, { at: bench.at, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
-    tell(s, ctx, 'bench-old', 4, { who: p.name, at: PLACE_SAY[bench.at] });
-  }
+  // A day of hunger or of cold takes two at once: whoever has got past that day by one goes as well, unless somebody has only just seen to where they are.
+  for (const p of s.people) if (p.till - s.day === OLD || (p.till - s.day === OLD - 1 && p.at !== bench.at && p.since < s.day - 1)) goesThere(s, ctx, p);
+}
+/** Somebody old goes and sits down on it, if nothing keeps them where they are. */
+function goesThere(s: Hamlet, ctx: Ctx, p: Person): void {
+  const { at } = s.bench;
+  if (at === '' || p.at === '' || p.name === s.soul || !isAble(s, p) || rooted(p) || isHeld(s, p) || !mayStand(s, p, at)) return;
+  breaksOff(s, p, at, 'went');
+  if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
+  Object.assign(p, { at, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
+  tell(s, ctx, 'bench-old', 4, { who: p.name, at: PLACE_SAY[at] });
 }
 
 const NOTES: Partial<Record<Place, string>> = {
@@ -71,6 +75,8 @@ export const benchDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       s.hand = ctx.now;
       s.bench.at = to as Place;
       ctx.first('rule', `bench-${to}`);
+      // Whoever is old already does not wait for it any longer.
+      for (const p of s.people) if (p.at !== to && p.till - s.day <= OLD) goesThere(s, ctx, p);
       tell(s, ctx, 'bench-sat', 12, { at: PLACE_SAY[to as Place], ...(s.people.some((p) => p.at === to && grown(s, p)) && { others: 1 }) });
       return true;
     },

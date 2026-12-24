@@ -8,10 +8,15 @@ import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
 import { laid, table } from '../src/pastimes/hamlet/table.ts';
 import { undoing } from '../src/pastimes/hamlet/undo.ts';
-import { helps, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
+import { broke } from '../src/pastimes/hamlet/vow.ts';
+import { befell } from '../src/pastimes/hamlet/moved.ts';
+import { few, helps, sayFew, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { lostBeside, type Outcome } from '../src/ui/foremost.ts';
+import { liveOthers, mindedOf } from '../src/ui/odds.ts';
+import { sayVerdict, settled, type Verdict } from '../src/ui/verdict.ts';
 
 /** What the page of pastime 2 says of the worst that happens there, and in time: whose doing it was, that it goes on, and who has waited. */
 
@@ -209,4 +214,92 @@ test('a feast says what it is good for, and whether there is anything for it to 
   Object.assign(village(life).people[0]!, { hate: 1001 });
   expect(costs(life)).toBe('20 sacks, and ends every grudge');
   expect(questions(village(life), undefined, 700, 0)).toEqual([]);
+});
+
+test('whoever is lost to a habit is counted before anybody has met that, and the habit is not said to make no difference', () => {
+  const life = having(town([...of('field', 6), ...of('wood', 5)], 3, { left: 9, way: 9, story: 400, customs: ['lantern', 'post'] }), put('grown', '@it', '@missed'), { name: 'wood', when: { p: 'hamlet', key: 'post' }, ifs: [], dos: [{ p: 'hamlet', key: 'leave-wood', args: {} }] });
+  delete life.firsts['tale:hamlet.taken'];
+  const [was, now] = [{ life, habits: life.habits.slice(0, 1) }, { life, habits: life.habits }];
+  for (const _ of liveOthers(game, 8 * 3600, [was, now])) { /* four nights with it and four without */ }
+  const minded = mindedOf(game, life, 8 * 3600, was, now);
+  const lost = minded.find((x) => x.of === 'hamlet.taken')!;
+  expect(lost).toMatchObject({ good: false, loss: true, often: { was: 0 } });
+  expect(lost.often!.now).toBeGreaterThan(0);
+  const v: Verdict = { odds: { better: 0, by: 0, changes: [] }, minded: [lost], idle: false, word: 'leave' };
+  const say = (x: Verdict) => sayVerdict(game, life, life.habits[0]!, settled(x));
+  expect(say(v)).toMatch(new RegExp(`^Rewrite it, or let it rest\\. People taken along with the rest: ${lost.often!.now} a night with it, and none without it\\.$`));
+  expect(say({ ...v, tired: { at: 0, p: 'hamlet', kind: 'leave-same', d: {}, w: 5, h: 1, card: 1 }, tiredly: 18 })).toContain('Things left twice running, and taken without a word: 18 a night.');
+  // Where there is good to be said of it all the same, that has its price.
+  expect(say({ ...v, odds: { better: 1, by: 80, changes: [] } })).toMatch(/^Keep it\. .* It has its price\. People taken along with the rest: /);
+  expect(say({ ...v, minded: [] })).toMatch(/^It can stay or go/);
+});
+
+test('whom a habit has lost stands beside what went most wrong, and not among all the rest', () => {
+  const life = having(town(of('field', 3)), put('grown', '@it', 'field'));
+  const outcome = (kind: string, h: number): Outcome => ({ p: 'hamlet', say: '', kinds: [`hamlet.${kind}`], with: [], h: life.habits[0]!, line: { t: { at: 0, p: 'hamlet', kind, d: {}, w: 9, h, card: 1 }, n: 4 } as Outcome['line'] & object });
+  const [bread, taken, same, itself] = [outcome('ebb', 1), outcome('taken', 1), outcome('leave-same', 1), outcome('strayed', 0)];
+  expect(lostBeside(game, [bread, same, itself, taken], bread)).toBe(taken);
+  expect(lostBeside(game, [taken, same], taken)).toBeUndefined();
+});
+
+test('a village that stays small says what keeps it so today, and what can be done is there to be pressed', () => {
+  const small = (life: Life, n = 16): Hamlet => { const s = village(life); Object.assign(s.most, { n, day: s.day - 30, low: { n: folk(s), day: s.day - 20 } }); return s; };
+  // Nobody has gone for a while, and there is no bread for anybody to come.
+  const hungry = town([...of('field', 1), ...of('hill', 8)], 3, { grain: 60 });
+  expect(few(village(hungry))).toBeUndefined();
+  const s = small(hungry);
+  expect([wanes(s), few(s)]).toEqual([undefined, 'bread']);
+  expect(sayFew(s, 700)).toMatch(/^There is not bread enough for a child\. \w+ more in the Field would help most\.$/);
+  expect(sends(s, 700)[0]).toMatchObject({ key: 'put', args: { to: 'field' } });
+  s.hunger.why = 'mouths';
+  expect(sayFew(s, 700)).toMatch(/since you had said that there are too many of them/);
+  // There is bread, and those who would take to each other never meet.
+  let apart = town([...of('field', 6), 'wood']);
+  small(apart).people.at(-1)!.trait = 'sings';
+  expect(few(village(apart))).toBe('apart');
+  const [send] = sends(village(apart), 700);
+  expect(send!.args.to).toMatch(/^(wood|field)$/);
+  apart = deed(apart, send!.key, send!.args);
+  for (let i = 0; i < 12 && few(village(apart)) === 'apart'; i++) apart = day(apart);
+  expect(village(apart).people.some((p) => p.love !== 0)).toBe(true);
+});
+
+test('who has been moved by the hand itself is not said to have been moved by a habit', () => {
+  const s = village(town([...of('field', 2), 'wood']));
+  const [a, , c] = s.people as [Person, Person, Person];
+  s.just = { day: s.day, moved: [{ who: c.name, to: 'wood', from: 'field' }], died: [] };
+  c.by = 7;
+  const says = () => befell(s, false).map((x) => x.says).join(' ');
+  expect(says()).toMatch(/a habit has moved them to the Wood/);
+  c.by = -2;
+  expect(says()).toMatch(/^You had put N2 at the Field\. Then your hand did that once more/);
+  s.just.moved = [{ who: c.name, to: 'wood' }];
+  expect(says()).not.toMatch(/habit/);
+  // Whoever is where a hand has put them since is where the hand has put them.
+  s.just.moved = [{ who: a.name, to: 'field', from: 'wood' }];
+  Object.assign(a, { kept: true, by: 0 });
+  expect(says()).toBe('');
+});
+
+test('what broke a winter is said as it is by now, once whoever was missed is back', () => {
+  const s = village(town([...of('field', 2), 'wood'], 20));
+  const p = s.people[0]!;
+  s.vow = { ...s.vow, holds: false, why: `${p.name} is not at the Field any more` };
+  const so = () => hamlet.tales.broke!.so!(s, { why: `${p.name} is not at the Field any more`, kind: 'left', who: p.name, at: 'the Field' });
+  expect([broke(s), so()]).toEqual([`${p.name} was not at the Field for a while`, false]);
+  p.at = 'wood';
+  expect([broke(s), so()]).toEqual([`${p.name} is not at the Field any more`, true]);
+});
+
+test('whoever is old already goes to the bench as it is put there, and nobody misses it for a day of hunger', () => {
+  const life = town([...of('wood', 4)], 3, { bench: { made: 1, at: '' } });
+  life.ennui = 14;
+  const [old, soon] = village(life).people as [Person, Person];
+  old.till = village(life).day + 3;
+  const sat = deed(life, 'bench', { to: 'field' });
+  expect(village(sat).people.map((p) => p.at)).toEqual(['field', 'wood', 'wood', 'wood']);
+  // From ten days left to eight, in one night with thin soup.
+  one(sat, soon.id).till = village(sat).day + 9;
+  one(sat, soon.id).since = village(sat).day - 5;
+  expect(one(day(sat), soon.id).at).toBe('field');
 });
