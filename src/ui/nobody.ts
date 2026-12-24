@@ -2,13 +2,13 @@ import { changes, gain, judge, MOVED, parting, withDraft, type Night } from '../
 import { quoted } from '../core/chronicle.ts';
 import { NAGGING, type Game } from '../core/game.ts';
 import { livedWith, nameOf, placeOf } from '../core/habits.ts';
-import { OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
+import { OTHERS, SURE, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, WhenCard } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightsOf, points, sayChanges, sayDifference, strips } from './again.ts';
 import { h } from './dom.ts';
 import { allFor, answerTo } from './habits.ts';
-import { asTold, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, type Cure, type Eve } from './odds.ts';
+import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, type Cure, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
@@ -234,10 +234,6 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
   for (const cure of cures) if (cure.harms && !cure.wakes) cure.other((yield* findHelp(game, session, cure.draft)) ?? undefined);
 }
 
-/** The first of the nights that begin like an evening: it stays the same one, so that no night of it is lived twice. */
-const firsts = new WeakMap<Life, Life>();
-const firstOf = (eve: Life): Life => firsts.get(eve) ?? firsts.set(eve, withChances(eve, 1)).get(eve)!;
-
 /** What there is to say of one such night without a habit and with it: whether it goes better for it and in what, what becomes of what the habit is for, and where the two part. */
 export function sayOneNight(game: Game, life: Life, without: Night, has: Night, it: Habit, habits: readonly Habit[]): string {
   const { better, p } = judge(without, has);
@@ -264,7 +260,7 @@ export function oneNight(game: Game, session: Session): { el: HTMLDetailsElement
     const [it, habits] = latest;
     said.textContent = 'You lie down for a moment, with your eyes open.';
     inFrames((function* (): Generator<void, void> {
-      const [left, { life }] = [firstOf(tonight(game, session)), session];
+      const [left, { life }] = [yield* eveOf(game, tonight(game, session), 1), session];
       const [without, has] = (yield* nightsOf(game, left, left.now + nightAhead(session), [habits.filter((x) => x.id !== it.id), habits])) as [Night, Night];
       if (mine !== turn) return;
       two.show(without, has, placeOf(it));

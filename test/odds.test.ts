@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
 import { findBetter } from '../src/ui/nobody.ts';
-import { askAnew, eveOf, foresee, knownOdds, leaving, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
+import { askAnew, eveOf, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -96,8 +96,10 @@ test('each of a few other nights begins a minute after the one before, with some
   expect(all.map((x) => x.now - life.now)).toEqual([0, LATER, 2 * LATER]);
   // They have left it by then, and what was told until then is no part of the night.
   for (const x of all) expect(x).toMatchObject({ at: '', here: x.now, story: { from: x.now, counts: {} } });
+  // It is the page that they are on as the evening is asked about.
+  askAnew(session);
   const looked: string[] = [];
-  whole(eveOf({ ...game, *along(...how) { for (const x of game.along(...how)) { looked.push(x.at); yield x; } } }, leaving(game, session.life, 'ember'), 2));
+  whole(eveOf({ ...game, *along(...how) { for (const x of game.along(...how)) { looked.push(x.at); yield x; } } }, tonight(game, session), 2));
   expect(new Set(looked)).toEqual(new Set(['ember']));
   const begun: Life[] = [];
   const watched = { ...game, along: ((from, ...how) => { begun.push(from); return game.along(from, ...how); }) as typeof game.along };

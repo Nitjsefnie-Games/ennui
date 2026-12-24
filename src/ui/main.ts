@@ -1680,8 +1680,10 @@ document.addEventListener('visibilitychange', () => {
   } else {
     // Until now nobody could see it.
     large?.stands.passes(performance.now(), false);
-    tick();
+    session.catchUp();
+    // It is there before anything is found out for the morning: how the nights of this evening begin goes by it.
     session.page = shown;
+    tick();
   }
 });
 addEventListener('pagehide', () => session.keep());
