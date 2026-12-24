@@ -410,7 +410,7 @@ test('what stands in the way of a habit of which little comes is said, with how 
   const other = life.habits[1]!;
   const say = (acts: Partial<AskedOn>) => sayVerdict(game, life, x, { odds: { better: 0, by: 0, nights: 8, changes: [] }, minded: [], idle: acts.did === 0, asked: true, word: 'leave', acts: { asked: 0, did: 0, nights: 8, idle: 0, calling: 8, ...acts } });
   expect(say({ asked: 400, did: 80, held: { card: 1, n: 300 } })).toBe('Most nights come to the same without it: “if the tallow is under 3 tenths” holds it back, 38 of the 50 times a night that it is called.');
-  expect(say({ asked: 400, did: 80, held: { card: 2, n: 300 }, first: { h: other.id, n: 290 } })).toMatch(/^Most nights come to the same without it: “.+” is quicker, 36 of the 50 times a night that it is called\.$/);
+  expect(say({ asked: 400, did: 80, held: { card: 2, n: 300 }, first: { h: other.id, n: 290 } })).toMatch(/^Most nights come to the same without it: “.+” is asked before it and has done it already, 36 of the 50 times a night that it is called\.$/);
   expect(say({ asked: 1704, did: 10, held: { card: 2, n: 1694 } })).toBe('Most nights come to the same without it: it does something only once, of the 213 times a night that it is called.');
   expect(say({ asked: 24, did: 20 })).toBe('Most nights come to the same without it: it does something only 3 times a night.');
   expect(say({ asked: 400, did: 390 })).toBe('Most nights come to the same without it, though it does something 49 times a night.');

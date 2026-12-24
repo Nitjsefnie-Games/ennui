@@ -19,6 +19,11 @@ import type { Book } from './worth.ts';
 
 export const keyOfWish = (wish: Wish | undefined): string => (wish ? `${'part' in wish ? 'part' : 'tale'} ${wish.p}.${'part' in wish ? wish.part : wish.tale}` : '');
 export const subjectOf = (wish: Wish): Subject => ({ of: { p: wish.p, key: '' }, ...('part' in wish ? { part: wish.part } : { shows: [wish.tale] }) });
+/** The same by its key. */
+export function subjectIn(key: string): Subject {
+  const [, kind, p, name] = /^(part|tale) ([^.]+)\.(.+)$/.exec(key)!;
+  return subjectOf(kind === 'part' ? { p: p!, part: name! } : { p: p!, tale: name! });
+}
 /** Whether anybody can say how many there are of it, or how often it happens: any other part is told in points. */
 const hasNumber = (game: Pick<Game, 'pastimes'>, { of, part }: Subject): boolean => part === undefined || !!game.pastimes.get(of.p)!.fares!.counted?.[part];
 
@@ -88,7 +93,7 @@ export function* wishBetween(game: Game, session: Session, was: Eve, now: Eve): 
 type Nights = readonly (readonly [was: Parameters<typeof timesOf>[2], now: Parameters<typeof timesOf>[2]])[];
 const differences = (game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights): number[] => nights.map(([a, b]) => timesOf(game, x, b) - timesOf(game, x, a));
 /** How many times more than what chance alone would make of nights that are as far apart as these. */
-const plainness = (by: readonly number[]): number => { const more = mean(by); return Math.abs(more) / (Math.sqrt(by.reduce((sum, y) => sum + (y - more) ** 2, 0) / (by.length - 1) / by.length) || 1e-9); };
+export const plainness = (by: readonly number[]): number => { const more = mean(by); return Math.abs(more) / (Math.sqrt(by.reduce((sum, y) => sum + (y - more) ** 2, 0) / (by.length - 1) / by.length) || 1e-9); };
 /** The same of nights that have been lived, as far as nothing speaks against it yet. */
 export function weigh(game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights): Wished | undefined {
   const by = differences(game, x, nights);
