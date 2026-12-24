@@ -6,7 +6,7 @@ import type { Life } from '../src/core/types.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import type { Dead, Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { LARGE, wantsOf } from '../src/pastimes/wants.ts';
+import { LARGE, minutes, wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { affordable, tooDear } from '../src/ui/ennui.ts';
@@ -14,6 +14,10 @@ import { affordable, tooDear } from '../src/ui/ennui.ts';
 /** What ennui could be for, as whoever touches the number is told. */
 
 const game = createGame(pastimes);
+
+test('how long something takes yet is said in whole minutes, and is never none', () => {
+  expect([1, 60, 61, 420].map(minutes)).toEqual(['1 minute', '1 minute', '2 minutes', '7 minutes']);
+});
 
 test('in every pastime something large is still to come when it opens, and nothing is said of it yet', () => {
   for (const { id } of pastimes) {

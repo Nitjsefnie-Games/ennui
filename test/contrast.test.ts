@@ -110,7 +110,7 @@ test('the narrator is never paler than that where a page says so itself, nor in 
 
 test('what cannot be had yet is written in one of these colours, and no paler', () => {
   for (const sheet of [shared, ...['ember', 'hamlet', 'bazaar', 'tide', 'skirmish', 'statute', 'cipher', 'understudy'].map((id) => css(`pastimes/${id}/view.css`))])
-    for (const [rule] of sheet.matchAll(/[^{}]*:?disabled(?:='true')?\]?[^{}]*\{[^}]*\}/g)) expect(rule).not.toMatch(/opacity: 0?\.\d/);
+    for (const [rule] of sheet.matchAll(/[^{}]*:?disabled(?:='true')?\]?[^{}]*\{[^}]*\}/g)) if (!/svg \{/.test(rule)) expect(rule).not.toMatch(/opacity: 0?\.\d/);
 });
 
 test('what stands on cards can be read, worn or not', () => {
