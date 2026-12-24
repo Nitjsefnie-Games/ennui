@@ -73,7 +73,7 @@ function joined(sign: Sign, one: (x: Sign) => Word | undefined): Word | undefine
 }
 export const wordOf = (t: Tongue, sign: Sign): Word | undefined => joined(sign, (x) => WORDS.find((w) => t.signs[w] === x));
 export const readAs = (gloss: Readonly<Record<Sign, Word>>, sign: Sign): Word | undefined => joined(sign, (x) => gloss[x]);
-export const signOf = (t: Tongue, w: Word): Sign => halves(w).map((x) => t.signs[x as PlainWord]).join(w.includes('*') ? '*' : '+');
+export const signOf = (t: Tongue, w: Word): Sign => t.signs[w as PlainWord] ?? halves(w).map((x) => t.signs[x as PlainWord]).join(w.includes('*') ? '*' : '+');
 
 /** One thing said. Without `w` it is said to everybody, and without `d` somebody is only named. */
 export interface Clause {
