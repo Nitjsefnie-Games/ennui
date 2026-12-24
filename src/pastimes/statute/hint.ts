@@ -37,12 +37,16 @@ function sided(s: Statute, ennui: number): Move | undefined {
     const step = steps(s, mine).find((x) => !x.again);
     const out = step ? undefined : advice(s, mine).out;
     plan = { id, left: step ? [...step.moves] : out ? [{ do: 'strike', law: out.id }] : [] };
+    if (!step && out) struck = today(s);
   }
   const next = plan.left.shift();
   return next && deedOf(next, it.i);
 }
 /** What is left to be done of the step that was last begun with, on that day. */
 let plan: { id: string; left: Change[] } = { id: '', left: [] };
+/** The day on which a line last had to go for what somebody waits for. Whoever writes the next one on the same day has it struck out again, and so on until night, which never comes. */
+let struck = '';
+const today = (s: Statute): string => JSON.stringify([s.day, s.last.cast]);
 
 export const hint: Hint<Statute> = {
   play(s, ctx, call) {
@@ -93,7 +97,7 @@ export const hint: Hint<Statute> = {
       if (slip && helps({ do: 'count', atom: slip.atom, word: slip.word, on: slip.kind !== 'why' }, 0)) return { key: slip.kind === 'why' ? 'uncount' : 'count', args: { what: slip.atom, as: slip.word } };
       if (slip) return undefined;
       if (o.end === 'wrong' && !o.made) {
-        if (free(s) > 0 && s.room > 1 && !spoils(s, edited(s, { do: 'law', law: { must: false, who: o.way.who, act: o.way.act, thing: o.way.thing, when: '', why: '' } }, 0, s.day))) return { key: 'forbid', args: { what: `p${i}`, over: 'room' } };
+        if (free(s) > 0 && s.room > 1 && struck !== today(s) && !spoils(s, edited(s, { do: 'law', law: { must: false, who: o.way.who, act: o.way.act, thing: o.way.thing, when: '', why: '' } }, 0, s.day))) return { key: 'forbid', args: { what: `p${i}`, over: 'room' } };
         // With no line left it has to go under one there is.
         for (const law of s.laws) {
           const edits = under(s, law, o.way);
