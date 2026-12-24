@@ -327,6 +327,8 @@ test('what was tried is called by what was done to the slate that is most like i
   expect(sayTry(game, life, none, [])).toBe('Your habits as they are');
   expect(sayTry(game, life, one, [none])).toMatch(/^With “.+”$/);
   expect(sayTry(game, life, two, [none, one])).toMatch(/^The air in your hand is under 4 breaths old, and not \d+ breaths? old$/);
+  // Another card beside that is said by itself.
+  expect(sayTry(game, life, { drafts: [{ ...two.drafts[0]!, ifs: [...two.drafts[0]!.ifs, { p: 'ember', key: 'wax', op: 'under', v: 300 }] }], struck: [] }, [one])).toMatch(/^“if the tallow is under 3 tenths”; the air in your hand is under 4 breaths old, and not \d+ breaths? old$/);
   // With several on it, it says which of them was changed, and that last.
   const [other] = careful;
   expect(sayTry(game, life, { drafts: [other!, ...two.drafts], struck: [] }, [{ drafts: [other!, ...one.drafts], struck: [] }])).toMatch(/^The air in your hand is under 4 breaths old, and not \d+ breaths? old, in “.+”$/);

@@ -55,8 +55,14 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
     // Which habit it is stands last, and only where there are several: what they all have in common tells nobody which of them was which.
     const on = now.drafts.length > 1 ? `, in ${nameOf(x, now.drafts)}` : '';
     const at = (of: HabitDraft, i: number) => [of.when, ...of.ifs, ...of.dos][i]!;
-    const other = come.length === 1 && gone.length === 1 && sayOther(game, life, at(old, gone[0]!), at(x, come[0]!));
-    return `${other || (come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`)}${on}`;
+    const anew: string[] = [];
+    // A card that asks the same with another word says that word.
+    const more = come.filter((i) => {
+      const [k, words] = gone.flatMap((j, n) => { const y = sayOther(game, life, at(old, j), at(x, i)); return y ? [[n, y] as const] : []; })[0] ?? [];
+      if (words !== undefined) { anew.push(words); gone.splice(k!, 1); }
+      return words === undefined;
+    });
+    return `${[...(more.length > 0 ? [`${say(x, more)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`] : gone.length > 0 ? [`without ${say(old, gone)}`] : []), ...anew].join('; ')}${on}`;
   };
   const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${x.name}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
   // What was there before anybody took note of what is tried is nothing that was done to another.

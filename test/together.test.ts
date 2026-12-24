@@ -14,7 +14,7 @@ import { doesElsewhere, sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayAwake, sayTogether, sayTurned, spared } from '../src/ui/together.ts';
 import { sayChoice } from '../src/ui/words.ts';
-import { introduced, lostCards, Reasons, sayIdle } from '../src/ui/why.ts';
+import { introduced, lostCards, Reasons, sayIdle, sayNow } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -168,6 +168,15 @@ test('habits whose pastime has not opened yet are told apart as well', () => {
   expect(life.pastimes.bazaar).toBeUndefined();
   const names = [...titles(game.pastimes, life).values()];
   expect(new Set(names).size).toBe(3);
+});
+
+test('where nobody knows any more what was in the way of a habit it is said what is in it now, unless that depends on whom it is called about', () => {
+  const life = add({ ...evening, habits: [] });
+  const candle = (lit: boolean) => ({ ...life, pastimes: { ...life.pastimes, ember: { ...life.pastimes.ember!, s: { ...(life.pastimes.ember!.s as object), lit } } } });
+  const light = { p: 'ember', key: 'light', args: {} };
+  expect(sayNow(game, candle(true), { id: 1 }, light)).toBe('At this moment it could not be done, because it was burning already.');
+  expect(sayNow(game, candle(false), { id: 1 }, light)).toBe('At this moment it could be done.');
+  expect(sayNow(game, life, { id: 1 }, { p: 'hamlet', key: 'put', args: { who: '@it', to: 'field' } })).toBe('');
 });
 
 test('a habit says why it did no good: in the words of what happened, or by what was so', () => {
