@@ -259,6 +259,12 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .wanted .in-full > span { min-height: 36px; border-color: var(--edge); }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .row { margin: 8px 0 2px; }
+/* Whoever looks for one has only what they have found before them. */
+.find-one input { width: 100%; min-height: 44px; background: #0f0a06; border: 1px solid var(--edge); border-radius: 8px; padding: 0.4em 0.6em; }
+.find-one input::placeholder { color: var(--dim); opacity: 1; }
+.find-one > .note { margin: 6px 0; }
+.find-one > .note:empty { display: none; }
+.finding > :not(.find-one) { display: none; }
 /* Of many habits a few stand out, and the others are folded up by place. */
 .standing-out h3, .folded-up h3 { margin: 0.8em 0 0.2em; }
 .by-place .habit:not([open]) > summary small:not(.lost) { display: inline; }
