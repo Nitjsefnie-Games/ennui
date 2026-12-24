@@ -113,8 +113,12 @@ export const crowd = (life: Life): Habit[] => {
   return (s?.crowd ?? []).flatMap((id) => life.before.find((h) => h.id === id) ?? []);
 };
 
+/** Where the last of the deal was open when that was last asked: nothing newer is to come there. Every deed asks, and to look up one of many places takes longer than all the rest. */
+let allOpen: Pick<Life, 'deal' | 'pastimes'> | undefined;
 function newest({ deal, pastimes }: Life): string {
   let i = deal.length - 1;
+  if (allOpen?.deal === deal && allOpen.pastimes === pastimes) return deal[i]!;
+  if (deal[i]! in pastimes) allOpen = { deal, pastimes };
   while (i >= 0 && !pastimes[deal[i]!]) i--;
   return deal[i]!;
 }
