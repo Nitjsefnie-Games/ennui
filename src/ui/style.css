@@ -452,29 +452,42 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .sheet:has(.forget) { height: 100dvh; max-height: none; width: min(40rem, 100%); margin-top: 0; border-radius: 0; background: #0f0a06; }
 .forget { display: flex; flex-direction: column; min-height: calc(100dvh - 70px); }
 .keepsakes { flex: 1; padding-bottom: 12px; }
-.kinds { gap: 0; flex-wrap: nowrap; justify-content: space-between; }
-.sheet .forget .kinds button { background: none; border-color: transparent; color: var(--dim); padding: 0.3em 0.5em; font-size: 0.95rem; white-space: nowrap; }
+.keepsakes > .note { margin: 0; }
+.keepsakes h3 { margin: 0.3em 0; }
+/* All of them are in sight however far down the list somebody is, and however much there is of each. */
+.kinds { position: sticky; top: 58px; z-index: 1; margin: 0 0 4px; gap: 0; flex-wrap: nowrap; justify-content: space-between; background: #0f0a06; }
+.sheet .forget .kinds button { flex: 0 1 auto; min-width: 0; background: none; border-color: transparent; color: var(--dim); padding: 0.3em 0.4em; font-size: 0.95rem; white-space: nowrap; }
+.kinds small { font-size: 0.78rem; }
 .sheet .forget .kinds [aria-pressed='true'] { color: var(--light); border-color: var(--edge); }
-.keepsake { border: 1px solid var(--edge); border-radius: 12px; padding: 10px 12px 12px; margin: 0 0 10px; background: #17100a; }
+.keepsake { border: 1px solid var(--edge); border-radius: 12px; padding: 3px 12px; margin: 0 0 6px; background: #17100a; }
 .keepsake .headline { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.keepsake b { font-weight: normal; font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }
-.keepsake .note { margin: 4px 0 8px; }
+.keepsake .headline b { font-weight: normal; font-size: 1.05rem; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.keepsake .note { margin: 0 0 6px; }
+.keepsake summary { min-height: 36px; font-size: 0.86rem; }
+.keepsake summary .note { margin: 0; font-size: inherit; }
+.keepsake summary .begun { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.keepsake [open] .begun { -webkit-line-clamp: none; }
+.keepsake .worth-number { font-size: 1rem; }
+.keepsake .worth-number:empty { display: none; }
+.more-room > summary { min-height: 36px; font-size: 0.88rem; }
+.kinds button:focus-visible { outline-offset: -3px; }
 .keepsake .keep { flex: none; color: var(--light); }
 .keepsake .card { padding: 0.35em 0.7em; font-size: 0.92rem; }
 .keepsake.kept { border-color: var(--light); box-shadow: 0 0 22px rgb(255 180 94 / 0.25); }
 .sheet .forget .keepsake.kept .keep { background: var(--light); color: #1c0f0a; }
 .without { font-size: 0.9rem; }
 .without p { margin: 8px 0 4px; }
+.sheet .forget .chosen-ones { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; font-size: 0.86rem; line-height: 1.2; }
+.sheet .forget .chosen-ones:disabled { opacity: 1; border-color: transparent; background: none; padding: 0; color: var(--dim); }
+.chosen-ones .goes { flex: none; }
+.chosen-ones :last-child { flex: 1; max-height: 2.4em; overflow: hidden; }
 /* The dialog has no foot of its own to make room for. */
 .sheet:has(.forget) { padding-bottom: 0; }
 .forget .foot { bottom: 0; margin-bottom: 0; background: #0f0a06; border-top: 1px solid var(--edge); }
 .forget .foot { padding-bottom: 12px; }
-.forget .foot .note { margin: 4px 0 0; flex-basis: 100%; }
+.forget .foot .note { margin: 2px 0 0; flex-basis: 100%; font-size: 0.82rem; }
 .forget .foot .note:empty { display: none; }
 .forget .foot .row { margin: 6px 0 0; }
-.places3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.places3:has(:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(min(30%, 6rem), 1fr)); }
-.places3:has(:nth-child(4)) .holder { height: 44px; padding: 1px 4px; font-size: 0.76rem; line-height: 1.1; }
 .goes { display: flex; gap: 6px; }
 .goes i { width: 9px; height: 9px; border: 1px solid var(--light); border-radius: 50%; }
 .goes .done { background: var(--light); }
@@ -482,11 +495,6 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .learnt p { margin: 0 0 6px; }
 /* What is chosen stands over the foot of the page. */
 .forget .learnt { scroll-margin-bottom: 15rem; }
-.holder {
-  display: grid; place-items: center; height: 48px; border: 1px dashed var(--edge); border-radius: 8px; padding: 4px 6px;
-  font-size: 0.82rem; line-height: 1.2; color: var(--dim); font-style: italic; text-align: center; overflow: hidden;
-}
-.sheet .forget .holder.taken-up { background: #e9dcc4; color: #2b1d10; border: 0; border-left: 5px solid var(--light); font-style: normal; }
 .partings { flex: 1; display: flex; flex-direction: column; justify-content: center; font-size: 1.1rem; }
 .partings p { animation: arrive 1.4s ease-out var(--late) backwards; }
 .partings b { font-weight: normal; color: var(--light); }
