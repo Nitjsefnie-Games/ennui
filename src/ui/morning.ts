@@ -169,7 +169,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** What had been promised is known at once. */
   const promised = session.promised ?? (names.length === 1 ? session.tried![names[0]!.id]!.said ?? session.promised : session.promised);
   let through: Book | undefined;
-  /** What had been said of all of them, and then what `came` of it: “Both together were to be better by 4. And so it was.” */
+  /** What had been said of all of them, and then what `came` of it: “Both together were to be better by 4. The night went better, by 6.” */
   const said = (brief: boolean, came = '') => {
     const rest = (more: string) => {
       const [it, all] = [`${sayPromised(game, promised, brief)} ${came}${more}`.trim(), names.length === 2 ? 'Both together' : `All ${names.length} together`];
