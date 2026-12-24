@@ -1,4 +1,4 @@
-import { lastNight, LONG } from '../core/evening.ts';
+import { LONG } from '../core/evening.ts';
 import { BLANK_COST, type Game } from '../core/game.ts';
 import { cardsIn, nameOf, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS } from '../core/odds.ts';
@@ -248,9 +248,9 @@ export class Nights {
   #lentLast(back: () => void): HTMLElement[] {
     const { game, session, deed } = this.#to;
     const { life } = session;
-    const loan = tasksOf(life)?.loan;
-    if (!loan?.drafts.length || loan.to !== lastNight(life)?.to) return [];
-    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.drafts.map((x, i) => h('article', { class: 'on-slate' }, h('p', {}, `“${nameOf(game.pastimes, x, life)}”`),
+    const loan = tasksOf(life)?.loan ?? [];
+    if (loan.length === 0) return [];
+    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => h('article', { class: 'on-slate' }, h('p', {}, `“${nameOf(game.pastimes, x, life)}”`),
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 

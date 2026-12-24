@@ -112,7 +112,7 @@ test('what is on the slate is lent for one night when it has been found to do, c
   const lent = deed(life, 'lend');
   const back = sleep(lent);
   expect(tasksOf(back)!.last).toMatchObject({ ok: true });
-  expect(tasksOf(back)!.loan).toMatchObject({ drafts: [{ when: { key: 'draught' } }] });
+  expect(tasksOf(back)!.loan).toMatchObject([{ when: { key: 'draught' } }]);
   expect(back.habits.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
   // A night can leave some by itself, with it or without it.
   expect(back.ennui).toBe(sleep(life).ennui);
@@ -139,7 +139,7 @@ test('nothing goes on the slate that has not been met, or that cannot be read', 
 test('what is lent for a night that is none is not lent for the next one before it has been tried again', () => {
   const life = evening(everybody);
   const back = sleep(deed(deed(life, 'note', { draft: JSON.stringify(everybody[3]) }), 'lend'));
-  expect(tasksOf(back)).toMatchObject({ last: { ok: false }, loan: null, slate: { drafts: [{ when: { key: 'draught' } }] } });
+  expect(tasksOf(back)).toMatchObject({ last: { ok: false }, loan: [], slate: { drafts: [{ when: { key: 'draught' } }] } });
   expect(tasksOf(back)!.slate.lent).toBeUndefined();
 });
 
@@ -160,7 +160,12 @@ test('what was lent can still be kept when somebody asks for something else', ()
   const back = sleep(deed(thoughtOf(), 'lend'));
   const later = pass(back, 900);
   expect(tasksOf(later)!.now).not.toBeNull();
-  expect(tasksOf(deed(deed(later, 'take'), 'give'))!.loan!.drafts).toHaveLength(1);
+  expect(tasksOf(deed(deed(later, 'take'), 'give'))!.loan).toHaveLength(1);
+  // A few short breaks are no other night, however short the last ones were.
+  let day = back;
+  for (let i = 0; i < 5; i++) day = game.step(game.step(game.step(day, { do: 'leave' }), { do: 'pass', to: day.now + 900 }), { do: 'return' });
+  expect(tasksOf(day)!.loan).toHaveLength(1);
+  expect(tasksOf(sleep(day))!.loan).toEqual([]);
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
