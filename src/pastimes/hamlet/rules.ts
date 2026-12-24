@@ -2805,7 +2805,7 @@ export const hamlet: Pastime<Hamlet> = {
     15: (old) => ({ ...(old as Hamlet), without: { ...(old as Hamlet).without, till: 0 } }),
     // Nobody has written down what became of those who were there, and it is counted from now on.
     16: (old) => ({ ...(old as Hamlet), without: { ...NOBODY, ...(old as Hamlet).without }, most: { ...(old as Hamlet).most, since: { ...noSince(), late: true } }, losses: [], laid: 0 }),
-    // What a habit did is told apart from now on by how it was written. One that has done less since it was written than it is blamed for has been written anew.
+    // What a habit did is told apart from now on by how it was written. One that has done less since it was written than it is blamed for has been written anew. Since when there are so few of them nobody knows, and it is said once there are fewer.
     17(old, life) {
       const s = old as Hamlet;
       const { since } = s.most;
@@ -2813,10 +2813,10 @@ export const hamlet: Pastime<Hamlet> = {
       let then: Share | undefined;
       for (const [id, x] of Object.entries(since.by)) {
         const h = life.habits.find((y) => y.id === Number(id));
-        if (h && x.hands + x.dead + Number(x.sacks > 0) > h.done) then = { sacks: x.sacks + (then?.sacks ?? 0), hands: x.hands + (then?.hands ?? 0), dead: x.dead + (then?.dead ?? 0) };
+        if (h && x.hands + Number(x.sacks > 0) > h.done) then = { sacks: x.sacks + (then?.sacks ?? 0), hands: x.hands + (then?.hands ?? 0), dead: x.dead + (then?.dead ?? 0) };
         else by[id] = { ...x, made: h?.made ?? 0 };
       }
-      return { ...s, looked: 0, undo: null, without: { ...s.without, made: life.habits.find((h) => h.id === s.without.by)?.made ?? 0 }, most: { ...s.most, low: { n: folk(s), day: s.day }, since: { ...since, by, ...(then && { then }) } } };
+      return { ...s, looked: 0, undo: null, without: { ...s.without, made: life.habits.find((h) => h.id === s.without.by)?.made ?? 0 }, most: { ...s.most, low: { n: folk(s), day: s.most.day }, since: { ...since, by, ...(then && { then }) } } };
     },
   },
 

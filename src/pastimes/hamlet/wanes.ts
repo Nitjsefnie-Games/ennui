@@ -4,14 +4,14 @@ import { isFewer, later, moved, table } from './table.ts';
 
 /** From so few on somebody comes by every day, and there are hardly ever fewer. */
 const LEAST = 4;
-/** It is over once nobody has gone for so many days without somebody else having come. */
+/** It is over once there is one more of them than there were at the fewest, or there have been as many for so many days. */
 const STILL = 8;
 /** What is further off than that is no news today. */
 const SOON = 36;
 /** For as long as they are getting fewer and fewer: in how many days there are only `LEAST` of them left, if it goes on as it has since there were the most of them. */
 export function wanes(s: Hamlet): number | undefined {
   const [n, { most }] = [folk(s), s];
-  if (!isFewer(s) || n <= LEAST || s.day - most.low.day > STILL) return undefined;
+  if (!isFewer(s) || n <= LEAST || n > most.low.n || s.day - most.low.day > STILL) return undefined;
   const days = Math.ceil(((s.day - most.day) * (n - LEAST)) / (most.n - n));
   return days <= SOON ? days : undefined;
 }
