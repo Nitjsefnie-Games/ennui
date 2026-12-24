@@ -338,7 +338,7 @@ export const cipherView: View = {
       : s.lines.length === i && h('p', { class: 'note' }, 'Below this the wall is smooth, by this light.'))),
     !!s.coined.line && h('div', { class: 'line given own' }, h('div', { class: 'signs' }, ...s.coined.line.row.map((x, k) => signButton(s, x, `theirs-${k}`, () => open(x), 'Look at it.'))),
       h('p', { class: 'read' }, h('small', {}, `By ${sayIt(s.coined.name as Word)}: `), sayReading(s, s.coined.line.row))),
-    chiselled(s) && h('button', { class: 'wide room', 'data-at': 'room', 'data-want': 'line', onclick: () => go('cut') }, s.cut.smooth ? 'Go on with the line that you are cutting' : 'Here there is room for one more'), ownLine(s), waitsFor(s) !== '' && h('p', { class: 'note' }, waitsFor(s)), crackLine(s));
+    chiselled(s) && h('button', { class: 'wide room', 'data-at': 'room', 'data-want': 'line', onclick: () => go('cut') }, s.cut.smooth ? 'Go on with the line that you are cutting' : 'Here there is room for one more'), ownLine(s), s.below.been === 0 && waitsFor(s) !== '' && h('p', { class: 'note' }, waitsFor(s)), crackLine(s));
 
     function wordPage(s: Cipher, sign: Sign): HTMLElement {
       const gloss = readAs(s.gloss, sign);
