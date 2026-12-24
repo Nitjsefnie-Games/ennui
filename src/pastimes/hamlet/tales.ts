@@ -841,7 +841,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   'found-lullaby': { say: [(d) => `${d.who} sang on the Watch until it was light. Nobody will ever be quite so afraid of the dark again, while somebody knows the tune.`] },
   'found-letters': { say: [(d) => `${d.who} scratched a mark that means candle, and another that means why. Children are being made to copy them.`] },
   'found-faith': { say: [(d) => `${d.who} has told everyone what you want. You have not told ${d.who} anything.`] },
-  'found-road': { say: [(d) => `${d.who} went to see where the light stops. It stops. There is a post there now, so that nobody has to check.`] },
+  'found-road': { say: [(d) => `${d.who} went to see where the light stops. It stops. There is a post there now, so that nobody has to check. On the way home they turned round once more. There was nothing on it. They mention it because of how it looked.`] },
   'law-0': { many: 'commandments', say: [
     (d) => `It is now known that you wish nobody to work at ${d.at} every sixth day. They are very sure.`,
     has('goat', (d) => `A commandment: ${d.at} is holy, one day in six. It is where the goat stands. Nobody has said that this is why.`),

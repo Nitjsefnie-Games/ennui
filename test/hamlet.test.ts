@@ -412,6 +412,18 @@ test('two who cannot stand each other do not get anywhere together', () => {
   expect(after.firsts).toHaveProperty(['tale:hamlet.way-quarrel']);
 });
 
+test('on the morning after somebody has found out where the light stops there is something on the post', () => {
+  const life = settled();
+  const s = plain(life);
+  Object.assign(s, { way: POST, left: 0, waits: '', thing: false, lastFind: s.story });
+  const found = s.story;
+  let after = life;
+  while (village(after).left === 0 && village(after).story < found + 9) after = watch(after, 20);
+  expect(village(after)).toMatchObject({ left: 1, thing: true });
+  expect(village(after).story).toBeLessThanOrEqual(found + 2);
+  expect(after.firsts).toHaveProperty(['tale:hamlet.left-1']);
+});
+
 test('in a small village whoever goes to the Edge comes back with somebody', () => {
   const life = settled();
   const s = plain(life);
