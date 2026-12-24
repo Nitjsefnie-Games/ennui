@@ -40,8 +40,17 @@ export function filling(host: Host, close: () => void): { el: HTMLElement; updat
   const line = h('p', { class: 'stands' });
   const words = h('div', { class: 'heard', role: 'status' });
   const slide = h('input', { type: 'range', min: OUT, max: IN, step: STEP, value: 120, 'aria-label': 'How far in the sea stands' });
+  /** As far as one press goes, and once everybody has been heard: then there is nobody to come too near to. */
+  const [LITTLE, LONG] = [2 * STEP, 6 * STEP];
+  const press = (say: string, way: 1 | -1) => h('button', { 'aria-label': `${say}, a little further`, onclick: () => {
+    const s = host.life().pastimes.tide!.s as Tide;
+    const to = Math.max(OUT, Math.min(IN, Math.round(s.off.level / STEP) * STEP + way * (outward(s) ? LONG : LITTLE)));
+    if (to === s.off.level) return host.hinder(`The sea does not go any further ${way > 0 ? 'in' : 'out'} than that.`);
+    host.deed('pull', { to: String(to) });
+  } }, say);
+  const pull = h('div', { class: 'pull', role: 'group', 'aria-label': 'How far in the sea stands' }, press('Out', -1), slide, press('In', 1));
   const buttons = h('div', { class: 'does' });
-  const el = h('section', { class: 'filling', 'aria-label': 'A day off for the sea', hidden: true }, line, words, slide, buttons);
+  const el = h('section', { class: 'filling', 'aria-label': 'A day off for the sea', hidden: true }, line, words, pull, buttons);
   slide.addEventListener('input', () => host.deed('pull', { to: slide.value }));
   let said = '';
   /** Whoever has spoken last is there to be read until the next one has something to say. */
@@ -60,7 +69,7 @@ export function filling(host: Host, close: () => void): { el: HTMLElement; updat
       const goes = () => (other ? host.hinder('Something else out there wants an answer first.') : enough ? host.deed('fillin', { what: 'sea' }) : host.hinder(`It takes ${all} ennui to be the sea, and there is less than that.`));
       return ['The sea would like a day off.', off.begun ? ['It has kept your place. Whoever had not said anything yet will come down again.'] : [
         `Somebody comes in for it, once, and goes out again. That takes ${all} ennui${off.put ? '' : ' just now, more the more of them live here, and never more than 60'}. Then you say how the sea is to come in, for as long as this life lasts.`,
-        off.put ? 'No habit spends what is put by for it, and it does not run out.' : 'Nothing comes of saying nothing.',
+        other ? 'But something else out there wants an answer first.' : off.put ? 'No habit spends what is put by for it, and it does not run out.' : 'Nothing comes of saying nothing.',
       ], [
         ...(enough || off.put ? [h('button', { class: 'go', 'aria-disabled': String(!enough || other), onclick: goes }, off.begun ? 'Be the sea again' : enough ? `Be the sea (${all} ennui)` : `You are not bored enough (${all} ennui)`)] : []),
         ...(off.begun ? [] : off.put ? [h('button', { onclick: () => host.deed('deny', { what: 'sea' }) }, 'Not this week')] : enough ? [] : [h('button', { class: 'go', onclick: () => host.deed('grant', { what: 'sea' }) }, `Tell it that you will, for ${all}`)]),
@@ -73,14 +82,14 @@ export function filling(host: Host, close: () => void): { el: HTMLElement; updat
     const x = speaker(s);
     if (x && (heardOf(x) > 0 || last < 0)) last = off.no;
     const was = off.who[last];
-    const now = x ? how(s, x) : was?.wet ? 'You were too near.' : off.no === 0 ? 'Draw the water up with a finger, or here. It takes its time.' : 'That was that. The next one comes down.';
+    const now = x ? how(s, x) : was?.wet ? 'You were too near.' : off.no === 0 ? 'Draw the water up with a finger, or press “In”. It takes its time.' : 'That was that. The next one comes down.';
     return [now, spoken(s), []];
   }
 
   function update(s: Tide, ennui: number) {
     if (!s.off.on) [last, bent] = [-1, false];
     const [now, lines, does] = saying(s, ennui);
-    slide.hidden = !s.off.on || s.off.bare;
+    pull.hidden = !s.off.on || s.off.bare;
     if (document.activeElement !== slide || Math.abs(Number(slide.value) - s.off.level) > STEP) slide.value = String(s.off.level);
     slide.setAttribute('aria-valuetext', now);
     el.classList.toggle('asks', bent);
