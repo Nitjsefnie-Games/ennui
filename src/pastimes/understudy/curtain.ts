@@ -79,8 +79,13 @@ export function paintLine(canvas: HTMLCanvasElement, k: Sense, lanes: number, ma
     g.fillRect(hem - 1.5, 0, 3, tall);
     // Something to take hold of.
     g.beginPath();
-    g.arc(hem, tall / 2, 5.5, 0, 7);
+    g.roundRect(hem - 7, tall / 2 - 11, 14, 22, 4);
     g.fill();
+    g.strokeStyle = INK.paper;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    for (const side of [-1, 1]) { g.moveTo(hem + side * 2, tall / 2 - 4); g.lineTo(hem + side * 5, tall / 2); g.lineTo(hem + side * 2, tall / 2 + 4); }
+    g.stroke();
   };
   curtain(0, hems.left <= 0 ? EDGE - 4 : x(hems.left), hems.left <= 0 ? EDGE - 4 : x(hems.left));
   curtain(hems.right >= 1 ? w - EDGE + 4 : x(hems.right), w, hems.right >= 1 ? w - EDGE + 4 : x(hems.right));

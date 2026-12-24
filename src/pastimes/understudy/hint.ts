@@ -5,7 +5,7 @@ import { backsOf, type Understudy } from './rules.ts';
 export const hint: Hint<Understudy> = {
   play(s): ReturnType<Hint<Understudy>['play']> {
     if (s.end === 3 && s.tonight) return { key: 'over' };
-    if (s.home && !s.home.done) return { key: 'keep', args: { which: '@most' } };
+    if (s.own) return s.own.done ? { key: 'close' } : { key: 'find', args: { card: String(s.own.id), way: s.own.key } };
     if (s.slipped) return s.slipped.end === 'caught' && s.backs < backsOf(s) ? { key: 'leave' } : { key: 'on' };
     if (!s.tonight) return undefined;
     const [a] = s.open;

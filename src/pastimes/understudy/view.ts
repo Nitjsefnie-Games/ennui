@@ -6,9 +6,10 @@ import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { hemOf, type Mark, type Op, type Stop } from './curtain.ts';
 import { changesOf, readingOf, together, wallWith, waysOf, type Way } from './deal.ts';
-import { asked, blame, burns, does, effect, glance, holds, idle, live, LONG, longest, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Idle } from './hour.ts';
+import { asked, blame, burns, does, effect, glance, holds, idle, live, LONG, longest, outs, PASSING, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Idle } from './hour.ts';
 import { lines, type Line } from './lines.ts';
-import { backsOf, UNREAD, wallTonight, type Understudy } from './rules.ts';
+import { against, asItWent, BEFORE } from './own.ts';
+import { backsOf, keepable, UNREAD, wallTonight, type Understudy } from './rules.ts';
 import { doesOf, doings, FOLK, GLUE, isPlain, nameOf, pageOf, PAGES_OF, parts, PLAIN, priceOf, rings as ringsOf, shortOf, YOU, type Sat } from './sitters.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
 import { wentBy } from './words.ts';
@@ -36,9 +37,12 @@ const CAME: Readonly<Record<string, string>> = { gale: 'a gale', blow: 'somebody
 /** What it goes out of. */
 const WENT: Readonly<Record<string, string>> = { blown: ' in the draught', smothered: ' for want of air', starved: ' for want of tallow', drowned: ' in too much tallow', snipped: ' for want of wick' };
 /** What was done on a page, and what is by the player's cards. */
-const DONE: Readonly<Record<string, [there: string, here: string]>> = { light: ['a match was struck', 'a match is struck'], feed: ['it was fed', 'it is fed'], shield: ['a hand went up', 'a hand goes up'], trim: ['the wick was trimmed', 'the wick is trimmed'] };
-const HOW = 'These cards see to their candle. Press one, and have it say no once, so that the candle goes out.';
-const DRAW = 'A mark for each time it is asked, tonight’s on top. It says no to whatever you draw a curtain over.';
+const DONE: Readonly<Record<string, [there: string, here: string, would: string]>> = {
+  light: ['a match was struck', 'a match is struck', 'a match would have been struck'], feed: ['it was fed', 'it is fed', 'it would have been fed'],
+  shield: ['a hand went up', 'a hand goes up', 'a hand would have gone up'], trim: ['the wick was trimmed', 'the wick is trimmed', 'the wick would have been trimmed'],
+};
+const HOW = 'These cards see to their candle. Press one, and have it say no once, so that the candle goes out. A press on a picture reads it.';
+const DRAW = 'A mark for each time it is asked, tonight’s on top. Draw a curtain in from either end of a line: the card says no to what is under it.';
 const RULE = 'They find a card if, on one of their evenings, it goes out once more than it did, or stays dark half a minute longer.';
 const PEN = { under: 'under', atLeast: 'at least' } as const;
 
@@ -61,12 +65,12 @@ export const understudyView: View = {
   ownControls: true,
   describe(life) {
     const s = state(life);
-    return s.home ? 'Your own wall, what they have asked about it, and the evenings you could keep.' : s.end === 3 ? 'The empty wall next door, and one card.'
+    return s.end === 3 ? 'The empty wall next door, and one card.'
       : s.slipped ? 'What came of it.' : s.tonight?.goal.kind === 'whose' ? 'The evening as it went next door, the evenings in their book, and the cards on their wall.' : s.tonight ? 'The evening that is coming next door, the evenings in their book, and the cards on their wall.' : 'It is still light next door.';
   },
   now(life) {
     const s = state(life);
-    return s.home ? 'They have been asking about your own wall, and are waiting for you to choose an evening.' : s.end === 3 ? 'Next door the wall is empty, but for one card.'
+    return s.own && !s.own.done ? 'It went out over here, and which of your own cards somebody had been at waits for you.' : s.end === 3 ? 'Next door the wall is empty, but for one card.'
       : s.slipped ? 'It is over next door for tonight, and you have not said yet that you have seen it.' : s.tonight?.goal.kind === 'whose' ? 'It is dark next door, it was not you, and they want to hear from you which card it was.' : s.tonight ? 'An evening is coming next door, and nobody has slipped a card in yet.' : 'It is still light next door.';
   },
   nothing: [
@@ -76,22 +80,24 @@ export const understudyView: View = {
   ],
   left(life) {
     const s = state(life);
+    if (s.own && !s.own.done) return 'Somebody has been at one of your own cards, and they have not said at which.';
     if (s.folk.sat) return s.folk.sat.who === YOU && s.folk.sat.open === 0 ? 'The last pages of their book are glued together, and nobody will say why.' : 'Somebody has sat with their candle, and nobody has written down who.';
     if (isDone(life, 'understudy')) return 'Nothing next door is waiting for you, except whoever lives there.';
     if (s.end > 0) return 'Something next door is done on purpose, and nobody has asked them about it.';
     return s.written > 0 ? 'They are writing cards of their own next door, and have not come to an end with it.' : 'They have your cards next door, and somebody ought to see how long that goes well.';
   },
   mount(stage, host) {
-    /** The strip and the moment under the finger, the card that is open, and what is asked of it. `way` is what they are asked about over here. */
+    /** The strip and the moment under the finger, and the card that is open. */
     /** The mark was moved by a key, which is exact where a finger is not. */
     let keyed = false;
-    let [page, at, open, way] = ['', 0, 0, ''];
+    let [page, at, open] = ['', 0, 0];
     /** The line that was touched last, and whether somebody is about to leave them alone tonight. */
     let [line, sure] = ['' as Sense | '', false];
     let changes: Changes = {};
-    let kept = -1;
     /** Whether the pages of others lie open, which of them, and whose, as they stand in the book. */
     let [reads, leaf, whose] = [false, 0, -1];
+    /** Whether the player is looking at their own wall. */
+    let mine = false;
     /** Why the last press came to nothing. */
     let refused = '';
     /** Whether a card has been opened since somebody came to this page: whoever has not may be here for the first time. */
@@ -104,7 +110,7 @@ export const understudyView: View = {
     const useful = new Map<string, ReadonlySet<string>>();
     let working = false;
     const left = new Map<string, Changes>();
-    const cardOf = (s: Understudy, id: number) => (reads ? `page ${s.folk.found.length} ${id}` : `${s.evenings} ${s.folk.by} ${id}`);
+    const cardOf = (s: Understudy, id: number) => (mine ? `mine ${s.here.held + s.here.past} ${id}` : reads ? `page ${s.folk.found.length} ${id}` : `${s.evenings} ${s.folk.by} ${id}`);
     /** Opens a card as it was left, and leaves the one that is open. */
     const turnTo = (s: Understudy, id: number) => { [open, changes] = [id, left.get(cardOf(s, id)) ?? {}]; [last, line] = [id > 0 ? id : last, '']; };
     const change = (s: Understudy, to: Changes) => { changes = to; if (Object.keys(to).length > 0) left.set(cardOf(s, open), to); else left.delete(cardOf(s, open)); };
@@ -115,9 +121,10 @@ export const understudyView: View = {
     let pressed: (Record<Sense, number> & { at: number; where: string }) | undefined;
     let drawn = '';
     const again = () => { drawn = ''; };
-    const reset = () => { [refused, leaf, whose] = ['', 0, -1]; [page, at, open, way, kept, changes, gone, line, sure] = ['', 0, 0, '', -1, {}, '', '', false]; again(); };
+    const reset = () => { [refused, leaf, whose] = ['', 0, -1]; [page, at, open, changes, gone, line, sure] = ['', 0, 0, {}, '', '', false]; again(); };
     const wish = h('p', { class: 'wish' });
-    const book = h('button', { class: 'sheaf', 'data-want': 'glue page', hidden: true, onclick: () => { reset(); reads = true; } });
+    const book = h('button', { class: 'sheaf', 'data-want': 'glue page', hidden: true, onclick: () => { reset(); [reads, mine] = [true, false]; } });
+    const home = h('button', { class: 'sheaf own', 'data-asks': '', hidden: true, onclick: () => { reset(); [reads, mine] = [false, true]; } }, 'Your wall', h('small', {}, 'somebody was here'));
     const strips = h('div', { class: 'eves' });
     const now = h('p', { class: 'reads', 'aria-live': 'polite' });
     const wall = h('div', { class: 'papered' });
@@ -130,7 +137,8 @@ export const understudyView: View = {
     const go = h('button', { class: 'go', hidden: true });
     const leave = h('button', { class: 'leave', hidden: true });
     const leaves = h('div', { class: 'leaves' });
-    const root = h('div', { class: 'nextdoor' }, h('div', { class: 'noted' }, wish, book), strips, now, said, wall, four.el, whens, h('div', { class: 'acts' }, leave, leaves, go));
+    const pen = h('button', { class: 'pen', hidden: true });
+    const root = h('div', { class: 'nextdoor' }, h('div', { class: 'noted' }, wish, home, book), strips, now, said, wall, four.el, whens, h('div', { class: 'acts' }, leave, leaves, pen, go));
     stage.append(root);
 
     const life = () => host.life();
@@ -147,15 +155,18 @@ export const understudyView: View = {
     };
     const ago = (s: Understudy, e: Evening) => { if (e.n === UNREAD) return 'From behind the clock'; if (e.n < 0 && s.folk.by) return 'An old page'; const n = s.evenings - e.n; return n === 0 ? 'Tonight' : n === 1 ? 'Yesterday' : `${n} evenings ago`; };
     const lower = (x: string) => x[0]!.toLowerCase() + x.slice(1);
+    const refuses = (c: Card, saw: object) => c.ifs.some((x) => !passes(x, (saw as Record<string, number>)[x.key]!));
     const who = (e: Evening) => e.sent.map((v) => `${CAME[v.what]} at ${clock(v.at)}`).join(', ');
     const cardSaid = (c: Card) => [say(c.when), ...c.ifs.map((x) => say(x)), c.dos.map((d) => say(d)).join(' and ')].join(', ');
 
+    /** How long somebody takes to go by. */
+    const spanSaid = (t: number) => `${clock(t)} to ${clock(t + PASSING)}`;
     const wanted = ({ goal: { kind, at: t, to } }: Evening): string => ({
       dark: 'Two minutes of darkness next door, whenever you like.',
-      seen: `Somebody passes at ${clock(t)}. Have their candle out just then.`,
+      seen: `Somebody passes from ${spanSaid(t)}. Have their candle go out in that time.`,
       stay: `Somebody sits across the yard from ${clock(t)} to ${clock(to)}. Have it dark all that time.`,
-      two: `Two pass. Have it dark for the one at ${clock(t)}, and burning for the one at ${clock(to)}.`,
-      burn: `Somebody passes at ${clock(t)}, and it would be out. Have it burn for them, just this once.`,
+      two: `Two pass. Have it dark for the one from ${spanSaid(t)}, and burning for the one from ${spanSaid(to)}.`,
+      burn: `Somebody passes from ${spanSaid(t)}, and it would be out. Have it burn for them, just this once.`,
       both: 'Two minutes of darkness, whenever you like. One card will hardly do it tonight. You may change two.',
       reach: 'Two minutes of darkness, whenever you like. Only one of the cards is within reach.',
       page: 'Two minutes of darkness, whenever you like. There is a page in their book that nobody has shown you.',
@@ -230,9 +241,9 @@ export const understudyView: View = {
     }
 
     /** Lays the strips out and draws them. `about` is the habit whose rings are shown, and `sense` what is written at each. */
-    function lay(s: Understudy, list: Strip[], about: (x: Strip) => Card | undefined, sense: Sense | undefined, no: (x: Strip, saw: Record<string, number>) => boolean | undefined, side?: (x: Strip) => HTMLElement | false) {
+    function lay(s: Understudy, list: Strip[], about: (x: Strip) => Card | undefined, sense: Sense | undefined, no: (x: Strip, saw: Record<string, number>) => boolean | undefined) {
       const beside = host.beside()!;
-      const print = JSON.stringify([s.evenings, !!s.home, kept, list.map(({ id, name, e }) => [id, name, e.seed, e.sent])]);
+      const print = JSON.stringify([s.evenings, list.map(({ id, name, e }) => [id, name, e.seed, e.sent])]);
       if (strips.dataset.of !== print) {
         strips.dataset.of = print;
         strips.replaceChildren(...list.map((x, i) => {
@@ -253,7 +264,7 @@ export const understudyView: View = {
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, (page === x.id ? at : 0) + by))];
             again();
           });
-          return h('div', { class: `eve${i === 0 ? ' tonight' : ''}${x.id === 'mine' || x.id === 'is' || x.id === 'tried' ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), h('em', { class: 'shown' }), (x.habits && list[0]!.id !== 'tonight') || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }), side?.(x) || '');
+          return h('div', { class: `eve${i === 0 ? ' tonight' : ''}${x.id === 'mine' || x.id === 'is' ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), h('em', { class: 'shown' }), (x.habits && list[0]!.id !== 'tonight') || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }));
         }));
       }
       let told = '';
@@ -371,20 +382,29 @@ export const understudyView: View = {
       const idle = host.life().habits.some((x) => { const call = x.calls.at(-1); return x.on && x.when.p === 'understudy' && x.when.key === 'evening' && x.dos.some((d) => d.key === 'slip' || d.key === 'point') && !!call && call.at >= s.asked && call.card > x.ifs.length; });
       const name = guest ? `Tonight, with ${guest}` : 'Tonight';
       const mineToo = !whose && habits;
+      /** What comes of a card on an evening of their book is seen on those that lie open. Of the others there is only what the card would have said. */
+      const isShown = (i: number) => s.peeks > 0 || s.shown.includes(i);
       const list: Strip[] = [{ id: 'tonight', name, e: tonight, wall: s.wall, ...(whose && { habits: habits! }) }, ...(mineToo ? [{ id: 'mine', name: `Tonight, with your card${mine.length > 1 ? 's' : ''}`, e: tonight, wall: s.wall, habits }] : []),
-        ...s.book.map((e, i): Strip => ({ id: `book${i}`, name: ago(s, e), e, wall: s.wall, ...(mineToo && { habits }), ...(s.unread && e.n === UNREAD && { unread: true }) })).reverse()];
-      const card = (x: Strip) => (whose ? s.wall : x.habits ?? x.wall).find((c) => c.id === open);
+        ...s.book.map((e, i): Strip => ({ id: `book${i}`, name: ago(s, e), e, wall: s.wall, ...(mineToo && isShown(i) && { habits }), ...(s.unread && e.n === UNREAD && { unread: true }) })).reverse()];
+      const card = (x: Strip) => (whose ? s.wall : x.habits ?? (x.id === 'tonight' ? undefined : habits) ?? x.wall).find((c) => c.id === open);
       const no = (x: Strip, d: Record<string, number>) => !whose && !card(x)!.ifs.every((c) => passes(c, d[c.key]!));
       wish.textContent = wanted(tonight);
       const told = lay(s, list, card, undefined, no);
       const [was, night] = [live(beside, tonight, s.wall), habits && live(beside, tonight, s.wall, habits)];
       const wrong = mineToo && night ? preview(tonight, was, night, chosen ?? s.wall.find((c) => c.id === mine[0]!.id)!, habits.find((c) => c.id === (chosen?.id ?? mine[0]!.id))!) : '';
-      const found = mineToo ? s.book.flatMap((e) => { const is = s.unread && e.n === UNREAD ? undefined : shows(live(beside, e, s.wall), live(beside, e, s.wall, habits)); return is ? [`${ago(s, e)} would show it: it would have ${is.replace(/^dark/, 'been dark').replace(/^goes/, 'gone')}.`] : []; }) : [];
+      const found = mineToo ? s.book.flatMap((e, i) => { const is = (s.unread && e.n === UNREAD) || !isShown(i) ? undefined : shows(live(beside, e, s.wall), live(beside, e, s.wall, habits)); return is ? [`${ago(s, e)} would show it: it would have ${is.replace(/^dark/, 'been dark').replace(/^goes/, 'gone')}.`] : []; }) : [];
+      /** What there is to be thought about: how often it would say no on the evenings of which they see first what comes of it. */
+      const unseen = () => {
+        const changed = mine.map((x) => habits!.find((c) => c.id === x.id)!);
+        if (changed.some((c) => { const was = s.wall.find((x) => x.id === c.id)!; return c.when.key !== was.when.key || c.ifs.length < was.ifs.length; })) return '. On their evenings it does something else as well, and whether that shows they find out first.';
+        const noes = s.book.flatMap((e, i) => (isShown(i) || (s.unread && e.n === UNREAD) ? [] : changed.map((c) => { const was = s.wall.find((x) => x.id === c.id)!; return asked(live(beside, e, s.wall), c).filter((saw) => refuses(c, saw) && !refuses(was, saw)).length; }))).reduce((a, b) => a + b, 0);
+        return noes === 0 ? ', and on their evenings it never says no.' : `. On their evenings it says no ${noes === 1 ? 'once' : noes === 2 ? 'twice' : `${noes} times`} as well: they find it if one of those goes out for it.`;
+      };
       const sayKind = (k: string) => { const [, key, op] = k.split(/[.>-]/) as [string, string, 'under' | undefined]; return k.includes('>') ? 'another “when”' : op ? `${SENSE[key]} ${PEN[op]}` : `without ${SENSE[key]}`; };
       const tricks = (id: number) => s.known.filter((k) => k.id === id).map((k) => sayKind(k.kind));
       const uses = chosen && !whose ? use(s, tonight, chosen) : undefined;
       const nothing = uses && line && !uses.has(line) && !changes[line];
-      const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.`)
+      const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`)
         : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight.`
         : chosen ? uses!.size === 0 ? 'Nothing that this card could ask does anything tonight.' : tricks(open).length > 0 ? `This card has fooled them already, with ${tricks(open).join(', ').replace(/, ([^,]*)$/, ' and $1')}. They know that.` : DRAW
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : HOW);
@@ -430,6 +450,10 @@ export const understudyView: View = {
       const [first, second] = mine;
       set(go, first && second ? 'Slip them in' : 'Slip it in', () => { host.deed('slip', { habit: String(first!.id), way: second ? `${first!.key}+${second.id}:${second.key}` : first!.key }); reset(); },
         mine.length === 0 ? 'First draw a curtain over one of the lines, or have the card wait for something else.' : wrong && `That is not it yet. ${wrong}`, found.length > 0 && !wrong ? 'and be found out' : '');
+      if (s.pens === 0 || mine.length === 0 || wrong) return;
+      pen.hidden = false;
+      pen.replaceChildren('In their hand', h('small', {}, s.pens === 1 ? 'they will not try it' : `you have ${s.pens}`));
+      pen.onclick = () => { host.deed('forge', { habit: String(first!.id), way: second ? `${first!.key}+${second.id}:${second.key}` : first!.key }); reset(); };
     }
 
     /** What came of it. */
@@ -464,11 +488,13 @@ export const understudyView: View = {
       const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
       const found = `${ago(s, on)} ${b > a ? `it ${a === 0 ? 'never went out' : `went out ${times(a)}`}. With this card it goes out ${times(b)}.` : 'it was not dark for nearly so long.'}`;
       const over = done.end !== 'caught' || s.backs >= backsOf(s);
+      const more = done.end === 'caught' ? s.book.filter((e, i) => i !== done.page && e.n !== UNREAD && !holds(live(beside, e, s.wall), live(beside, e, s.wall, wallWith(beside, e, s.wall, done.id, done.key)!))) : [];
+      const others = `${more.length === 0 ? 'No other evening of theirs had anything against it.' : `${more.map((e) => ago(s, e)).join(' and ')} would have shown it as well.`}${over || s.peeks > 0 ? '' : ' This one lies open now: you see on it what comes of a card before they do.'}`;
       const best = s.open[0];
       said.replaceChildren(...{
-        caught: () => [line(found, true), ...done.why.map((x) => line(words(with_, x))),
+        caught: () => [line(found, true), ...done.why.map((x) => line(words(with_, x))), ...(s.book.length > 1 ? [line(others)] : []),
           ...(!over ? [] : [line(s.none ? 'There was nothing for tonight.' : `This would have done it: ${cards(wallWith(beside, tonight, s.wall, best!.id, best!.key)!, best!.id, best!.key)}.`)])],
-        dark: () => [line(kind === 'seen' ? 'It went out while somebody passed.' : kind === 'burn' ? `It burnt at ${clock(tonight.goal.at)}, when somebody passed.` : `Dark for ${minutes(done.long)}.`, true), ...done.why.map((x) => line(words(with_, x))), ...(kind === 'burn' ? [] : [line(done.key.includes('+') ? 'They will never make out which of the two it was, and so they know no trick the more.' : 'They will know that trick on this card, for as long as it hangs there.')])],
+        dark: () => [line(kind === 'seen' ? `It went out while somebody passed, from ${spanSaid(tonight.goal.at)}.` : kind === 'burn' ? `It burnt while somebody passed, from ${spanSaid(tonight.goal.at)}.` : `Dark for ${minutes(done.long)}.`, true), ...done.why.map((x) => line(words(with_, x))), ...(kind === 'burn' ? [] : [line(done.key.includes('+') ? 'They will never make out which of the two it was, and so they know no trick the more.' : 'They will know that trick on this card, for as long as it hangs there.')])],
         right: () => whose ? [line(`Somebody had made this of it: ${card}.`, true), ...done.why.map((x) => line(words(with_, x)))] : [line(`Whatever would have done it tonight, they would have found. ${card}, for one: ${lower(found)}`)],
         wrong: () => whose ? [line(`Somebody had made this of another one: ${card}.`, true), ...done.why.map((x) => line(words(with_, x)))] : [line(`${card} would have done it.`)],
         left: () => [],
@@ -483,7 +509,7 @@ export const understudyView: View = {
       const beside = host.beside()!;
       const habits = wallTonight(s, beside);
       const c = habits.find((x) => x.id === s.hole!.id)!;
-      wish.textContent = `Somebody passes at ${clock(tonight.goal.at)}. It is going to be dark, and you have not done anything.`;
+      wish.textContent = `Somebody passes from ${spanSaid(tonight.goal.at)}. It is going to be dark, and you have not done anything.`;
       now.textContent = lay(s, [{ id: 'tonight', name: 'Tonight', e: tonight, wall: s.wall, habits }], () => c, READ.find((k) => s.hole!.key.slice(1).startsWith(k)), (_, saw) => !c.ifs.every((x) => passes(x, saw[x.key]!)));
       said.replaceChildren(h('p', {}, s.slipped ? 'Nobody next door struck a match. They were waiting for it.' : 'This one they have hung up themselves:'));
       wall.replaceChildren(h('div', { class: 'pinned yours' }, cardSaid(c)));
@@ -520,44 +546,100 @@ export const understudyView: View = {
       set(go, 'Go home', () => { host.deed('on'); reset(); });
     }
 
-    /** The same evening over here. */
-    function here(s: Understudy, tonight: Evening) {
+    /** The player's own wall, and the evening on which one of the cards said something else. */
+    function over(s: Understudy) {
       const beside = host.beside()!;
-      const home = s.home!;
-      const mine = home.wall;
-      const { done } = home;
-      const kind = home.kinds.find((k) => k === way);
-      const [, sense, op] = (kind ?? '').split(/[.>-]/) as [string, Sense, 'under' | undefined];
-      const card = mine.find((c) => c.id === home.cards.find((x) => x.kind === kind)?.id);
-      const numbers = card ? waysOf(beside, tonight, mine, card).filter((w) => home.cards.some((x) => x.kind === kind && x.key === w.key)) : [];
-      const kindSaid = (k: string) => { const [, key, o] = k.split(/[.>-]/) as [string, string, 'under' | undefined]; const c = mine.find((x) => x.id === home.cards.find((y) => y.kind === k)!.id)!;
-        return `${c.dos.map((d) => say(d)).join(' and ')} ${k.includes('>') ? `when ${lower(say({ p: 'ember', key })).replace(/^when /, '')}` : o ? `only if ${SENSE[key]} is ${PEN[o]} …` : `whatever ${SENSE[key]}`}`; };
-      const tryOf = done && home.cards[done.card]!;
-      const their = tryOf && withWay(mine, tryOf.id, waysOf(beside, tonight, mine, mine.find((c) => c.id === tryOf.id)!).find((w) => w.key === tryOf.key)!.draft);
-      wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `This is your own wall. They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on it. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}? They wait until you have kept one.`;
-      const name = (e: Evening) => `${ago(s, e)}${s.saved[e.n] ? ` · saved you ${s.saved[e.n] === 1 ? 'once' : `${s.saved[e.n]} times`}` : ''}`;
-      const on = done?.held ? home.from[done.kept]! : tonight;
-      const [why] = their ? blame(live(beside, on, mine), live(beside, on, mine, their), their) : [];
-      const missed = done && !done.held && home.from[tryOf!.no.at(-1)!]!;
-      const list: Strip[] = done ? [{ id: 'tried', name: `${ago(s, on)}, with their card`, e: on, wall: mine, habits: their!, ...(why && { mark: why.at }) }, ...(missed ? [{ id: 'missed', name: `${ago(s, missed)}, with it`, e: missed, wall: mine, habits: their! }] : [])]
-        : [{ id: 'tonight', name: 'Tonight', e: tonight, wall: mine }, ...home.from.map((e, i): Strip => ({ id: `${i}`, name: name(e), e, wall: mine })).reverse()];
-      const shown = done ? tryOf!.id : card?.id;
-      const says = (ifs: Card['ifs'], saw: Record<string, number>) => !ifs.every((c) => passes(c, saw[c.key]!));
-      const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === shown), done ? READ.find((k) => tryOf!.key.slice(1).startsWith(k)) : op ? sense : undefined,
-        (x, saw) => (x.habits ? says(x.habits.find((c) => c.id === shown)!.ifs, saw) : numbers.length > 0 && numbers.every((w) => says(w.draft.ifs, saw))),
-        (x) => !done && x.id !== 'tonight' && button(kept === Number(x.id) ? 'kept' : 'keep', () => { kept = Number(x.id); }, { class: 'cross', 'data-key': `keep${x.id}`, 'aria-pressed': String(kept === Number(x.id)), 'aria-label': `${x.name}: ${kept === Number(x.id) ? 'kept' : 'keep it'}` }));
-      now.textContent = refused || told || (done ? (why ? words(their!, why) : '') : `${!kind ? 'Press a card to see when it is asked.' : op ? 'A filled ring is a no, whatever number they write.' : 'A ring for each time it is asked.'} An evening shows it up if it goes out once more, or stays dark half a minute longer.`);
-      if (done) {
-        const c = `“${cardSaid(their!.find((x) => x.id === tryOf!.id)!)}”`;
-        said.replaceChildren(h('p', {}, h('b', {}, done.held ? `They tried ${c}. ${ago(s, home.from[done.kept]!)} showed it up.` : `${c}. Dark for ${minutes(tryOf!.dark * STEP)}.`)),
-          ...(!missed ? [] : [h('p', {}, `${ago(s, missed)} would have shown it up. You had let it go.`)]));
+      const own = s.own!;
+      const { e, wall: cards } = own;
+      const went = asItWent(beside, own);
+      const [was, night] = [live(beside, e, cards), live(beside, e, cards, went)];
+      const { spans, outs: out } = effect(was, night);
+      const [a, b] = spans.toSorted((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [0, 0];
+      const dark = b - a >= LONG * STEP ? `was dark from ${clock(a)} to ${clock(b)}` : `went out at ${clock(out[0]!)}`;
+      const when = (x: Evening) => (x.n < BEFORE ? ['An evening from before', 'Another one from before', 'A third one from before'][own.book.filter((y) => y.n < BEFORE).indexOf(x)] ?? 'An evening from before' : ago(s, x));
+      const away = () => set(leave, '‹ Next door', () => { reset(); mine = false; });
+      if (own.done) {
+        const c = went.find((x) => x.id === own.id)!;
+        wish.textContent = own.done === 'found' ? 'You found it.' : 'They have told you.';
+        now.textContent = lay(s, [{ id: 'is', name: `${when(e)}, as it went over here`, e, wall: cards, habits: went }, { id: 'was', name: 'By your own cards', e, wall: cards }], (x) => (x.habits ?? x.wall).find((q) => q.id === own.id), READ.find((k) => own.key.slice(1).startsWith(k)), (x, saw) => !!x.habits && refuses(c, saw));
+        const line = (x: string, strong = false) => h('p', {}, strong ? h('b', {}, x) : x);
+        // Where it said no, the last time before it went out, and then what came of that.
+        const why = blame(was, night, went);
+        const own_ = cards.find((x) => x.id === own.id)!;
+        const said_no = asked(night, c).filter((saw) => refuses(c, saw) && !refuses(own_, saw) && saw.at <= (b - a >= LONG * STEP ? a : out[0]!) + STEP).at(-1);
+        const no = c.ifs.findIndex((x) => said_no && !passes(x, said_no[x.key as Sense]));
+        const first: Blame[] = c.when.key === own_.when.key && said_no && no >= 0 ? [{ finger: `${c.id}.${no + 1}`, why: 'refused', at: said_no.at, key: c.ifs[no]!.key, saw: said_no[c.ifs[no]!.key as Sense] }] : [];
+        said.replaceChildren(line(`They had written “${cardSaid(c)}”.`, true), ...[...first, ...why.filter((x) => !first.some((y) => y.finger === x.finger))].slice(0, 2).map((x) => line(words(went, x))), ...(own.yours ? [line('They have that from you.')] : []),
+          ...(own.done === 'found' ? [line('You may keep the card. It is in their own hand: whatever you write on the back of it they will hang up next door without trying it first.')] : []),
+          line(own.kept ? 'An evening has gone into your own book. Whatever they try next has to get past it.' : 'If you keep that evening in your own book, whatever they try next has to get past it.'));
         wall.replaceChildren();
-      } else {
-        said.replaceChildren();
-        wall.replaceChildren(...home.kinds.map((k) => button(kindSaid(k), () => { way = k; }, { class: 'pinned', 'aria-pressed': String(k === kind) })));
+        if (own.kept || keepable(s)[0] === undefined) leave.hidden = true;
+        else set(leave, 'Keep that evening', () => { host.deed('keep', { which: '0' }); });
+        return set(go, 'Go on', () => { host.deed('close'); reset(); mine = false; });
       }
-      leave.hidden = true;
-      set(go, done ? 'Go on' : 'Keep that one', () => { if (done) host.deed('on'); else host.deed('keep', { which: String(kept) }); reset(); }, !done && kept < 0 && 'First press “keep” beside one of the evenings.');
+      const chosen = cards.find((c) => c.id === open);
+      wish.textContent = chosen ? `It ${dark} over here. Did something else stand on this one?` : `It ${dark} over here, and by your own cards it would have burnt. Which of them had they been at?`;
+      const last = own.wrong.at(-1);
+      const key = Object.values(changes)[0];
+      const isLast = !!last && last.id === open && last.key === key;
+      const ways = chosen ? waysOf(beside, e, cards, chosen) : [];
+      const guess = chosen && key ? wallWith(beside, e, cards, chosen.id, key) : undefined;
+      const card = guess?.find((c) => c.id === open) ?? chosen;
+      const no = isLast && guess ? against(beside, own, guess) : undefined;
+      const rings = chosen ? answers(night, chosen) : [];
+      const odd = chosen ? night.calls.filter((c) => c.h === chosen.id && c.did.length > 0 && !rings.some((q) => q.at === c.at - night.from && !q.own)).map((c) => c.at - night.from) : [];
+      const list: Strip[] = [{ id: 'tonight', name: `${when(e)}, as it went over here`, e, wall: cards, habits: went, odd },
+        ...own.book.map((x, i): Strip => ({ id: `book${i}`, name: when(x), e: x, wall: cards, ...(no?.how === 'book' && no.page === i && { habits: guess! }) }))];
+      const ring = (x: Strip, saw: Record<string, number>): boolean | undefined => {
+        if (x.id !== 'tonight') return refuses(chosen!, saw) ? undefined : refuses(card!, saw);
+        const q = rings.find((y) => y.at === saw.at);
+        return q?.did === undefined ? undefined : !q.did;
+      };
+      const told = lay(s, list, () => chosen, undefined, ring);
+      if (sure) {
+        wish.textContent = 'Have them tell you?';
+        now.textContent = 'Then you know it, and they take the card back with them.';
+        wall.replaceChildren();
+        set(leave, '‹ Not yet', () => { sure = false; });
+        return set(go, 'Have it told', () => { host.deed('told'); reset(); });
+      }
+      if (!chosen) {
+        now.textContent = refused || told || 'These are your own cards, as you wrote them. Press one to see whether it did that evening what stands on it.';
+        said.replaceChildren();
+        wall.replaceChildren(...cards.map((c) => { const hand = own.hands.includes(c.id); return h('button', { 'data-key': `card${c.id}`, class: `pinned${hand ? ' idly' : ''}${c.ifs.length > 1 ? ' wordy' : ''}`, onclick: () => { [refused, gone, page] = ['', '', '']; if (hand) refused = 'No habit of yours does that. It was your own hand, and nobody has been at that.'; else turnTo(s, c.id); again(); } },
+          cardSaid(c), noted(hand && 'Your own hand.', isChanged(s, c.id))); }));
+        away();
+        return set(go, 'Let them tell you', () => { sure = true; });
+      }
+      const [red] = rings.filter((q) => q.did === false);
+      const all = (n: number) => (n === 0 ? 'never' : n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+      const says = (x: Evening, how: Lived) => asked(how, chosen).filter((saw) => !refuses(chosen, saw) && refuses(card!, saw)).map((saw) => (x === e ? clock(saw.at) : ''));
+      const tries = () => {
+        if (card!.when.key !== chosen.when.key) return 'With that on it it would have waited for something else.';
+        if (card!.ifs.length < chosen.ifs.length) return 'With that on it it would have asked less.';
+        const [mine_, theirs] = [says(e, night), own.book.flatMap((x) => says(x, live(beside, x, cards)))];
+        return `With that on it it says no ${mine_.length === 0 ? 'at no time that evening' : `at ${mine_.slice(0, 4).join(', ')}${mine_.length > 4 ? ' and after that' : ''}`}, and ${all(theirs.length)} on the evenings in your book.`;
+      };
+      const wrong = no && (no.how === 'book' ? `It was not that. ${own.book[no.page]!.n < BEFORE ? `On ${lower(when(own.book[no.page]!))}` : when(own.book[no.page]!)} it would have ${shows(live(beside, own.book[no.page]!, cards), live(beside, own.book[no.page]!, cards, guess!))!.replace(/^dark/, 'been dark').replace(/^goes/, 'gone')} with that on it, and you saw nothing of the kind.`
+        : `It was not that. At ${clock(no.at)} ${no.theirs ? `${DONE[no.does]![0]}, and with that on it nobody would have` : `nobody did anything, and with that on it ${DONE[no.does]![2]}`}.`);
+      now.textContent = refused || wrong || told || (key ? tries() : red ? `At ${clock(red.at)} it was asked, and by what you wrote it would have answered. It did not.${odd.length > 0 ? ' A triangle is where it answered, and nobody had asked.' : ''}` : odd.length > 0 ? 'A triangle is where it answered, and by what you wrote it would not have.' : 'Each time it did what stands on it.');
+      said.replaceChildren();
+      const lanes = [{ of: rings.map((q) => ({ lane: 0, no: q.did === false, ...(q.did === undefined && { idle: true as const }), lit: page === 'tonight' && pressed?.at === q.at })), saw: rings.map((q) => q.saw) },
+        ...own.book.map((x, i) => { const d = asked(live(beside, x, cards), chosen); return { of: d.map((saw) => ({ lane: i + 1, no: !refuses(chosen, saw) && refuses(card!, saw), ...(refuses(chosen, saw) && { idle: true as const }), lit: page === `book${i}` && pressed?.at === saw.at })), saw: d }; })];
+      editor(chosen, ways, card!, () => false, { of: lanes.flatMap((x) => x.of), saw: lanes.flatMap((x) => x.saw), lanes: lanes.length }, undefined, (part, to) => { [page, refused] = ['', '']; change(s, to ? { [part]: to } : {}); });
+      set(leave, '‹ Your cards', () => { page = ''; turnTo(s, 0); });
+      set(go, 'That was on it', () => { page = ''; host.deed('find', { card: String(open), way: key! }); }, !key ? 'First draw a curtain over what it did not answer, or have the card wait for something else.' : isLast && wrong!);
+    }
+    /** Each time one of the player's cards was asked on that evening, whether what the player wrote says yes, and whether it did anything. Undefined is where that says nothing: it had to say no, or could not have done it. */
+    function answers(night: Lived, card: Card) {
+      const does = doesOf(card);
+      const called = night.calls.filter((c) => c.h === card.id);
+      const seen = ringsOf(night, card.when.key, does);
+      return asked(night, card).map((saw, i) => {
+        const did = called.some((c) => c.at - night.from === saw.at && c.did.length > 0);
+        const own = !refuses(card, night.heard!.filter((x) => x.key === card.when.key)[i]!.saw);
+        return { at: saw.at, saw, own: !own, did: did ? (own ? true : undefined) : own && seen[i]!.did === false ? false : undefined };
+      });
     }
 
     /** The pages of those who have sat there: one of them beside the same evening by the player's cards, or by what somebody went and that they can be asked over. */
@@ -680,22 +762,27 @@ export const understudyView: View = {
       draw(life) {
         const s = state(life);
         if (!host.beside()) return;
-        const print = () => JSON.stringify([s.evenings, s.slipped, s.unread, s.tonight, s.home?.done ?? !!s.home, s.wall, s.end, !!s.writing, page, at, open, line, sure, way, kept, reads, leaf, whose, changes, gone, refused, s.folk, life.ennui, life.habits.length, life.habits.map((x) => (x.when.p === 'understudy' ? x.calls.at(-1)?.at : 0)), strips.clientWidth, strips.clientHeight]);
+        const print = () => JSON.stringify([s.evenings, s.slipped, s.unread, s.tonight, s.own, s.pens, s.peeks, s.shown, mine, s.wall, s.end, !!s.writing, page, at, open, line, sure, reads, leaf, whose, changes, gone, refused, s.folk, life.ennui, life.habits.length, life.habits.map((x) => (x.when.p === 'understudy' ? x.calls.at(-1)?.at : 0)), strips.clientWidth, strips.clientHeight]);
         if (print() === drawn) return;
         working = false;
         let editing = false;
         edits = () => { editing = true; four.el.hidden = whens.hidden = false; };
         const held = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
-        const read = reads && s.folk.begun && !s.home;
-        root.dataset.is = read ? (open > 0 ? 'pages writing' : 'pages') : !s.tonight ? 'waiting' : s.home ? 'home' : s.end === 3 ? 'empty' : s.hole ? 'hole' : s.slipped ? 'over' : sure ? 'sure' : open > 0 ? s.tonight.goal.kind === 'whose' ? 'looking' : 'writing' : 'before';
-        book.hidden = read || !s.folk.begun || !!s.home || open > 0;
+        if (!s.own) mine = false;
+        const read = reads && s.folk.begun;
+        pen.hidden = true;
+        root.dataset.is = mine ? (s.own!.done ? 'over' : sure ? 'sure' : open > 0 ? 'mine writing' : 'mine') : read ? (open > 0 ? 'pages writing' : 'pages') : !s.tonight ? 'waiting' : s.end === 3 ? 'empty' : s.hole ? 'hole' : s.slipped ? 'over' : sure ? 'sure' : open > 0 ? s.tonight.goal.kind === 'whose' ? 'looking' : 'writing' : 'before';
+        book.hidden = mine || read || !s.folk.begun || open > 0;
+        home.hidden = mine || read || !s.own || open > 0;
+        home.classList.toggle('waits', !s.own?.done);
+        home.lastElementChild!.textContent = s.own?.done ? 'what it was' : 'somebody was here';
         const by = s.folk.found.find((f) => f.who === s.folk.by);
         // Once all of them are known there is nothing to be read, and still somebody to be asked.
         book.replaceChildren(...(s.folk.found.length === FOLK ? ['Ask over', h('small', {}, `it is ${by ? shortOf(by).toLowerCase() === 'you' ? 'you' : shortOf(by) : 'them'} now`)] : ['Pages', h('small', {}, `${s.folk.found.length} of ${FOLK}`)]));
-        leaves.hidden = !read || open > 0 || whose >= 0 || !s.folk.sat?.open;
-        if (read) pages(s);
+        leaves.hidden = mine || !read || open > 0 || whose >= 0 || !s.folk.sat?.open;
+        if (mine) over(s);
+        else if (read) pages(s);
         else if (!s.tonight) waiting(s);
-        else if (s.home) here(s, s.tonight);
         else if (s.end === 3) empty(s, s.tonight);
         else if (s.slipped?.id === 0) met(s);
         else if (s.hole) hole(s, s.tonight);

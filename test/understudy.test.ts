@@ -7,9 +7,9 @@ import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
 import { cardBy, changesOf, FEW, plain, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
-import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
-import { asks } from '../src/pastimes/understudy/home.ts';
+import { asItWent } from '../src/pastimes/understudy/own.ts';
 import { backsOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
@@ -45,8 +45,7 @@ function on(life: Life): Life {
   return dusk(morning(life));
 }
 function morning(life: Life): Life {
-  life = deed(life, 'on');
-  return at(life).home ? deed(deed(life, 'keep', { which: '@most' }), 'on') : life;
+  return deed(life, 'on');
 }
 /** What somebody does who sees what can be done. */
 const isWhose = (life: Life) => at(life).tonight!.goal.kind === 'whose';
@@ -307,68 +306,124 @@ test('a habit that is made of what a hand did always has something to look for',
     expect(understudy.deeds.slip!.fits!(at(life), { habit: String(f.id), way: f.key }, game.look(life, 'understudy')).some((x) => x.startsWith('way=@'))).toBe(true);
 });
 
-test('over here one of three evenings shows up whatever they try, and with the others something gets past', () => {
-  let homes = 0;
-  for (const life of evenings) {
-    const next = deed(answered(life), 'on');
-    const { home, tonight } = at(next);
-    if (!home) continue;
-    homes += 1;
-    const wall = wallHere(beside(next));
-    const ends = home.from.map((e, i) => {
-      const { done } = at(deed(next, 'keep', { which: String(i) })).home!;
-      const card = home.cards[done!.card]!;
-      const shown = !holds(live(beside(next), e, wall), live(beside(next), e, wall, changed(next, e, wall, card)));
-      expect(done!.held).toBe(shown);
-      expect(does(ANY_TIME, effect(live(beside(next), tonight!, wall), live(beside(next), tonight!, wall, changed(next, tonight!, wall, card))))).toBe(true);
-      return done!.held;
-    });
-    expect(ends.filter(Boolean)).toHaveLength(1);
-    expect(at(deed(next, 'keep', { which: '@most' })).home!.done!.held).toBe(true);
-  }
-  expect(homes).toBeGreaterThan(1);
-});
-
-test('over here a no is no answer yet: each evening has one from both cards, and the number that stands out is no better than a guess', () => {
-  let [right, all] = [0, 0];
-  const dealt = new Set<string>();
-  for (const life of evenings.filter((l) => at(l).evenings % 3 === 0 && at(l).evenings > 8)) {
-    const { tonight, past, learnt } = at(life);
-    const wall = wallHere(beside(life));
-    for (let die = 0; die < 12; die++) {
-      const home = asks(beside(life), tonight!, past, wall, learnt, [], (i, n) => [die % 4, die % 3, die][i]! % n);
-      if (!home) break;
-      const good = home.from.findIndex((_, i) => home.cards.every((c) => c.no.includes(i)));
-      const ranks = home.from.map(() => 0);
-      for (const kind of home.kinds) {
-        const [, key, op] = kind.split('.') as [string, 'wick', string];
-        const cards = home.cards.filter((c) => c.kind === kind);
-        const most = home.from.map((e, i) => {
-          const rings = asked(live(beside(life), e, wall), wall.find((h) => h.id === cards[0]!.id)!);
-          const no = (saw: (typeof rings)[number]) => cards.every((c) => !changed(life, tonight!, wall, c).find((h) => h.id === c.id)!.ifs.every((x) => passes(x, saw[x.key as 'wick'])));
-          expect(rings.some(no), `${kind} on ${i}`).toBe(true);
-          return Math.max(...rings.map((saw) => (op === 'under' ? saw[key] : -saw[key])));
-        });
-        most.forEach((n, i) => { ranks[i]! += most.filter((x) => x > n).length; });
+describe('over here', () => {
+  /** Evenings on which something waits on the player's own wall, on walls of two kinds, each as somebody left it who had found all that came before. */
+  const waits: Life[] = [];
+  for (const from of [read(readFileSync(new URL('./saves/v13-pastime-8-after.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes).life, opened(2)]) {
+    let life = dusk(from);
+    for (let i = 0; i < 14; i++) {
+      life = pass(life, 45);
+      if (at(life).own) {
+        waits.push(life);
+        life = deed(find(life, at(life).own!), 'close');
       }
-      const first = ranks.flatMap((n, i) => (n === Math.min(...ranks) ? [i] : []));
-      right += first.includes(good) ? 1 / first.length : 0;
-      all += 1;
-      dealt.add(JSON.stringify([life.seed, at(life).evenings, home.kinds, home.from.map((e) => e.n)]));
+      life = on(answered(life));
     }
   }
-  expect(dealt.size).toBeGreaterThan(10);
-  expect(right / all).toBeLessThan(0.45);
-  expect(right / all).toBeGreaterThan(0.2);
+  function find(life: Life, f: { id: number; key: string }): Life {
+    return deed(life, 'find', { card: String(f.id), way: f.key });
+  }
+
+  test('it went out over here with one of the player’s own cards changed, and nothing in their own book shows that', () => {
+    expect(waits.length).toBeGreaterThan(3);
+    for (const life of waits) {
+      const own = at(life).own!;
+      const went = asItWent(beside(life), own);
+      expect(own.hands).not.toContain(own.id);
+      expect(holds(live(beside(life), own.e, own.wall), live(beside(life), own.e, own.wall, went))).toBe(false);
+      expect(own.book).toHaveLength(PAGES);
+      for (const e of own.book) expect(holds(live(beside(life), e, own.wall), live(beside(life), e, own.wall, went))).toBe(true);
+      // What hangs there is what the player has at home.
+      const mine = life.habits.filter((h) => h.on && h.when.p === 'ember').map((h) => JSON.stringify([h.when, h.ifs, h.dos]));
+      for (const c of own.wall.filter((x) => !own.hands.includes(x.id))) expect(mine).toContain(JSON.stringify([c.when, c.ifs, c.dos]));
+    }
+  });
+
+  test('of all that the card could have asked one thing alone is right, whatever number is on it, and the first time that evening says it by itself', () => {
+    for (const [i, life] of waits.entries()) {
+      const own = at(life).own!;
+      const h = own.wall.find((c) => c.id === own.id)!;
+      const right = waysOf(beside(life), own.e, own.wall, h).filter((w) => at(find(life, { id: h.id, key: w.key })).own!.done === 'found');
+      expect(right.map((w) => w.key), `${i}`).toContain(own.key);
+      expect(new Set(right.map((w) => w.key.replace(/\.\d+$/, ''))).size, `${i}`).toBe(1);
+    }
+  });
+
+  test('it waits for the player for as long as it takes, whatever becomes of their own wall, and no habit finds it', () => {
+    const [life] = waits as [Life];
+    const { own } = at(life);
+    const mine = life.habits.find((h) => h.when.p === 'ember')!;
+    const asleep = { ...life, habits: life.habits.filter((h) => h !== mine) };
+    const later = pass(pass(pass(asleep, 3 * 86_400, false), 5), 1800);
+    const { asked: _, ...rest } = at(later).own!;
+    const { asked: _was, ...was } = own!;
+    expect(rest).toEqual(was);
+    expect(at(find(later, own!)).own!.done).toBe('found');
+    expect(understudy.deeds.find!.handOnly).toBe(true);
+  });
+
+  test('whoever would rather be told is told, by hand or by a habit that says so, and only whoever finds it keeps the card', () => {
+    const [life] = waits as [Life];
+    const pens = at(life).pens;
+    expect(at(find(life, at(life).own!)).pens).toBe(Math.min(3, pens + 1));
+    expect(at(deed(life, 'told'))).toMatchObject({ pens, own: { done: 'told' } });
+    const known = { ...life, ennui: 500, wonder: 2000, firsts: { ...life.firsts, 'signal:understudy.own': 0, 'deed:understudy.told': 0 } };
+    const written = game.step(known, { do: 'write', habit: { name: 'tell', when: { p: 'understudy', key: 'own' }, ifs: [], dos: [{ p: 'understudy', key: 'told', args: {} }] } });
+    expect(at(pass(written, 10)).own).toMatchObject({ done: 'told' });
+  });
+
+  test('an evening that is kept is in the player’s own book, and what they do next has got past it', () => {
+    const [life] = waits as [Life];
+    let next = deed(deed(find(life, at(life).own!), 'keep', { which: '0' }), 'close');
+    expect(at(next).mine.at(-1)).toEqual(at(life).own!.e);
+    for (let i = 0; i < 12 && !at(next).own; i++) next = on(answered(pass(next, 45)));
+    const { own } = at(next);
+    expect(own!.book.map((e) => e.seed)).toContain(at(life).own!.e.seed);
+  });
+
+  test('a card in their own hand they hang up without trying it, once', () => {
+    let tricks = 0;
+    for (const life of evenings.filter((l) => !at(l).none && at(l).tonight!.goal.kind === 'dark')) {
+      const { wall, tonight, book } = at(life);
+      const bad = wall.flatMap((h) => waysOf(beside(life), tonight!, wall, h).map((w) => ({ id: h.id, key: w.key, kind: w.kind })))
+        .find((f) => !at(life).known.some((k) => k.id === f.id && k.kind === f.kind) && does(ANY_TIME, effect(live(beside(life), tonight!, wall), live(beside(life), tonight!, wall, changed(life, tonight!, wall, f))))
+          && book.some((e) => !holds(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, f)))));
+      if (!bad) continue;
+      const args = { habit: String(bad.id), way: bad.key };
+      expect(game.step(life, { do: 'deed', p: 'understudy', key: 'forge', args })).toBe(life);
+      const rich = structuredClone(life);
+      at(rich).pens = 1;
+      expect(at(slip(rich, bad))).toMatchObject({ slipped: { end: 'caught' }, pens: 1 });
+      expect(at(deed(rich, 'forge', args))).toMatchObject({ slipped: { end: 'dark' }, pens: 0 });
+      tricks += 1;
+    }
+    expect(tricks).toBeGreaterThan(1);
+  });
+
+  test('a life that was left while they asked about its wall, before it was the player’s to find, has it come the new way, and a habit from then keeps evenings still', () => {
+    const { life } = read(readFileSync(new URL('./saves/v13-pastime-8-asked.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+    expect(at(life)).toMatchObject({ due: true, own: null, pens: 0 });
+    expect(at(life)).not.toHaveProperty('home');
+    let next = on(life);
+    for (let i = 0; i < 300 && !at(next).own; i++) next = pass(next, 1);
+    expect(at(next).own!.done).toBeNull();
+    const found = find(next, at(next).own!);
+    expect(at(found).own).toMatchObject({ done: 'found', kept: true });
+    expect(at(found).mine).toHaveLength(1);
+  });
 });
 
-test('what they have asked about stays as it was, whatever the player writes on it meanwhile', () => {
-  const over = evenings.map((l) => deed(answered(l), 'on')).find((l) => at(l).home)!;
-  const { wall, cards } = at(over).home!;
-  const mine = over.habits.find((h) => h.when.p === 'ember')!;
-  const others = { ...over, wonder: 1000, habits: over.habits.filter((h) => h !== mine) };
-  const kept = deed(others, 'keep', { which: '0' });
-  expect(changed(kept, at(kept).tonight!, at(kept).home!.wall, cards[at(kept).home!.done!.card]!)).toHaveLength(wall.length);
+test('what their book would say to a card is seen beforehand on two evenings, and after that only on a page that has shown one up', () => {
+  const all = games[0]!.filter((l) => at(l).end === 0);
+  expect(all.slice(0, 4).map((l) => at(l).peeks)).toEqual([2, 1, 0, 0]);
+  const life = all.find((l) => at(l).peeks === 0 && at(l).tonight!.goal.kind === 'dark' && !at(l).none)!;
+  const { wall, tonight, book } = at(life);
+  const page = (f: { id: number; key: string }) => book.findIndex((e) => !holds(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, f))));
+  const bad = wall.flatMap((h) => waysOf(beside(life), tonight!, wall, h).map((w) => ({ id: h.id, key: w.key })))
+    .find((f) => page(f) >= 0 && at(game.step(life, { do: 'deed', p: 'understudy', key: 'slip', args: { habit: String(f.id), way: f.key } })).slipped?.end === 'caught')!;
+  const next = slip(life, bad);
+  expect([at(life).shown, at(next).shown]).toEqual([[], [page(bad)]]);
+  expect(at(on(answered(deed(next, 'on')))).shown).toEqual([]);
 });
 
 test('of dozens of habits those hang on a wall that did most, one for each thing and one more', () => {
@@ -607,9 +662,12 @@ describe('whoever has sat there', () => {
     let homes = 0;
     for (let i = 0; i < 7; i++) {
       kinds.add(at(life).none ? 'nothing' : at(life).tonight!.goal.kind);
-      const over = deed(answered(pass(life, 30)), 'on');
-      if (at(over).home) homes += 1;
-      life = dusk(at(over).home ? deed(deed(over, 'keep', { which: '@most' }), 'on') : over);
+      life = pass(life, 45);
+      if (at(life).own) {
+        homes += 1;
+        life = deed(deed(life, 'told'), 'close');
+      }
+      life = on(answered(life));
     }
     expect(kinds.size).toBeGreaterThan(3);
     expect(homes).toBeGreaterThan(0);
@@ -702,16 +760,13 @@ describe('no evening is like the one before', () => {
   const tried: string[] = [];
   for (let i = 0; i < 12; i++) {
     const life = weeks.at(-1)!;
-    let next = answered(pass(life, 30));
-    const over = deed(next, 'on');
-    next = over;
-    if (at(over).home) {
-      next = deed(over, 'keep', { which: '@most' });
-      const { cards, done } = at(next).home!;
-      tried.push(`${cards[done!.card]!.kind} ${cards[done!.card]!.key}`);
-      next = deed(next, 'on');
+    let next = pass(life, 45);
+    const { own } = at(next);
+    if (own) {
+      tried.push(`${own.id} ${own.key}`);
+      next = deed(deed(next, 'find', { card: String(own.id), way: own.key }), 'close');
     }
-    next = dusk(next);
+    next = on(answered(next));
     said.push(...next.lately.filter((t) => t.p === 'understudy' && t.at > life.now).map((t) => understudy.tales[t.kind]!.say[(t.way ?? 0) % understudy.tales[t.kind]!.say.length]!(t.d)));
     weeks.push(next);
   }
@@ -726,7 +781,7 @@ describe('no evening is like the one before', () => {
   test('what is heard next door is new for more than ten evenings, and so is what they try over here', () => {
     expect(said.length).toBeGreaterThan(15);
     expect(said.filter((x, i) => said.indexOf(x) !== i)).toEqual([]);
-    expect(tried.length).toBeGreaterThan(2);
+    expect(tried.length).toBeGreaterThan(1);
     expect(tried.filter((x, i) => tried.indexOf(x) !== i)).toEqual([]);
   });
 

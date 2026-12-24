@@ -34,6 +34,15 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
     if (why) shut(why);
     else if (key !== line.hangs[op]) pick(k, key);
   };
+  /** What a press on the name of a line does to it: a curtain from the left, one from the right, and none. */
+  const next = ({ stops, hangs }: Line): { op: Op; key: string; say: string } => {
+    const drawn = (op: Op) => hangs[op] !== '' && !hangs[op].startsWith('-');
+    const from = (op: Op) => stops[op].filter((s) => s.key !== '' && !s.key.startsWith('-'));
+    const [a, b] = [from('atLeast'), from('under')];
+    if (drawn('under') || (drawn('atLeast') && b.length === 0)) return { op: drawn('under') ? 'under' : 'atLeast', key: '', say: 'take off' };
+    if (drawn('atLeast') || a.length === 0) return { op: 'under', key: b[b.length >> 1]?.key ?? '', say: a.length === 0 ? 'draw' : 'turn round' };
+    return { op: 'atLeast', key: a[a.length >> 1]!.key, say: 'draw' };
+  };
   const rows = READ.map((k) => {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     const sliders = OPS.map((op) => h('div', {
@@ -73,13 +82,8 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
     const name = h('button', { class: 'sensed', 'data-key': k, onclick: () => {
       if (!now) return;
       touched(k);
-      const { stops, hangs } = now[k];
-      const drawn = (op: Op) => hangs[op] !== '' && !hangs[op].startsWith('-');
-      const from = (op: Op) => stops[op].filter((s) => s.key !== '' && !s.key.startsWith('-'));
-      const [a, b] = [from('atLeast'), from('under')];
-      if (drawn('under') || (drawn('atLeast') && b.length === 0)) hang(k, drawn('under') ? 'under' : 'atLeast', '');
-      else if (drawn('atLeast') || a.length === 0) hang(k, 'under', b[b.length >> 1]?.key ?? '');
-      else hang(k, 'atLeast', a[a.length >> 1]!.key);
+      const { op, key } = next(now[k]);
+      hang(k, op, key);
     } }, NAMES[k], read);
     return { k, el: h('div', { class: 'line' }, name, line), canvas, sliders, name, read };
   });
@@ -100,8 +104,8 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
         const line = all[k];
         row.classList.toggle('pale', line.pale);
         row.classList.toggle('changed', OPS.some((op) => line.hangs[op] !== ''));
-        read.textContent = line.read;
-        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}${line.pale ? ', can do nothing tonight' : ''}`);
+        read.textContent = line.read || next(line).say;
+        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}, ${next(line).say === 'draw' ? 'draw a curtain' : next(line).say === 'take off' ? 'take the curtain off' : 'turn the curtain round'}${line.pale ? ', can do nothing tonight' : ''}`);
         paintLine(canvas, k, lanes, line.marks, { left: hemAt(line, 'atLeast'), right: hemAt(line, 'under') }, line.pale);
         OPS.forEach((op, i) => {
           const one = sliders[i]!;

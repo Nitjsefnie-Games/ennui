@@ -22,7 +22,7 @@
 [data-pastime='understudy'] .sheet { --paper: #f1e6d2; --dim: #b3a48f; --light: #ffb45e; --edge: #4a3b52; }
 [data-pastime='understudy'] .sheet button { border-radius: 3px; }
 /* Whoever is writing a card needs the room, and nothing moves under their hands. */
-[data-pastime='understudy']:has(.nextdoor[data-is='writing'], .nextdoor[data-is='looking'], .nextdoor[data-is='sure'], .nextdoor[data-is='home'], .nextdoor[data-is^='pages']) > :is(.voice, .offers, .bar) { display: none; }
+[data-pastime='understudy']:has(.nextdoor[data-is='writing'], .nextdoor[data-is='looking'], .nextdoor[data-is='sure'], .nextdoor[data-is^='mine'], .nextdoor[data-is^='pages']) > :is(.voice, .offers, .bar) { display: none; }
 
 .nextdoor { height: 100%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
 .nextdoor p { margin: 0; }
@@ -36,9 +36,12 @@
 
 .nextdoor[data-is^='pages'] .eve { max-height: 150px; }
 .nextdoor .noted { flex: none; display: flex; gap: 6px; justify-content: center; align-items: stretch; }
-/* The pages of others lie beside it. */
+/* The pages of others lie beside it, and the player's own wall for as long as there is something to be found on it. */
 .nextdoor .sheaf { flex: none; min-width: 58px; font-size: 0.82rem; line-height: 1.1; color: var(--theirs); box-shadow: 2px 2px 0 var(--bare), 3px 3px 0 var(--edge); }
 .nextdoor .sheaf small, .nextdoor .acts small { display: block; font-size: 0.7rem; font-weight: 400; }
+.nextdoor .sheaf.own { flex: 0 0 84px; padding: 0 4px; }
+.nextdoor .sheaf.own:not([hidden]) + .sheaf:not([hidden]) { flex: 0 0 62px; padding: 0 2px; }
+.nextdoor .sheaf.waits { background: var(--red); border-color: var(--red); color: var(--cream); }
 .nextdoor .guests { grid-column: 1 / -1; display: flex; gap: 4px; }
 .nextdoor .guests button { flex: 1 1 44px; min-width: 0; min-height: 44px; padding: 0; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; }
 .nextdoor .guests span { flex: 1 1 26px; display: grid; place-items: center; background: var(--bare); border-radius: 2px; }
@@ -55,6 +58,8 @@
 .nextdoor .eve b { color: var(--plum); }
 .nextdoor .eve em { font-style: normal; font-weight: 700; color: var(--red); }
 .nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--plum); }
+/* What went wrong over here is what is to be read, and the others stand beside it. */
+.nextdoor[data-is^='mine'] .eve.tonight { flex-grow: 2.6; max-height: 150px; }
 .nextdoor .eve.tonight canvas, .nextdoor .eve.mine canvas { box-shadow: 0 0 0 2px var(--plum); }
 .nextdoor[data-is='over'] .eves { flex: 1 1 0; min-height: 92px; max-height: 220px; }
 .nextdoor[data-is='empty'] .eves, .nextdoor[data-is='hole'] .eves { flex: 0 1 220px; }
@@ -68,7 +73,7 @@
 .nextdoor .reads:empty { min-height: 0; }
 
 .nextdoor .papered { flex: none; display: flex; flex-direction: column; gap: 6px; }
-.nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered, .nextdoor[data-is='pages'] .papered { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered, .nextdoor[data-is='pages'] .papered, .nextdoor[data-is='mine'] .papered { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .nextdoor .pinned { position: relative; min-height: 46px; padding: 8px 8px 3px; font-size: 0.78rem; line-height: 1.14; text-align: left; background: var(--cream); border: 0; border-radius: 1px; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45); transition: transform 0.15s; }
 .nextdoor .pinned::before { content: ''; position: absolute; top: 2px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3c96b, #a8701c 70%); box-shadow: 0 1px 1px rgb(42 28 54 / 0.5); }
 .nextdoor .pinned:nth-child(3n + 1) { transform: rotate(-0.6deg); }
@@ -83,7 +88,7 @@
 .nextdoor .pinned.open:has(p) { display: flex; gap: 4px; align-items: center; min-height: 50px; padding: 6px 6px 4px 10px; }
 .nextdoor .pinned.open p { flex: 1; }
 /* One that asks a lot takes the whole width, or it would be as high as three. */
-.nextdoor[data-is='before'] .pinned.wordy { grid-column: 1 / -1; }
+.nextdoor:is([data-is='before'], [data-is='mine']) .pinned.wordy { grid-column: 1 / -1; }
 /* What can do nothing tonight hangs further back. */
 .nextdoor .pinned.idly { background: var(--bare); color: var(--dim); box-shadow: none; }
 .nextdoor .pinned.open mark { background: linear-gradient(transparent 55%, #ffd98a 55%); color: var(--red); }
@@ -94,9 +99,12 @@
 /* All that a card could ask, one line for each thing, with a curtain to be drawn in from either side. */
 .nextdoor .lines { flex: none; display: flex; flex-direction: column; gap: 3px; user-select: none; -webkit-user-select: none; }
 .nextdoor .lines[hidden], .nextdoor .whens[hidden] { display: none; }
-.nextdoor .line { display: flex; gap: 4px; height: 38px; }
+/* What can do nothing tonight needs no more room than it takes to see that. */
+.nextdoor .line { display: flex; gap: 4px; height: 46px; }
+.nextdoor .line.pale { height: 30px; }
 .nextdoor .line .sensed { flex: 0 0 66px; min-height: 0; padding: 0 2px; font-size: 0.82rem; line-height: 1.1; }
-.nextdoor .line .sensed small { display: block; font-size: 0.75rem; font-weight: 700; }
+.nextdoor .line .sensed small { display: block; font-size: 0.7rem; }
+.nextdoor .line.pale .sensed small { display: none; }
 .nextdoor .line .sensed small:empty { display: none; }
 .nextdoor .line.changed .sensed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
 .nextdoor .line.pale .sensed, .nextdoor .whens .pale { color: var(--dim); background: var(--bare); border-style: dashed; }
@@ -105,9 +113,9 @@
 .nextdoor .drawn canvas { position: static; display: block; width: 100%; height: 100%; }
 .nextdoor .hem { position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; }
 .nextdoor .hem:focus-visible { outline: 3px solid var(--plum); outline-offset: -1px; }
-.nextdoor .whens { flex: none; display: flex; gap: 4px; min-height: 40px; }
+.nextdoor .whens { flex: none; display: flex; gap: 4px; min-height: 44px; }
 .nextdoor .whens button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 0.75rem; line-height: 1.05; }
-.nextdoor .step { flex: 0 0 40px; min-height: 40px; font-size: 1.2rem; }
+.nextdoor .step { flex: 0 0 44px; min-height: 44px; font-size: 1.2rem; }
 .nextdoor [aria-pressed='true'] { background: var(--plum); color: var(--cream); }
 
 .nextdoor .after { flex: 0 1 auto; min-height: 0; overflow: hidden auto; font-size: 0.94rem; line-height: 1.3; }
@@ -116,9 +124,9 @@
 .nextdoor[data-is='before'] .acts:not(:has(.go:not([hidden]))), .nextdoor[data-is='waiting'] .acts { display: none; }
 .nextdoor .acts { flex: none; display: flex; gap: 6px; margin-top: auto; }
 .nextdoor .acts button { flex: 1; min-height: 46px; font-size: 0.96rem; }
+.nextdoor .acts .pen { flex: 0 1 auto; padding: 0 8px; font-size: 0.86rem; font-style: italic; color: var(--theirs); background: #f3f6ef; }
 .nextdoor .acts .go:not([aria-disabled='true']) { background: var(--red); border-color: var(--red); color: var(--cream); font-weight: 700; }
-.nextdoor .cross { position: absolute; right: 0; top: 0; height: 100%; width: 52px; min-height: 0; padding: 0; font-size: 0.8rem; }
-.nextdoor[data-is='home'] .eves .eve:not(.tonight, .mine) canvas { width: calc(100% - 58px); }
+.nextdoor[data-is='mine'] .acts .go:not([aria-disabled='true']) { background: var(--cream); border-color: var(--edge); color: var(--plum); font-weight: 400; }
 /* On a short screen what can be had beside waits for the page that has room for it, and tonight comes first. */
 @media (max-height: 720px) {
   .nextdoor[data-is='over'] .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
@@ -128,17 +136,16 @@
   .nextdoor[data-is='before'] .pinned { min-height: 40px; padding: 7px 7px 2px; font-size: 0.75rem; }
   .nextdoor[data-is='before'] .none { min-height: 40px; }
   /* Whoever draws has the picture before them, and all four lines. */
-  .nextdoor:is([data-is='writing'], [data-is='pages writing']) { gap: 4px; }
-  .nextdoor:is([data-is='writing'], [data-is='pages writing']) .wish { padding: 2px 8px; font-size: 0.8rem; }
-  .nextdoor:is([data-is='writing'], [data-is='pages writing']) .eves { gap: 2px; }
+  .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) { gap: 4px; }
+  .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) .wish { padding: 2px 8px; font-size: 0.8rem; }
+  .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) .eves { gap: 2px; }
   .nextdoor[data-is='writing'] .eve.mine, .nextdoor[data-is='writing'] .eve.tonight:not(:has(+ .mine)) { flex-grow: 1.35; }
   .nextdoor[data-is='writing'] .acts button { min-height: 44px; padding: 0; line-height: 1.1; }
   .nextdoor[data-is='writing'] .acts small { line-height: 1; }
-  .nextdoor .line { height: 33px; }
-  .nextdoor .whens { min-height: 34px; }
-  .nextdoor .whens button { min-height: 34px; }
+  .nextdoor[data-is='mine writing'] .noted { display: none; }
+  .nextdoor .line { height: 44px; }
+  .nextdoor .line.pale { height: 26px; }
   .nextdoor .pinned.open:has(p) { min-height: 46px; padding: 5px 4px 3px 8px; font-size: 0.84rem; line-height: 1.16; }
-  .nextdoor .step { min-height: 38px; }
   /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
   .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
 }
