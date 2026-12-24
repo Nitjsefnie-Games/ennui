@@ -202,7 +202,7 @@ function isPlain(draft: HabitDraft | undefined, ctx: Ctx): boolean {
 const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
-  id: TASKS, no: -97, name: 'Asked for', v: 1, always: true, found: () => true,
+  id: TASKS, no: -96, name: 'Asked for', v: 1, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
   begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
