@@ -2,7 +2,7 @@ import { changes, gain, judge, MOVED, onAverage, type Change, type Fare, type Ni
 import { mix } from './rand.ts';
 import type { Life } from './types.ts';
 
-/** On so many other nights something is tried, and all of them have to say the same. Of 140 habits twelve did good or harm on each of four nights, and all of those did so over the eight nights after them. Of 22 that did on three of the four it was twelve, and two did the opposite. */
+/** On so many other nights something is tried, and all of them have to say the same. Of 140 habits twelve did good or harm on each of four nights, and all of those did so over the eight nights after them. Of 22 that did on three of the four it was thirteen, and two did the opposite. */
 export const OTHERS = 4;
 /** Where three of four say the same, and it would be worth doing something about, it is asked of so many, and all but one have to say it. */
 export const SURE = 8;
