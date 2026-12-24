@@ -149,6 +149,16 @@ test('that a solved night is not one any more is news once, and none any more to
   expect(nights.news).toBe('');
 });
 
+test('a night that was judged in the words of an older version is not told in those of this one', () => {
+  const life = asked(evening(as(careful)));
+  const place = life.pastimes[TASKS]!;
+  const last = { task: { p: 'hamlet', key: 'stool', d: { n: 900 }, at: 0, nights: 1 }, came: [{ n: 950, ok: true }], ok: true, to: 77 };
+  const page = { ...pageOf(life), night: () => undefined } as unknown as Session;
+  page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, last } } } };
+  const nights = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  expect(nights.morning(77, () => {})).toBe(false);
+});
+
 test('a count of last night that is far from the one of the nights to come has that one beside it', () => {
   const life = evening(as(careful));
   const session = { ...pageOf(life), left: leaving(game, life, 'ember') } as unknown as Session;

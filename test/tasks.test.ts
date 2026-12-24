@@ -277,6 +277,52 @@ test('of two places it is said which one was not as it should be', () => {
   expect(wayOf(life, 'hamlet', 'shift', everybody)).toContain('the candle is out');
 });
 
+/** What each need of a night comes to, on two of them. */
+function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[]): readonly (readonly boolean[])[] {
+  const place = life.pastimes[TASKS]!;
+  const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d: { n }, at: life.now, nights: 0 }, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
+  return [1, 2].map((i) => {
+    let last: Life = eve;
+    for (const x of game.along(withChances(eve, i), [eve.now + NIGHT], undefined, [])) last = x as Life;
+    return soFar(last, game.pastimes)!.map((x) => x.ok);
+  });
+}
+const winter = (op: 'is' | 'isNot'): IfCard => ({ p: 'hamlet', key: 'season', op, v: 'winter' });
+
+test('what did it the first time does not do it the second time, and is where the answer begins', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  // The drawer: whoever cuts at every bit of smoke cuts too often, whoever never does has it eat too much, and a card that waits until it is long does both.
+  const long = careful.with(1, candle('smoke', 'trim', { p: 'ember', key: 'wick', op: 'atLeast', v: 800 }));
+  for (const met of comes(life, 'ember', 'box', 4, careful)) expect(met).toEqual([true, true, false, true]);
+  for (const met of comes(life, 'ember', 'box', 4, careful.filter((x) => x.when.key !== 'smoke'))) expect(met[3]).toBe(false);
+  for (const met of comes(life, 'ember', 'box', 4, long)) expect(met).toEqual([true, true, true, true]);
+  // The stars: no timer knows when there is snow, and neither half of what does is enough.
+  const timer = [...everybody.slice(1), { name: 'turn', when: { p: 'ember', key: 'dark' }, ifs: [{ p: TASKS, key: 'egg', op: 'is' as const, v: 'still' }], dos: [{ p: TASKS, key: 'turn', args: { long: '10800' } }] }, { name: 'rings', when: { p: TASKS, key: 'rings' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] }];
+  const no = [candle('dark', 'light', winter('isNot')), ...careful.slice(1)];
+  const snuff: HabitDraft = { name: 'snuff', when: { p: 'hamlet', key: 'snow' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }, { p: 'ember', key: 'trim', args: {} }] };
+  const thaw: HabitDraft = { name: 'thaw', when: { p: 'hamlet', key: 'thaw' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] };
+  for (const some of [timer, no, [...everybody, snuff]]) for (const met of comes(life, 'hamlet', 'stars', 1, some)) expect(met).toContain(false);
+  for (const met of comes(life, 'hamlet', 'stars', 1, [...no, snuff, thaw])) expect(met).toEqual([true, true]);
+});
+
+test('there is as much ennui in the second one as in the first, and it is counted by its own words', () => {
+  const life = evening(careful.with(1, candle('smoke', 'trim', { p: 'ember', key: 'wick', op: 'atLeast', v: 800 })));
+  const place = life.pastimes[TASKS]!;
+  const again = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { ...tasksOf(life)!.now!, d: { n: 4 } }, done: { 'ember.box': 1 } } } } };
+  const back = sleep(again);
+  expect(tasksOf(back)).toMatchObject({ last: { ok: true, ennui: PAYS }, done: { 'ember.box': 2 } });
+  expect(tasksOf(back)!.last!.came).toHaveLength(4);
+});
+
+test('a night that was asked for in other words before is counted anew', () => {
+  const life = evening(careful);
+  const place = life.pastimes[TASKS]!;
+  const old = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { ...tasksOf(life)!.now!, d: { n: 4 } }, tally: { from: life.story.from, looks: 3, n: [2, 1], hands: [] }, slate: { drafts: [careful[3]!], struck: [], lent: true as const } } } } };
+  expect(tasksOf(pass(old, 120))!.tally!.n).toHaveLength(4);
+  expect(tasksOf(pass(old, 120))!.slate).toEqual({ drafts: [careful[3]], struck: [] });
+  expect(tasksOf(sleep(old))!.last!.came.every((x) => Number.isInteger(x.n))).toBe(true);
+});
+
 test('a place that has opened since the last night that was had asks first', () => {
   const life = pass(load('v7-pastime-3'), 60);
   const { pastimes: all } = life;
