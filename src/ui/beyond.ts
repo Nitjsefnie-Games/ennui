@@ -37,9 +37,11 @@ export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = it
   /** Going on in it changes nothing about how much of it there is, and is not to be held up by asking. */
   const look = (scrolls = false) => {
     const at = of.scrollTop;
-    // Where they have a row of their own it is taken from the window, so it is asked first whether anything is cut off without it.
-    if (!scrolls) up.hidden = down.hidden = true;
+    const lift = (how: string) => { for (const el of [up, down]) el.style.position = how; };
+    // Where they have a row of their own it is taken from the window, so it is asked first whether anything is cut off without it. They are not hidden for that, or whoever goes by keys would lose their place.
+    if (!scrolls) lift('absolute');
     let { above, below, foot } = cut();
+    if (!scrolls) lift('');
     if (!scrolls && above + below > 0) {
       [up.hidden, down.hidden] = [above === 0, below === 0];
       if (of.scrollTop !== at) of.scrollTop = at;
