@@ -316,6 +316,9 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ] },
   // What they had asked for a night of, and only counted.
   heard: { say: [() => 'Behind the wall they have heard what they had asked for.'] },
+  'word-heard': { say: [() => 'Behind the wall they have heard a word.'] },
+  'word-drowned': { say: [() => 'Something was said in the same breath as another word, and nobody has heard it.'] },
+  'word-nobody': { say: [() => 'There was a word, and nobody was there to do it.'] },
   // It is seen in the yard, and only counted.
   hollow: { better: 'fewer', many: 'empty places in the yard', say: [() => 'There is a hollow in the stone, where somebody used to be.'] },
   tired: { many: 'who dozed off', say: [

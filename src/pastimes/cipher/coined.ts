@@ -1,6 +1,6 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { byHand, HOUR, yes } from '../tongue.ts';
-import { wordsFor } from './heard.ts';
+import { falls, wordsFor } from './heard.ts';
 import type { Cipher } from './rules.ts';
 import {
   clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, readAs, sayIt, saySentence, shapeOf, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
@@ -173,6 +173,7 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   } else if (want && want.w !== 'name' && ctx.habit === 0) want.tries.push(w);
   if (isIdea(w)) happens(clause('', w));
   else if (by) happens(clause(by, w));
+  else falls(ctx, w);
 }
 /** Two signs that nobody has ever wanted together. */
 export function nothing(s: Cipher, ctx: Ctx, [a, b]: readonly Sign[]) {

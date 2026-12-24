@@ -1,5 +1,5 @@
 import { hours, nightsHad, often, share } from '../../core/tasks.ts';
-import type { TaleData, TaskSpec } from '../../core/types.ts';
+import type { TaleData, TaskSpec, Told } from '../../core/types.ts';
 import type { Coin } from './coined.ts';
 import type { Cipher } from './rules.ts';
 import { partsOf } from './tongue.ts';
@@ -30,6 +30,12 @@ const wide = (d: TaleData): boolean => Number(d.n) === WIDE;
 const cipher = (key: string, op: 'is' | 'isNot', v: string) => ({ p: 'cipher', key, op, v }) as const;
 /** How long one of the words of the year was the last one, and what they did when it was not. */
 const known = (n: number, when: string, word: string, never: string, else_: string): string => (n < 5 ? `In ${when} nobody has said “${word}”. ${never}` : `In ${when} “${word}” was the last that they had heard for ${share(n)} of the 25 hours that there are of that in a hundred. In the others ${else_}`);
+
+/** Why nothing (or, where there was nobody to do them, no more than `n`) came of the words of a night, where that is no matter of their order: fewer were said than it takes (`few`), and the yard says one by itself now and then, the others came in the same breath as the first, or nobody was there. */
+function lost(told: Told, n: number, few: number): 'silent' | 'nobody' | 'breath' | undefined {
+  const [heard, drowned, nobody] = [told('cipher.word-heard'), told('cipher.word-drowned'), told('cipher.word-nobody')];
+  return n === 0 && heard + drowned + nobody < few ? 'silent' : n === 0 && drowned > heard ? 'breath' : nobody > heard ? 'nobody' : undefined;
+}
 
 /** Nights that those behind the wall ask for. They hear every word that is made of two, and each is a riddle that a hand has solved, or solves for this. */
 export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
@@ -68,7 +74,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'Wet, and dry, and wet, and dry. At each puddle the small one has pulled the blanket up to its nose, although it knew. In the morning it has said that it was never about the kitten. Nobody has asked any further.'
       : '“Kitten,” it went, and “puddle”, and “insult”, and “again”. The cat sat there, and at each “insult” it has looked round for whoever was meant. Towards the morning nobody said “again” any more. They have all held their breath, and nobody wanted to be the first to be glad.'),
     amiss: [
-      (d, n) => (dry(d)
+      (d, n, told) => (lost(told, n, STORY.length) === 'silent' ? 'Nobody has told it. The small one lay there with its eyes open, and each of them has waited for one of the others to begin.'
+        : lost(told, n, STORY.length) === 'breath' ? 'It was told in one breath, each time. They have heard “kitten”, and before anybody had a kitten before them all the rest was over. The small one has said “again”, but not as one says it when one has liked something.'
+        : dry(d)
         ? n === 0 ? 'Not once has the one end come after the other. The kitten was wet all night, or it was dry all night, and the small one would like to speak to whoever is telling this.' : `The one end has come after the other ${often(n)}. In between it was the same one twice running, and then somebody small has sat up, and has asked whether anybody in here can count to two.`
         : n === 0 ? 'It was not told to the end once. The small one has got up, and has explained it to all of them: first the kitten, and then one waits. Then the puddle, and one waits. And only after that may anybody be offended.' : `It was told to the end ${often(n)}. After that they had to think of something themselves, and have tried it with a hen. It was not the same.`),
       (_, n) => `The cat was there for ${share(n)} of a hundred hours. At the first “insult” it has got up and left, as anybody would. After that they have pointed at the place where it had been.`,
@@ -91,7 +99,10 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'There were six of them, and it went round like a wheel. Whoever carves has beaten time. In the morning they were all back on their stones, very straight, and out of breath, and two of them stood the wrong way round.'
       : 'They have danced until it was light, with one hand in front and one behind, and nobody was left over. Since then those four will not stand apart on any stone. They say that it is because of the draught.'),
     amiss: [
-      (_, n) => (n === 0 ? 'Nobody has danced. They have all stood along the wall with one hand out, and somebody said that it is always like that at first. It was like that until the morning.' : `It was ${n === 1 ? 'one step' : `${n} steps`}, all in all. Then somebody has let go, or has come round again too soon, and each time the whole ring has said that it was not them.`),
+      (d, n, told) => (lost(told, n, Number(d.n)) === 'nobody' ? `${n === 0 ? 'Nobody has danced. It' : `It was ${n === 1 ? 'one step' : `${n} steps`}, all in all. Then it`} was the turn of a word that somebody in the yard has to do, and there was nobody left in the yard. The others have kept its place until the morning.`
+        : lost(told, n, Number(d.n)) === 'silent' ? 'There was hardly a word all night, so nobody has danced. They had pushed the benches against the wall, and in the morning they have pushed them back.'
+        : lost(told, n, Number(d.n)) === 'breath' ? 'Each time they have all jumped up in the same breath, and only the first of them was seen. That is no ring, somebody said from under it, that is a heap.'
+        : n === 0 ? 'Nobody has danced. They have all stood along the wall with one hand out, and somebody said that it is always like that at first. It was like that until the morning.' : `It was ${n === 1 ? 'one step' : `${n} steps`}, all in all. Then somebody has let go, or has come round again too soon, and each time the whole ring has said that it was not them.`),
       (_, n) => `There was a fire for ${share(n)} of a hundred hours. In the others they have danced in the dark, and now two of them are engaged who had both meant somebody else.`,
     ],
     stays: (times) => ({ p: 'cipher', say: times > 1 ? 'Before the wall the floor is worn down in a ring, and there is a wider one round it. In the middle lies a shoe. No sign has feet, and nobody has asked for it back.' : 'Before the wall the floor is worn down in a ring. It is not a large one. Four could just do it, if they know each other.' }),
