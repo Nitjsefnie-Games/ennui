@@ -179,8 +179,11 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 }
 /* Where the browser keeps its bars what is on offer takes a low row, or stands beside what there is to do: whatever the page is about has the room. All of it is said in full behind it. */
 @media (max-width: 40rem) and (max-height: 46rem) {
+  #game.no-deeds > .bar { display: none; }
   #game:not(.folded) > .offers:not(:has(> .mine:not([hidden]), > .laughs:not([hidden]))) { --high: 40px; height: var(--high); padding-block: 3px; }
-  #game:not(.folded) > .offers:has(+ .bar:empty):not(:has(> .mine:not([hidden]), > .laughs:not([hidden]))) { height: calc(var(--high) + 5px + env(safe-area-inset-bottom)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #game.no-deeds:not(.folded) > .offers:not(:has(> .mine:not([hidden]), > .laughs:not([hidden]))) { height: calc(var(--high) + 5px + env(safe-area-inset-bottom)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  /* With nothing on offer and nothing to be done below it there is no row. */
+  #game.no-deeds:not(.folded) > .offers.offers:not(:has(> button:not([hidden]), > .mine:not([hidden]), > .laughs:not([hidden]))) { height: calc(8px + env(safe-area-inset-bottom)); padding-block: 0; }
   #game > .offers > button { position: relative; font-size: 0.8rem; line-height: 1.02; }
   #game > .offers > button > small { font-size: 0.7rem; }
   #game > .offers > .others::after { content: '' / ''; position: absolute; inset: -3px 0 -7px; }

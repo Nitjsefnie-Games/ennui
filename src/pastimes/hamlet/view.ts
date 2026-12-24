@@ -79,8 +79,9 @@ const LEFT = 150;
 const FILLS = ['20 bowls, then 20', '20, then 20'];
 /** What is on the stones needs room to be pressed, and what the bowls say is to be read whole. */
 const STONES = 118;
-/** So much more it is given where the picture has no use for it. */
+/** So much more it is given where the picture has no use for it, and so much before anybody in the picture is drawn larger than `LARGE` pixels. */
 const MORE = 44;
+const [LINES, LARGE] = [24, 60];
 /** Pixels beside the picture, and above it for the tallest hats. */
 const SIDE = 8;
 const ABOVE = 4;
@@ -918,7 +919,8 @@ export const hamletView: View = {
         site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, at === 'field' || at === 'wood' ? 'italic bold' : 'italic') * 11) + 4), ...(at === 'edge' && { alone: true as const }),
       }));
       const told = graves || bowls ? STONES : TOLD;
-      const { cells, tall, height } = lay(rooms, across, room - told - ABOVE, HIGH);
+      const large = lay(rooms, across, room - told - LINES - ABOVE, HIGH);
+      const { cells, tall, height } = large.tall >= LARGE ? large : lay(rooms, across, room - told - ABOVE, HIGH);
       // What the picture has no use for goes to the text, and what it lacks comes from there as far as that can be read.
       const text = Math.max(graves || bowls ? STONES : LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
       stage.style.setProperty('--told', `${text}px`);
