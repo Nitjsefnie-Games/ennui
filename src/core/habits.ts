@@ -68,6 +68,9 @@ export function wordsOn({ when, ifs, dos }: Pick<HabitDraft, 'when' | 'ifs' | 'd
   return [...new Set([`when ${when.p}.${when.key}`, ...ifs.map(({ p, key, op, v }) => `if ${p}.${key} ${op}${typeof v === 'number' ? '' : ` ${v}`}`),
     ...dos.flatMap(({ p, key, args }) => [`do ${p}.${key}`, ...Object.entries(args).map(([slot, value]) => `do ${p}.${key} ${slot}=${value}`)])])];
 }
+/** What is owed for a habit with these cards, on which the page had put these words. */
+export const owing = (h: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>, page: readonly string[]): NonNullable<Habit['owed']> => ({ page, own: wordsOn(h).some((w) => !page.includes(w)) });
+
 /** How many cards can be kept in mind at once. It grows by meeting things. */
 export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 

@@ -665,8 +665,11 @@ export interface Habit {
   calls: Call[];
   /** Second nature: it takes no room in the mind, and cannot be changed until it is broken. */
   nature?: true;
-  /** The words that the page had put on it, of one that has been paid for and has not been right yet: see `src/twists/right.ts`. */
-  owed?: readonly string[];
+  /**
+   * Of one that has been paid for and has not been right yet: the words that the page had put on it, and whether there is another on it. That is found out when it is written, since it would be asked at
+   * everything that the habit does. See `src/twists/right.ts`.
+   */
+  owed?: { page: readonly string[]; own: boolean };
 }
 
 /** Something that has been left be until somebody is back: until then no habit is asked about it again. */

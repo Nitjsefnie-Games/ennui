@@ -52,10 +52,10 @@ export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string 
 export const rightOf = (life: Pick<Life, 'pastimes'>): Right | undefined => life.pastimes[RIGHT]?.s as Right | undefined;
 
 /** Whether there is ennui in it still: somebody has paid for it, there is a word on it that the page had not put there, and nobody has thought of the like before. */
-function isOwn({ owed, ...h }: Pick<Habit, 'when' | 'ifs' | 'dos' | 'owed'>, had: Right['had']): boolean {
-  if (!owed) return false;
+function isOwn(h: Habit, had: Right['had']): boolean {
+  if (!h.owed?.own) return false;
   const words = wordsOn(h);
-  return words.some((w) => !owed.includes(w)) && !had.some((x) => isAgain(words, x));
+  return !had.some((x) => isAgain(words, x));
 }
 export const isOpen = (life: Pick<Life, 'pastimes'>, h: Habit): boolean => { const s = rightOf(life); return !!s && isOwn(h, s.had) && !s.night.some((x) => x.id === h.id); };
 
@@ -96,7 +96,12 @@ export const right: Room<Right> = {
     if (!h) return;
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
-    if (!h.owed || !(good || isRest(h, cards)) || s.night.some((x) => x.id === h.id) || !isOwn(h, s.had)) return;
+    if (!h.owed?.own || !(good || isRest(h, cards)) || s.night.some((x) => x.id === h.id)) return;
+    if (!isOwn(h, s.had)) {
+      // It has been thought of before, and is not asked about again until it is rewritten.
+      h.owed = { ...h.owed, own: false };
+      return;
+    }
     const [kinds, names] = [awaited(ctx.mind!, h), touches.flatMap((x) => namesIn(x.say))];
     const it: Deed = { id: h.id, made: h.made, at: ctx.now, say: touches.map(does).reduce((a, b) => (b.length > a.length ? b : a), '') };
     // Where something is to come of it for somebody that is waited for. Where it is about nobody, to have done it is all that it could do.
