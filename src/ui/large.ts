@@ -1,3 +1,5 @@
+import type { Pastime, Tale } from '../core/types.ts';
+
 /** What a tale weighs from which on it is large: a handful in an hour. The pastime says so by its weight, and what has faded in the telling is none any more. */
 export const LARGE = 16;
 /** Milliseconds without a sign of anybody after which they may have been looking elsewhere, and have not read what stood there. */
@@ -56,4 +58,10 @@ export function nextOf<T extends { readonly p: string }>(waiting: readonly T[], 
   const first = waiting.findIndex((t, i) => i < best && t.p === p && due(t) && turns[i]! < Infinity);
   const at = first < 0 ? best : first;
   return { next: waiting[at]!, rest: waiting.filter((t, i) => i > at || (i < at && (t.p !== p || due(t)))) };
+}
+
+/** Whether what it tells of was there to be seen, or was asked, or was so, and is not any more. */
+export function isOver({ kind, d }: Pick<Tale, 'kind' | 'd'>, { tales }: Pick<Pastime, 'tales'>, s: unknown): boolean {
+  const { stays, so } = tales[kind] ?? {};
+  return stays?.(s) === false || so?.(s, d) === false;
 }

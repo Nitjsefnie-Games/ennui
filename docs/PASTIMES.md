@@ -129,6 +129,8 @@ smallest complete example.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it stands on the first screen of the morning, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
   On the page it keeps a question from being said once it has been answered: whatever asks for something has one.
+- **`so` on a tale says whether it is still true,** with the data it was told with: “nobody knows how to make candles any more”, until somebody does. A line can wait behind others for minutes, and is asked again when its turn comes: what is not
+  so any more is not said. It is for whatever can be over soon and is nothing to look at in the morning, which is what `stays` is for.
 - **What went most wrong in a night, and what went best,** is chosen from the tales, and stands at the head of the morning with the habit behind it: a kind that is `bad` and was told much more often than the night before, or one that somebody looks after (`dear`) or a habit waits for (`shows`). So all signals of one thing
   name the same tales in `shows`, and a kind that can become fewer has its `many`. A tale of 8 or more that nobody was to blame for is what somebody would tell a friend, and is told there as well.
 - **`help` on a tale says where something can still be done** about what it tells of, by a name as in `touches`, or '' for the page itself, and nothing once it is too late or has been seen to. Whoever is on another page is led there by
