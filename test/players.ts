@@ -120,11 +120,30 @@ export const wrongs = (game: Game, story: Story): number =>
   }, 0);
 
 const draftOf = ({ id, name, when, ifs, dos }: Habit): HabitDraft => ({ id, name, when, ifs, dos });
-const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) => {
-  if (!k.startsWith(`${kind}:`)) return [];
-  const dot = k.indexOf('.');
-  return dot < 0 ? [] : [{ p: k.slice(kind.length + 1, dot), key: k.slice(dot + 1) }];
-});
+/** What has been met, by its kind: there are a thousand things, and whoever meets one more has another list of them. */
+const mets = new WeakMap<Life['firsts'], Map<string, { p: string; key: string }[]>>();
+function met({ firsts }: Life, kind: string): readonly { p: string; key: string }[] {
+  let kinds = mets.get(firsts);
+  if (!kinds) mets.set(firsts, (kinds = new Map()));
+  let all = kinds.get(kind);
+  if (!all) kinds.set(kind, (all = Object.keys(firsts).flatMap((k) => {
+    if (!k.startsWith(`${kind}:`)) return [];
+    const dot = k.indexOf('.');
+    return dot < 0 ? [] : [{ p: k.slice(kind.length + 1, dot), key: k.slice(dot + 1) }];
+  })));
+  return all;
+}
+
+/** What an edit is called. There are ten thousand of them, and few are ever told of. */
+export const sayEdit = ({ say, draft }: Variant): string => `“${draft.name}”: ${say}`;
+
+/** Whether two edits of a habit have the same words on the same cards, and differ only in a number or a choice: the editor allows both or neither, unless there is a gap. They come one after the other, and to ask about each takes longer than to find them. */
+function alike(a: Variant, b: Variant): boolean {
+  if (a.card !== b.card || a.card === 0 || a.draft.ifs.length !== b.draft.ifs.length) return false;
+  const [x, y] = [a, b].map(({ card, draft: { ifs, dos } }) => (card < 0 ? ifs.at(-1) : ifs[card - 1] ?? dos[card - 1 - ifs.length])!);
+  const gap = (c: NonNullable<typeof x>) => ('v' in c ? c.v === '' : Object.values(c.args).includes(''));
+  return x!.p === y!.p && x!.key === y!.key && !gap(x!) && !gap(y!);
+}
 
 /** Every way to change one card of one habit that the editor would allow, of the habits of one pastime or of all. */
 export function edits(game: Game, life: Life, only?: string): Variant[] {
@@ -132,7 +151,13 @@ export function edits(game: Game, life: Life, only?: string): Variant[] {
   const words = wordsIn(game.pastimes, life);
   return life.habits
     .filter((h) => h.on && athome(life, h) && (only === undefined || h.when.p === only || h.dos.some((d) => d.p === only)))
-    .flatMap((h) => variants(game.pastimes, life, draftOf(h), words).filter((v) => !refusal(life, game.pastimes, v.draft, held)).map((v) => ({ ...v, say: `“${h.name}”: ${v.say}` })));
+    .flatMap((h) => {
+      let was: { v: Variant; ok: boolean } | undefined;
+      return variants(game.pastimes, life, draftOf(h), words).filter((v) => {
+        was = { v, ok: was && alike(was.v, v) ? was.ok : !refusal(life, game.pastimes, v.draft, held) };
+        return was.ok;
+      });
+    });
 }
 
 /**
@@ -157,25 +182,38 @@ const shows = (deed: DeedSpec<unknown>) => !!(deed.handOnly && deed.light && dee
 /** What each choice is called. There are hundreds at every step, so a name is put together once and then looked up. */
 const called = new Map<string, Map<Option['value'], string>>();
 
-/** Everything there is to decide on, by name, so that two visits can be compared. */
-function decisions(game: Game, life: Life): string[] {
+/** What there was to decide on during a visit, by name, so that two visits can be compared. */
+interface Visit {
+  all: Set<string>;
+  /** What had been met when it was last looked through, and the state of each place then: as long as both are the same there is nothing else to choose there. */
+  firsts?: Life['firsts'];
+  places: Map<string, unknown>;
+}
+
+/** Everything there is to decide on by now, but for some of what this visit has had already: to ask for all of it at every step takes longer than living it. */
+function decisions(game: Game, life: Life, had: Visit): string[] {
   const all: string[] = [];
-  // The same deed done to somebody else is no other decision.
-  for (const { p, key } of game.doable(life)) {
-    const deed = game.pastimes.get(p)!.deeds[key]!;
-    // Looking at what waits to be shown decides nothing. What it shows may.
-    if (shows(deed)) continue;
-    all.push(`${p}.${key}`);
-    if (habitCost(life, `${p}.${key}`, deed.tires) <= life.ennui && !deed.handOnly) all.push(`a habit of ${p}.${key}`);
+  const deedOf = (p: string, key: string) => game.pastimes.get(p)!.deeds[key]!;
+  const forHabit = (p: string, key: string) => !!life.tired[`${p}.${key}`] && !deedOf(p, key).handOnly && habitCost(life, `${p}.${key}`, deedOf(p, key).tires) <= life.ennui;
+  // The same deed done to somebody else is no other decision. Looking at what waits to be shown decides nothing. What it shows may.
+  const news = (p: string, key: string) => !shows(deedOf(p, key)) && (!had.all.has(`${p}.${key}`) || (!had.all.has(`a habit of ${p}.${key}`) && forHabit(p, key)));
+  for (const name of new Set(game.offers(life, news).map(({ p, key }) => `${p}.${key}`))) {
+    all.push(name);
+    const dot = name.indexOf('.');
+    if (forHabit(name.slice(0, dot), name.slice(dot + 1))) all.push(`a habit of ${name}`);
   }
-  for (const { p, key } of met(life, 'deed').filter((d) => life.pastimes[d.p]))
-    for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? []) {
+  if (had.firsts !== life.firsts) had.places.clear();
+  had.firsts = life.firsts;
+  const changed = new Set(Object.keys(life.pastimes).filter((p) => had.places.get(p) !== life.pastimes[p]!.s));
+  for (const p of changed) had.places.set(p, life.pastimes[p]!.s);
+  for (const { p, key } of met(life, 'deed').filter((d) => changed.has(d.p)))
+    for (const slot of deedOf(p, key).slots ?? []) {
       const choice = `${p}.${key} with ${slot.name}=`;
       const names = called.get(choice) ?? called.set(choice, new Map()).get(choice)!;
       for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.push(names.get(value) ?? names.set(value, choice + value).get(value)!);
     }
   // A card can ask for it from now on, such as whether it is somebody who has never come before.
-  for (const { p, key } of met(life, 'sense').filter((d) => life.pastimes[d.p])) {
+  for (const { p, key } of met(life, 'sense').filter((d) => changed.has(d.p))) {
     const { options } = game.pastimes.get(p)!.senses[key]!;
     const choice = `${p}.${key} is `;
     const names = called.get(choice) ?? called.set(choice, new Map()).get(choice)!;
@@ -216,13 +254,14 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   /** When a hand was last needed, and where. */
   let needed = 0;
   let page = '';
-  let last = new Set<string>();
+  let last: Visit = { all: new Set(), places: new Map() };
   let lastVisit = last;
   const left = new Set<string>();
 
-  /** What is on offer is worked out once for each moment, and only when somebody wants to know: it takes longer than living it. */
+  const handOnly = (p: string, key: string) => !!game.pastimes.get(p)!.deeds[key]!.handOnly;
+  /** What only a hand can do is worked out once for each moment, and only when somebody wants to know. Of all else only what is wanted is asked for: it takes longer than living it. */
   let asked: { of: Life; all: ReturnType<Game['offers']> } | undefined;
-  const offered = () => (asked?.of === life ? asked : (asked = { of: life, all: game.offers(life) })).all;
+  const waysOut = () => (asked?.of === life ? asked : (asked = { of: life, all: game.offers(life, handOnly) })).all;
 
   const newest = () => life.deal.findLast((id) => life.pastimes[id])!;
   const open = () => life.deal.filter((id) => life.pastimes[id]);
@@ -300,7 +339,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     }
     const deeds = game.pastimes.get(c.p)!.deeds;
     const about = (args: Args) => c.subject !== '' && Object.values(args).includes(c.subject);
-    let fit = offered().filter((o) => o.p === c.p && !deeds[o.key]!.handOnly && (deeds[o.key]!.answers === c.key || about(o.args)));
+    let fit = game.offers(life, (p, key) => p === c.p && !handOnly(p, key)).filter((o) => deeds[o.key]!.answers === c.key || about(o.args));
     if (fit.some((o) => about(o.args))) fit = fit.filter((o) => about(o.args));
     if (fit.length === 0) return false;
     // Without a hint it tries everything in turn.
@@ -316,9 +355,8 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   function act(): boolean {
     // Whoever comes back looks at what has been waiting, however little else they mean to do.
     const lately = run.returns.at(-1);
-    const waiting = lately && run.attention - lately.at <= SETTLING && offered().find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
+    const waiting = lately && run.attention - lately.at <= SETTLING && waysOut().find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
     if (waiting) return hand(waiting, ', on coming back');
-    const waysOut = () => offered().filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly);
     for (const c of calls.values()) {
       if (c.over || life.now - c.at < manner.patience) continue;
       c.over = true;
@@ -352,8 +390,8 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
         return true;
       }
     }
-    const untried = offered().find((o) => !done.has(name(o)) && !wayBack.has(name(o))
-      && !game.pastimes.get(o.p)!.deeds[o.key]!.handOnly && run.attention - (run.firsts.find((f) => f.key === `deed:${name(o)}`)?.at ?? 0) > 60);
+    const [untried] = game.offers(life, (p, key) => !done.has(`${p}.${key}`) && !wayBack.has(`${p}.${key}`) && !handOnly(p, key)
+      && run.attention - (run.firsts.find((f) => f.key === `deed:${p}.${key}`)?.at ?? 0) > 60);
     return !!untried && hand(untried, ', never tried');
   }
 
@@ -386,7 +424,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     if (!pick) return;
     const was = life.habits.find((h) => h.id === pick.draft.id);
     if (was) trial = { was: draftOf(was), wrong, from: life.now };
-    send({ do: 'write', habit: pick.draft }, `rewrote ${pick.say}`);
+    send({ do: 'write', habit: pick.draft }, `rewrote ${sayEdit(pick)}`);
   }
 
   function leave(away: number) {
@@ -398,7 +436,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       met: Object.keys(life.firsts).slice(before).filter((k) => /^(signal|sense|rule|place):/.test(k)).length,
     });
     lastVisit = last;
-    last = new Set();
+    last = { all: new Set(), places: new Map() };
     arrived = run.attention;
     trial = undefined;
     weigh();
@@ -407,9 +445,9 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   /** Takes in what there is to decide, and what of it was not there on the last visit. */
   function weigh() {
     const back = run.returns.at(-1);
-    for (const d of decisions(game, life)) {
-      if (back && run.attention - back.at <= SETTLING && !last.has(d) && !lastVisit.has(d)) back.news.push(d);
-      last.add(d);
+    for (const d of decisions(game, life, last)) {
+      if (back && run.attention - back.at <= SETTLING && !last.all.has(d) && !lastVisit.all.has(d)) back.news.push(d);
+      last.all.add(d);
     }
   }
 

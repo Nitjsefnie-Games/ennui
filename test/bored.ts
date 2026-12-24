@@ -5,7 +5,7 @@ import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { alone as byItself, edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
+import { alone as byItself, edits, keeps, MANNERS, missing, play, sayEdit, wrongs, type Manner, type Run } from './players.ts';
 import { pacer } from './speed.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
@@ -119,12 +119,13 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   const every = edits(game, left, id);
   for (let i = 0; i < every.length; i++) {
     // In long strides, so that every habit has its turn early.
-    const { say, card, draft } = every[(i * STRIDE) % every.length]!;
+    const edit = every[(i * STRIDE) % every.length]!;
+    const { card, draft } = edit;
     // What nothing calls for goes the same whatever else is on its cards.
     if (!called.has(draft.id!) && draft.when.key === left.habits.find((h) => h.id === draft.id)!.when.key) continue;
     const now = judge(game.step(left, { do: 'write', habit: draft }));
     const stops = now.acts.get(draft.id!)! * 10 < acts.get(draft.id!)!;
-    tried.push({ well: now.well, say, stops, id: draft.id!, card });
+    tried.push({ well: now.well, say: sayEdit(edit), stops, id: draft.id!, card });
     // Any edit that helps will do, unless somebody wants to read them all.
     if (!all && !stops && now.well >= enough) break;
   }
