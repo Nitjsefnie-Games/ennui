@@ -58,9 +58,9 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   /** What becomes of what it is for with these words, and not with those that they had. */
   const other = before && purposeSoFar(game, seconds, was, now, it);
   const more = before ? worthIn(worth.odds) - worthIn(before.odds) : 0;
-  /** What it is for goes one way with these words, and its number does not go with it: then it is said what makes up for that. */
+  /** What it is for goes one way with these words, and the nights or its number do not go with it: then it is said what makes up for that. */
   const goes = other ? helps(game, other) : 0;
-  const evens = goes !== 0 && (change.better === 0 || Math.sign(more) === -goes) && change.better !== goes && (change.better === 0 || Math.sign(more) !== change.better);
+  const evens = goes !== 0 && (change.better === 0 || (change.better === goes && Math.sign(more) === -goes));
   const than = !before ? '' : evens ? sayEven(game, change, numberOf(before), sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && other?.differs ? sayLuck(game, change) : sayBefore(change, numberOf(before), more);
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** With these words what it is for goes the other way than the nights do: then that is the last to be said, after what weighs more. */

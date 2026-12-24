@@ -12,12 +12,13 @@ import { ASLEEP, AT_THE_DOOR, sayOffered, withIt } from '../src/ui/foretold.ts';
 import { gainsOf, justNow, nightAhead, oddsBetween, purposeSoFar, sayUntried, tonight } from '../src/ui/odds.ts';
 import { sayPurpose } from '../src/ui/purpose.ts';
 import { sayKept } from '../src/ui/forget.ts';
+import { otherWord } from '../src/ui/ahead.ts';
 import { quietLots, sayLot, wornLots } from '../src/ui/many.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { allJudged, idleOnes, ifAwake, ifWithout, isAstray, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
-import { lostCards } from '../src/ui/why.ts';
+import { allJudged, idleOnes, ifAwake, ifWithout, isAstray, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { hasDone, lostCards, sayIdle } from '../src/ui/why.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -462,9 +463,9 @@ test('what is said of several for one reason is said of all of them at once, tri
   const [lot] = lots as [(typeof lots)[number]];
   expect([...lot.all, ...lot.good].map((x) => x.id).sort()).toEqual(mine().map((x) => x.id).sort());
   expect(lot.say).toMatch(/^The Ember has the same to say of 3 of your habits: “.+”$/);
-  // It is said once: beside each of them only that there are others.
-  for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!)).toBe('Rewrite it, or let it rest. The Ember has the same to say of it and of 2 more.');
-  for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, 2)).toMatch(/and of 2 more: “.+”$/);
+  // It is said once: under that beside each of them only that there are others, and in full wherever it stands alone.
+  for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, 0, undefined, true)).toBe('Rewrite it, or let it rest. The Ember has the same to say of it and of 2 more.');
+  for (const x of lot.all) for (const most of [0, 2]) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, most)).toMatch(/and of 2 more: “.+”$/);
   whole(ifWithout(seenThrough, session, lot.all));
   expect(sayLot(seenThrough, lot, knownWithout(seenThrough, session, lot.all))).toMatch(/^Without /);
   session.lay(lot.all.map((x) => x.id));
@@ -516,8 +517,14 @@ test('a habit whose occasion is over is not told off for having nothing to do: i
   const done = with_([{ at: life.now - 3 * 3600, card: 0 }]);
   expect(lostCards(game, session.life, done)).toEqual([1]);
   expect(isAstray(game, session, done)).toBe(false);
-  // One that could not do it the last time that it was called does go on about something that is gone.
+  // It was called for something else that is forgotten since, and could do nothing about that.
+  const again = with_([{ at: life.now - 3 * 3600, card: 0 }, { at: life.now - 60, card: 1 }]);
+  expect(isAstray(game, session, again)).toBe(false);
+  // The same is said over its cards.
+  expect(sayIdle(game, session.life, again)).toBe('What it is about is not there now. It waits for the next time something is forgotten.');
+  // One that has never done anything goes on about something that is not there, and so does one that is about one habit alone, which does not come back.
   expect(isAstray(game, session, with_([{ at: life.now - 3 * 3600, card: 1 }]))).toBe(true);
+  expect(sayIdle(game, session.life, session.life.habits[0]!)).toMatch(/^It needs something that is not in the Hamlet now/);
   const x = with_([{ at: life.now - 3 * 3600, card: 0 }]);
   judge(session);
   const v = verdictOf(game, session, x)!;
@@ -536,4 +543,43 @@ test('where nights do not agree it is said on how many a habit does good, and wh
   expect(say([change(key, 40)], [])).toBe(`4 of 8 nights are better with it, by 5: ${more}. 3 are worse, by 8. One comes to the same.`);
   expect(say([], [change(key, -40)], [0, 1])).toBe(`1 of 8 nights is worse with it, by 8: ${less}. 7 come to the same.`);
   expect(say([change(key, 40)], [change(key, -60)], [5, 3])).toBe('5 of 8 nights are better with it, by 5. 3 are worse, by 8. It is the same things that go one way and the other, and that is luck.');
+});
+
+test('one that is about a certain habit, which is gone, is told to be rewritten, whatever it has done before', () => {
+  const session = page();
+  const life: Life = { ...session.life, twists: ['children'], pastimes: { ...session.life.pastimes, children: { v: 2, opened: 0, folded: false, next: session.life.now + 60, s: { lines: {}, young: [], names: {}, after: {}, last: '', away: false } } } };
+  const x: Habit = { ...fresh({ name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'children', key: 'back', args: { which: 'h113' } }] }, 900, 0), heard: 2, done: 1, calls: [{ at: 1, card: 0 }, { at: 2, card: 1 }] };
+  expect([hasDone(game, life, x), hasDone(game, life, { ...x, calls: [{ at: 1, card: 0 }] })]).toEqual([false, true]);
+});
+
+test('several that had better not rest all together are not said to be able to, and of those whose work is taken back only as many are named as can go', () => {
+  const session = page();
+  judge(session);
+  const [a, b, c] = session.life.habits as [Habit, Habit, Habit];
+  const undone = new Map([[a, 4], [b, 9]]);
+  const verdict = (x: Habit): Verdict => ({ odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false, word: 'leave', ...(undone.has(x) && { undone: { n: 9, times: undone.get(x)!, by: c.id, most: 9 } }) });
+  expect(sparedOnes(game, session, verdict)).toEqual([a, b]);
+  // Without the match and the hand it is dark all night.
+  const without = whole(ifWithout(game, session, [a, b]));
+  expect(without.odds.better).toBe(-1);
+  expect(sayLot(game, { all: [a, b] }, without)).toMatch(/^Without all of them most nights are worse, by \d+.*Some of them have to stay\.$/);
+  expect(sparedOnes(game, session, verdict)).toEqual([b]);
+  // The same where nights do not agree and most of them are worse.
+  const split = (better: number, worse: number) => ({ minded: [], lost: [], odds: { better: 0 as const, by: 0, torn: true as const, nights: 8, changes: [], split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -30, changes: [] } } } });
+  expect(sayLot(game, { all: [a, b] }, split(1, 6))).toBe('1 of 8 nights is better without all of them, by 2. 6 are worse, by 3. One comes to the same. Some of them have to stay.');
+  expect(sayLot(game, { all: [a, b] }, split(4, 4))).toMatch(/They can all rest\.$/);
+  // One that nobody notices any more cannot be laid to rest.
+  session.life = { ...session.life, habits: session.life.habits.map((x) => (x === b ? { ...x, nature: true as const } : x)) };
+  expect(sparedOnes(game, session, (x) => verdict(x.id === b.id ? b : x)).map((x) => x.id)).not.toContain(b.id);
+});
+
+test('whoever tries words of which nothing can be told hears which card is worth another try, or that it is not a matter of words', () => {
+  // It is fed only while a gale is on its way, and there is more to be had from it than that.
+  const session = page(game, { ...does('feeds', 'low', 'feed'), ifs: [{ p: 'ember', key: 'force', op: 'atLeast', v: 3 }] });
+  session.life = { ...session.life, habits: session.life.habits.filter((y) => y.name === 'feeds' || y.dos[0]!.key !== 'feed') };
+  const x = named(session, 'feeds');
+  const found = whole(otherWord(game, session, session.life.habits, x, whole(judgeOne(game, session, session.life.habits, x))));
+  expect(found).toMatch(/^With something else in the place of “.+” most nights would be better\.$/);
+  const good = session.life.habits.find((y) => y.dos[0]!.key === 'light')!;
+  expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good))))).toMatch(/^(You have tried .+ on it, and none does better: it is not the wording\.|With .+ most nights would be better\.)$/);
 });

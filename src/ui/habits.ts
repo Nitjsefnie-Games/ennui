@@ -327,7 +327,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       cardsHeld(life) + roomFor(life, c.draft) > mind(life) && h('span', { class: 'note' }, 'There is no room for it.'))));
   const old = crowd(life);
   const sad = waiting(life);
-  const astray = life.habits.filter((x) => x.on && athome(life, x) && isAstray(game, session, x));
+  /** That is known better once it is known what each does on nights like this one. */
+  const isLost = (x: Habit) => x.on && athome(life, x) && isAstray(game, session, x);
+  const astray = life.habits.filter(isLost);
   /** What is known of a habit by now, where it is told. */
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; last: HTMLElement; kin: HTMLElement }>();
   const so = h('p', {});
@@ -360,6 +362,20 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     choose.addEventListener('click', () => several(mine.of.all.map((x) => x.id)));
     return mine;
   };
+  /** What is to be done about several at once is tried on them together, whenever another lot has come to be shown. */
+  const untried = () => shown.find(({ all }) => all.length > 1 && !knownWithout(game, session, all));
+  let trying = false;
+  function tryLots() {
+    if (trying || !judges || !untried()) return;
+    trying = true;
+    inFrames((function* (): Generator<void, void> {
+      for (let lot = untried(); lot; lot = untried()) {
+        yield* ifWithout(game, session, lot.all);
+        tellAll();
+      }
+      trying = false;
+    })(), alive);
+  }
   function tellLots(now: readonly Lot[]) {
     const moved = now !== shown;
     shown = now;
@@ -389,6 +405,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       choose.classList.toggle('main', harms(without));
       row.hidden = of.all.length < 2;
     }
+    tryLots();
   }
   /** What one that wants an answer is waiting for. */
   const asksFor = (x: Habit) => (sad.includes(x) ? 'It waits to be thanked. ' : '');
@@ -408,10 +425,14 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const number = numberOf(v);
     at.row.classList.toggle('good', v.word === 'leave' && v.odds.better > 0);
     at.row.classList.toggle('harm', number.startsWith('−'));
+    if (astray.includes(x) && !isLost(x)) {
+      astray.splice(astray.indexOf(x), 1);
+      at.row.querySelector('summary .lost')?.remove();
+    }
     // One that says itself what is wrong with it has said all there is to say.
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Where nothing is to be done and there is nothing to say for it, the line above all of them has said so.
-    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v)}`);
+    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good }) => loud && (all.includes(x) || good.includes(x))))}`);
     at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
   };
@@ -448,12 +469,6 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       for (const y of x ? [x] : life.habits) judged(y);
       tellAll();
     }, own);
-    // What is to be done about several at once has been tried on them together.
-    const untried = () => shown.find(({ all }) => all.length > 1 && !knownWithout(game, session, all));
-    if (judges) for (let lot = untried(); lot; lot = untried()) {
-      yield* ifWithout(game, session, lot.all);
-      tellAll();
-    }
   })(), alive);
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
