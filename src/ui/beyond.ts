@@ -19,11 +19,15 @@ export function cutOff({ top, bottom }: Box, boxes: readonly Box[], uncut: reado
   };
 }
 
-/** The rows of a text, for one that is cut off between two of them where there is no room for all of it. */
+/** The rows of a text, for one that is cut off between two of them where there is no room for all of it. A paragraph within it is no row: asked of all of it at once, a browser names that as well. */
 export function rowsOf(text: Element): Boxed[] {
-  const all = document.createRange();
-  all.selectNodeContents(text);
-  return [...all.getClientRects()].map((x) => ({ getBoundingClientRect: () => x }));
+  const [words, one] = [document.createTreeWalker(text, NodeFilter.SHOW_TEXT), document.createRange()];
+  const rows: Boxed[] = [];
+  while (words.nextNode()) {
+    one.selectNodeContents(words.currentNode);
+    rows.push(...[...one.getClientRects()].map((x) => ({ getBoundingClientRect: () => x })));
+  }
+  return rows;
 }
 
 /** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. */
@@ -57,4 +61,27 @@ export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = it
   of.addEventListener('scroll', () => look(true), { passive: true });
   new ResizeObserver(() => look()).observe(of);
   return { look: () => look(), el: h('div', { class: 'goes-on' }, of, up, down) };
+}
+
+/** Where across a sheet it is asked what the foot of it cuts through. */
+const ACROSS = [0.12, 0.3, 0.5, 0.7, 0.88];
+/** A key is as whole as a row is, and a card that is higher than this goes on below like the sheet itself. */
+const KEY = 90;
+/** What stays at the foot of a sheet lies over whatever goes on below it. A row that it would cut in two is not seen before all of it is. Gives back what to call with each body that the sheet gets. */
+export function wholeRows(sheet: HTMLElement): (body: HTMLElement) => void {
+  const look = () => {
+    const foot = sheet.querySelector<HTMLElement>('.at-foot:not(:empty), .foot');
+    if (!foot) return;
+    const { top, left, width } = foot.getBoundingClientRect();
+    const there = new Set(ACROSS.flatMap((x) => [2, 9].map((y) => document.elementFromPoint(left + width * x, top - y))).filter((x) => x && x !== sheet && sheet.contains(x) && !foot.contains(x)) as Element[]);
+    const rows = [...there].flatMap((x) => [...[x.closest('button, .in-full, input, canvas') ?? []].flat(), ...([...x.childNodes].some((y) => y.nodeType === 3) ? rowsOf(x) : [])]).map((x) => x.getBoundingClientRect());
+    const cut = rows.filter((x) => x.height < KEY && x.top < top && x.bottom > top + EDGE);
+    foot.style.setProperty('--uncut', `${Math.ceil(Math.max(0, ...cut.map((x) => top - x.top + EDGE)))}px`);
+  };
+  sheet.addEventListener('scroll', look, { passive: true });
+  const grows = new ResizeObserver(look);
+  return (body) => {
+    grows.disconnect();
+    grows.observe(body);
+  };
 }

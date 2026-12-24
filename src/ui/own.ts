@@ -9,7 +9,7 @@ import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { whole } from './whole.ts';
-import { begun, capital, nameIn, sayDo } from './words.ts';
+import { ended, capital, nameIn, sayDo } from './words.ts';
 
 /** Seconds for which nobody has touched the page before anything on it moves by itself. */
 const UNTOUCHED = 5;
@@ -52,7 +52,7 @@ export function sayKey(game: Pick<Game, 'pastimes'>, life: Life, which: Which, {
   const [first] = doneBy(life, which, p);
   if (name || !first) return name || sayButton(which);
   const say = capital(sayDo(game, first, life.pastimes[p]?.s));
-  return say.split(' ').length > FEW ? begun(say.split(' '), FEW) : say;
+  return ended(say, (some) => some.split(' ').filter((x) => x !== '…').length <= FEW);
 }
 
 /** So many of the things that were done are named, and the rest counted. */

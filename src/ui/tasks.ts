@@ -639,7 +639,7 @@ export class Nights {
       const n = triedOf(tasksOf(this.#to.session.life)!.tries);
       tries.draw();
       before.hidden = n < 2;
-      before.firstElementChild!.textContent = `${n} tried so far for ${called}`;
+      before.firstElementChild!.textContent = `${capital(called)}: ${n} tried`;
       name.hidden = !before.hidden;
     };
     // What the page has to say of a habit knows nothing of the slate, and is not what somebody has come for.

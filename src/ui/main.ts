@@ -54,6 +54,7 @@ import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, ty
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
+import { wholeRows } from './beyond.ts';
 import { behindIt, doerOf, isSeenTo, isShared, sayDoerOf, sayProof, type Doer } from './doer.ts';
 import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
@@ -105,6 +106,7 @@ const top = h('header', {}, tabs, cat.el, calling, callsAloud, mood,
   h('button', { 'aria-label': 'Keep, move or end this life', onclick: () => showLife() }, '⋯'));
 const sheet = h('dialog', { class: 'sheet' });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+const keepsRows = wholeRows(sheet);
 /** When the words for habits were last put before the player. They stay new for as long as the sheet is open. */
 let looked: number | undefined;
 sheet.addEventListener('close', () => {
@@ -719,7 +721,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
     const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
-    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when'}`, ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
+    const what = row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when';
+    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(life) ?? [] : [])
     all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, go: () => decide(shown, x) });
@@ -1305,6 +1308,7 @@ function open(title: string, body: HTMLElement, { at, row, y = 0 }: Place = { at
     sheet.showModal();
   }
   holds();
+  keepsRows(body);
   sheet.scrollTop = at;
   moved = false;
   putBack({ at, row, y });

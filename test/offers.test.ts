@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { fitted, Met, ranked } from '../src/ui/offers.ts';
-import { nameIn } from '../src/ui/words.ts';
+import { ended, nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
 const MINUTE = 60_000;
@@ -59,9 +59,12 @@ test('of an offer everything is said that there is room for, and no word is ever
       expect(room(wide)(some.say, some.note)).toBe(true);
       for (const [all, part] of [[o.say, some.say], [o.note, some.note]] as const) {
         if (part === all || part === '') continue;
-        const [, kept] = /^(.*)…”*$/.exec(part)!;
-        expect(all.startsWith(kept!)).toBe(true);
-        expect(all.slice(kept!.length)).toMatch(/^[\s,;:.“]/);
+        // What is left out is one piece, between two words.
+        const [, first, last] = /^(.*?) ?…”* ?(.*)$/.exec(part)!;
+        expect(all.startsWith(first!)).toBe(true);
+        expect(all.endsWith(last!)).toBe(true);
+        expect(all.slice(first!.length)).toMatch(/^[\s,;:.“]/);
+        expect(last === '' || all.slice(0, -last!.length).endsWith(' ')).toBe(true);
         expect(part.split('“').length).toBe(part.split('”').length);
       }
       // What comes of it is no use to whoever has not read what it is.
@@ -71,11 +74,26 @@ test('of an offer everything is said that there is room for, and no word is ever
   }
 });
 
-test('what is left out of an offer is as little as can be, and a name that is cut short still ends', () => {
+test('what is left out of an offer is as little as can be, and it is not how it ends', () => {
   const o = { say: 'Leave digging to habit', note: 'for 3 ennui: “Dig, when the tide is out and nobody looks”' };
-  expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, when the tide is out and…”' });
+  expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, … tide is out and nobody looks”' });
   expect(fitted(o, (_, note) => note.length < 14)).toEqual({ say: o.say, note: 'for 3 ennui…' });
-  expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave digging…', note: '' });
+  expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave … to habit', note: '' });
+});
+
+test('where there is no room for it the shorter way to say it is taken, before anything is left out', () => {
+  const o = { say: 'Leave digging to habit', note: 'for 8 ennui, and you have 4: “Dig, when nobody looks”', brief: 'for 8 ennui: “Dig, when nobody looks”' };
+  expect(fitted(o, (_, note) => note.length < 60)).toEqual({ say: o.say, note: o.note });
+  expect(fitted(o, (_, note) => note.length < 40)).toEqual({ say: o.say, note: o.brief });
+  expect(fitted(o, (_, note) => note.length < 32)).toEqual({ say: o.say, note: 'for 8 ennui: “Dig, … looks”' });
+});
+
+test('a sentence that is too long keeps its last part and what it costs, and never makes one name of two', () => {
+  const short = (text: string, n: number) => ended(text, (x) => x.length <= n);
+  expect(short('and stay until they do not mind you any more, for 30 ennui', 44)).toBe('and stay until they do not… for 30 ennui');
+  expect(short('for an afternoon and 14 ennui, and it stands wherever you say', 44)).toBe('for an afternoon and 14 ennui, and it…');
+  expect(short('“Put the oldest at the Field” would take no room: for 5 ennui', 50)).toBe('“Put … the Field” would take no room: for 5 ennui');
+  expect(short('“Let the cat in”, “Put the oldest at the Field”. One leaves in a minute', 40)).toBe('“Let …” One leaves in a minute');
 });
 
 test('a deed that nothing ever called for becomes a habit once somebody says when', () => {
