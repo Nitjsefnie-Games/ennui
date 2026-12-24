@@ -203,7 +203,7 @@ test('of many habits those stand out that want an answer, that something is to b
   a.made = night.to + 5;
   i.on = false;
   session.life = { ...session.life, habits: all };
-  const say = new Map<Habit, Partial<Verdict>>([[b, { word: 'rest', by: -30 }], [c, { word: 'change', by: -60 }], [d, { by: 500 }], [e, { by: 90 }]].map(([h, { word = 'leave', by = 0 }]: any) => [h, { word, odds: { better: Math.sign(by), by }, minded: [] }]) as [Habit, Partial<Verdict>][]);
+  const say = new Map<Habit, Partial<Verdict>>([[b, { word: 'rest', by: -30 }], [c, { word: 'change', by: -60 }], [d, { by: 500 }], [e, { by: 90 }]].map(([h, { word = 'leave', by = 0 }]: any) => [h, { word, odds: { better: Math.sign(by), by, changes: [] }, minded: [] }]) as [Habit, Partial<Verdict>][]);
   const verdict = (h: Habit) => (h.on ? say.get(h) ?? { word: 'leave', odds: { better: 0, by: 0, changes: [] }, minded: [] } : undefined) as Verdict | undefined;
   const asks = all.at(-1)!;
   expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, d, e].map((h) => h.id));
