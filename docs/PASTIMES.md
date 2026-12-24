@@ -316,17 +316,19 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   would have enjoyed finding.
 - **Left alone** gives a full set of habits, one for each signal that a deed plainly answers, three days without anyone.
   It says how the pastime fares at first, after that, and after one edit that helps (the first one found, or the best
-  with `--edits`). When none does, nothing has gone stale or the habits were never good. "Not worth doing" means that a
-  habit does more good when it all but stops. `--edits` with one player and seed lists every habit with what the best
-  edit of each of its cards gains; a card that nothing gains by changing is right, or does not matter,
-  and one without a line had nothing to try or was never called for.
+  with `--edits`). The likeliest edits are tried first: those that would do something else than is done anyway, and are
+  ahead after the first minutes or hours. The search stops after several hundred edits, and then counts as having found
+  none. When none helps, nothing has gone stale or the habits were never good. `--edits` with one player and seed tries
+  all of them, and lists every habit with what the best edit of each of its cards gains; a card that nothing gains by
+  changing is right, or does not matter, and one without a line had nothing to try or was never called for. "Not worth
+  doing" there means that a habit does more good when it all but stops.
 - **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
   does needs a reason to exist.
 - **Life 2** is the life after the one that the same player has just finished, played to the same limits: `--life 2` plays it
   alone. What was met in the first is not new in it. It says how many of its firsts, by the same names, were met before: less
   than half may be, once there are two pastimes that only later lives are dealt. How habits fare when left alone is judged in
   first lives only, since a later one may leave a pastime half done.
-- **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
+- **BORING** at the end lists every broken limit, with its seed and minute, and what a test that took too long was doing meanwhile. A player that found no crack is there with
   the gap it gave up in: either the crack is hidden too well or the pastime needs a hint.
 
 ## Before it is ready

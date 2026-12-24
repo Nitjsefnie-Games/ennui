@@ -1,7 +1,8 @@
 import { fareOf } from '../src/core/again.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
-import type { Habit, Life, Pastime } from '../src/core/types.ts';
+import type { Ctx, HabitDraft, Life, Room } from '../src/core/types.ts';
+import { wouldDo, type Variant } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -78,63 +79,172 @@ function doing(run: Run, { from, to }: Gap): string {
 const tell = (run: Run, g: Gap): string =>
   `${clock(g.to - g.from)} without a first, from ${at(run, g.from)}, after ${g.after}, until ${g.before || 'it gave up'}. It was doing: ${doing(run, g)}.`;
 
-/** How a life goes when nobody is there, for some seconds: how well each pastime fares, and how much goes wrong. */
-function unattended(list: readonly Pastime[], life: Life, seconds: number) {
-  const seen = new Map(list.map((p) => [p.id, { sum: 0, ticks: 0 }]));
-  const watched = createGame(list.map((p) => ({
+/** How a life goes when nobody is there: how well one of its pastimes has fared at each of these moments, so many seconds from now, or without a word for that how little has gone wrong. */
+function* unattended(game: Game, life: Life, id: string, stops: readonly number[]): Generator<{ after: Readonly<Life>; well: number }, undefined> {
+  let [sum, ticks] = [0, 0];
+  const { fares } = game.pastimes.get(id)!;
+  // Whoever tells of it has no part in it, and takes a tenth of the time.
+  const watched = createGame([...game.pastimes.values()].filter((p) => p.id !== 'telling').map((p) => (p.id !== id || !fares ? p : {
     ...p,
     beat(s, ctx) {
-      const ticks = p.beat(s, ctx);
-      const here = seen.get(p.id)!;
-      here.sum += (p.fares ? fareOf(p.fares, s) : 0) * ticks;
-      here.ticks += ticks;
-      return ticks;
+      const n = p.beat(s, ctx);
+      sum += fareOf(fares, s) * n;
+      ticks += n;
+      return n;
     },
   })));
-  const after = watched.step(watched.step(life, { do: 'return' }), { do: 'pass', to: life.now + seconds });
-  return { after, wrong: wrongs(watched, after.story), fares: (id: string) => Math.round(seen.get(id)!.sum / Math.max(1, seen.get(id)!.ticks)) };
+  const { telling: _, ...pastimes } = life.pastimes;
+  // No time passes, but nobody looks at a page any more.
+  const back = watched.step(watched.step({ ...life, pastimes }, { do: 'return' }), { do: 'pass', to: life.now });
+  // With a list of what is done, however short, it is a life that is only looked at, and nobody asks what else could be done in it.
+  for (const after of watched.along(back, stops.map((s) => life.now + s), undefined, []))
+    yield { after, well: fares ? Math.round(sum / Math.max(1, ticks)) : 0 - wrongs(watched, after.story) };
 }
+
+/** How an edit that helps is looked for: see `alone`. */
+interface Search {
+  /** So many seconds of the night are lived with each edit at first. */
+  glance: number;
+  /** Of each `FIELD` of them so many are lived to the end of the night. */
+  leaders: number;
+  /** After so many edits, and so many nights lived to their end, there is none that helps. */
+  looks: number;
+  ends: number;
+}
+/** Of what helps in the end most is ahead after ten minutes, and most of what a night costs is in its first hour. */
+const PLAIN: Search = { glance: 10 * MINUTE, leaders: 2, looks: 600, ends: 80 };
+/** Chosen by what every edit came to in lives in which hardly any helped. A night of pastime 2 is cheap and says little before its first hour is nearly over, one of pastime 4 costs most of all, and a raid of pastime 5 comes only every four hours. */
+const SEARCHES: Readonly<Record<number, Search>> = {
+  2: { glance: 45 * MINUTE, leaders: 4, looks: 900, ends: 200 },
+  4: { glance: 40 * MINUTE, leaders: 2, looks: 240, ends: 40 },
+  5: { glance: 4 * HOUR, leaders: 2, looks: 150, ends: 60 },
+};
+const FIELD = 24;
+/** At so many calls of a habit each edit of it is asked what it would do. */
+const CALLS = 40;
+
+/**
+ * The edits in the order in which they are worth trying. A night is lived with the habits as they are, and at each call of a habit every edit of it says what it would do in its place. Four of five would do nothing else than is done
+ * anyway, or next to nothing, and come last. Of the others another word on a card comes before one more card, which only holds a habit back.
+ */
+function likeliest(game: Game, life: Life, seconds: number, all: readonly Variant[]): Variant[] {
+  const would = new Map(all.map((edit) => [edit, { acts: 0, differs: false }]));
+  const mine = new Map(life.habits.map((h) => [h.id, all.filter((edit) => edit.draft.id === h.id)]));
+  const calls = new Map(life.habits.map((h) => [h.id, { n: 0, acts: 0 }]));
+  // Whoever is asked whether a habit may have its turn sees what it is about, and nothing is done about it yet.
+  const eye: Room = {
+    id: 'eye', no: -Infinity, name: '', rule: '', v: 1, begin: () => ({}), beat: () => seconds, found: () => false, signals: {}, senses: {}, deeds: {}, tales: {},
+    may(_, h, ctx) {
+      const seen = calls.get(h.id)!;
+      if (seen.n++ >= CALLS) return true;
+      // It is asked as the habit, and not as a hand: some deeds are one's to do and not the other's.
+      const as = Object.create(ctx, { habit: { value: h.id } }) as Ctx;
+      const does = (draft: HabitDraft) => wouldDo(game.pastimes, ctx.mind!.life, draft, as);
+      const was = does(h);
+      if (was.length > 0) seen.acts += 1;
+      for (const edit of mine.get(h.id)!) {
+        const [it, is] = [would.get(edit)!, does(edit.draft)];
+        if (is.length > 0) it.acts += 1;
+        it.differs ||= JSON.stringify(is) !== JSON.stringify(was);
+      }
+      return true;
+    },
+  };
+  const open = { v: 1, opened: life.now, folded: false, next: Infinity, s: {} };
+  createGame([...game.pastimes.values()], [], [eye]).step({ ...life, pastimes: { ...life.pastimes, eye: open } }, { do: 'pass', to: life.now + seconds });
+  const turn = (edit: Variant) => {
+    // Nobody can say what it would do at another signal.
+    if (edit.card === 0) return 0;
+    const { acts, differs } = would.get(edit)!;
+    return acts * 10 < calls.get(edit.draft.id!)!.acts ? 3 : !differs ? 2 : edit.card < 0 ? 1 : 0;
+  };
+  const turns = new Map(all.map((edit) => [edit, turn(edit)]));
+  return all.toSorted((a, b) => turns.get(a)! - turns.get(b)!);
+}
+
+/** How a night has gone up to a moment: how well, and how often each habit has acted and been called by then. */
+interface Judged {
+  well: number;
+  acts: ReadonlyMap<number, number>;
+  heard: ReadonlyMap<number, number>;
+}
+const stops = (now: Judged, was: Judged, h: number): boolean => now.acts.get(h)! * 10 < was.acts.get(h)!;
 
 /**
  * Leaves a life alone with a full set of habits, then looks for one edit after which one of its pastimes goes on better
  * than as it is. An edit that all but stops a habit is no sensible one: it says the deed is not worth doing.
+ *
+ * To live a night to its end with each of ten thousand edits takes minutes. So the likeliest are tried first, for a while: of each field of them those that are furthest ahead by then are lived to the end, and one whatever it looks
+ * like. The search has an end, or whether a life takes seconds or minutes would hang on luck: of ten thousand edits one helps by chance alone.
  */
 export function alone(game: Game, start: Life, id: string, all = false) {
-  const list = [...game.pastimes.values()];
   const added = missing(game, start, id);
   // Room for them is made by hand: what is judged is the pastime, not how far this player got.
   const full = added.reduce((life, habit) => game.step({ ...life, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }), start);
-  const judge = (life: Life) => {
-    const { after, wrong, fares } = unattended(list, life, judged(game.pastimes.get(id)!.no));
-    const since = (h: Habit, key: 'done' | 'heard') => h[key] - (life.habits.find((x) => x.id === h.id)?.[key] ?? 0);
-    const acts = new Map(after.habits.map((h) => [h.id, since(h, 'done')]));
-    const called = new Set(after.habits.filter((h) => since(h, 'heard') > 0).map((h) => h.id));
-    return { well: game.pastimes.get(id)!.fares ? fares(id) : 0 - wrong, acts, called };
-  };
-  const fresh = judge(full).well;
-  const { after: left } = unattended(list, full, LIMITS.alone * DAY);
-  const { well: kept, acts, called } = judge(left);
+  const { no } = game.pastimes.get(id)!;
+  const { glance, leaders, looks, ends } = SEARCHES[no] ?? PLAIN;
+  /** A night at a glance, and then at its end. */
+  function* judge(life: Life): Generator<Judged, undefined> {
+    for (const { after, well } of unattended(game, life, id, [glance, judged(no)])) {
+      const since = (key: 'done' | 'heard') => new Map(after.habits.map((h) => [h.id, h[key] - (life.habits.find((x) => x.id === h.id)?.[key] ?? 0)]));
+      yield { well, acts: since('done'), heard: since('heard') };
+    }
+  }
+  const [, { well: fresh }] = [...judge(full)] as [Judged, Judged];
+  const left = game.step(game.step(full, { do: 'return' }), { do: 'pass', to: full.now + LIMITS.alone * DAY });
+  const [early, late] = [...judge(left)] as [Judged, Judged];
+  const kept = late.well;
   const enough = kept + Math.max(1, (Math.abs(kept) * LIMITS.help) / 100);
-  const tried: { well: number; say: string; stops: boolean; id: number; card: number }[] = [];
+
   const every = edits(game, left, id);
-  for (let i = 0; i < every.length; i++) {
-    // In long strides, so that every habit has its turn early.
-    const edit = every[(i * STRIDE) % every.length]!;
-    const { card, draft } = edit;
-    // What nothing calls for goes the same whatever else is on its cards.
-    if (!called.has(draft.id!) && draft.when.key === left.habits.find((h) => h.id === draft.id)!.when.key) continue;
-    const now = judge(game.step(left, { do: 'write', habit: draft }));
-    const stops = now.acts.get(draft.id!)! * 10 < acts.get(draft.id!)!;
-    tried.push({ well: now.well, say: sayEdit(edit), stops, id: draft.id!, card });
-    // Any edit that helps will do, unless somebody wants to read them all.
-    if (!all && !stops && now.well >= enough) break;
+  // What nothing calls for goes the same whatever else is on its cards. In long strides, so that every habit has its turn early.
+  const asked = every.map((_, i) => every[(i * STRIDE) % every.length]!)
+    .filter(({ draft: { id: h, when } }) => late.heard.get(h!)! > 0 || when.key !== left.habits.find((x) => x.id === h)!.when.key);
+  const tried: { well: number; say: string; stops: boolean; id: number; card: number }[] = [];
+  interface Begun { edit: Variant; rest: Generator<Judged, undefined>; at: Judged }
+  const begin = (edit: Variant): Begun => {
+    const rest = judge(game.step(left, { do: 'write', habit: edit.draft }));
+    return { edit, rest, at: rest.next().value! };
+  };
+  /** Lives a night to its end, and says whether the edit helps. */
+  const end = ({ edit, rest }: Begun): boolean => {
+    const now = rest.next().value!;
+    const it = { well: now.well, say: sayEdit(edit), stops: stops(now, late, edit.draft.id!), id: edit.draft.id!, card: edit.card };
+    tried.push(it);
+    return !it.stops && it.well >= enough;
+  };
+  let looked = 0;
+  if (all) for (const edit of asked) {
+    end(begin(edit));
+    looked += 1;
+  } else {
+    // Any edit that helps will do.
+    const row = likeliest(game, left, judged(no), asked).slice(0, looks);
+    let waiting: Begun[] = [];
+    const helps = (some: readonly Begun[]): boolean => {
+      waiting = waiting.filter((x) => !some.includes(x));
+      return some.slice(0, ends - tried.length).some(end);
+    };
+    let found = false;
+    while (looked < row.length && !found) {
+      const field = row.slice(looked, looked + FIELD).map(begin).filter(({ edit, at }) => !stops(at, early, edit.draft.id!));
+      looked = Math.min(looked + FIELD, row.length);
+      waiting = [...waiting, ...field].sort((a, b) => b.at.well - a.at.well);
+      found = helps([...new Set([...waiting.filter(({ at }) => at.well > early.well).slice(0, leaders), ...field.slice(0, 1)])]);
+    }
+    if (!found) helps(waiting);
   }
   tried.sort((a, b) => b.well - a.well);
   const best = tried.find((t) => !t.stops);
   return {
-    added: added.map((h) => h.name), habits: left.habits.map((h) => ({ ...h, acts: acts.get(h.id)! })), fresh, kept, tried, best, ok: !!best && best.well >= enough,
-    idle: tried.find((t) => t.stops && t.well >= enough),
+    added: added.map((h) => h.name), habits: left.habits.map((h) => ({ ...h, acts: late.acts.get(h.id)! })), fresh, kept, tried, best, ok: !!best && best.well >= enough,
+    idle: tried.find((t) => t.stops && t.well >= enough), looked, asked: asked.length,
   };
+}
+
+/** What the test did with its time, for whoever reads that it took too much of it: the longest first. */
+export function sayTime(parts: readonly { what: string; s: number }[]): string {
+  return parts.toSorted((a, b) => b.s - a.s).slice(0, 4).map(({ what, s }) => `${s.toFixed(0)} s ${what}`).join(', ');
 }
 
 /** What the best edit of each card of each habit gains, the habit with most to gain first. */
@@ -198,11 +308,18 @@ function main(args: string[]): number {
   const firstLives = new Map<string, Life>();
   for (const manner of players) {
     let took = 0;
+    const parts: { what: string; s: number }[] = [];
     pace = pacer();
     console.log(`\n${manner.name.toUpperCase()}`);
     for (const [i, { seed, no }] of seeds.flatMap((seed) => lives.map((no) => ({ seed, no }))).entries()) {
       let start = no === 1 ? game.begin(seed, only === undefined ? undefined : list.slice(-1).map((p) => p.id)) : firstLives.get(`${manner.name} ${seed}`) ?? play(game, manner, seed, { gap: LIMITS.late * 1.5 }).life;
       const from = spent();
+      let since = from;
+      /** What has just been done, for whoever wants to know what took so long. */
+      const did = (what: string) => {
+        parts.push({ what: `${what} (seed ${seed}, life ${no})`, s: spent() - since });
+        since = spent();
+      };
       const who = `${manner.name}, seed ${seed}, life ${no}`;
       if (no === 2) {
         const next = game.step(start, { do: 'end', keep: keeps(game, manner, start) });
@@ -214,6 +331,7 @@ function main(args: string[]): number {
         console.log(`Life 2 of seed ${seed}: pastimes ${start.deal.map((id) => pastimes.find((p) => p.id === id)!.no).join(', ')}; rules ${start.twists.slice(1).join(', ')}; kept ${start.kept.map((k) => k.say).join(', ') || 'nothing'}.`);
       }
       const run = play(game, manner, seed, { gap: LIMITS.late * 1.5, from: start });
+      did('living it');
       if (no === 1) firstLives.set(`${manner.name} ${seed}`, run.life);
       else {
         const met = Object.keys(run.life.firsts);
@@ -240,21 +358,23 @@ function main(args: string[]): number {
       // This judges the pastimes, each at its best. A later life may leave one half done, and that is no fault of the pastime.
       if (manner.leaves && no === 1) for (const [id, life] of Object.entries(run.before)) {
         const result = alone(game, life, id, args.includes('--edits'));
-        const { added, fresh, kept, best, ok, idle } = result;
+        const { added, fresh, kept, best, ok, idle, looked, asked } = result;
+        did(`looking for an edit that helps pastime ${game.pastimes.get(id)!.no}, ${looked} of ${asked}`);
         const helped = ok ? `one edit makes it ${best!.well} (${best!.say})` : `no sensible edit makes it ${LIMITS.help} in 100 better`;
         const said = `pastime ${game.pastimes.get(id)!.no} left alone${added.length > 0 ? `, with habits added to ${added.join(' and ')},` : ''} fares ${fresh} at first and ${kept} after ${LIMITS.alone} days; ${helped}`;
         console.log(`  ${said[0]!.toUpperCase()}${said.slice(1)}.`);
         if (idle) console.log(`    Not worth doing: it fares ${idle.well} when a habit all but stops (${idle.say}).`);
         if (args.includes('--edits')) gains(result);
-        if (!ok) bored.push(`${who}: ${said}.`);
+        if (!ok) bored.push(`${who}: ${said}, of the ${looked} likeliest of ${asked}.`);
       }
       took += spent() - from;
     }
     const slow = pace.slowness();
     console.log(`  (${took.toFixed(1)} s on a machine that takes ${slow.toFixed(2)} times as long as the usual one, so ${(took / slow).toFixed(1)} s)`);
     took /= slow;
+    for (const part of parts) part.s /= slow;
     // Listing every edit is for reading, and takes what it takes.
-    if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s.`);
+    if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s: ${sayTime(parts)}.`);
   }
 
   console.log(bored.length === 0 ? `\nNot boring, as far as this can tell. (${spent().toFixed(0)} s)` : `\nBORING, in ${bored.length} places (${spent().toFixed(0)} s):`);
