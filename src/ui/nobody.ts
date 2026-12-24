@@ -222,13 +222,13 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
     // Under a finger nothing is put anew that has not changed.
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;
-    if (over) line.textContent = 'Nothing new has come up that nobody sees to.';
+    if (over) line.textContent = 'The page has found nothing new to suggest.';
   };
   return { el: h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list), work: weakSpots(game, session, tell) };
 }
 
 
-/** For each cure that did harm or nothing, something better, if there is anything: the morning finds what the evening does. */
+/** For each cure that did no good, something better, if there is anything: the morning finds what the evening does. */
 export function* findBetter(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
   // One that rests has been offered by nobody but the player.
   for (const cure of cures) if (cure.harms && !cure.wakes) cure.other((yield* findHelp(game, session, cure.draft)) ?? undefined);

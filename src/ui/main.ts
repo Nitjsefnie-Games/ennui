@@ -1117,7 +1117,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
   let did = 'did nothing';
   cures.push({ draft, tell(odds, what, idle, against) {
-    did = idle ? 'did nothing' : odds.better < 0 ? 'did harm' : 'made no difference';
+    did = idle ? 'did nothing' : odds.better < 0 ? 'did harm' : odds.torn ? 'made some nights better, and some worse' : 'made little difference';
     tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
@@ -1127,7 +1127,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
 }
-/** Tries all that is offered, and then looks for something better than what did harm. */
+/** Tries all that is offered, and then looks for something better than what did no good. */
 function* cured(all: readonly Cure[]): Generator<void, void> {
   yield* tryCures(game, session, all);
   yield* findBetter(game, session, all);
