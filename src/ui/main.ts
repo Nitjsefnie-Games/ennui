@@ -599,9 +599,9 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     go: () => (more.length > 0 ? showThanks() : doDeed('thanks', 'thank', { whom: `h${sad.id}` })),
   });
   // How long they wait still changes while they stand there, and it is one offer all the same.
-  if (crowd(life).length > 0) all.push({ key: ' crowd', p: '', say: 'See who has come', note: `one of your old habits can stay. ${sayLeaves(life)}`, go: () => showHabits() });
+  if (crowd(life).length > 0) all.push({ key: ' crowd', p: '', say: 'See who has come', note: `one of your old habits can stay. ${sayLeaves(life)}`, go: () => showDoor() });
   const names = callers(life).map((c) => `“${titleOf(game.pastimes, c.draft)}”`).join(', ');
-  if (names) all.push({ key: ` door ${names}`, p: '', say: 'See who is at the door', note: `${names}. ${sayLeaves(life)}`, go: () => showHabits() });
+  if (names) all.push({ key: ` door ${names}`, p: '', say: 'See who is at the door', note: `${names}. ${sayLeaves(life)}`, go: () => showDoor() });
   // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
   for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x, session) && !heardOut.has(`${x.id} ${x.made}`))
     all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: sayInVain(session, x), go: () => showHurdle(x) });
@@ -995,6 +995,13 @@ function showHabits(at = 0) {
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
+}
+
+/** To whoever stands at the door, and not to the habit that was read last. */
+function showDoor() {
+  foldUp();
+  showHabits();
+  sheet.querySelector('.caller')?.scrollIntoView({ block: 'nearest' });
 }
 
 /** From a thing on the page to the habits that have a hand in it. */
