@@ -1021,9 +1021,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const isLeft = (c: object) => asCame.has(c) && (began || cardsOf(draft) !== cardsOf(from));
   let began = false;
   const put = <T extends object>(c: T): T => { if (from.id === undefined) { added.add(c); asCame.add(c); } return c; };
-  /** What stands in the place of a card that somebody has put there has been put there as well. */
   /** The card on which somebody has chosen last what it asks about: they want to know what that is. */
   let chosen: IfCard | undefined;
+  /** What stands in the place of a card that somebody has put there has been put there as well. */
   const tried = (old: object, now: object) => { if (added.has(old)) added.add(now); };
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) { began = true; countLeft(); } } });
   const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) ? h('small', { class: 'left-over' }, added.has(c) ? 'put here by you, not looked at yet' : 'came with it, not looked at yet') : added.has(c) && h('small', {}, 'put here by you, to try it')];
