@@ -9,7 +9,7 @@ import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { against, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
 import { writeNames } from './names.ts';
-import { BROKEN, lastDays, questions, WAITS, type Answer } from './questions.ts';
+import { BROKEN, lastDays, questions, unsay, WAITS, type Answer } from './questions.ts';
 import { lay, PAD, type Cell } from './rows.ts';
 import { risks, shortAt, some, winterEats } from './short.ts';
 import { bowlsAt, COUNTED, heads, isFewer, laid as bowlsSay, wears, without as unfed } from './table.ts';
@@ -741,11 +741,11 @@ export const hamletView: View = {
     }
     function drawAnswers(s: Hamlet) {
       list = late || heard ? [] : questions(s, asked, ...sky(), pail || bowls || (chosen !== 0 && !asksYou(s, chosen)));
-      // Whoever has the player's word can be told that it is nothing, and what that comes to stands under it.
-      if (chosen !== 0 && chosen === s.word.who && s.word.given && list.length === 0 && !late && !heard) list = [{ key: 'release', args: { of: `p${chosen}` }, say: 'take your word back', guess: `It costs nothing, and cannot be said again. Nobody asks for your word for ${YEAR} days after that.` }];
+      // Whoever has the player's word can be told that it is nothing. Where there is more to be done for them it stands with that, since no answer leaves room for the way there on a low screen.
+      const it = chosen === 0 ? undefined : s.people.find((p) => p.id === chosen);
+      if (it && last_.hidden && list.length === 0 && !late && !heard) list = unsay(s, it);
       // Whoever wants to know why they are getting fewer is told what would help.
-      const me = naming === 'days' ? s.people.find((p) => p.id === chosen) : undefined;
-      if (me && !late && !heard) list = lastDays(s, me);
+      if (it && naming === 'days' && !late && !heard) list = lastDays(s, it);
       if (bowls && !late && !heard && chosen === 0 && list.length === 0) list = sends(s, light * 1000);
       const print = JSON.stringify(list.map((x) => [x.key, x.args, x.say]));
       if (replies.dataset.of !== print) {
