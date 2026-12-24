@@ -8,11 +8,10 @@ const LONG = 15;
 const LATE = 8;
 
 const wordOf = (o: HTMLOptionElement): Choice => [o.value, o.text, Number(o.dataset.met ?? -1), o.dataset.more];
-/** What stands in a list, under its headings. */
-const shelvesOf = (list: HTMLSelectElement): Shelf<Choice>[] => {
-  const groups = [...list.querySelectorAll('optgroup')];
-  return groups.length > 0 ? groups.map((g) => ({ label: g.label, of: [...g.querySelectorAll('option')].map(wordOf) })) : [{ label: '', of: [...list.options].map(wordOf) }];
-};
+/** What stands in a list, under its headings, and first of all what stands under none. */
+const shelvesOf = (list: HTMLSelectElement): Shelf<Choice>[] => [
+  { label: '', of: [...list.querySelectorAll<HTMLOptionElement>(':scope > option')].map(wordOf) }, ...[...list.querySelectorAll('optgroup')].map((g) => ({ label: g.label, of: [...g.querySelectorAll('option')].map(wordOf) })),
+].filter((x) => x.of.length > 0);
 const latest = (all: readonly Choice[]): Choice[] => all.filter(([, , met = -1]) => met >= 0).sort((a, b) => b[2]! - a[2]!).slice(0, LATE);
 
 /** A long list laid out over the sheet: a field for a word, and the headings, each of which opens. `keys` says that somebody goes by them, and `choose` hears what was chosen, or nothing. */
@@ -23,7 +22,9 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
   const word = ([value, say, , more]: Choice) => h('button', { class: 'word', 'aria-current': value === now && 'true', onclick: () => pick(value) }, say, sought() !== '' && !!more && !saysAll(say, wordsIn(sought())) && h('small', {}, more));
   const isIn = (of: readonly Choice[]) => of.some(([v]) => v === now);
   const fold = ({ label, of }: Shelf<Choice>, open: boolean): HTMLElement => {
-    const it: HTMLDetailsElement = h('details', { class: 'shelf', open, ontoggle: () => { if (it.open && sought() !== '') return; if (it.open) (it.querySelector('[aria-current]') ?? it).scrollIntoView({ block: 'nearest' }); } },
+    // One that is open from the beginning says so as well, and nobody has pressed it.
+    let pressed = !open;
+    const it: HTMLDetailsElement = h('details', { class: 'shelf', open, ontoggle: () => { if (it.open && pressed) (it.querySelector('[aria-current]') ?? it).scrollIntoView({ block: 'nearest' }); pressed = true; } },
       h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1])), h('small', {}, String(of.length))), ...of.map(word));
     return it;
   };
@@ -38,11 +39,9 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map(word)]));
     }
     said.textContent = '';
-    if (all.length === 1) return shelves.replaceChildren(...all[0]!.of.map(word));
     // The first is what this is about. What was met last stands in its own place as well.
-    const [first, ...rest] = all;
-    const late = latest(all.flatMap((x) => x.of));
-    shelves.replaceChildren(fold(first!, true), ...(late.length > 0 ? [fold({ label: 'Met last', of: late }, false)] : []), ...rest.map((x) => fold(x, false)));
+    const [bare, [first, ...rest], late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
+    shelves.replaceChildren(...bare.flatMap((x) => x.of.map(word)), ...(first ? [fold(first, true)] : []), ...(late.length > 0 && rest.length > 0 ? [fold({ label: 'Met last', of: late }, false)] : []), ...rest.map((x) => fold(x, false)));
   };
   const el = h('dialog', { class: 'finder', 'aria-label': called,
     onclick: (e: Event) => { if (e.target === el) el.close(); },
@@ -71,14 +70,19 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
 export function whole(list: HTMLSelectElement): HTMLElement {
   const said = h('span', { 'aria-hidden': 'true' });
   const isLong = () => list.options.length > LONG;
-  const open = (keys: boolean) => lookThrough(list.getAttribute('aria-label') ?? '', shelvesOf(list), list.value, keys, (value) => {
+  const open = (keys: boolean) => lookThrough((list.getAttribute('aria-label') ?? list.labels[0]?.firstChild?.textContent ?? '').trim().replace(/:$/, ''), shelvesOf(list), list.value, keys, (value) => {
     // By now the press is over, and a phone does not take this for one on the list.
     list.focus({ preventScroll: true });
     if (value === undefined || value === list.value) return;
     list.value = value;
     list.dispatchEvent(new Event('change'));
   });
-  const el = h('span', { class: 'in-full', onclick: () => { if (isLong()) open(false); } }, said, list);
+  const el = h('span', { class: 'in-full', onclick: (e: Event) => {
+    if (!isLong()) return;
+    // A label round it would press the list as well.
+    e.preventDefault();
+    open(false);
+  } }, said, list);
   const tell = () => { said.textContent = list.selectedOptions[0]?.textContent ?? ''; el.classList.toggle('long', isLong()); };
   list.addEventListener('change', tell);
   list.addEventListener('keydown', (e) => {
