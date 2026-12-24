@@ -46,5 +46,7 @@ export function streetOf(all: readonly string[] | undefined): Street {
 /** Whoever is a child or a goat themselves is sent by nobody. */
 export const thinkable = (street: Street, way: Way, { nice, self }: Pick<Want, 'nice' | 'self'> = {}): boolean =>
   street.never.size === 0 || !KINDS.some((k) => street.never.has(way[k]) && (k === 'who' ? way.who !== `who:${self}` : !nice));
+/** What has stayed because of which nobody thinks of this any more: its name in `STAYS`. */
+export const closes = (all: readonly string[], way: Way, want?: Pick<Want, 'nice' | 'self'>): string | undefined => all.find((x) => !thinkable(streetOf([x]), way, want));
 /** What somebody waits for: a few words, all of which have to be so of one thing that is done. */
 export const fits = (wish: readonly string[], way: Way): boolean => wish.length > 0 && wish.every((a) => way[a.slice(0, a.indexOf(':')) as (typeof KINDS)[number]] === a);

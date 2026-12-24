@@ -118,6 +118,9 @@ export const AGAIN: Readonly<Record<string, (d: TaleData) => string>> = {
 const X = (text: string, d: TaleData) => text.replaceAll('X', String(d.who));
 const said = (text: string): TaleSpec => ({ say: [() => text] });
 
+/** What was on the paper, where that is known. */
+const was = (d: TaleData): string => (d.what ? ` “${d.what}.”` : '');
+
 const all: Record<string, TaleSpec<Statute>> = {
   ...Object.fromEntries(Object.entries(FOUND).map(([atom, say]) => [`way-${atom.replace(':', '-')}`, { bad: true, many: 'old tricks', say: [(d: TaleData) => (d.again && AGAIN[atom] ? AGAIN[atom](d) : say(d)), ...(TRICKS[atom] ?? [])] }])),
   ...Object.fromEntries(Object.entries(WANTS).map(([id, w]) => [`not-${id}`, { bad: true, many: 'people who had meant no harm', say: [(d: TaleData) => X(w.without, d)] }])),
@@ -368,15 +371,15 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(4, (d) => `${d.who} has been written on the board, and has asked how large the others were written.`),
   ] },
   granted: { many: 'petitions granted', say: [
-    (d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'} ${d.who} reads it on the board three times, moving both lips.`,
+    (d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'}${was(d)} ${d.who} reads it on the board three times, moving both lips.`,
     has('habit', (d) => `One of your habits has said yes. ${d.who} had only come to practise asking, and does not know what to do with the rest of the day.`),
-    has('yours', (d) => `You have said yes. ${d.who} had brought four reasons along, and would like to give them to you all the same.`),
-    has('yours', (d) => `${d.who} has been given what was on the paper, and has thanked you, and has thanked the paper.`),
-    has('line', (d) => `It is on the board as ${d.who} wanted it. ${d.who} has fetched the family, and stands beside it, for scale.`),
+    has('yours', (d) => `You have said yes.${was(d)} ${d.who} had brought four reasons along, and would like to give them to you all the same.`),
+    has('yours', (d) => `${d.who} has been given what was on the paper, and has thanked you, and has thanked the paper.${was(d)}`),
+    has('line', (d) => `It is on the board as ${d.who} wanted it.${was(d)} ${d.who} has fetched the family, and stands beside it, for scale.`),
   ] },
   refused: { many: 'petitions refused', say: [
     (d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`,
-    has('yours', (d) => `You have said no. ${d.who} asks whether that is your last word, and looks at the board, where all the others are.`),
+    has('yours', (d) => `You have said no.${was(d)} ${d.who} asks whether that is your last word, and looks at the board, where all the others are.`),
     has('habit', (d) => `“No,” said one of your habits, before ${d.who} had unfolded it. ${d.who} has asked it how it is, otherwise.`),
     has('same', (d) => `${d.who} has been told no about that once more, and is keeping the paper. It is still good, they say.`),
     ...serial(
@@ -384,6 +387,16 @@ const all: Record<string, TaleSpec<Statute>> = {
       (d) => `The petition was refused, and ${d.who} has made a hat of it. There are several about by now.`,
       (d) => `${d.who} had brought the petition folded into a hat already, and only had to put it on again.`,
     ),
+  ] },
+  moot: { many: 'petitions that nobody had to answer', say: [
+    (d) => `“${d.what}.” The board says so already. ${d.who} had it in writing, and does not know whom to give it to now.`,
+    (d) => `${d.who} was about to ask for something, and has read the board once more. “${d.what}.” There it is. The petition was a good one, says ${d.who}.`,
+    (d) => `“${d.what}.” That has come about without ${d.who}, who had been practising the voice for it.`,
+  ] },
+  withdrawn: { many: 'petitions taken back', say: [
+    (d) => `${d.who} has taken the petition back. “${d.what}.” What it was about is not on the board any more.`,
+    (d) => `“${d.what}.” ${d.who} has looked for the place on the board, and has put the petition back into the pocket.`,
+    (d) => `What ${d.who} wanted changed has gone altogether. “${d.what},” it says on the paper, which is being kept, in case.`,
   ] },
   silence: { many: 'petitions nobody answered', say: [
     (d) => `Nobody said no, so ${d.who} took it for a yes. “${d.what}.” It is on the board now, in ${d.who}’s writing.`,
