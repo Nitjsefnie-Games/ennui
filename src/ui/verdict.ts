@@ -765,6 +765,8 @@ export function sayNeither(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs'
   const how = odds.torn ? (odds.split ? saySplit(game, odds, placeOf(x)) : 'It goes either way with it.') : `Most nights come to the same without it${acts && !occasion ? sayHinder(game, life, x, acts) : ''}.`;
   return `${how} ${occasion}`.trim();
 }
+/** The same of one that somebody has already: whoever reads that nights come to the same wants to know what to do about that. */
+const sayStay = (...all: Parameters<typeof sayNeither>): string => sayNeither(...all).replace(/^Most nights come/, 'It can stay or go: most nights come');
 /** Which way it goes with a habit: there is good to be said of it (1), it does harm (-1), or neither. Fewer of what goes wrong is no good where there is only less left to go wrong. */
 export function side(game: Game, { odds, minded, purpose, word, wish }: Pick<Verdict, 'odds' | 'minded' | 'purpose' | 'word' | 'wish'>): -1 | 0 | 1 {
   if (wish) return wish.way;
@@ -805,7 +807,7 @@ export const REDO = 'Rewrite it, or let it rest.';
 /** Of one that has nothing to do on nights like this one: when it had, and what it waits for, or that it is called and does nothing. That it never does anything is only said where it never has. */
 function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
   const [did, at] = [doneBy(x, v), x.calls.findLast((c) => c.card === 0 && c.by === undefined && !c.asked)?.at];
-  if (did === 0 && v.asked && v.acts && !isWaiting(game, life, x, v)) return sayNeither(game, life, x, v);
+  if (did === 0 && v.asked && v.acts && !isWaiting(game, life, x, v)) return sayStay(game, life, x, v);
   if (did === 0 && !isWaiting(game, life, x, v)) return `Nights come to the same without it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
   const ago = at !== undefined && `${sayTime(life.now - at)} ago`;
   const since = v.since !== undefined && v.since < x.done && lastNight(life) ? ' since last evening' : '';
@@ -878,8 +880,7 @@ export function sayInFull(game: Game, life: Life, x: Habit, v: Verdict, most = 0
     if (v.purpose?.differs) return `${helps(game, v.purpose) < 0 ? '' : 'It can stay. '}${facts} ${noWish}\n${also}`;
     const ofDays = !!v.purpose && isOfDays(life, v.purpose);
     // What a night cannot say is said wherever somebody could pay for it.
-    // Whoever reads that nights come to the same wants to know what to do about that.
-    return `${sayNeither(game, life, x, v).replace(/^Most nights come/, 'It can stay or go: most nights come')} ${ofDays ? facts : ''} ${noWish}\n${most > 0 && !ofDays ? facts : ''} ${also}`;
+    return `${sayStay(game, life, x, v)} ${ofDays ? facts : ''} ${noWish}\n${most > 0 && !ofDays ? facts : ''} ${also}`;
   };
   const [main = '', more = ''] = said().split('\n').map((y) => y.replace(/ {2,}/g, ' ').trim());
   return [quoted(main), quoted(more)];
