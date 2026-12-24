@@ -12,7 +12,7 @@ import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsB
 import { countedBy, helps, isCounted, isOfDays, nameSubject, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
-import { inFrames } from './frames.ts';
+import { inFrames, OPENED } from './frames.ts';
 import { doesHarm, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
@@ -226,7 +226,7 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
         tries.remove();
         if (say) others.append(h('p', { class: 'note' }, say, ' ', way && put && h('button', { onclick: () => put(way.draft) }, 'Show me')));
       }
-    })(), alive);
+    })(), alive, OPENED);
   }
   return { el, lead: below, note, live, isVain: () => vain };
 }

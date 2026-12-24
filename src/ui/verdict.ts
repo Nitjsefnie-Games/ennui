@@ -149,6 +149,8 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
     if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : TORN, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
   }
   const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
+  // What follows takes about as long again.
+  yield;
   // Whatever is counted is counted on the nights of this evening, also where a habit has something to do only since a moment ago: the same evening has the same number, whoever asks and with whichever words.
   if (eve !== tonight(game, session)) return { odds, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, false) };
   const [minded, mainly] = [mindedOf(game, life, seconds, was, now), purpose(was)];

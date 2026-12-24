@@ -18,4 +18,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** Puts other words where there have been some. Another node there would have the browser ask every rule of the page again that goes by what is inside of something (`:has`): on a page of 150 habits that is 40 ms on a phone, for each try at how many words fit. */
+export function reword(el: HTMLElement, text: string): void {
+  const one = el.firstChild;
+  if (one?.nodeType === 3 && !one.nextSibling) (one as Text).data = text;
+  else el.textContent = text;
+}
+
 export const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;

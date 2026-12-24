@@ -8,7 +8,7 @@ import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
 import { ahead, ofWhen, SCALE, spoken } from './ahead.ts';
 import { liveClosely } from './cause.ts';
-import { h } from './dom.ts';
+import { h, reword } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
 import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, sayWake, type Answers } from './foretold.ts';
@@ -33,7 +33,7 @@ import { CAT, catOf, under } from '../twists/cat.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
-import { BUDGET, inFrames } from './frames.ts';
+import { BUDGET, inFrames, OPENED } from './frames.ts';
 import { allJudged, crossed, harms, ifWithout, isAstray, isBad, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, verdictOf, weightOf } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
@@ -266,6 +266,8 @@ function turns(game: Game, life: Life, habit: Habit, move: (before: number) => v
   return h('label', { class: 'turn note' }, 'Ask it ', whole(el));
 }
 
+/** Milliseconds after which the page is put in order again while it goes through them. */
+const AGAIN = 400;
 /** So many are named of those that did harm. */
 const HARM = 3;
 
@@ -436,7 +438,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         tellAll();
       }
       trying = false;
-    })(), alive);
+      // There is a button that waits for it.
+    })(), alive, OPENED);
   }
   function tellLots(now: readonly Lot[]) {
     const moved = now !== shown;
@@ -522,7 +525,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** What there is to be seen of one that is opened is of as many nights as over its cards, also where fewer said that it matters little. */
   const inFull = (x: Habit) => {
     // One that rests says what it would be if it were woken.
-    if (!x.on && judges && !thing) return void (rows.get(x.id)!.more.childElementCount === 0 && rows.get(x.id)!.more.append(foretoldAlone(game, session, x, ASLEEP, (v) => { const key = rows.get(x.id)!.row.querySelector('.wake'); if (key) key.textContent = sayWake(v); }) || ''));
+    if (!x.on && judges && !thing) return void (rows.get(x.id)!.more.childElementCount === 0 && rows.get(x.id)!.more.append(foretoldAlone(game, session, x, ASLEEP, (v) => { const key = rows.get(x.id)!.row.querySelector('.wake'); if (key) key.textContent = sayWake(v); }, OPENED) || ''));
     if (!judges || !x.on || !allJudged(game, session)) return;
     inFrames((function* (): Generator<void, void> {
       const { odds, wish } = yield* judgeOne(game, session, life.habits, x);
@@ -530,13 +533,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       if (since.has(x.id)) return;
       since.set(x.id, yield* sayOtherwise(game, session, x, { ...odds, wish }));
       judged(x);
-    })(), alive);
+    })(), alive, OPENED);
   };
-  /** One of them is known better since all of them were last told of. */
-  let news = false;
+  /** One of them is known better since all of them were last told of, and when that was. */
+  let [news, told] = [false, 0];
   const tellAll = () => {
-    news = false;
-    so.textContent = sayAll(game, session);
+    [news, told] = [false, performance.now()];
+    reword(so, sayAll(game, session));
     if (many) arrange();
     else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...shortLots(game, session), ...wornLots(game, session, verdict)]);
   };
@@ -553,7 +556,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const one of asked) yield* one;
     if (judges) yield* judgeAll(game, session, (x) => {
       for (const y of x ? [x] : life.habits) judged(y);
-      // Several can be known at once, and then the page is put in order once.
+      // To put the page in order takes as long as to judge one of them, so that is not done for each.
       if (x) news = true;
       else tellAll();
     }, own);
@@ -562,7 +565,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       tellAll();
     }
     if (nobody) yield* nobody.work;
-  })(), alive, BUDGET, { each: () => { if (news) tellAll(); } });
+  })(), alive, BUDGET, { each: () => { if (news && performance.now() - told >= AGAIN) tellAll(); } });
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;

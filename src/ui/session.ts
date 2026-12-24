@@ -528,9 +528,10 @@ export class Session {
   /** The same while somebody is there and nobody is about to leave: to put a long life into words takes a page as long as to write them down, and so it draws once in between. */
   keepSoon(): void {
     const text = (this.#keeping = this.text());
-    requestAnimationFrame(() => {
+    // What a frame asks for comes before it is drawn, and what that asks for in turn after it.
+    requestAnimationFrame(() => setTimeout(() => {
       if (this.#keeping === text) localStorage.setItem(KEY, text);
-    });
+    }));
   }
 
   /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */

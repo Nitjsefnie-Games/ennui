@@ -12,7 +12,8 @@ import type { Eve } from '../src/ui/odds.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const SECONDS = 1200;
-const evening = (): Life => game.step(read(readFileSync(new URL('./saves/v2-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life, { do: 'leave' });
+const saved = (name: string): Life => game.step(read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life, { do: 'leave' });
+const evening = (): Life => saved('v2-pastime-2');
 
 /** Frames that somebody has asked for, and whoever lives nights elsewhere. */
 let waiting: (() => void)[] = [];
@@ -59,18 +60,43 @@ async function oddsHere() {
   return oddsInFrames(() => {});
 }
 
-test('nights that are lived elsewhere come to the same as those that the page lives itself', async () => {
+/** Has them answer as the worker does. Gives back what has been answered. */
+async function asTheWorker(): Promise<unknown[]> {
   const [hears, says]: [((e: { data: Told }) => void)[], unknown[]] = [[], []];
   vi.stubGlobal('addEventListener', (_: string, f: (e: { data: Told }) => void) => hears.push(f));
   vi.stubGlobal('postMessage', (x: unknown) => says.push(x));
   await import('../src/ui/sleeper.worker.ts');
   answers = (told) => { hears[0]!({ data: told }); return says.at(-1); };
+  return says;
+}
+
+test('nights that are lived elsewhere come to the same as those that the page lives itself', async () => {
+  const says = await asTheWorker();
   const sent = await oddsInFrames(() => { if (sleepers[0]!.told.length > says.length) sleepers[0]!.answer(); });
   const { told } = sleepers[0]!;
   expect(told.length).toBeGreaterThanOrEqual(2 * OTHERS);
   // The evening itself is sent once, for all of the nights that begin with it.
   expect(told.filter((x) => x.comes)).toHaveLength(1);
   expect(sent).toEqual(await oddsHere());
+});
+
+test('a night that somebody asks for comes to the same, and so does what kept each habit from doing any good', async () => {
+  await asTheWorker();
+  const { inFrames, liveOne } = await import('../src/ui/frames.ts');
+  const { live } = await import('../src/ui/sleeper.ts');
+  const life = saved('v21-asked-for-and-tried');
+  for (const what of ['tried', 'why', 'undone', 'close', 'night'] as const) {
+    const asked = { what, life, habits: life.habits, seconds: SECONDS };
+    const here = live(game, asked);
+    let next = here.next();
+    while (!next.done) next = here.next();
+    let sent: unknown;
+    inFrames((function* (): Generator<void, void> { sent = yield* liveOne(game, '', asked); })(), () => true);
+    frame();
+    sleepers[0]!.answer();
+    frame();
+    expect(sent, what).toEqual(next.value);
+  }
 });
 
 test('where nobody can live them elsewhere, or somebody falls ill, the page lives them itself', async () => {

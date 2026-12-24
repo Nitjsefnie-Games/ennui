@@ -70,7 +70,7 @@ import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
 import { capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
-import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
+import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames } from './frames.ts';
 import { crossed, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
@@ -551,6 +551,7 @@ const SILENT = 40_000;
 /** Seconds after which what was not said is not news any more. It is in the Chronicle. */
 const STALE = 60;
 let lastSaid = -SILENT;
+const affordsOf = onceFor(affordable);
 /** Whether there are words for habits that are new, as that was when it was last looked at. */
 let words: { life: Life; read: number | undefined; shown: string; fresh: boolean } | undefined;
 
@@ -610,7 +611,7 @@ function refresh() {
   const { fresh } = words;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   tellWaits(doors);
-  const more = affordable(life).some((x) => !wanted.includes(x));
+  const more = affordsOf(life).some((x) => !wanted.includes(x));
   const eager = isEager(game, life);
   const print = JSON.stringify([knowsNames(session.said), fresh, more, eager, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), caller?.p, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return tells();

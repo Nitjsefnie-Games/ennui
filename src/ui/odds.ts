@@ -17,8 +17,9 @@ import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
 import { capital, sayIf, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
 
-/** One night does not say much: whatever is said of one is tried on a few others, with other chances. */
 export { eveOf, leaving, sameEve } from './sleeper.ts';
+
+/** One night does not say much: whatever is said of one is tried on a few others, with other chances. */
 
 /** An evening, and the habits that somebody leaves behind in it. */
 export interface Eve {
