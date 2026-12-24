@@ -287,10 +287,10 @@ export const emberView: View = {
         // Whoever has asked for a dark night has seen them, and they have not gone since.
         if (eye.dark > 0.3 && host.world<Readonly<Record<string, number>>>('had', {})['hamlet.stars']) {
           const [left, up, wide, tall] = [w * 0.68, hgt * 0.38, Math.min(w * 0.26, 200), hgt * 0.2];
-          const clear = (eye.dark - 0.3) / 0.7;
+          const clear = Math.min(1, (eye.dark - 0.3) / 0.35);
           STARS.forEach(([sx, sy, much], i) => {
-            g.fillStyle = `rgba(214, 220, 240, ${clear * much * (0.75 + 0.25 * calm * Math.sin(t * 0.9 + i * 2.1))})`;
-            dot(left + sx * wide, up + sy * tall, 0.8 + much);
+            g.fillStyle = `rgba(255, 240, 205, ${clear * (0.55 + 0.45 * much) * (0.88 + 0.12 * calm * Math.sin(t * 0.9 + i * 2.1))})`;
+            dot(left + sx * wide, up + sy * tall, 1 + much);
           });
           g.strokeStyle = `rgba(96, 84, 78, ${0.7 * clear})`;
           g.lineWidth = 2;

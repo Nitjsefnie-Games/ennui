@@ -200,7 +200,7 @@ test('what was lent can still be kept when somebody asks for something else', ()
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0] }[key] ?? [0, 1]) {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0], drawn: [0] }[key] ?? [0, 1]) {
     const needs = spec.needs({ n });
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {

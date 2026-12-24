@@ -362,6 +362,10 @@ function meet(s: Bazaar, ctx: Ctx, kind: Kind) {
   s.met.push(kind);
   ctx.first('sense', `n-${kind}`);
 }
+/** After so many swaps somebody has noticed that things come twice, also at a table where they do not just now. */
+const OFTEN = 20;
+/** How many things lie there that lie there already. */
+const twice = (s: Bazaar): number => s.table.filter((t, i) => t && s.table.findIndex((x) => x?.kind === t.kind) < i).length;
 
 /** Puts a thing on the table, in a given place or in the first empty one. What a deed brings there is a hand's, unless a habit did it. */
 const gets = (s: Bazaar, ctx: Ctx, kind: Kind, place = s.table.indexOf(null)): boolean => {
@@ -1343,6 +1347,8 @@ export const bazaar: Pastime<Bazaar> = {
     attend(s.voice, ctx, seconds);
     s.eyes = ctx.looked;
     s.n += 1;
+    // Whoever can give away what they have two of can ask whether there is any.
+    if (done(s, 'rumour') && (twice(s) > 0 || s.swaps > OFTEN)) ctx.first('sense', 'twice');
     bury(s, ctx);
     forget(s, ctx);
     // Whoever has had the first wedding there has looked long enough at what nobody had asked for.
@@ -1480,6 +1486,7 @@ export const bazaar: Pastime<Bazaar> = {
       say: 'what was left here', read: readWrong, show: (v) => sayWrong(String(v)), options: (s) => [CONTENT, ...metNeeds(s)].map((value) => ({ value, say: sayWrong(value) })),
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
+    twice: { say: 'the number of things there twice', read: twice, steps: [1, 2, 3] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
       say: `the number of ${GOODS[k].many}`, read: (s: Bazaar) => count(s, k), steps: [1, 2],
     }])),

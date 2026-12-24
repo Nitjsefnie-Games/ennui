@@ -62,6 +62,8 @@ export class Nights {
 
   get #task(): Asked | null { return tasksOf(this.#to.session.life)?.now ?? null; }
 
+  /** When it was asked that has last been listened to. */
+  #heard = -1;
   get #slate(): Slate { return tasksOf(this.#to.session.life)?.slate ?? { drafts: [], struck: [] }; }
   /** Whoever writes something for it has said that they will see to it. */
   #take(): void { if (!this.#task?.taken) this.#to.deed('take'); }
@@ -142,7 +144,7 @@ export class Nights {
         was?.forEach(({ came }, k) => came.forEach((x, i) => { const { was: small } = cells[i]![k]!; small.dataset.n = sayCame(needs[i]!, x); }));
         const all = yield* tries;
         const good = all.filter((x) => isMet(x.came)).length;
-        const way = inTheWay(game, among(session.life, habits), needs, all, habits);
+        const way = inTheWay(game, among(session.life, habits), needs, all, habits, (i, n) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n));
         const still = id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
         el.classList.toggle('all-met', good === OTHERS);
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
@@ -160,7 +162,8 @@ export class Nights {
     const { game, shown } = this.#to;
     const task = this.#task;
     const spec = task && !task.taken && specOf(game.pastimes, task);
-    return spec ? [{ key: ` asked ${task.p} ${task.key}`, p: '', say: 'Hear what they ask for', note: `${task.p === shown() ? '' : `${game.pastimes.get(task.p)!.name}: `}${spec.called(task.d)}`, go: () => this.show() }] : [];
+    // Somebody who has not been heard yet comes before all else.
+    return spec ? [{ key: ` asked ${task.p} ${task.key}`, ...(this.#heard !== task.at && { first: true as const }), p: '', say: 'Hear what they ask for', note: `${task.p === shown() ? '' : `${game.pastimes.get(task.p)!.name}: `}${spec.called(task.d)}`, go: () => this.show() }] : [];
   }
   /** A line on the page of habits, from which it is opened. */
   entry(): HTMLElement | false {
@@ -181,6 +184,7 @@ export class Nights {
     const { game, session, open, close, deed, edit } = this.#to;
     const task = this.#task;
     const spec = task && specOf(game.pastimes, task);
+    this.#heard = task?.at ?? -1;
     if (!task || !spec) return open('Asked for', h('p', {}, 'Nobody wants anything of you just now.'));
     const back = () => this.show();
     const { life } = session;

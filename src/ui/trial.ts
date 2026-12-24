@@ -14,8 +14,9 @@ interface Behind {
   by: Map<number, number>;
   /** Of what has to be so in the morning: whether it ever was, and after how many seconds it was so for the first time. */
   first?: Tick;
-  /** Of several things that have to be so together: at how many looks each of them was all that was missing, and how many looks there were. */
+  /** Of several things that have to be so together: at how many looks each of them was all that was missing, at how many it was so, and how many looks there were. */
   alone: number[];
+  each: number[];
   looks: number;
 }
 export interface Tried {
@@ -39,11 +40,14 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
   const task = tasksOf(eve)!.now!;
   const needs = needsOf(game.pastimes, task);
   const places = placesIn(needs);
-  const behind = needs.map((need): Behind => ({ wrongs: new Map(), by: new Map(), alone: need.of === 'time' ? need.so.map(() => 0) : [], looks: 0 }));
+  const behind = needs.map((need): Behind => ({ wrongs: new Map(), by: new Map(), alone: need.of === 'time' ? need.so.map(() => 0) : [], each: need.of === 'time' ? need.so.map(() => 0) : [], looks: 0 }));
   const did = new Map<number, number>();
   const acts = new Map<number, number>();
   /** Who did something last, and what went wrong last, in each place since the last look. */
   let [hand, wrong]: [Record<string, number>, Record<string, string>] = [{}, {}];
+  const was = needs.map(() => false);
+  /** How often each thing went wrong all night. */
+  const bad = new Map<string, number>();
   const witness = {
     call(x: Habit, { by }: Call, cards: readonly DoCard[]) {
       if (by === undefined) add(asked, x.id);
@@ -56,31 +60,30 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
     tale(t: { p: string; kind: string }) {
       if (!places.includes(t.p) || !game.pastimes.get(t.p)?.tales[t.kind]?.bad || !game.pastimes.get(t.p)!.tales[t.kind]!.many) return;
       wrong[t.p] = `${t.p}.${t.kind}`;
-      // Of what is counted itself it is no reason that it happened, but whoever had just done something there may be.
-      needs.forEach((need, i) => { if (need.of === 'tale' && need.name === `${t.p}.${t.kind}` && hand[t.p]) add(behind[i]!.by, hand[t.p]!); });
-      needs.forEach((need, i) => { if ((need.of === 'deed' || (need.of === 'tale' && need.name !== `${t.p}.${t.kind}`)) && placesOf(need).includes(t.p)) add(behind[i]!.wrongs, `${t.p}.${t.kind}`); });
+      add(bad, `${t.p}.${t.kind}`);
+      needs.forEach((need, i) => { if (need.of === 'deed' && placesOf(need).includes(t.p)) add(behind[i]!.wrongs, `${t.p}.${t.kind}`); });
     },
   };
   const stops = Array.from({ length: Math.max(1, Math.floor(seconds / LOOK)) }, (_, i) => Math.min(eve.now + seconds, eve.now + LOOK * (i + 1)));
   if (stops.at(-1)! < eve.now + seconds) stops.push(eve.now + seconds);
-  const was = needs.map(() => false);
   let last = eve;
   const nextHabit = habits.reduce((n, x) => Math.max(n, x.id + 1), eve.nextHabit);
   for (const life of game.along({ ...eve, habits: setBack(eve, habits), nextHabit }, stops, witness, [])) {
     needs.forEach((need, i) => {
       if (need.of !== 'time' && need.of !== 'morning') return;
       const so = soThat(need, life, game.pastimes, (p) => game.look(life, p));
-      const { by, wrongs, first, alone } = behind[i]!;
+      const { by, wrongs, first, alone, each } = behind[i]!;
       behind[i]!.looks += 1;
-      if (!so && alone.length > 1) {
-        const not = alone.map((_, k) => k).filter((k) => !soThat({ ...need, of: 'time', so: [(need as Extract<Need, { of: 'time' }>).so[k]!], least: 0 }, life, game.pastimes, (p) => game.look(life, p)));
+      if (need.of === 'time' && alone.length > 1) {
+        const not = need.so.flatMap((c, k) => (so || soThat({ ...need, so: [c] }, life, game.pastimes, (p) => game.look(life, p)) ? [] : [k]));
+        each.forEach((_, k) => { if (!not.includes(k)) each[k]! += 1; });
         if (not.length === 1) alone[not[0]!]! += 1;
       }
       if (so && first === undefined) behind[i]!.first = life.now - eve.now;
       if (was[i] && !so) {
         const [p] = placesOf(need);
         if (wrong[p!]) add(wrongs, wrong[p!]!);
-        else if (hand[p!]) add(by, hand[p!]!);
+        if (hand[p!]) add(by, hand[p!]!);
       }
       was[i] = so;
     });
@@ -88,6 +91,8 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
     last = life as Life;
     yield;
   }
+  // What goes wrong at all hours was not what put an end to it for happening in the same minute.
+  needs.forEach((need, i) => { if (need.of === 'time') for (const [key, n] of behind[i]!.wrongs) if (n * 2 < bad.get(key)!) behind[i]!.wrongs.delete(key); });
   return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, last };
 }
 
@@ -103,7 +108,7 @@ export const sumOf = <K>(all: readonly ReadonlyMap<K, number>[]): Map<K, number>
 export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
-export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], habits: readonly Habit[]): { say: string; by?: number } | undefined {
+export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], habits: readonly Habit[], amiss?: (need: number, n: number) => string): { say: string; by?: number } | undefined {
   const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok));
   const i = missed.reduce((a, x, k) => (x.length > missed[a]!.length ? k : a), 0);
   const nights = missed[i]!;
@@ -127,16 +132,21 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
       const it = needs.length > 1 ? `${capital(need.say.replace(/,? for \d.*$/, ''))}: it` : 'It';
       // Where it is about two places, one of them can be as it should while the other is not.
       if (new Set(placesOf(need)).size > 1) {
-        const [looks, ...alone] = [behind.reduce((n, x) => n + x.looks, 0), ...need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))] as [number, ...number[]];
+        // What was so for exactly as long on each night, such as the sea, goes by itself, and nobody can do anything about it.
+        const itself = need.so.map((_, k) => tried.length > 1 && tried.every((x) => x.behind[i]!.each[k] === tried[0]!.behind[i]!.each[k]));
+        const [looks, all] = [behind.reduce((n, x) => n + x.looks, 0), need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))];
+        const theirs = all.map((n, k) => (itself[k] ? 0 : n));
+        const alone = theirs.some((n) => n > 0) ? theirs : all;
         const k = alone.indexOf(Math.max(...alone));
-        if (alone[k]! * 10 > looks) return { say: `${it} was all but so for ${Math.round((100 * alone[k]!) / looks)} of a hundred hours, and only this was missing: ${sayIf(game, need.so[k]!, life).replace(/^if /, '')}.` };
+        if (alone[k]! > 0) return { say: `${it} was all but so for ${Math.max(1, Math.round((100 * alone[k]!) / looks))} of a hundred hours, and only this was missing: ${sayIf(game, need.so[k]!, life).replace(/^if /, '')}.` };
       }
       if (many && worst[1] >= (who?.[1] ?? 0)) return { say: `${it} came to an end ${times(perNight(worst[1]))} a night over this: ${many}.` };
       return who ? { say: `${it} came to an end ${times(perNight([...by.values()].reduce((a, b) => a + b, 0)))} a night, and mostly it was ${name(who[0])} that had just done something.`, by: who[0] } : { say: `${it} hardly ever began.` };
     }
     default: {
-      if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: `It did not happen often enough.${many ? ` ${capital(many)}: ${perNight(worst[1])} a night.` : ''}` };
-      if (need.of === 'tale') return who && who[1] * 2 > nights.reduce((n, x) => n + x.came[i]!.n, 0) ? { say: `Mostly ${name(who[0])} had just done something there.`, by: who[0] } : undefined;
+      // Of what is told, and done by nobody, the place itself knows best how it went.
+      if (need.of === 'tale') { const n = Math.round(nights.reduce((sum, x) => sum + x.came[i]!.n, 0) / nights.length); return amiss && { say: amiss(i, n) }; }
+      if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: 'It did not happen often enough.' };
       if (need.most === 0 && who) return { say: `${name(who[0])} does that, ${times(perNight(who[1]))} a night.`, by: who[0] };
       return many ? { say: `${capital(many)}: ${perNight(worst[1])} a night.` } : who ? { say: `Mostly it was ${name(who[0])}.`, by: who[0] } : undefined;
     }
