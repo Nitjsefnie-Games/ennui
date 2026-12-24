@@ -304,6 +304,8 @@ export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pi
 
 /** What a habit is called while it is written from nothing. */
 export const UNNAMED = 'A new habit';
+/** The heading in a list of choices for whatever nobody would be found by at this moment. It stands last. */
+export const NOBODY_NOW = 'Nobody, at the moment';
 
 /**
  * What to call it among others: one that goes by what it waits for shares that with many, so it goes by what it does. A name that

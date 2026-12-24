@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { NOBODY_NOW } from '../src/core/habits.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { isAbout } from '../src/ui/habits.ts';
 import { inOrder, inSorts, metOnly, namedOn, type Bearing, type Choice } from '../src/ui/lists.ts';
@@ -62,11 +63,12 @@ test('whoever has not been met yet is on no list, unless a card says so already'
 test('of all by whom somebody can be looked for in pastime 2 those come last by which nobody would be found just now', () => {
   const spec = pastimes.find((p) => p.id === 'hamlet')!;
   const s = JSON.parse(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8')).life.pastimes.hamlet.s as { people: { trait: string; at: string }[] };
-  const who = (forHabit: boolean) => spec.deeds.put!.slots![0]!.options(s, forHabit);
-  const before = who(true).filter((o) => o.sort !== 'Nobody, at the moment').map((o) => o.value);
+  const who = () => spec.deeds.put!.slots![0]!.options(s, true);
+  const before = who().map((o) => o.value);
   s.people = s.people.filter((p) => p.trait !== 'hungry' && p.at !== 'wood');
-  const [first, last] = [who(true).findIndex((o) => o.sort === 'Nobody, at the moment'), who(true)];
-  expect(last.slice(first).map((o) => o.value)).toEqual(expect.arrayContaining(['@is-hungry', '@from-wood']));
-  expect(last.slice(first).every((o) => o.sort === 'Nobody, at the moment')).toBe(true);
-  expect(last.map((o) => o.value)).toEqual(expect.arrayContaining(before));
+  const last = inSorts(who(), '@it', []).at(-1)!;
+  expect(last.label).toBe(NOBODY_NOW);
+  expect(last.of.map((o) => o.value)).toEqual(expect.arrayContaining(['@is-hungry', '@from-wood']));
+  // What the page tries by itself goes through them in the same order, whoever is there.
+  expect(who().map((o) => o.value)).toEqual(before);
 });

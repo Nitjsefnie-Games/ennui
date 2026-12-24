@@ -1,3 +1,4 @@
+import { NOBODY_NOW } from '../core/habits.ts';
 import type { HabitDraft, Option } from '../core/types.ts';
 
 /** A choice in a list: its value, as `pastime.key`, and what it says. */
@@ -46,7 +47,7 @@ export const namedOn = ({ ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>, but: Habi
 
 /**
  * Whom or what a deed can be done with, for whoever looks for one of many: `first`, which a habit for this signal begins with, and all that is about the
- * same, then what the other cards name, and then the rest under the headings of the pastime. A list without headings stays as it is.
+ * same, then what the other cards name, and then the rest under the headings of the pastime, last those by which nobody would be found. A list without headings stays as it is.
  */
 export function inSorts(all: readonly Option[], first: string, named: readonly string[]): { label: string; of: Option[] }[] {
   if (!all.some((o) => o.sort)) return [{ label: '', of: [...all] }];
@@ -54,6 +55,6 @@ export function inSorts(all: readonly Option[], first: string, named: readonly s
   const near = (o: Option) => o === it || (!!it && o.say.includes(it.say)) || (o.value.includes('-') && named.includes(lastWord(o.value)));
   const about = all.filter(near);
   return [{ label: 'What this is about', of: about.sort((a, b) => Number(b === it) - Number(a === it)) },
-    ...[...new Set(all.map((o) => o.sort ?? ''))].map((label) => ({ label, of: all.filter((o) => (o.sort ?? '') === label && !near(o)).sort((a, b) => lookedUp(a.say).localeCompare(lookedUp(b.say), 'en')) }))]
+    ...[...new Set(all.map((o) => o.sort ?? ''))].sort((a, b) => Number(a === NOBODY_NOW) - Number(b === NOBODY_NOW)).map((label) => ({ label, of: all.filter((o) => (o.sort ?? '') === label && !near(o)).sort((a, b) => lookedUp(a.say).localeCompare(lookedUp(b.say), 'en')) }))]
     .filter((g) => g.of.length > 0);
 }

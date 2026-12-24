@@ -1,3 +1,4 @@
+import { NOBODY_NOW } from '../../core/habits.ts';
 import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
@@ -2676,14 +2677,11 @@ const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => x !== '
 const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
 const sayWho = (who: string): string => WHO[who]?.say
   ?? (who.startsWith('@from-') ? `someone from ${PLACE_SAY[who.slice(6) as Place]}` : `someone who ${TRAIT_SAY[who.slice(4) as Trait]}`);
-/** Everybody a card can be about, and by what they are looked for. Whoever it would find nobody by at this moment comes last. */
-const whoCan = (s: Hamlet, traits: readonly Trait[]): Option[] => {
-  const [there, like] = [s.open.filter((x) => x !== 'edge').map((x) => ({ value: `@from-${x}`, is: s.people.some((p) => p.at === x) })), traits.map((t) => ({ value: `@is-${t}`, is: s.people.some((p) => p.trait === t) }))];
-  return [...Object.keys(WHO).map((value) => ({ value, sort: 'One of them all' })), ...there.filter((x) => x.is).map(({ value }) => ({ value, sort: 'By where they stand' })), ...like.filter((x) => x.is).map(({ value }) => ({ value, sort: 'By what they are like' })),
-    ...[...there, ...like].filter((x) => !x.is).map(({ value }) => ({ value, sort: ABSENT }))].map((o) => ({ ...o, say: sayWho(o.value) }));
-};
-/** The heading over all by which nobody would be found just now. */
-const ABSENT = 'Nobody, at the moment';
+/** Everybody a card can be about, and by what they are looked for. */
+const whoCan = (s: Hamlet, traits: readonly Trait[]): Option[] => [
+  ...Object.keys(WHO).map((value) => ({ value, sort: 'One of them all' })), ...s.open.filter((x) => x !== 'edge').map((x) => ({ value: `@from-${x}`, sort: s.people.some((p) => p.at === x) ? 'By where they stand' : NOBODY_NOW })),
+  ...traits.map((t) => ({ value: `@is-${t}`, sort: s.people.some((p) => p.trait === t) ? 'By what they are like' : NOBODY_NOW })),
+].map((o) => ({ ...o, say: sayWho(o.value) }));
 /** Whether it says where to stand without saying who it is about. */
 const standing = (to: string) => ['@wish', '@bare', '@missed', '@parent'].includes(to) || (to !== 'edge' && (PLACES as readonly string[]).includes(to));
 /** Where it is, and which stone they are to read there, if a card or a hand has said that: “hill.calendar”. */
@@ -3341,7 +3339,7 @@ export const hamlet: Pastime<Hamlet> = {
         },
         {
           name: 'of',
-          options: (s, forHabit): readonly Option[] => (forHabit ? [...Object.keys(OF).map((value) => ({ value, say: sayOf(value), sort: 'One of the dead' })), ...BORN.map((t) => ({ value: `@is-${t}`, say: sayOf(`@is-${t}`), sort: tellable(s).some((d) => d.trait === t) ? 'By what they were like' : ABSENT })).sort((a, b) => Number(a.sort === ABSENT) - Number(b.sort === ABSENT))]
+          options: (s, forHabit): readonly Option[] => (forHabit ? [...Object.keys(OF).map((value) => ({ value, say: sayOf(value), sort: 'One of the dead' })), ...BORN.map((t) => ({ value: `@is-${t}`, say: sayOf(`@is-${t}`), sort: tellable(s).some((d) => d.trait === t) ? 'By what they were like' : NOBODY_NOW }))]
             : tellable(s).map((d) => ({ value: `p${d.id}`, say: d.name }))),
         },
       ],
