@@ -1,7 +1,7 @@
 import { passes } from '../../core/habits.ts';
 import type { Beside, IfCard, Lived, Tick } from '../../core/types.ts';
 import type { Variant } from '../../core/vary.ts';
-import { ANY_TIME, asked, blame, burns, DARK, does, effect, glance, holds, live, longest, outs, PASSING, planOf, READ, SPAN, STEP, withWay, type Card, type Effect, type Evening, type Goal, type Sent } from './hour.ts';
+import { ANY_TIME, asked, blame, burns, DARK, does, effect, glance, holds, live, longest, outs, PASSING, planOf, READ, SPAN, STEP, withWay, type Card, type Effect, type Evening, type Glance, type Goal, type Sent } from './hour.ts';
 
 /** One changed card, by a name that means the same on every evening. */
 export interface Way extends Variant {
@@ -98,7 +98,7 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
     if (l.want !== 'nothing' && w.card === -1 && inBook > FEW + 1) continue;
     const next = withWay(wall, h.id, w.draft);
     time.left--;
-    const does = effect(nights[0]!, glance(beside, l.e, wall, next));
+    const does = effect(nights[0]!, glance(beside, l.e, wall, next, nights[0]));
     const long = longest(does);
     if (l.kind === 'dark' ? long < DARK : l.kind === 'stay' ? long < DARK : l.kind === 'two' ? long < PASSING / STEP : long === 0 && does.outs.length === 0) continue;
     const no: number[] = [];
@@ -106,7 +106,7 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
     for (const [i, e] of l.book.entries()) {
       if (says[i + 1] === 0) continue;
       time.left--;
-      const night = glance(beside, e, wall, next);
+      const night = glance(beside, e, wall, next, nights[i + 1]);
       if (w.card !== 0) nays += night.calls.filter((c) => c.h === h.id && c.card === cardOf(w)).length;
       if (holds(nights[i + 1]!, night)) continue;
       no.push(i);
@@ -184,7 +184,7 @@ const SOON = 240;
  * Whether it can be seen coming: a time at which this card is asked on the evening as it is, at which it says no and still does once it
  * hangs there, and soon after that one of these comes. Otherwise one thing has led to another, and nobody could have said so.
  */
-export function foreseen(was: Lived, night: Lived, h: Card, w: Way, comes: readonly Tick[]): boolean {
+export function foreseen(was: Lived, night: Glance, h: Card, w: Way, comes: readonly Tick[]): boolean {
   if (w.card === 0) return true;
   const no = asked(was, h).filter((saw) => !w.draft.ifs.every((c) => passes(c, saw[c.key as 'wick']))).map((x) => x.at);
   const said = night.calls.filter((c) => c.h === h.id && c.card === cardOf(w)).map((c) => c.at - night.from).filter((t) => no.includes(t));

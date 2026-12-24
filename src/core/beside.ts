@@ -3,11 +3,11 @@ import { newStory } from './chronicle.ts';
 import type { Game } from './game.ts';
 import { fresh } from './habits.ts';
 import { sayDo, sayIf, sayWhen } from './say.ts';
-import type { Beside, Ctx, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, Tick, WhenCard } from './types.ts';
+import type { Beside, Ctx, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, SenseSpec, Tick, Value, WhenCard } from './types.ts';
 import { variants } from './vary.ts';
 
-/** How many nights are at hand, over or not. Whoever looks for a better card holds dozens in a beat against the same few. */
-const AT_HAND = 64;
+/** How many nights are at hand, over or not. Whoever looks for a better card holds up to a hundred in a beat against the same few, and begins again without those. */
+const AT_HAND = 128;
 
 /** Seconds that a house is lived in at one go before the night begins. */
 const STRETCH = 3600;
@@ -38,6 +38,8 @@ function atHand<T>(all: Map<string, T>, key: string, it: T): T {
 }
 
 interface Core extends Pick<Game, 'pastimes' | 'along' | 'offers' | 'look'> {
+  /** For whoever looks at one life again and again while it goes on: what `look` gives at each moment, for as long as nothing more opens in it. */
+  onlook(life: Life): (p: string) => Ctx;
   /** Rooms that nobody has to find. */
   always: readonly string[];
   house(life: Life, house: House, habits: readonly Habit[], rules: readonly string[]): Life;
@@ -64,7 +66,7 @@ function settledIn(habits: NonNullable<Plan['habits']>, had: readonly Habit[], n
  * takes: what is given back depends on the plan and never on what was asked before. This life may change within a moment, so
  * a night in it is lived each time.
  */
-export function createBeside({ pastimes, always, along, offers, look, house, turn }: Core): (life: Life, id: string) => Beside {
+export function createBeside({ pastimes, always, along, offers, look, onlook, house, turn }: Core): (life: Life, id: string) => Beside {
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
   /** Houses as they are when the night begins, for whoever holds many habits against each other in the same one. */
@@ -87,30 +89,44 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
     const { now } = left;
     const habits = handed?.habits ?? left.habits;
     const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
+    const see = seeing(kept.seen);
     const watched: Core['along'] = function* (life, stops, witness, asked) {
       const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string, s: unknown, ctx: Ctx) => {
         witness.signal?.(at, p, key, s, ctx);
-        kept.heard.push({ at, p, key, saw: Object.fromEntries(Object.entries(pastimes.get(p)!.senses).map(([k, sense]) => [k, sense.read(s, ctx)])) });
+        const { senses } = pastimes.get(p)!;
+        const saw: Record<string, Value> = {};
+        for (const k in senses) saw[k] = senses[k]!.read(s, ctx);
+        kept.heard.push({ at, p, key, saw });
       } };
       for (it.life of along(life, stops, close || witness, asked)) {
-        if (closely) see(it.life, kept.seen);
+        if (closely) see(it.life);
         yield it.life;
       }
     };
     // Somebody was there until now, or a house that is old would be taken for one that nobody has been in for days.
     const evening = { ...withoutPast(left), habits, nextHabit: after(habits), story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
     for (const night of again({ pastimes, along: watched }, evening, habits, now + seconds, undefined, doings)) {
-      it.night = closely ? Object.assign(night, kept) : night;
+      it.night ??= closely ? Object.assign(night, kept) : night;
       yield it.life!.now - from;
     }
   }
 
-  function see(life: Life, seen: NonNullable<Lived['seen']>) {
-    for (const p of life.deal) {
-      if (!life.pastimes[p]) continue;
-      const ctx = look(life, p);
-      for (const [key, sense] of Object.entries(pastimes.get(p)!.senses)) (seen[`${p}.${key}`] ??= []).push(sense.read(life.pastimes[p].s, ctx));
-    }
+  /** Writes down what every sense says at each look at a life. */
+  function seeing(seen: NonNullable<Lived['seen']>): (life: Life) => void {
+    let open: { p: string; senses: { read: SenseSpec<unknown>['read']; all: Value[] }[] }[] = [];
+    let many = 0;
+    let at: ReturnType<Core['onlook']>;
+    return (life) => {
+      const now = Object.keys(life.pastimes).length;
+      if (now > many) {
+        [at, many] = [onlook(life), now];
+        open = life.deal.filter((p) => life.pastimes[p]).map((p) => ({ p, senses: Object.entries(pastimes.get(p)!.senses).map(([key, { read }]) => ({ read, all: (seen[`${p}.${key}`] ??= []) })) }));
+      }
+      for (const { p, senses } of open) {
+        const [ctx, { s }] = [at(p), life.pastimes[p]!];
+        for (const { read, all } of senses) all.push(read(s, ctx));
+      }
+    };
   }
 
   return (life, id) => {

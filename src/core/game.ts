@@ -824,7 +824,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       remember();
     }
 
-    return { first, meetWords, open, isHands, hand, come, settle, pass, ctxOf };
+    return { first, meetWords, open, isHands, hand, come, settle, pass, ctxOf, forgetGifts };
   }
 
   /** A life as it is before anything in it has opened. */
@@ -1115,7 +1115,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   }
 
   const look = (life: Life, p: string) => run(life).ctxOf(p);
-  const beside = createBeside({ pastimes, always, along, offers, look, house, turn });
+  const onlook = (life: Life) => {
+    const { ctxOf, forgetGifts } = run(life);
+    return (p: string) => (forgetGifts(), ctxOf(p));
+  };
+  const beside = createBeside({ pastimes, always, along, offers, look, onlook, house, turn });
 
   return {
     pastimes,
