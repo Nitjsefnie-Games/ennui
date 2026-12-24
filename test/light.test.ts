@@ -82,7 +82,17 @@ describe('each of them can be answered in two ways, and which is better depends 
   test('a thief, by what there is in the dish', () => {
     const before = flame(candle(burning(2000)));
     expect(flame(candle(answered('thief', 'join')))).toBeGreaterThan(before + 200);
-    expect(candle(answered('thief', 'join', { wax: 400 })).lit).toBe(false);
+    // To a hand it is not offered where it could only fail, and it is as soon as there is enough for two. A habit does what it was told.
+    const poor = { ...burning(2000, ['moth', 'thief', 'fox']), habits: [] };
+    Object.assign(candle(poor), { wax: 300 });
+    Object.assign(candle(poor).guests, { who: 'thief', left: 9 });
+    const join = (life: Life) => game.step(life, { do: 'deed', p: 'ember', key: 'thief', args: { how: 'join' } });
+    expect(join(poor)).toBe(poor);
+    expect(candle(join(game.step(poor, { do: 'deed', p: 'ember', key: 'feed' }))).lit).toBe(true);
+    const habit = { ...burning(1000, ['moth', 'thief']), habits: [fresh({ name: 'x', when: { p: 'ember', key: 'thief' }, ifs: [], dos: [{ p: 'ember', key: 'thief', args: { how: 'join' } }] }, 1, 0)] };
+    Object.assign(candle(habit), { wax: 300 });
+    Object.assign(candle(habit).guests, { was: 'moth', next: 1 });
+    expect(watch(habit, 10).story.counts['ember.robbed']).toBeGreaterThan(0);
     expect(candle(answered('thief', 'pick', { wax: 400, wick: 800 }))).toMatchObject({ lit: true, wax: 400, wick: 500 });
     // What burns well as it is loses nothing, nor does a thick one that would go under.
     expect(candle(answered('thief', 'pick', { wick: 640 })).wick).toBe(640);

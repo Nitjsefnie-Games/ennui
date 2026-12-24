@@ -1,5 +1,5 @@
 import type { Life } from '../../core/types.ts';
-import { asked, CALLED, type Hall, type Mood, NEXT, type Picture, type Play, SIZES, THEIRS, WHO } from './hall.ts';
+import { asked, CALLED, type Got, type Hall, type Mood, NEXT, type Picture, type Play, SIZES, THEIRS, WHO } from './hall.ts';
 import { JOKES } from './jokes.ts';
 import { HIGHEST, WISHES, wanted, wishOf } from './roofs.ts';
 import type { Ember } from './rules.ts';
@@ -76,11 +76,35 @@ function happens(play: Play, i: number): string {
   return (say || fill(nth(AGAIN[got], n), x)) + more;
 }
 
-const ENDS: Readonly<Record<Mood, readonly string[]>> = {
-  gasp: ['You take your hands down in the middle of it. They stay where they are, with their mouths open, and look at the empty wall.', 'It stops there. Somebody asks what happened then, and somebody else says that this was what happened.', 'Then there is only the wall. Nobody dares to go home by themselves, and so they go all together.'],
-  laugh: ['You take your hands down while they are still laughing. One hears it go into the houses, one after the other.', 'It ends on that. Somebody will try to tell it tomorrow, and it will not be funny.', 'They carry their chairs home, and have to put them down on the way.'],
-  hush: ['You take your hands down slowly. For a while nobody can say whether it is over, and then somebody blows their nose.', 'Nothing more comes, and it was the right thing. They get up without moving the chairs.', 'It is over. They say good night to each other, although they live side by side.'],
+/** How it stops, by the last thing that they made of it: nobody has laughed at the end of an evening that ends on a yawn, however much they had before. */
+const ENDS: Readonly<Record<Got, readonly string[]>> = {
+  gasp: [
+    'You take your hands down in the middle of it. They stay where they are, with their mouths open, and look at the empty wall.', 'It stops there. Somebody asks what happened then, and somebody else says that this was what happened.', 'Then there is only the wall. Nobody dares to go home by themselves, and so they go all together.',
+    'You leave it at that. Behind the first door one hears a chair being pushed against it.', 'There is nothing there any more, and that is worse. They walk home backwards.',
+  ],
+  laugh: [
+    'You take your hands down while they are still laughing. One hears it go into the houses, one after the other.', 'It ends on that. Somebody will try to tell it tomorrow, and it will not be funny.', 'They carry their chairs home, and have to put them down on the way.',
+    'That was the last of it. The wall is empty, and somebody is still pointing at it, and cannot speak.', 'You stop while it is good. Later on a window lights up again: somebody has only now understood it.',
+  ],
+  hush: [
+    'You take your hands down slowly. For a while nobody can say whether it is over, and then somebody blows their nose.', 'Nothing more comes, and it was the right thing. They get up without moving the chairs.', 'It is over. They say good night to each other, although they live side by side.',
+    'You let it go out by itself. The last one to leave turns round once more, and nods to the wall.', 'There is only the light now. They carry the chairs in both arms, so that nothing knocks against anything.',
+  ],
+  yawn: [
+    'You take your hands down, and somebody shuts their mouth again.', 'It ends on a yawn, and that goes round once more on the way home.', 'You stop. One of them wakes up because of it, and claps.', 'That was the end, says somebody. The others had thought so a while ago.',
+    'They fold up the evening like a cloth that nobody has spilt anything on.', 'You take your hands down. The chairs are gone sooner than you can look.',
+  ],
+  murmur: [
+    'You take your hands down, and they go on looking at the wall. It had only just become something.', 'That is where it stops. They agree on the way home that there must be a second part.', 'Nobody finds out what it was going to be. Two of them have a bet on it.',
+    'It is over before it has turned out to be anything. Somebody stays behind for a while, just in case.', 'You leave them with that. One hears them make up the rest of it in the street, all at the same time.',
+  ],
 };
+const DARK = {
+  held: ['The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.', 'It is dark, at just that moment. One hears twelve chairs fall over, and there were not that many.', 'The candle goes out, as if it could not look, either. They will not go past that wall for days, and will talk of nothing else.'],
+  not: ['The light goes out, and that was that. One hears them look for their chairs, and find each other’s.', 'It is dark, in the middle of it. Somebody asks whether that belongs to it.', 'The candle has had enough. They feel their way home along the fence, and count the posts aloud.'],
+} as const;
+const NOTHING = ['You take your hands down. They wait for it to begin.', 'You take your hands down again. That was only to see where the light falls, they say to each other.', 'There was something, and now there is nothing. They stay where they are, in case it is an interval.'];
+const EMPTY = ['The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.', 'Nobody is there any more. Somebody has left a cap on the wall, and it does not look as if they were coming back for it.', 'You are the only one who has stayed to the end.'];
 /** Why there are not more of them. */
 const WHY = {
   bored: ['They had been waiting for that.', 'Most of it they had not seen, with their eyes shut.', 'They thank you, as one does.', 'It was over some time before that, says somebody.'],
@@ -118,19 +142,19 @@ export function apart(row: readonly Picture[], at: number): string {
 const ROOM = 290;
 /** How it has ended, and what has come of it. */
 function ends(hall: Hall): string {
-  const { how, mood, same, late, bored, lamps, had, peak, row } = hall.over!;
+  const { how, mood, same, late, bored, lamps, had, peak, row, nth: n = hall.plays } = hall.over!;
   const { plays } = hall;
   const lit = lamps < hall.lamps ? 'No window is bright that was not so before.' : LAMPS[lamps]!;
   const good = lamps > 0 && lamps >= hall.lamps && nth(GOOD[lamps > 1 ? 1 : 0], plays);
   const came = left(hall);
   /** What the lamps are good for is left out where there is no room for it beside what is new. */
   const all = (first: string, why: string | false = false) => [[first, why, lit, good, came], [first, why, lit, came]].map((x) => x.filter(Boolean).join(' ')).find((x, i) => i > 0 || x.length <= ROOM)!;
-  if (how === 'empty') return 'The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.';
-  if (how === 'dark') return all(mood === 'gasp' && !bored ? 'The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.' : 'The light goes out, and that was that. One hears them look for their chairs, and find each other’s.');
-  if (mood === '') return `You take your hands down. They wait for it to begin. ${lit}`;
+  if (how === 'empty') return nth(EMPTY, n);
+  if (how === 'dark') return all(nth(DARK[mood === 'gasp' && !bored ? 'held' : 'not'], n));
+  if (mood === '') return `${nth(NOTHING, n)} ${lit}`;
   const why = peak !== undefined ? fill(nth(PEAK, plays), apart(row, peak)) : nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
   // Where something has come of it, or not, that is told, and not what else could be said of it.
-  return all(nth(ENDS[mood], plays), (came === '' || peak !== undefined) && why);
+  return all(nth(ENDS[row.at(-1)!.got], n), (came === '' || peak !== undefined) && why);
 }
 
 /** What has been asked for, for whoever looks at the page or is about to hold up their hands. */

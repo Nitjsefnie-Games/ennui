@@ -57,6 +57,7 @@ const ROUND = 5;
 /** What the thief takes for a place beside the wick, what there has to be in the dish for that, and for how many beats it burns there. */
 const SUPPER = 450;
 export const ENOUGH = 500;
+export const NOT_FOR_TWO = 'there was not enough in the dish for two';
 const FLARE = 20;
 const LEFT = 80;
 /** What it takes with it in a beat when nobody does anything about it. */
@@ -174,7 +175,7 @@ export function around(s: Ember): TaleData {
   return Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
 }
 
-type Way = { value: string; say: string; act(s: Ember, ctx: Ctx, out: (how: string) => void): boolean };
+type Way = { value: string; say: string; /** What a hand sees is in the way of it. A habit looks only at what its cards ask for, and finds out. */ not?(s: Ember): string | undefined; act(s: Ember, ctx: Ctx, out: (how: string) => void): boolean };
 const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
   moth: [
     { value: 'catch', say: 'catch', act(s, ctx, out) {
@@ -210,7 +211,7 @@ const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
       tell(s, ctx, 'picked', 6, undefined, so);
       return true;
     } },
-    { value: 'join', say: 'make room at the wick for', act(s, ctx, out) {
+    { value: 'join', say: 'make room at the wick for', not: (s) => (s.wax < ENOUGH ? NOT_FOR_TWO : undefined), act(s, ctx, out) {
       const so = notes(s, ctx) ? around(s) : undefined;
       disturbed(s);
       const poor = s.wax < ENOUGH;
@@ -269,10 +270,10 @@ export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Read
     say, chore: chore!, about: about!, answers: who,
     // They come now and then, and not every few seconds.
     tires: 2, needs: unusual,
-    slots: [{ name: 'how', options: (s, forHabit) => (forHabit || s.guests.who === who ? options : NONE) }],
+    slots: [{ name: 'how', options: (s, forHabit) => (forHabit ? options : s.guests.who === who ? options.filter((_, i) => !ways[i]!.not?.(s)) : NONE) }],
     called: ({ how }) => { const way = ways.find((x) => x.value === how); return way ? name(way) : ''; },
-    can: (s, { how }) => s.lit && s.guests.who === who && ways.some((x) => x.value === how),
-    because: (s) => (s.lit ? gone : 'the candle was out'),
+    can: (s, { how }, ctx) => s.lit && s.guests.who === who && ways.some((x) => x.value === how && !(ctx.habit === 0 && x.not?.(s))),
+    because: (s, { how }) => (!s.lit ? 'the candle was out' : s.guests.who !== who ? gone : ways.find((x) => x.value === how)?.not?.(s) ?? gone),
     act(s, { how }, ctx) {
       byThis(s, ctx);
       const way = ways.find((x) => x.value === how)!;
