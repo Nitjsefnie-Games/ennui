@@ -169,7 +169,9 @@ function tellMissed(since: number) {
   const all = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear);
   const { news, left } = lookingUp(all, (t) => earned.has(t), !!lines.top || waiting.some(stays));
   missed.add(...left);
-  if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
+  if (!news) return;
+  waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
+  whenever.add(news);
 }
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, though the page was there all the while. */
 const ELSEWHERE = 150_000;
@@ -468,7 +470,7 @@ const deeds = new Map<string, { el: HTMLElement; button: HTMLButtonElement; tire
 /** A page that is opened again says the last thing over, and not all that was said before it. */
 let spoken = session.life.lately.findLast((t, _, all) => t.at < all.at(-1)!.at);
 let newest = '';
-/** What there is to say aloud of something that has been told. Whoever has worked for it hears it, also in words that they have heard, or where it had been written beforehand. */
+/** What there is to say aloud of something that has been told. Whoever has worked for it hears it, also in words that they have heard. */
 function hear(t: Tale): Tale[] {
   const mine = session.earnedAs(t);
   const theirs = mine ?? session.theirs.of(t)?.t;
@@ -518,6 +520,8 @@ let quiet = 0;
 const missed = new Missed();
 /** Those of them that came of something that a hand had worked for. */
 const earned = new WeakSet<Tale>();
+/** What is said to whoever looks up, however long ago it was. */
+const whenever = new WeakSet<Tale>();
 /** Those that are the answer to a press. */
 const answers = new WeakSet<Tale>();
 /** The large line that stands there until somebody has read it. */
@@ -852,7 +856,7 @@ function tellUnread() {
   waiting.push(...session.theirs.unread.filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
 }
 /** Whether it has waited for so long that it is no news any more. What came of something that they had set going they hear of whenever that is. */
-const isGone = (t: Tale): boolean => !session.theirs.of(t)?.out && isStale(session.life.now - t.at, game.pastimes.get(t.p)!.tales[t.kind]!, stays(t));
+const isGone = (t: Tale): boolean => !whenever.has(t) && !session.theirs.of(t)?.out && isStale(session.life.now - t.at, game.pastimes.get(t.p)!.tales[t.kind]!, stays(t));
 /** Whether what the lines on the page say is so still, for those of which that can change, and until when each has had the time that it takes to read. */
 const truths = new WeakMap<Element, { so(): boolean; until: number }>();
 /** When a hand has last done something: what it has seen to is gone at once. */
@@ -913,7 +917,7 @@ function speak() {
   // Whom they have to do with themselves nobody introduces to them.
   const spec = game.pastimes.get(tale.p)!.tales[tale.kind]!;
   const written = heardOf.comes(tale, spec, inWords);
-  const as = written !== undefined ? (tale.w >= GRAVE ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? (answers.has(tale) && tale.p !== 'foretold' ? tale : undefined);
+  const as = written !== undefined ? (tale.w >= GRAVE || answers.has(tale) ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? (answers.has(tale) && tale.p !== 'foretold' ? tale : undefined);
   // Whoever has heard that in these words this evening knows it. Only a press has an answer each time, and what is crossed out is none that has to be said.
   if (!as) return session.theirs.reads(tale);
   const plain = written ?? tellers.aloud(tale, theirs ? inWords(as) : sayHere(as));
@@ -942,7 +946,7 @@ function speak() {
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
 }
-/** What does not happen any more is struck out in the line that says so, and whoever has never asked who writes all that, and who crosses it out, is led there from it. */
+/** What does not happen any more is struck out in the line that says so, and beside it is the way to who does that. What is still to come leads there as well, for whoever has never asked. */
 function crossesOut(line: HTMLElement, words: string, isOut: boolean) {
   const all = quoted(`“${words}”`);
   const text = [...line.childNodes].find((x) => x instanceof Text && x.data.includes(all)) as Text | undefined;
@@ -952,7 +956,7 @@ function crossesOut(line: HTMLElement, words: string, isOut: boolean) {
     out.replaceWith(h('s', {}, all));
   }
   voice.querySelector('.who-writes')?.remove();
-  if (!session.said.foretold) line.append(' ', h('button', { class: 'ask who-writes', onclick: () => showForetold() }, isOut ? 'Who crosses things out?' : 'Who writes that?'));
+  if (isOut || !session.said.foretold) line.append(' ', h('button', { class: 'ask who-writes', onclick: () => showForetold() }, isOut ? 'Who crosses things out?' : 'Who writes that?'));
   fitVoice();
 }
 /** A line that speaks of a habit, and does not say which, leads to it. */

@@ -6,7 +6,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { AT_ONCE, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
+import { AT_ONCE, brief, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -80,9 +80,14 @@ const kinds = (all: readonly Tale[]) => all.map((t) => t.kind);
 test('the better of two that wait is told first, what befell somebody first before what befell them later, and what is not worth waiting for is left out', () => {
   const turn = () => 2;
   const all = (some: readonly Tale[]): string[] => { const x = nextOf(some, turn, (t) => t.w >= 12); return x ? [x.next.kind, ...all(x.rest)] : []; };
-  expect(all([tale('river', 12), tale('small', 3), tale('went', 14), tale('after', 3)])).toEqual(['went', 'river', 'after']);
+  const then = (...some: Tale[]) => some.map((t, i) => ({ ...t, at: i }));
+  expect(all(then(tale('river', 12), tale('small', 3), tale('went', 14), tale('after', 3)))).toEqual(['went', 'river', 'after']);
   const about = (kind: string, w: number, who: string): Tale => ({ ...tale(kind, w), d: { who } });
-  expect(all([about('proposes', 12, 'Reed'), tale('river', 13), about('dies', 16, 'Reed'), about('comes', 12, 'Una')])).toEqual(['proposes', 'dies', 'river', 'comes']);
+  expect(all(then(about('proposes', 12, 'Reed'), tale('river', 13), about('dies', 16, 'Reed'), about('comes', 12, 'Una')))).toEqual(['proposes', 'dies', 'river', 'comes']);
+  // Two that were told in one moment are one story, whether or not a hand has brought it about.
+  const story = [tale('light', 9), tale('stand round it', 12)];
+  expect(all(story)).toEqual(['light', 'stand round it']);
+  expect(nextOf(story, () => AT_ONCE, () => true)!.next.kind).toBe('light');
   // Another place has its own order.
   expect(all([tale('cake', 4, 'bazaar'), tale('went', 14)])).toEqual(['went', 'cake']);
   // What nobody is to hear yet waits, and nothing is lost by that.
@@ -166,6 +171,12 @@ test('what was said to be coming is only said to have come, and named by its fir
   other.says(of('soon'));
   expect(other.says(of('crossed', { did: 'hush' }))).toBe('Crossed out: “It was a duck, Kit says …” You had to hush.');
   expect(other.says(of('crossed', { did: 'hush', bad: 1 }))).toBeUndefined();
+});
+
+test('whoever is cut short in the middle of what they say is quoted to the end', () => {
+  expect(brief('“There is a post at the Edge,” says Una. “Somebody ought to see.”')).toBe('“There is a post at the …”');
+  expect(brief('“Fire.” The fire nods, and goes on nodding.')).toBe('“Fire.” The fire nods, and goes …');
+  expect(brief('It nods at everything.')).toBe('It nods at everything.');
 });
 
 test('of what nobody had read only trouble is crossed out before their eyes', () => {
