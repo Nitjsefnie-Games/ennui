@@ -7,18 +7,19 @@ import type { View } from '../../ui/view.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
 import { isWornOut, leftBelow, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
-import { SAID_ALOUD, sayJoined, sayThem, sayWant } from './coined.ts';
-import { agrees, lineRead, lineSeen, sayReading, SHELF, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
-import { isDoing, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
+import { canLay, SAID_ALOUD, sayJoined, sayThem, sayWant } from './coined.ts';
+import { agrees, lineRead, lineSeen, reading, sayReading, SHELF, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
+import { isDoing, isIdea, isJoined, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
 import { belowPage, newPile } from './under.ts';
 import { lit, YARD } from './yard.ts';
 
 const state = (life: Life) => life.pastimes.cipher!.s as Cipher;
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-type Page = 'stone' | 'own' | 'book' | 'wall' | 'cut' | 'below';
+type Page = 'stone' | 'own' | 'words' | 'book' | 'wall' | 'cut' | 'below';
 const PAGES: readonly [Page, string][] = [['stone', 'The stone'], ['own', 'Your words'], ['book', 'What was said'], ['wall', 'The wall']];
 /** Seconds for which what somebody has done can be seen. */
 const TRACED = 9;
+const APART = 'Like that these are two sentences, one after the other. In another order the same signs would be one.';
 /** The longest row somebody can lay out. */
 const LONGEST = 7;
 
@@ -84,7 +85,10 @@ export const cipherView: View = {
     const heard = h('p', { class: 'unseen', role: 'status' });
     stage.append(root, heard);
     let last = state(host.life()).book[0]?.id;
-    let page: Page = 'stone';
+    // Whoever comes back to a yard in which words are made finds that first: it is the one thing here that is never done with.
+    let page: Page = canLay(state(host.life())) && state(host.life()).step === STEPS.length ? 'own' : 'stone';
+    /** Whether what lies and hangs about beside the stone is laid out as well. */
+    let laidBy: boolean | undefined;
     /** The sign whose slip is being written. */
     let word: Sign | undefined;
     /** Where the finger was when it was opened, to go back there. */
@@ -115,6 +119,8 @@ export const cipherView: View = {
       redraw();
     };
 
+    /** Whoever has only just come has a stone before them, and the wall. The others are there once there is something on them. */
+    const shows = (s: Cipher, id: Page): boolean => id === page || (id === 'own' ? s.step > from('water') : id === 'book' ? s.book.length > 1 : true);
     const mark = (sign: Sign, cls = '') => {
       const el = h('i', { class: `glyph ${cls}` });
       el.innerHTML = signArt(sign);
@@ -131,7 +137,7 @@ export const cipherView: View = {
     /** What was done just now is drawn, for as long as it takes to look. */
     const fresh = (s: Cipher) => !!s.coined.just && host.life().now - s.coined.just.at < TRACED;
     const traces = (s: Cipher) => (!fresh(s) ? '' : s.coined.just!.all.flatMap(({ w, d }) => {
-      const all: Single[] = isMade(d) ? partsOf(d) : d === '' || d === 'eat' || d === 'become' ? [] : [d];
+      const all: Single[] = isMade(d) ? partsOf(d) : isIdea(d) || d === '' || d === 'eat' || d === 'become' ? [] : [d];
       return YARD.flatMap((x, i) => ((w === '' ? s.yard[x].n > 0 : w === x) ? all.map((one, n) => traceArt(one, i, s.yard[x], x === 'moon', n)) : []));
     }).join(''));
     const frieze = (s: Cipher) => {
@@ -162,24 +168,36 @@ export const cipherView: View = {
       const now = dark ? h('div', { class: 'stone dark' }, h('p', {}, 'It is too dark to read.'),
         s.step > from('water') ? h('p', { class: 'note' }, 'Something you know by heart can still be said.') : false,
         h('button', { class: 'wide', 'data-at': 'heart', onclick: () => go('own') }, 'Say something of your own'))
-        : bed ? face(bed.row, `${bed.hand} hard${bed.hard}`, s.ready ? 'A habit of yours is drawing breath to say it.' : bed.asked && s.coined.step === 1 && bed.row.some((x) => x.includes('+')) ? 'Two signs, and one of them lies on top of the other.' : bed.asked ? (bed.asked === 'cross' ? 'Nobody has asked for this one. You had asked for the same three times running.' : 'This is one that you have asked for.') : bed.yours && habits() ? 'This one has been cut for you, and your habits leave it alone.' : bed.news && habits() ? 'There is something new on this one. It waits for you, and your habits leave it alone.' : bed.row.join(' ') === bed.was ? '' : 'Not as it was cut, but as you read it.', h('p', { class: 'read' }, bed.row.length === 0 ? 'There is nothing on it.' : h('small', {}, 'You read: '), sayReading(s, bed.row)))
+        : bed ? face(bed.row, `${bed.hand} hard${bed.hard}`, s.ready ? 'A habit of yours is drawing breath to say it.' : bed.asked && s.coined.step === 1 && bed.row.some(isJoined) ? 'Two signs, and one of them lies on top of the other.' : bed.asked ? (bed.asked === 'cross' ? 'Nobody has asked for this one. You had asked for the same three times running.' : 'This is one that you have asked for.') : bed.yours && habits() ? 'This one has been cut for you, and your habits leave it alone.' : bed.news && habits() ? 'There is something new on this one. It waits for you, and your habits leave it alone.' : bed.row.join(' ') === bed.was ? '' : 'Not as it was cut, but as you read it.', h('p', { class: 'read' }, bed.row.length === 0 ? 'There is nothing on it.' : h('small', {}, 'You read: '), sayReading(s, bed.row)))
           : last ? face(last.row, 'said', '', h('p', { class: 'was' }, h('small', {}, HAPPENED), happened(last)),
             h('p', { class: 'note' }, s.still > 0 ? 'No stone comes. Nobody is carving.' : last.row.filter((x) => !readAs(s.gloss, x)).length > 1 ? 'Touch a sign to write under it. It could be either way round.' : last.row.some((x) => !readAs(s.gloss, x)) ? 'Touch a sign to write under it what it means.' : sayThem(s, host.life().now) || `The next stone is still being cut${s.coined.mild > 0 ? ', by somebody who has seen what it is about' : ''}.${sayBlows(s)}`))
             : h('div', { class: 'stone empty' }, h('p', {}, 'Something is being pushed through the wall.'));
-      return h('section', { class: 'page stone-page', 'aria-label': 'The stone' }, now,
-        (s.shelf.length > 0 || s.nails.length > 0 || !!s.own || (s.read && s.below.been === 0 && sayFloor(s) !== '') || sayThem(s, host.life().now) !== '') && h('div', { class: 'ledge' },
+      const beside = s.shelf.length > 0 || s.nails.length > 0 || !!s.own;
+      // Where there is much of it one line says so, and the stone has the page to itself.
+      const much = Number(s.shelf.length > 0) + s.nails.length + Number(!!s.own) > 1 && s.step >= STEPS.length;
+      const tell = [s.shelf.length > 0 && `${s.shelf.length} on the shelf`, s.nails.length > 0 && `${s.nails.length} on nails`, s.own && 'and your line'].filter(Boolean).join(', ');
+      if (much && beside) return h('section', { class: 'page stone-page', 'aria-label': 'The stone' }, now, h('details', { class: 'kept-by', open: !!laidBy, ontoggle: (e: Event) => { laidBy = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', { 'data-at': 'by' }, cap(tell)), ledge(s, dark)));
+      return h('section', { class: 'page stone-page', 'aria-label': 'The stone' }, now, ledge(s, dark));
+    }
+    /** What lies on the shelf, hangs on nails and has been cut into the wall. */
+    const ledge = (s: Cipher, dark: boolean): HTMLElement | false => {
+      const { bed } = s;
+      return (s.shelf.length > 0 || s.nails.length > 0 || !!s.own || (s.read && s.below.been === 0 && sayFloor(s) !== '') || sayThem(s, host.life().now) !== '') && h('div', { class: 'ledge' },
           !!bed && sayThem(s, host.life().now) !== '' && h('p', { class: 'nail' }, sayThem(s, host.life().now)),
           !!s.own && h('p', { class: 'nail' }, h('span', {}, h('small', {}, 'On the wall: '), sayReading(s, s.own.row.slice(1)), h('small', {}, ` ${sayOffice(s, HERE, host.life().now)}`))),
           s.read && s.below.been === 0 && sayFloor(s) !== '' && h('p', { class: 'nail' }, sayFloor(s)),
           s.shelf.length > 0 && h('div', { class: 'shelf' }, h('small', {}, `On the shelf, ${s.shelf.length} of ${SHELF}`), ...s.shelf.map((x: Stone) =>
             h('button', { class: `little ${x.hand}`, 'data-at': `shelf-${x.id}`, 'aria-label': `Take down: ${dark ? 'too dark to read' : sayReading(s, x.row)}`, onclick: () => host.deed('take', { which: String(x.id) }) }, rowOf(s, x.row)))),
-          ...s.nails.map((n) => h('p', { class: 'nail' }, h('span', {}, h('small', {}, 'On a nail: '), sayReading(s, n.row)), h('button', { 'data-at': `nail-${n.id}`, 'aria-label': `Take down: ${sayReading(s, n.row)}`, onclick: () => host.deed('off', { nail: String(n.id) }) }, 'Take it down')))));
-    }
+          ...s.nails.map((n) => h('p', { class: 'nail' }, h('span', {}, h('small', {}, 'On a nail: '), sayReading(s, n.row)), h('button', { 'data-at': `nail-${n.id}`, 'aria-label': `Take down: ${sayReading(s, n.row)}`, onclick: () => host.deed('off', { nail: String(n.id) }) }, 'Take it down'))));
+    };
 
     function ownPage(s: Cipher): HTMLElement {
       row = row.filter((x) => s.signs.includes(x));
       // While somebody waits for a word there is nothing to press for the other.
-      if (sayWant(s) !== '') writing = false;
+      const lays = canLay(s);
+      // Nor for whoever has a slip under every sign: whatever is to be changed is changed on the stone or the wall.
+      const known = lays && s.step === STEPS.length && s.signs.every((x) => readAs(s.gloss, x));
+      if (sayWant(s) !== '' || known) writing = false;
       if (s.step <= from('water')) return h('section', { class: 'page own-page', 'aria-label': 'Your words' }, h('p', { class: 'note' }, 'You do not know enough of it yet to say anything yourself.'));
       const say = () => {
         aloud = s.coined.want !== null && sayJoined(s, row) !== '';
@@ -188,7 +206,7 @@ export const cipherView: View = {
         redraw();
       };
       // What has come of two signs that went down is somebody else’s doing, and the answer all the same.
-      const last = s.book.find((e) => e.by === 'you' || (e.by === 'stone' && e.row.some((x) => x.includes('+'))));
+      const last = s.book.find((e) => e.by === 'you' || (e.by === 'stone' && e.row.some(isJoined)));
       const { wish, been } = s.below;
       const no = row.length === 0 ? 'Nothing is laid out yet that could be said.' : isWornOut(s, host.life().now) ? 'The chisel lies on the floor down there. Whoever carves would like not to be asked for anything, for a while.' : undefined;
       const ask = () => {
@@ -197,27 +215,55 @@ export const cipherView: View = {
         row = [];
         redraw();
       };
-      return h('section', { class: 'page own-page', 'aria-label': 'Your words' },
+      const two = row.length === 2 && !row.some(isJoined);
+      const lay = () => {
+        aloud = false;
+        host.deed('lay', { who: `=${row.join(' ')}` });
+        row = [];
+        redraw();
+      };
+      const found = s.coined.tried.length;
+      return h('section', { class: `page own-page${lays ? ' lays' : ''}`, 'aria-label': 'Your words' },
         h('div', { class: 'laid', role: 'group', 'aria-label': 'What you are going to say' },
           h('div', { class: 'signs' }, ...(row.length > 0 ? row.map((x, i) => signButton(s, x, `row-${i}`, () => { row.splice(i, 1); redraw(); }, 'Take it out.'))
-            : [h('p', { class: 'note' }, been > 0 && s.below.last === '' ? 'Lay out signs in a row, and say them. Down the crack they are taken for what you would like to have cut: a name, or a row as it is.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
-          h('div', { class: 'ways' }, h('button', { class: s.coined.want && sayJoined(s, row) !== '' ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
-            been > 0 && h('button', { class: 'main', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
-        row.length > 0 && !(sayWant(s) !== '' && sayJoined(s, row)) && h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row)),
-        sayJoined(s, row) !== '' && h('p', { class: 'note' }, sayJoined(s, row)),
-        !!wish && h('p', { class: 'note' }, `${wish.left === 1 ? 'One more stone is' : `${wish.left} more stones are`} going to be about ${wish.no ? 'anybody but ' : ''}${the(wish.w)}, as you have asked.`),
-        sayWant(s) !== '' ? sayJoined(s, row) === '' && h('p', { class: 'want' }, aloud ? `${SAID_ALOUD} ` : '', sayWant(s)) : h('div', { class: 'mode', role: 'group', 'aria-label': 'What touching a sign does' }, h('small', {}, 'Touch a sign to'),
+            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, aloud ? `${SAID_ALOUD} ` : '', sayWant(s)) : h('p', { class: 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
+          h('div', { class: 'ways' }, lays && h('button', { class: 'main lay', 'data-at': 'lay', 'aria-disabled': String(!two), onclick: () => (two ? lay() : host.hinder('It takes two signs for that, the one and then the other.')) }, two ? mark(row.join('*')) : false, 'One on the other', two && s.coined.want ? h('small', {}, s.coined.want.w === 'name' ? 'a name?' : `“${sayIt(s.coined.want.w)}”?`) : false),
+            h('button', { class: lays ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
+            been > 0 && h('button', { class: '', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
+        // This line is always there and as high as ever, so that no sign moves under a finger.
+        lays && h('div', { class: 'below-laid' }, row.length === 0 ? found > 0 && h('button', { class: 'found', 'data-at': 'found', onclick: () => go('words') }, found === 1 ? 'One word is made of two signs so far' : `${found} words are made of two signs so far`)
+          : isApart(s, row) ? h('p', { class: 'note' }, APART) : two ? h('p', { class: 'note' }, sayJoined(s, row) || sayReading(s, row)) : h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row))),
+        !lays && row.length > 0 && h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row)),
+        !lays && isApart(s, row) && h('p', { class: 'note' }, APART),
+        !!wish && !s.coined.want && row.length === 0 && h('p', { class: 'note' }, `${wish.left === 1 ? 'One more stone is' : `${wish.left} more stones are`} going to be about ${wish.no ? 'anybody but ' : ''}${the(wish.w)}, as you have asked.`),
+        !known && sayWant(s) === '' && h('div', { class: 'mode', role: 'group', 'aria-label': 'What touching a sign does' }, h('small', {}, 'Touch a sign to'),
           ...([[false, 'lay it out'], [true, 'write under it']] as const).map(([on, say2]) => h('button', { class: 'chip', 'data-at': `mode-${on}`, 'aria-pressed': String(writing === on), onclick: () => { writing = on; redraw(); } }, say2))),
         h('div', { class: 'tray', role: 'group', 'aria-label': 'Every sign you have seen', ...(sayWant(s) !== '' && { 'data-asks': true }) }, ...laidOut(s).map((x) => signButton(s, x, `tray-${x}`,
           () => { if (writing) return open(x); if (row.length < LONGEST) row.push(x); redraw(); }, writing ? 'Write under it.' : 'Add it.'))));
+    }
+
+    /** Whether whoever is to become or to eat something is laid out with it, and the order makes two sentences of that. */
+    function isApart(s: Cipher, all: readonly Sign[]): boolean {
+      const { words, sentence } = reading(s, all);
+      return !!sentence && sentence.all.length > 1 && words.some((w) => w === 'eat' || w === 'become') && words.filter((w) => isThing(w)).length > 1;
+    }
+
+    /** All the words that have been made of two signs, by the first of the two. A press lays the two out again. */
+    function wordsPage(s: Cipher): HTMLElement {
+      const all = s.coined.tried.map((w) => ({ w, parts: partsOf(w) }));
+      const bySign = s.signs.filter((x) => !isJoined(x)).map((x) => ({ x, of: all.filter((q) => s.tongue.signs[q.parts[0]] === x) }));
+      return h('section', { class: 'page words-page', 'aria-label': 'Words made of two signs' },
+        h('div', { class: 'top' }, h('p', {}, 'What two signs have come to, by the one that lies on top. Touch a word to lay it out.'), h('button', { class: 'shut', 'data-at': 'shut', onclick: () => go('own') }, 'Back')),
+        ...bySign.toSorted((a, b) => b.of.length - a.of.length).map(({ x, of }) => h('div', { class: `heap${of.length === 0 ? ' none' : ''}` }, mark(x), h('small', {}, sayIt(readAs(s.gloss, x) ?? (shapeOf(x) as Word))),
+          h('div', { class: 'chips' }, ...of.map(({ w, parts }) => h('button', { class: 'chip', 'data-at': `word-${w}`, 'aria-label': `${sayIt(w)}: lay it out`, onclick: () => { row = parts.map((q) => s.tongue.signs[q]); go('own'); } }, sayIt(w))), of.length === 0 && h('small', {}, 'nothing yet')))));
     }
 
     /** Every sign, and first those that could go into the word that somebody is waiting for. */
     function laidOut(s: Cipher): Sign[] {
       const { want } = s.coined;
       // Whoever has only just been called something is to be found at once.
-      if (!want) return s.coined.name && s.coined.visits === 0 ? s.signs.toSorted((a, b) => Number(readAs(s.gloss, b) === s.coined.name) - Number(readAs(s.gloss, a) === s.coined.name)) : s.signs;
-      const fits = (x: Sign) => { const w = s.gloss[x]; return want.w === 'name' ? isThing(w) && w !== 'me' : isSingle(w); };
+      if (!want) return s.coined.name && s.coined.visits === 0 ? s.signs.toSorted((a, b) => Number(readAs(s.gloss, b) === s.coined.name) - Number(readAs(s.gloss, a) === s.coined.name)) : [...s.signs.filter((x) => !isJoined(x)), ...s.signs.filter(isJoined)];
+      const fits = (x: Sign) => { const w = s.gloss[x]; return isIdea(want.w) ? !isJoined(x) : want.w === 'name' ? isThing(w) && w !== 'me' : isSingle(w); };
       return [...s.signs.filter(fits), ...s.signs.filter((x) => !fits(x))];
     }
 
@@ -307,7 +353,7 @@ export const cipherView: View = {
       draw(life) {
         const s = state(life);
         const night = !lit(s.yard);
-        const print = JSON.stringify([s.yard, s.bed, s.shelf, s.nails, s.gloss, s.first, s.signs, s.seen, s.book[0]?.id, s.wall, s.lines, s.moonlit, s.step, s.still > 0, s.ready, page, word, row, writing, habits(), night, s.cut, s.own, !!s.own && s.own.till > life.now, chalk, page === 'cut' && Math.min(DEAREST, life.ennui), s.below, s.coined.want, s.coined.name, s.coined.line, life.now < s.coined.up, fresh(s) && s.coined.just, s.below.been > 0 && isWornOut(s, life.now), s.below.down && life.habits.map((x) => [x.id, x.name])]);
+        const print = JSON.stringify([s.yard, s.bed, s.shelf, s.nails, s.gloss, s.first, s.signs, s.seen, s.book[0]?.id, s.wall, s.lines, s.moonlit, s.step, s.still > 0, s.ready, page, word, row, writing, habits(), night, s.cut, s.own, !!s.own && s.own.till > life.now, chalk, page === 'cut' && Math.min(DEAREST, life.ennui), s.below, s.coined.want, s.coined.tried.length, canLay(s), s.coined.name, s.coined.line, life.now < s.coined.up, fresh(s) && s.coined.just, s.below.been > 0 && isWornOut(s, life.now), s.below.down && life.habits.map((x) => [x.id, x.name])]);
         if (print === drawn) return;
         if (page === 'cut' && !chiselled(s)) page = 'wall';
         if (s.below.down !== (page === 'below')) [page, word] = [s.below.down ? 'below' : 'own', undefined];
@@ -331,17 +377,17 @@ export const cipherView: View = {
         const [lay, nth] = [scraps(), cards().findIndex((x) => x === document.activeElement)];
         const here = `${page} ${word}`;
         const whole = s.wall.filter((l, i) => lineSeen(s, i) && lineRead(s, l)).length;
-        const tab = ([id, say]: readonly [Page, string]) => h('button', { 'data-at': `tab-${id}`, 'data-want': id === 'wall' && page !== 'wall' && page !== 'cut' && chiselled(s) && 'line', 'aria-current': (page === id || (page === 'cut' && id === 'wall')) && !word ? 'page' : undefined, onclick: () => go(id) }, say,
+        const tab = ([id, say]: readonly [Page, string]) => h('button', { 'data-at': `tab-${id}`, 'data-want': id === 'wall' && page !== 'wall' && page !== 'cut' && chiselled(s) && 'line', 'aria-current': (page === id || (page === 'cut' && id === 'wall') || (page === 'words' && id === 'own')) && !word ? 'page' : undefined, onclick: () => go(id) }, say,
           id === 'stone' && !!s.bed?.news && (page !== 'stone' || !!word) && h('small', { class: 'new' }, ' new'),
           id === 'own' && s.step > from('water') && s.signs.length < 9 && s.book.every((e) => e.by !== 'you') && h('small', { class: 'new' }, ' new'),
           id === 'wall' && chiselled(s) && page !== 'cut' ? h('small', { class: 'new' }, ' room') : id === 'wall' && whole > 0 ? h('small', {}, ` ${whole} of ${s.moonlit ? s.wall.length : s.wall.length - 1}`) : false);
-        const main = word && !(night && page === 'stone') ? wordPage(s, word) : { stone: stonePage, own: ownPage, book: bookPage, wall: wallPage, cut: cutPage, below: () => belowPage(s, life, host, heaps, redraw) }[page](s);
+        const main = word && !(night && page === 'stone') ? wordPage(s, word) : { stone: stonePage, own: ownPage, words: wordsPage, book: bookPage, wall: wallPage, cut: cutPage, below: () => belowPage(s, life, host, heaps, redraw) }[page](s);
         // What was said, and whatever covers the stone, is read or written at leisure. Nobody can cut in the dark, and somebody has to be able to end that.
-        main.toggleAttribute('data-still', main.matches(lit(s.yard) ? '.word-page, .book-page, .cut-page, .below-page' : '.word-page, .book-page, .below-page'));
+        main.toggleAttribute('data-still', main.matches(lit(s.yard) ? '.word-page, .words-page, .book-page, .cut-page, .below-page' : '.word-page, .words-page, .book-page, .below-page'));
         // On a desk everything lies side by side.
         const side = h('div', { class: 'side' }, ...((page === 'wall' && !word) ? [bookPage(s)] : [wallPage(s), bookPage(s)]).map((x) => (x.classList.add('side'), x)));
-        const more = main.classList.contains('stone-page') ? beyond(main, () => main.querySelectorAll('.stone, .shelf, .nail')) : undefined;
-        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.map(tab)), more?.el ?? main, side);
+        const more = main.classList.contains('stone-page') ? beyond(main, () => [...main.querySelectorAll('.stone, summary, .shelf, .nail')].filter((x) => !x.matches('details:not([open]) :not(summary)'))) : undefined;
+        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.filter(([id]) => shows(s, id)).map(tab)), more?.el ?? main, side);
         places.set(before, scroll);
         // Whoever has written a word goes on where they were.
         if (here === before || before.startsWith(`${page} s`)) main.scrollTop = (places.get(here) ?? 0) + (under && lay > 0 && scraps() > 0 ? scraps() - lay : 0);

@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
 import { speak } from './voice.ts';
-import { isThing, parse, readAs, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
+import { isJoined, isThing, parse, readAs, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
 import { isBody, lit } from './yard.ts';
 
 /**
@@ -177,7 +177,7 @@ export const cutDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
       const w = wordOf(s.tongue, head);
       const says = parse(row.map((x) => wordOf(s.tongue, x)!), s.tongue);
       // Whatever nobody is called is left to whoever has always done it.
-      const keeper = isThing(w) && !w.includes('+') ? w : 'me';
+      const keeper = isThing(w) && !isJoined(w) ? w : 'me';
       s.own = { row: s.cut.row, says, keeper, n: 0, till: 0 };
       // Whoever is given an office begins it as everybody does.
       if (isBody(keeper)) s.yard[keeper].big = Math.min(1, s.yard[keeper].big);

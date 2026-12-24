@@ -11,7 +11,7 @@ import { ROOM_FOR, sayWant } from '../src/pastimes/cipher/coined.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { VERBS } from '../src/pastimes/cipher/made.ts';
 import { cipher, reading, sayReading, type Cipher } from '../src/pastimes/cipher/rules.ts';
-import { clause, isMade, makeTongue, parse, partsOf, sayOut, shapeOf, signOf, wordOf, wordsOf, type Clause, type Made, type Tongue, type Word } from '../src/pastimes/cipher/tongue.ts';
+import { clause, isIdea, isMade, makeTongue, parse, partsOf, sayIt, sayOut, shapeOf, signOf, wordOf, wordsOf, type Clause, type Made, type Tongue, type Word } from '../src/pastimes/cipher/tongue.ts';
 import { coinedTales, WANTS } from '../src/pastimes/cipher/words.ts';
 import { YARD } from '../src/pastimes/cipher/yard.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -63,7 +63,7 @@ const wanted = (life: Life): Life => {
   expect(of(life).coined.want).not.toBeNull();
   return life;
 };
-const answered = (life: Life): Life => ask(life, ...partsOf(of(life).coined.want!.w as Made));
+const answered = (life: Life): Life => { const w = of(life).coined.want!.w as Made; return does(life, isMade(w) ? 'ask' : 'lay', row(life, ...partsOf(w))); };
 
 test('a save from before there were any such words goes on, and the day after has one that nobody has ever seen', () => {
   const life = old();
@@ -182,8 +182,8 @@ test('there is room for a few, and what stands on a card or a nail is not forgot
 test('each thing that they ask for has a word, an answer and another question', () => {
   expect(new Set(WANTS.map(([w]) => w)).size).toBe(WANTS.length);
   for (const [w, asks, right] of WANTS) {
-    expect(isMade(w), w).toBe(true);
-    expect(asks.toLowerCase(), w).toContain(VERBS[w]![0]);
+    expect(isMade(w) || isIdea(w), w).toBe(true);
+    expect(asks.toLowerCase(), w).toContain(sayIt(w));
     expect(right({ w, by: 'cat' }), w).toMatch(/^[A-Z].*\.$/);
   }
 });

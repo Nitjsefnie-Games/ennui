@@ -2,7 +2,7 @@ import type { Ctx, TaleData } from '../../core/types.ts';
 import { yes } from '../tongue.ts';
 import type { Cipher } from './rules.ts';
 import {
-  clause, isDoing, isMade, isNamed, isSingle, parse, partsOf, sayIt, saySentence, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
+  clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, sayIt, saySentence, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
 } from './tongue.ts';
 import { speak } from './voice.ts';
 import { WANTS } from './words.ts';
@@ -21,13 +21,13 @@ export interface Coined {
   /** How far it has come: nothing yet, the first of these words is on its way, and it has been said. */
   step: 0 | 1 | 2;
   /** The words there are, and when somebody last had a use for each. */
-  made: { w: Made; at: number }[];
+  made: { w: Coin; at: number }[];
   /** All that anybody has tried. */
-  tried: Made[];
+  tried: Coin[];
   /** What there is no word for, and what has been sent down for it. */
-  want: { w: Made | 'name'; tries: Made[] } | null;
+  want: { w: Coin | 'name'; tries: Coin[] } | null;
   /** What there was no word for before, how many of those there is one for, and when that was, in seconds of company and in nights. */
-  asked: Made[];
+  asked: Coin[];
   found: number;
   at: number;
   night: number;
@@ -46,14 +46,20 @@ export interface Coined {
   line: { row: Sign[]; says: Sentence } | null;
   /** What was done last, to be drawn, and when. */
   just: { all: Clause[]; at: number } | null;
+  /** When, in seconds of company, one of these words was last heard that nobody had told to be there. */
+  heard: number;
 }
-export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null });
+/** What two signs come to. */
+export type Coin = Made | Idea;
+export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0 });
 
 /** So many of these words there are at a time. Whichever nobody has had a use for goes first. */
 export const ROOM_FOR = 5;
 /** Seconds without anybody that are a night, and seconds of company that will do in its place. */
 const NIGHT = 3 * 3600;
 const LONG = 600;
+/** And between two times that somebody uses one of them without having been told. */
+const UNTOLD = 170;
 /** Seconds of company between two things that there is no word for. */
 const SOON = 24;
 const PAUSE = 100;
@@ -71,7 +77,7 @@ const MILD = 12;
 const WAITS = 40;
 
 /** Who shows them how it goes, if they are there: whoever is best at it. */
-const BEST: Readonly<Partial<Record<Made, Body>>> = {
+const BEST: Readonly<Partial<Record<Coin, Body>>> = {
   'sleep+sing': 'cat', 'rise+fall': 'bird', 'come+go': 'cat', 'sing+shrink': 'door', 'shrink+go': 'cat', 'rise+sleep': 'bird', 'rise+sing': 'bird', 'fall+grow': 'tree', 'sing+sing': 'bird', 'go+come': 'cat', 'grow+sing': 'cat',
   'fall+sleep': 'tree', 'sing+fall': 'door', 'come+grow': 'cat', 'rise+shrink': 'bird', 'fall+go': 'moon', 'sing+sleep': 'water', 'sleep+come': 'cat', 'rise+grow': 'tree', 'grow+come': 'water', 'come+fall': 'cat', 'sleep+rise': 'bird', 'shrink+sing': 'door', 'sleep+grow': 'tree', 'shrink+sleep': 'cat', 'grow+fall': 'tree',
 };
@@ -81,16 +87,24 @@ const FIRST: Readonly<Record<Single, Made>> = { come: 'come+go', go: 'go+come', 
 const isDown = (s: Cipher): boolean => s.below.down;
 /** Two signs that can be cut on top of one another: what they come to. */
 export function joins(s: Cipher, row: readonly Sign[]): Made | Named | undefined {
-  if (row.length !== 2 || row.some((x) => x.includes('+'))) return undefined;
+  if (row.length !== 2 || row.some(isJoined)) return undefined;
   const [a, b] = row.map((x) => wordOf(s.tongue, x));
   if (isSingle(a) && isSingle(b)) return `${a}+${b}`;
   const w = `${a}+${b}`;
   return s.coined.want?.w === 'name' && isNamed(w) ? w : undefined;
 }
+/** The same for any two of them: whatever nobody does is an idea, or no word at all. */
+export function laidOn(s: Cipher, row: readonly Sign[]): Coin | Named | 'none' | undefined {
+  if (row.length !== 2 || row.some(isJoined)) return undefined;
+  const w = `${wordOf(s.tongue, row[0]!)}*${wordOf(s.tongue, row[1]!)}`;
+  return joins(s, row) ?? (isIdea(w) ? w : 'none');
+}
+/** Whether one sign can be laid on another: since a stone has come on which somebody has done it. */
+export const canLay = (s: Cipher): boolean => s.coined.step === 2 || s.below.been > 0;
 /** What is said happens, by whoever knows the rules of the yard. */
 type Happens = (c: Clause) => void;
 
-function keeps(s: Cipher, ctx: Ctx, w: Made, used: boolean) {
+function keeps(s: Cipher, ctx: Ctx, w: Coin, used: boolean) {
   const { coined } = s;
   const old = coined.made.find((x) => x.w === w);
   if (old) {
@@ -98,42 +112,50 @@ function keeps(s: Cipher, ctx: Ctx, w: Made, used: boolean) {
     return;
   }
   coined.made.push({ w, at: used ? ctx.now : 0 });
-  const sign = signOf(s.tongue, w);
-  if (!s.signs.includes(sign)) s.signs.push(sign);
+  const made = signOf(s.tongue, w);
+  if (!s.signs.includes(made)) s.signs.push(made);
   if (coined.made.length <= ROOM_FOR) return;
   // What stands on a card, on a nail or on the wall is in use, whether or not anybody has said it lately.
-  const on = (x: Made) => x === w || ctx.habits.some((h) => [...h.dos.map((d) => d.args.does ?? ''), ...h.ifs.map((i) => String(i.v))].some((v) => v.replace('!', '') === x)) || [...s.nails, ...(s.own ? [s.own] : [])].some((n) => n.row.includes(signOf(s.tongue, x)));
+  const on = (x: Coin) => x === w || ctx.habits.some((h) => [...h.dos.flatMap((d) => (d.args.who?.startsWith('=') ? d.args.who.slice(1).split(' ').map((q) => wordOf(s.tongue, q) ?? '') : [])), ...h.dos.map((d) => d.args.does ?? ''), ...h.ifs.map((i) => String(i.v))].some((v) => v.replace('!', '') === x)) || [...s.nails, ...(s.own ? [s.own] : [])].some((n) => n.row.includes(signOf(s.tongue, x)));
   const gone = coined.made.filter((x) => !on(x.w)).sort((a, b) => a.at - b.at)[0];
   if (!gone) return;
   coined.made = coined.made.filter((x) => x !== gone);
-  s.signs = s.signs.filter((x) => x !== signOf(s.tongue, gone.w));
+  const sign = signOf(s.tongue, gone.w);
+  s.signs = s.signs.filter((x) => x !== sign);
+  s.sayings = s.sayings.filter((x) => !x.split(' ').includes(sign));
 }
 /** Somebody has said one of them. */
 export function used(s: Cipher, ctx: Ctx, row: readonly Sign[]) {
-  for (const x of row) if (x.includes('+')) { const old = s.coined.made.find((m) => signOf(s.tongue, m.w) === x); if (old) old.at = ctx.now; }
+  for (const x of row) if (isJoined(x)) { const old = s.coined.made.find((m) => signOf(s.tongue, m.w) === x); if (old) old.at = ctx.now; }
 }
 
 /** Whoever is there and awake, and best at it. */
-function shows(s: Cipher, ctx: Ctx, w: Made): Body | undefined {
+function shows(s: Cipher, ctx: Ctx, w: Coin): Body | undefined {
   const by = BEST[w];
   if (by && up(s.yard, by)) return by;
   const all = YARD.filter((x) => x !== 'fire' && x !== 'wind' && up(s.yard, x));
   return all[ctx.roll(60, Math.max(1, all.length))] ?? YARD.find((x) => present(s.yard, x));
 }
 
+/** Nobody has been below the floor yet, and whoever carves is still taken to be behind the wall. */
+const early = (s: Cipher): TaleData => yes({ early: s.below.been === 0 });
 /** Two signs have gone down through the crack, one on top of the other. */
-export function coins(s: Cipher, ctx: Ctx, w: Made | Named, happens: Happens) {
+export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   const { coined } = s;
   if (isNamed(w)) return names(s, ctx, w);
   const { want } = coined;
   const known = coined.tried.includes(w);
   if (!known) coined.tried.push(w);
-  const by = shows(s, ctx, w);
+  const by = isIdea(w) ? undefined : shows(s, ctx, w);
   const right = want?.w === w;
   keeps(s, ctx, w, right || !want);
   ctx.first('rule', `word-${w}`);
-  const d: TaleData = { w, by: by ?? '' };
-  if (!want || want.w === 'name') speak(s, ctx, known ? 'coin-known' : 'coin', 12, d);
+  const d: TaleData = { w, by: by ?? '', ...early(s) };
+  // What somebody has found is worth more than that it was not what was wanted, and the page says that as well.
+  if (!right && isIdea(w)) {
+    if (want && want.w !== 'name') want.tries.push(w);
+    speak(s, ctx, known ? 'idea-known' : 'idea', 12, d);
+  } else if (!want || want.w === 'name') speak(s, ctx, known ? 'coin-known' : 'coin', 12, d);
   else if (right) {
     Object.assign(coined, { want: null, found: coined.found + 1, at: coined.time, night: coined.nights });
     coined.vogue = { d: w, left: VOGUE };
@@ -142,7 +164,25 @@ export function coins(s: Cipher, ctx: Ctx, w: Made | Named, happens: Happens) {
     want.tries.push(w);
     speak(s, ctx, `coin-${nearness(w, want.w)}`, 12, d);
   }
-  if (by) happens(clause(by, w));
+  if (isIdea(w)) happens(clause('', w));
+  else if (by) happens(clause(by, w));
+}
+/** Two signs that nobody has ever wanted together. */
+export function nothing(s: Cipher, ctx: Ctx, [a, b]: readonly Sign[]) {
+  const other = laidOn(s, [b!, a!]);
+  speak(s, ctx, 'coin-none', 12, { ...early(s), ...yes({ turned: a !== b && other !== 'none' }) });
+}
+/** Now and then somebody uses one of these words who has not been told to: it is theirs by now. */
+export function untold(s: Cipher, ctx: Ctx, happens: Happens) {
+  const { coined } = s;
+  if (coined.time - coined.heard < UNTOLD || coined.step < 2 || coined.made.length === 0 || ctx.now < coined.up || isDown(s)) return;
+  coined.heard = coined.time;
+  const { w } = coined.made[ctx.roll(64, coined.made.length)]!;
+  const by = isIdea(w) ? undefined : shows(s, ctx, w);
+  if (!isIdea(w) && !by) return;
+  ctx.first('rule', 'untold');
+  speak(s, ctx, by ? 'untold' : 'untold-idea', 9, { w, by: by ?? '' });
+  happens(clause(by ?? '', w));
 }
 function names(s: Cipher, ctx: Ctx, w: Named) {
   const { coined } = s;
@@ -162,7 +202,8 @@ export function comesTrue(s: Cipher, ctx: Ctx, c: Clause) {
   if (c.o === '' && !c.not) coined.vogue = { d: c.d, left: VOGUE };
   const others = YARD.filter((x) => x !== c.w && x !== 'fire' && up(s.yard, x));
   const by = others[ctx.roll(61, Math.max(1, others.length))];
-  if (isMade(c.d)) speak(s, ctx, 'word-said', 14, { w: c.d, by: c.w });
+  if (isIdea(c.d)) speak(s, ctx, 'idea', 14, { w: c.d });
+  else if (isMade(c.d)) speak(s, ctx, 'word-said', 14, { w: c.d, by: c.w, ...early(s) });
   else speak(s, ctx, 'true', 14, { w: c.w, d: c.d, o: c.o, ...yes({ by, many: c.many, one: isBody(c.w) && !c.many }) });
 }
 /** What the next stone is about, while they all want to do the same. */
@@ -170,6 +211,8 @@ export function inVogue(s: Cipher, ctx: Ctx, all: readonly Thing[]): Clause | un
   const { vogue } = s.coined;
   if (!vogue) return undefined;
   if (--vogue.left <= 0) s.coined.vogue = null;
+  // An idea is nobody's to do, and so it is said alone.
+  if (isIdea(vogue.d)) return clause('', vogue.d);
   const there = all.filter((w) => isBody(w) && present(s.yard, w));
   const w = there[ctx.roll(62, Math.max(1, there.length))];
   return w && clause(w, vogue.d);
@@ -210,18 +253,20 @@ function goesHome(s: Cipher, ctx: Ctx) {
 }
 
 /** One beat of somebody looking. True when a stone is to be cut with this on it, before all others. */
-export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number): Clause | undefined {
+export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number, ready: boolean): Clause | undefined {
   const { coined } = s;
-  if (s.below.been === 0 || isDown(s)) return undefined;
+  const deep = s.below.been > 0;
+  if ((!deep && !ready) || isDown(s)) return undefined;
   if (coined.seen >= 0 && ctx.now - coined.seen >= NIGHT) coined.nights += 1;
   coined.seen = ctx.now;
   coined.time += ticks;
   const since = coined.time - coined.at;
   if (coined.step === 0) {
-    if (coined.nights === 0 && since < LONG) return undefined;
+    if (deep ? coined.nights === 0 && since < LONG : since < SOON) return undefined;
     Object.assign(coined, { step: 1, at: coined.time });
     const last = parse(s.below.last.split(' ').flatMap((x) => wordOf(s.tongue, x) ?? []), s.tongue).all[0]?.d;
-    const w = FIRST[coined.liked || (isSingle(last || undefined) ? (last as Single) : 'rise')];
+    const first = FIRST[coined.liked || (isSingle(last || undefined) ? (last as Single) : 'rise')];
+    const w = partsOf(first).every((x) => s.words.includes(x)) ? first : 'sleep+sing';
     coined.tried.push(w);
     keeps(s, ctx, w, true);
     return clause((['cat', 'bird', 'tree', 'door'] as const).find((x) => up(s.yard, x)) ?? 'fire', w);
@@ -243,14 +288,15 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number): Clause | undefi
     return undefined;
   }
   if (coined.want || coined.step < 2 || since < (coined.found === 0 || coined.nights > coined.night ? SOON : PAUSE)) return undefined;
-  if (!coined.name && coined.found >= ENOUGH) {
+  if (deep && !coined.name && coined.found >= ENOUGH) {
     if (coined.nights === coined.night && since < LONG) return undefined;
     coined.want = { w: 'name', tries: [] };
     ctx.first('rule', 'want-name');
     ctx.tell('want-name', 16);
     return undefined;
   }
-  const [w] = WANTS.find(([x]) => !coined.asked.includes(x) && !coined.tried.includes(x)) ?? [];
+  // Before anybody has been down there it is only heard through the wall what they have no word for.
+  const [w] = WANTS.find(([x]) => (deep || isIdea(x)) && !coined.asked.includes(x) && !coined.tried.includes(x) && partsOf(x).every((q) => s.words.includes(q))) ?? [];
   if (!w) return undefined;
   coined.asked.push(w);
   coined.want = { w, tries: [] };
@@ -268,13 +314,13 @@ export function sayWant({ coined: { want } }: Cipher): string {
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What two signs would be if one lay on top of the other, for whoever has laid them out: only what has been tried is known. */
 export function sayJoined(s: Cipher, row: readonly Sign[]): string {
-  const w = s.below.been > 0 ? joins(s, row) : undefined;
-  return !w ? '' : isNamed(w) ? `Somebody could be called ${sayIt(w)}.` : s.coined.tried.includes(w) ? `One on top of the other: “${sayIt(w)}”.` : 'Down the crack they would lie one on top of the other. Nobody has tried that yet.';
+  const w = canLay(s) ? laidOn(s, row) : undefined;
+  return !w ? '' : isNamed(w) ? `Somebody could be called ${sayIt(w)}.` : w !== 'none' && s.coined.tried.includes(w) ? `One on the other they are “${sayIt(w)}”.` : 'One on the other, they might come to something.';
 }
 /** For whoever has said two signs aloud while somebody is waiting for a word made of two: aloud nothing new comes of them. */
-export const SAID_ALOUD = 'Aloud, those were two words, one after the other. Down the crack one comes to lie on top of the other.';
+export const SAID_ALOUD = 'Aloud, those were two words, one after the other. They have to lie one on the other.';
 type Near = 'head' | 'tail' | 'turned' | 'near' | 'other';
-function nearness(w: Made, want: Made): Near {
+function nearness(w: Coin, want: Coin): Near {
   const [[a, b], [x, y]] = [partsOf(w), partsOf(want)];
   return a === y && b === x ? 'turned' : a === x ? 'head' : b === y ? 'tail' : a === y || b === x ? 'near' : 'other';
 }

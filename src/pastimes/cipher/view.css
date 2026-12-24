@@ -220,3 +220,25 @@
   [data-pastime='cipher'] .slab .side .wall-page { max-height: 34vh; }
   [data-pastime='cipher'] .slab .side .line { display: grid; }
 }
+
+/* One sign on the other is what the page is for by then: that key comes first, and the other two stand below it. */
+[data-pastime='cipher'] .slab .lays .laid { min-height: 98px; }
+[data-pastime='cipher'] .slab .lays .ways { grid-template-columns: auto auto; }
+[data-pastime='cipher'] .slab .lays .ways button { min-height: 44px; padding: 0 8px; font-size: 0.82rem; border: 1px solid var(--edge); border-radius: 3px; }
+[data-pastime='cipher'] .slab .lays .ways .lay { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 0.94rem; border: 2px solid var(--light); }
+[data-pastime='cipher'] .slab .lays .ways .lay[aria-disabled='true'] { border: 1px dashed var(--edge); }
+[data-pastime='cipher'] .slab .ways .lay .glyph { width: 26px; height: 26px; }
+[data-pastime='cipher'] .slab .lays .laid .want { font-size: 0.86rem; line-height: 1.22; padding: 4px 8px; }
+[data-pastime='cipher'] .slab .lays .laid .signs { max-height: 98px; overflow: hidden auto; }
+[data-pastime='cipher'] .slab .lays .ways .lay small { font-size: 0.74rem; }
+[data-pastime='cipher'] .slab .below-laid { height: 44px; display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; }
+[data-pastime='cipher'] .slab .below-laid p { margin: 0; font-size: 0.86rem; line-height: 1.2; }
+[data-pastime='cipher'] .slab .found { width: 100%; min-height: 44px; border: 0; background: none; color: var(--dim); font-size: 0.84rem; text-decoration: underline; text-underline-offset: 0.25em; }
+[data-pastime='cipher'] .slab .heap { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--edge); }
+[data-pastime='cipher'] .slab .heap > .glyph { flex: none; width: 24px; height: 24px; }
+[data-pastime='cipher'] .slab .heap > small { flex: 0 0 3.2rem; }
+[data-pastime='cipher'] .slab .heap .chips { flex: 1; margin: 0; }
+[data-pastime='cipher'] .slab .heap.none { opacity: 0.75; }
+[data-pastime='cipher'] .slab .kept-by { max-width: 27rem; margin: 6px auto 0; }
+[data-pastime='cipher'] .slab .kept-by summary { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 0.86rem; color: var(--dim); cursor: pointer; }
+[data-pastime='cipher'] .slab .kept-by summary::after { content: ' ▾'; white-space: pre; }
