@@ -1170,14 +1170,18 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
  */
 export function copy<T>(value: T): T {
   if (typeof value !== 'object' || value === null) return value;
-  if (Array.isArray(value)) return value.map(copy) as T;
-  const twin = { ...value };
-  // Most have nothing inside them, and to go through their values is many times quicker than to look each up by its name.
-  for (const x of Object.values(twin)) if (typeof x === 'object') {
-    for (const key in twin) if (typeof twin[key] === 'object') twin[key] = copy(twin[key]);
-    break;
+  if (Array.isArray(value)) {
+    const twin = value.slice();
+    // Most hold nothing but numbers, and no call is made for those.
+    for (let i = 0; i < twin.length; i++) if (typeof twin[i] === 'object') twin[i] = copy(twin[i]);
+    return twin as T;
   }
-  return twin;
+  const twin = { ...value } as Record<string, unknown>;
+  // To go through the values is many times quicker than to look each up by its name: that is only for what has something inside it.
+  const values = Object.values(twin);
+  let keys: string[] | undefined;
+  for (let i = 0; i < values.length; i++) if (typeof values[i] === 'object' && values[i] !== null) twin[(keys ??= Object.keys(twin))[i]!] = copy(values[i]);
+  return twin as T;
 }
 
 /**
