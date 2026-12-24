@@ -40,7 +40,7 @@ const inDays = (n: number): string => (n === 1 ? 'one day' : `${spelt(n)} days`)
 /** What they lost them to, in as few words as it takes, and which of it was the doing of a habit. `named` gives a habit its name, where it is there still. */
 export function shrunk({ day, most: { day: then, since: x } }: Hamlet, named: (habit: number) => string | undefined): string {
   const died = x.old + x.hungry + x.dark + x.taken;
-  const how = [x.old > 0 && `${spelt(x.old)} of old age`, x.hungry > 0 && `${spelt(x.hungry)} of hunger`, x.dark > 0 && `${spelt(x.dark)} in the dark`, x.taken > 0 && `${spelt(x.taken)} taken along from the post`].filter((y) => y !== false);
+  const how = ([[x.old, 'of old age'], [x.hungry, 'of hunger'], [x.dark, 'in the dark'], [x.taken, 'at the hands of whoever is out there']] as const).filter(([n]) => n > 0);
   const new_ = [x.born > 0 && `${spelt(x.born)} ${x.born === 1 ? 'was' : 'were'} born`, x.came > 0 && `${spelt(x.came)} came`].filter((y) => y !== false);
   const days = Math.max(1, day - then);
   const off = [x.soup > 0 && `the thin soup took ${inDays(x.soup)}`, x.cold > 0 && `the cold took ${inDays(x.cold)}`].filter((y) => y !== false);
@@ -48,7 +48,7 @@ export function shrunk({ day, most: { day: then, since: x } }: Hamlet, named: (h
   const did = ({ sacks, hands, dead }: Share) => listed([dead > 0 && `let ${spelt(dead)} die of going without`, sacks > 0 && `took ${sacks} sacks`, hands > 0 && `took ${spelt(hands)} of them from the Field`].filter((y) => y !== false));
   return [
     x.late && 'Nobody wrote it down at first.',
-    died === 0 ? 'Nobody has died since.' : `Since then ${died === 1 ? 'one has' : `${spelt(died)} have`} died${how.length === 1 && x.old > 0 ? ', of old age' : `: ${listed(how)}`}.`,
+    died === 0 ? 'Nobody has died since.' : `Since then ${died === 1 ? 'one has' : `${spelt(died)} have`} died${how.length === 1 ? `, ${how[0]![1]}` : `: ${listed(how.map(([n, of]) => `${spelt(n)} ${of}`))}`}.`,
     `${new_.length === 0 ? 'Nobody was born, and nobody came' : cap(listed(new_))}${x.lean * 3 >= days ? `: there was no bread for a child on ${x.lean >= days ? 'any' : spelt(x.lean)} of these days` : ''}.`,
     off.length > 0 && `${cap(listed(off))} off each of them.`,
     by.length > 0 ? `${by.map(({ share, name }) => `“${name}” ${did(share)}`).join(', and ')}.` : !x.late && 'No habit took bread or hands away.',
