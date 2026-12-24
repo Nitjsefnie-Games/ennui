@@ -378,8 +378,6 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   holds();
   session.catchUp();
   if (isAskedFirst(p, key, args)) return;
-  // Whatever is done on a page behind which time stands still takes its second, or all of it would happen at the same moment.
-  if (session.held && !sheet.open) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: shown, still: 0 });
   takeIn();
   const { ennui } = session.life;
   const about = session.touches({ do: 'deed', p, key, args }).map((x) => x.say).join(' ');
@@ -399,6 +397,8 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
     leaves(waiting.filter((t) => isDue(t) || said.includes(t)));
     quiet = 0;
   }
+  // Whatever is done on a page behind which time stands still takes its second, or all of it would happen at the same moment: afterwards, since until then all is as it was read.
+  if (did && session.held && !sheet.open) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: shown, still: 0 });
   refresh();
 }
 
