@@ -197,7 +197,7 @@ export class Session {
   /** Takes note of how far they have got (`now`) in the place of what it was before (`was`), or of nothing once it has been kept or let go. */
   writes(was: Begun | undefined, now?: Begun): void {
     const id = now?.draft.id;
-    this.#begun = [...this.#begun.filter((x) => x !== was && (id === undefined || x.draft.id !== id)), ...(now ? [now] : [])].slice(-DRAFTS);
+    this.#begun = [...this.begun.filter((x) => x !== was && (id === undefined || x.draft.id !== id)), ...(now ? [now] : [])].slice(-DRAFTS);
   }
 
   /** What is known of habits is of this life, and begins now. */

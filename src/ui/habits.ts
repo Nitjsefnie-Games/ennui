@@ -929,6 +929,15 @@ function otherWords(game: Game, life: Life, h: HabitDraft, first: number): Wordi
   return all.sort((a, b) => Number(b.card === first) - Number(a.card === first));
 }
 
+/** Where each card of the one stood on the other, by the card itself, or -1 for one that is new: whoever goes on with a draft may have thrown some away. */
+export const placesOn = (from: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>, draft: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): number[] => {
+  const [old, now] = [from, draft].map(({ when, ifs, dos }) => [when, ...ifs, ...dos].map((c) => JSON.stringify(c))) as [string[], string[]];
+  return now.map((c, i) => old.findIndex((x, at) => x === c && now.slice(0, i).filter((y) => y === c).length === old.slice(0, at).filter((y) => y === c).length));
+};
+/** Whether there is anything on it that was not there as they began: another card, or another name. */
+export const isChanged = (game: Pick<Game, 'pastimes'>, begins: HabitDraft, now: HabitDraft): boolean =>
+  JSON.stringify([begins.when, begins.ifs, begins.dos]) !== JSON.stringify([now.when, now.ifs, now.dos]) || titleOf(game.pastimes, begins) !== titleOf(game.pastimes, now);
+
 /** The words of a habit, and nothing of what it has done. */
 const plainOf = ({ id, name, when, ifs, dos }: HabitDraft): HabitDraft => ({ ...(id !== undefined && { id }), name, when, ifs, dos });
 
@@ -959,12 +968,14 @@ export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string =
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing, and `begun` is how far they had got with it before. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
   { take, say, roomless, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun): HTMLElement {
-  const draft: HabitDraft = structuredClone({
-    id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
+  /** What stands there before anybody has changed anything. */
+  const begins: HabitDraft = {
+    ...(from.id !== undefined && { id: from.id }), name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
     ...(as && { when: as.when, ifs: as.ifs, dos: as.dos, name: titleOf(game.pastimes, from) === nameOf(game.pastimes, from) ? nameOf(game.pastimes, as) : from.name }),
-    ...begun?.draft,
-  }) as HabitDraft;
-  if (draft.id === undefined) delete draft.id;
+  };
+  const draft = structuredClone(begun?.draft ?? begins);
+  /** They go on with what they had begun, and may have come to see what there is. */
+  const isAgain = begun !== undefined;
   /** What it took before any word on it was changed. */
   const first = priceOf(session.life, game.pastimes, from);
   const box = h('div', { class: 'editor' });
@@ -1006,7 +1017,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const keepsDraft = () => {
     if (roomless) return;
     const old = begun;
-    begun = cardsOf(draft) === cardsOf(as ?? from) ? undefined : { draft: structuredClone(draft), from: structuredClone(plainOf(from)), ...(as && { as: plainOf(as) }) };
+    begun = isChanged(game, begins, draft) ? { draft: structuredClone(draft), from: structuredClone(plainOf(from)), ...(as && { as: plainOf(as) }) } : undefined;
     session.writes(old, begun);
   };
   /** What a hand could have done, once it is known. While nothing is changed the minutes are drawn with that. */
@@ -1014,9 +1025,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const isPlain = () => from.id !== undefined && cardsOf(draft) === cardsOf(from);
   // Cards move about while they are rewritten, so what is known of one is kept by the card and not by its place.
   const all = [draft.when, ...draft.ifs, ...draft.dos];
-  let marked: object | undefined = all[mark];
+  const stood = placesOn(from, draft);
+  let marked: object | undefined = all[isAgain && mark >= 0 ? stood.indexOf(mark) : mark];
   // What is known of a card is known of it as it was.
-  const notes = new Map<object, string>(as ? [] : all.map((c, at) => [c, record(from, at)]));
+  const notes = new Map<object, string>(as ? [] : all.map((c, i) => [c, record(from, stood[i]!)]));
   /** What another word on a card would have come to is said on that card, for as long as no other card is changed. */
   const hints = all.map(() => h('small', { class: 'hint' }));
   const oneMore = h('p', { class: 'note' });
@@ -1034,8 +1046,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     if (el.textContent !== said) el.textContent = said;
   }
   /** Of one that is nobody's yet: the cards that it came with and that nobody has looked at since. Whoever keeps it for what they have changed would pay for these as well. */
-  const came = new Set([from.when, ...from.ifs, ...from.dos].map((c) => JSON.stringify(c)));
-  const asCame = new Set<object>(from.id === undefined ? all.filter((c) => came.has(JSON.stringify(c))) : []);
+  const asCame = new Set<object>(from.id === undefined ? all.filter((_, i) => stood[i]! >= 0) : []);
   /** Said beside the button that pays for them: on a phone the cards may be further up. */
   const unread = h('span', { class: 'unread' });
   const countLeft = () => {
@@ -1206,6 +1217,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       asking ? h('section', { class: 'last-night', 'aria-label': 'The last few minutes' }, topic, night!.sum) : eve && !isOpen() ? eve.el : '',
       night && matter && !asking ? topic : '',
       asking && isPlain() ? further : '',
+      isAgain && begun ? h('p', { class: 'note' }, `This is how far you had got.${from.id === undefined ? '' : ' It still goes on as it was.'}`) : '',
       h('ol', { class: 'cards' },
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),

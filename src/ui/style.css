@@ -447,6 +447,8 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 #game .ways button, .sheet .ways button { min-height: 40px; padding: 0; background: none; border: 0; border-radius: 0; color: var(--dim); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 4px; }
 .first-lot > summary { border-top: 0; line-height: 1.35; font-size: 0.94rem; }
 .weak { display: grid; gap: 6px; }
+.nobody-sees .weak { margin-bottom: 10px; }
+.weak small:empty { display: none; }
 .weak > .wide { margin-top: 0; }
 #game .weak > .ask-how { justify-self: start; min-height: 40px; padding: 0 0.2em; background: none; border: 0; color: var(--dim); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 4px; }
 .weak > .how { padding-left: 10px; border-left: 2px solid var(--edge); }

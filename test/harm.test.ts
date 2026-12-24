@@ -101,7 +101,7 @@ test('three are named by what they wait for, or by name where two wait for the s
   expect(by(3)).toEqual({ how: 'Three of your habits had a hand in it:', named: [{ id: 1, say: '“When someone has a week left”' }, { id: 2, say: '“When something is forgotten”' }, { id: 3, say: '“When winter is a week away”' }], more: 0 });
   expect(by(4)).toMatchObject({ how: 'Four of your habits had a hand in it:', more: 1 });
   life = having(autumn(), [...GOOD, OTHER, put('lost', '@from-wood', 'school')]);
-  expect(by(3).named.map((x) => x.say)).toEqual(['“When someone has a week left”', '“lost”', '“When winter is a week away”']);
+  expect(by(3).named.map((x) => x.say)).toEqual(['“When someone has a week left”', '“lost, but put someone from the Field at the Hill”', '“When winter is a week away”']);
 });
 
 test('whoever took somebody last is remembered, however often others are moved after that', () => {
