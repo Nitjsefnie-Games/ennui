@@ -588,7 +588,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // Whoever has seen the dot on the button comes for these.
     words.length > SOME ? h('details', { class: 'new-words' }, h('summary', {}, `New words to write with: ${quote(words.slice(0, SOME))}, and ${words.length - SOME} more.`), h('p', {}, `${quote(words.slice(SOME))}.`))
       : words.length > 0 && h('p', { class: 'new-words' }, `New words to write with: ${quote(words)}.`),
-    old.length > 0 && h('section', { class: 'caller' }, h('p', {}, old.length > 1 ? 'One of them can stay, exactly as it was.' : 'It can stay, exactly as it was.'), ...old.map((x) => h('article', {},
+    old.length > 0 && h('section', { class: 'caller' }, h('p', {}, old.length > 1 ? 'One of them can stay, exactly as it was.' : 'It can stay, exactly as it was.', ` ${sayLeaves(life)}`), ...old.map((x) => h('article', {},
       cards(game, life, x),
       beside({ name: x.name, when: x.when, ifs: x.ifs, dos: x.dos }, AT_THE_DOOR),
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),

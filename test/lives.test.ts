@@ -353,6 +353,9 @@ test('whoever is at the door says for how long, and is gone soon after they have
   const late = pass(life, 60);
   expect([callers(late).length, sayLeaves(late)]).toEqual([1, 'It will not stand there much longer.']);
   expect([callers(pass(late, 60)).length, sayLeaves(pass(late, 60))]).toEqual([0, '']);
+  // Those who come together say it of all of them, and as it is by then.
+  const all = (since: number) => sayLeaves({ ...life, pastimes: { ...life.pastimes, past: { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), door: null, crowd: [1, 2], since } } } });
+  expect([0, 60, 110].map(all)).toEqual(['They wait for another minute or two.', 'They wait for another minute or so.', 'They will not stand there much longer.']);
 });
 
 test('a hand does again what it did, a little later, and can be held still', () => {
