@@ -91,7 +91,7 @@ test('a rule of the evening of which every night says the same is named, and whe
   expect(named()).toBeUndefined();
 });
 
-test('under the worst thing stands the best that is known to do about it, and the page of habits says the same', () => {
+test('what is to be done about a habit is what the page of habits says of it, and under the worst thing it stands only where there is less of that with it', () => {
   // One that does no harm, of which nobody would look for a better way if the morning had not asked.
   const session = page('v11-pastimes-3-and-6');
   session.stir();
@@ -100,7 +100,9 @@ test('under the worst thing stands the best that is known to do about it, and th
   sleep(session);
   const worst = foremost(game, session).worst.find((x) => x.h && session.life.habits.some((y) => y.id === x.h!.id && y.on && !y.nature))!;
   const h = session.life.habits.find((x) => x.id === worst.h!.id)!;
-  const answer = first(session, (book) => bestFor(game, session, book, h, worst.kinds));
+  const against = first(session, (book) => bestFor(game, session, book, h, worst.kinds));
+  expect(against.word === 'leave' || against.then < against.was).toBe(true);
+  const answer = first(session, (book) => bestFor(game, session, book, h, []));
   for (const work = judgeAll(game, session, () => {}); !work.next().done;);
   expect(allJudged(game, session)).toBe(true);
   expect(answer.word).toBe('change');

@@ -14,33 +14,32 @@ export function lateDoor(cls: string, front: HTMLElement, behind: HTMLElement): 
 }
 
 /**
- * What is known only after the page is there has its room from the beginning: nothing below it moves when it comes. `waits` stands there until then. It is a line for what may be longer than a line: as many whole words as fit, and all of it behind them. `inside` is what is behind them where that is more than the same words. One of the class `two` has
+ * What is known only after the page is there has its room from the beginning: nothing below it moves when it comes. `waits` stands there until then. It is a line for what may be longer than a line: as many whole words as fit, and all of them once it is opened. `inside` is what else there is behind it. One of the class `two` has
  * room for two lines from the beginning: for a name of the player's own, which is read whole, and what there is to say of it.
  */
 export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el: HTMLDetailsElement; tell(say: string, more?: boolean): void } {
   const line = h('span', { class: 'cut', role: 'status' });
-  const full = inside ?? h('p', {});
-  const door = lateDoor(cls, line, full);
+  const door = lateDoor(cls, line, inside ?? h('div', {}));
   let [text, known, all] = [waits, false, false];
   const cutTo = () => cut(text, (x) => { line.textContent = quoted(x); return line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight + 1; });
   const fit = () => {
-    door.el.classList.remove('more');
+    door.el.classList.remove('more', 'whole');
     let some = cutTo();
     // A very long name is worth a third line: what tells it from the others may be its last word. One that `grows` has it for whatever it says.
     if (door.el.classList.contains('two') && some !== text && (some.length <= text.lastIndexOf('”') + 1 || door.el.classList.contains('grows'))) {
       door.el.classList.add('more');
       some = cutTo();
     }
-    line.textContent = quoted(some);
-    door.el.classList.toggle('cut-off', some !== text);
+    door.el.classList.toggle('whole', door.el.open);
+    line.textContent = quoted(door.el.open ? text : some);
     door.opens(known && (all || some !== text));
   };
   fit();
   new ResizeObserver(fit).observe(line);
+  door.el.addEventListener('toggle', fit);
   return { el: door.el, tell(say, more = !!inside) {
     if (known && say === text && more === all) return;
     [text, known, all] = [say, true, more];
-    if (!inside) full.textContent = quoted(say);
     fit();
   } };
 }

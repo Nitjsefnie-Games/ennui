@@ -14,7 +14,7 @@ import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
 import { extremes, sayCame, sayCounted, sayDeeds, sayMine, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
-import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { askAnew, foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { promisedIn, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
@@ -187,7 +187,7 @@ test('the number that stands under the habits in the evening is the number of th
     const odds = reads(session);
     // Without a match a night of hours is far worse, and two minutes would not say so.
     expect(points(odds.by)).toBeGreaterThan(10);
-    expect(sayPromiseShort(1, odds)).toBe(`Your change: worse by ${points(odds.by)}.`);
+    expect(sayPromiseShort(1, odds)).toContain(`Your change: worse by ${points(odds.by)}`);
     sleep(session);
     expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
   }
@@ -215,7 +215,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   sleep(unread);
   expect(unread.promised).toBeNull();
   const odds = reads(later);
-  expect(sayPromiseShort(2, odds)).toBe(`Your 2 changes: worse by ${points(odds.by)}.`);
+  expect(sayPromiseShort(2, odds)).toContain(`Your 2 changes: worse by ${points(odds.by)}`);
   sleep(later);
   expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
   expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
@@ -226,7 +226,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   const raw = (id: number) => through(oddsBetween(game, nightAhead(idle), { life, habits }, { life, habits: habits.map((x) => (x.id === id ? { ...x, on: false } : x)) }));
   const x = habits.find((y) => { if (!y.on || y.done === 0) return false; const { by, torn } = raw(y.id); return !torn && by !== 0 && Math.abs(by) < 50; })!;
   idle.send({ do: 'rest', id: x.id, on: false });
-  expect(sayPromiseShort(1, reads(idle))).toBe('Your change: much the same.');
+  expect(sayPromiseShort(1, reads(idle))).toMatch(/^Your change: much the same/);
   // With so few habits no number comes true often enough to be promised, whoever has seen all of it in a life before.
   const few = begun();
   few.life = { ...few.life, known: { 'rule:mind.ahead': true }, habits: few.life.habits.filter((y) => y.on).slice(0, 5) };
@@ -289,13 +289,15 @@ test('the closed line of an evening says what comes of it before anything else, 
   expect(sayPromiseShort(1, odds(220), [long])).toBe('Your change: better by 22, but more people who left with what they came with.');
   expect(sayPromiseShort(1, odds(40), [won])).toBe('Your change: better by 4.');
   expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, but more people.');
-  // Without a number what is clear is the answer, and only where nothing is it cannot be said.
+  // Without a number what is clear is the answer, and only where nothing is it is said that it comes to the same.
   expect(sayPromiseShort(2, odds(0), [won, lost])).toBe('Your 2 changes: more people.');
-  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [long])).toBe('Your change: more people who left with what they came with.');
-  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true })).toBe('Your change: better on some nights.');
-  const some = (better: number, worse: number) => sayPromiseShort(3, { better: 0, by: 0, torn: true, nights: 8, split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -20, changes: [] } } });
-  expect([some(3, 0), some(0, 2), some(2, 1)]).toEqual(['Your 3 changes: 3 of 8 nights better.', 'Your 3 changes: 2 of 8 nights worse.', 'Your 3 changes: 2 of 8 nights better, 1 worse.']);
-  for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(80);
+  expect(sayPromiseShort(1, odds(0), [long])).toBe('Your change: more people who left with what they came with.');
+  const far = { apart: 83 };
+  expect(sayPromiseShort(11, { ...odds(0), ...far })).toBe('Your 11 changes: much the same, give or take 8.');
+  expect(sayPromiseShort(10, { ...odds(660), ...far }, [lost])).toBe('Your 10 changes: better by 66, give or take 8, but fewer births.');
+  expect(sayPromiseShort(1, { ...odds(660), ...far }, [long])).toBe('Your change: better by 66, but more people who left with what they came with.');
+  expect(sayPromiseShort(1, { ...odds(40), apart: 4 })).toBe('Your change: better by 4.');
+  for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, { ...odds(by), ...far }, all).length).toBeLessThanOrEqual(80);
 });
 
 test('a rule of the evening is named with what it did and what it is worth, good or bad', () => {
@@ -482,6 +484,32 @@ test('what the evening had promised with a number is answered with the number of
   expect(promisedIn([], heard)).toEqual(heard);
   expect(promisedIn([minded], undefined, people)).toEqual(people);
   expect(promisedIn([{ say: 'less light', good: false }])).toBeUndefined();
+});
+
+test('what has been read of an evening stays so for as long as nothing is changed, also on the next page and hours later', () => {
+  const session = page(busy);
+  const [a, b] = session.life.habits.filter((y) => y.on) as [Habit, Habit];
+  session.send({ do: 'rest', id: a.id, on: false });
+  session.promises({ by: 40, to: 5, on: 'most', say: 'Your change: better by 4.' });
+  session.send({ do: 'pass', to: session.life.now + 2 * HOUR, here: true, at: 'ember' });
+  const later = page(session.text());
+  expect([session.promise?.say, later.promise?.say]).toEqual(['Your change: better by 4.', 'Your change: better by 4.']);
+  // Whoever asks it of now wants another number, and so does whoever has changed something else.
+  const anew = page(session.text());
+  askAnew(anew);
+  expect(anew.promise).toBeUndefined();
+  later.send({ do: 'rest', id: b.id, on: false });
+  expect(later.promise).toBeNull();
+});
+
+test('of several changes twice as many nights are asked, and where those do not agree it comes to the same', () => {
+  const session = page(busy);
+  for (const x of session.life.habits.filter((y) => y.on).slice(0, 2)) session.send({ do: 'rest', id: x.id, on: false });
+  const odds = through(tryAll(game, session));
+  expect(odds.nights).toBe(8);
+  expect(odds.torn).toBeUndefined();
+  expect(odds.apart).toBeGreaterThanOrEqual(0);
+  expect(session.promise?.on).toBe('most');
 });
 
 test('the number of an evening is kept with its promise, and a save from before there was one says what it said', () => {

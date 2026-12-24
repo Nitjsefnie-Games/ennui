@@ -178,8 +178,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const clear = promised?.clear && sayCounted(game, promised.clear, night.counts, through?.was);
     // What was wanted is answered before all else, and where there is room for no more that is all.
     if (clear && promised!.clear!.wanted) return brief ? clear : `${clear} ${rest('')}`;
-    // Where nights had no number it is the only one there is.
-    if (clear && (promised!.on === 'torn' || Math.abs(promised!.by) < MOVED)) return `${clear} ${came}`.trim();
+    // Where nights had no number it is the only one there is. How the night went is read whole, whatever is cut off after it.
+    if (clear && (promised!.on === 'torn' || Math.abs(promised!.by) < MOVED)) return `${came} ${clear}`.trim();
     return rest(clear && !brief ? ` ${clear}` : '');
   };
   /** Those that have a line of their own, and what was done to the others stands behind the line for all of them. */
@@ -268,10 +268,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       through = book ?? through;
       if (came && through?.came !== undefined && !result) {
         result = sayCame(through.came, promised, gain(through.undone!, through.was!));
-        full.textContent = quoted(said(false, result));
-        // What stands in the line whole is not said behind it once more.
+        // What stands in the line is not said behind it once more.
         const same = said(false, result).replace(' about ', ' ') === said(true, result);
-        full.classList.toggle('same', same);
+        full.textContent = same ? '' : quoted(said(false, result));
         came.tell(said(true, result), !same || each.childElementCount > 0);
       }
     },

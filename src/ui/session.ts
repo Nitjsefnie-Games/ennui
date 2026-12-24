@@ -288,8 +288,12 @@ export class Session {
     return this.#evening;
   }
   /** Somebody has been told what is to come of all of that together. That is what they are told in the morning that it was to be. */
-  promises(said: Said): void {
+  promises(said?: Said): void {
     this.#promise = said;
+  }
+  /** What they have been told, for as long as nothing has been changed since. */
+  get promise(): Said | null | undefined {
+    return this.#promise;
   }
 
   /** Lays habits to rest, all at once. */
