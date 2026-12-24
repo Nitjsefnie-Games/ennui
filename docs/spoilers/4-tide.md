@@ -7,6 +7,12 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
 
 - **The verb** is *dig here, heap it there*, with a finger drawn through the sand. The bucket holds six spadefuls, so whatever
   is dug has to go somewhere, and a habit that only digs ends up standing beside its own hole.
+  - *Nothing is done before the finger is lifted.* Until then the squares that are meant stand on the chart, and beside the finger, larger, what it covers. Drawn on, it takes in more squares,
+    and drawn back over them it lets go of them. Whoever has rested on the first one moves that one square about, as with everything that there is only one of. Off the chart it means nothing.
+    What has been put somewhere stays in the hand, so that it can be moved on until it stands right.
+  - *What would come of it* is there as well: the way that those who cross the shore would take then, and in words whether the water would go over a heap. A square on which nothing would come of it is crossed out, with the reason below the chart.
+  - The squares in which something was done stay marked for six seconds. A mouse shows its square before it is pressed, and the arrow keys theirs.
+  - *To and fro is worth nothing.* There is no ennui in digging out what a hand has heaped up since the water was last out, in filling up what it has dug, or in moving the same thing a second time.
 - **Three rules for every cell:** water runs down, running water carries ground along and lays it down where it slows, and
   ground that is too steep slides. Channels wander, silt up, break out and leave islands without being told to. Shallow
   sea throws sand up towards the land. Reeds take where it is damp and fresh, hold the bank, and choke what they hold.
@@ -32,7 +38,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     leaves, and the heron with it.
 - **Things surface** in the mud and are dug out: a left shoe, a jar with a mark on its bottom, a worn spoon, a watch, candle
   ends with your thumb in them, your own spade. Three of them can be put somewhere: the bell rings when water reaches it, so a
-  habit can listen for a place; the door lets water out and not back; what the stone stands on never wears away.
+  habit can listen for a place; the door lets water out and not back; what the stone stands on never wears away. Whoever crosses the shore walks through neither the stone nor the door.
 - **What comes ashore** wants one of two answers, and each changes the ground: a whale, a boat, geese, an egg, a chair, a mole,
   somebody with a jar, a light at sea, a storm. The whale's way to the sea is dug by hand. Unanswered, and the page says so, they
   settle it themselves after two tides. When all of them have
@@ -51,7 +57,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
 - **A day off for the sea.** After ten minutes of company it is late once, after twenty it sits down on its way in, and after half an hour, when nothing else that takes a great deal is open, there is a chair out on the sand: it has never had a
   day off, and somebody would have to come in for it.
   - It takes 40 ennui and 3 for each of those who live there, 60 at most. The chair says how much of it there is. It can be promised, which holds the price, and no habit spends what is put by.
-  - *The player is the sea.* A finger on the chart, or a thread below it, says how far in the water stands, and the water does it a little later. There is no spade meanwhile and no habit.
+  - *The player is the sea.* A finger on the chart, a thread below it, or the keys “Out” and “In” at either end of that say how far in the water stands, and the water does it a little later. There is no spade meanwhile and no habit.
   - Up to five of them come down to the water, each higher up than the one before, and tell the sea what they think of whoever lives up there. What they say goes by what was done to them (*They remember*): the heron has been driven off three times by a
     spade with nobody on it, the otter shows the door that it was given, the beaver would miss them and has never said so. Then each says how it would like the sea to be.
   - They are heard for as long as the water is near enough. It creeps in by itself while somebody reads. Whoever gets wet feet goes, and what they were going to say is never heard. After a minute of waiting they speak up, so nobody can be missed for good by being slow.
@@ -86,8 +92,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   abreast, and go inland towards the light. The village and the candle each see them at once.
 - **Whoever has been here before** meets those who cross the shore, from the first half minute on. In a second life the boots
   come back down out of the hills, five abreast, and want to get to a boat on the other side. They go straight on, and at whatever is
-  higher than a knee, or water that is deeper, they turn, always the same way. The chart shows as a dotted line where that leads as the
-  ground lies now, so every spadeful bends it, and the river bends it back. The first turn left, the next right, the third
+  higher than a knee, a stone and a door among it, or water that is deeper, they turn, always the same way. The chart shows as a dotted line with arrows where that leads as the
+  ground lies now, and whether it ends at the boat, in a circle or in front of something, so every spadeful bends it, and the river bends it back. The first turn left, the next right, the third
   the one and then the other, and the last is one boot that goes to wherever the hand was. Then the boat brings back the order, to be signed
   again or folded into a boat. In a third life the feet come up out of the sea for the boots they had left standing. They keep to the
   wet, so what was a causeway has to be a channel. Later lives get the one or the other in turn. Habits hear them halt, or draw level with where

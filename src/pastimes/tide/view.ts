@@ -4,12 +4,12 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
-import { chart, type Fields } from './chart.ts';
+import { chart, drawn, lapse, type Fields } from './chart.ts';
 import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
 import { shy, STAYS, STILL } from './friend.ts';
 import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
-import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, seaDoes, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
+import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, seaDoes, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
 
@@ -18,6 +18,12 @@ const TOOLS = ['bell', 'door', 'stone', 'stick'] as const;
 type Tool = 'dig' | 'heap' | (typeof TOOLS)[number];
 /** Seconds for which a new name stands on the chart, whether or not a habit uses it. */
 const NEW = 100;
+/** Milliseconds after which a finger that has not moved wants to aim and not to draw, and for which it is said and shown what came of it, or said that nothing did where there is something to decide. */
+const [RESTS, SHOWN, BRIEFLY] = [400, 6000, 3000] as const;
+/** Pixels by which it moves without meaning to. */
+const SHAKES = 4;
+/** So far over the edge of a square, in squares, a finger is still on it: it rolls as it is lifted. */
+const EDGE = 0.2;
 
 function svg(f: Figure, box = '-3 -1 30 27'): SVGSVGElement {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -64,11 +70,15 @@ function weather(s: Tide): string {
 }
 
 const crowd = (m: March): string => (m.cast === 'boots' ? (m.n === 1 ? 'one boot' : `${m.n} boots in step`) : m.turns === 0 ? 'one pair of bare feet' : `${m.n} pairs of bare feet`);
-/** What is at a place, for whoever cannot see it. */
-function tell(s: Tide, i: number, turned: boolean): string {
-  const [x, y] = [i % W, Math.floor(i / W)];
-  return `${turned ? `${y + 1} across, ${W - x} down` : `${x + 1} across, ${y + 1} down`}. ${what(s, i)}`;
+/** Who crosses the shore, where to, and where they would end up, for whoever cannot see the way that is drawn. */
+function walk(s: Tide, m: March): string {
+  const { at, say } = crossing(s);
+  return `${crowd(m)}, ${lies(m.at)}. They want to get to ${lies(m.to)}. ${say}${at === m.to ? '' : ` That is ${lies(at)}.`}`;
 }
+/** What is at a place, for whoever cannot see it. */
+const tell = (s: Tide, i: number): string => `${lies(i)}. ${what(s, i)}`;
+/** Where that is, the same whichever way the chart lies. */
+const lies = (i: number): string => `${Math.floor(i / W) + 1} from the hills and ${(i % W) + 1} along`;
 function what(s: Tide, i: number): string {
   if (i >= SEA) return 'The sea.';
   const w = s.water[i]!;
@@ -111,7 +121,7 @@ export const tideView: View = {
     const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
     return [
       weather(s), s.choked ? 'The river does not reach the sea.' : '', living.length > 0 ? `Here: ${living.join(', ')}.` : '',
-      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? `${crowd(s.march)}, ${Math.floor(s.march.at / W) + 1} from the hills and ${(s.march.at % W) + 1} along. They want to get to ${Math.floor(s.march.to / W) + 1} and ${(s.march.to % W) + 1}. ${crossing(s).say}` : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
+      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? walk(s, s.march) : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${lies(s.lies)}.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
     ].filter(Boolean).join(' ');
   },
   now(life) {
@@ -186,7 +196,13 @@ export const tideView: View = {
     /** Where things are drawn, on their way to where they are. */
     const eyes = new Map<string, [number, number]>();
 
+    /** What a finger is on, and nothing is done there before it is lifted: every square of the way that it has been drawn, or one, where it is there to aim. */
+    let aim: { cells: number[]; last: number; one: boolean; out: boolean; rested: boolean | undefined; from: { ms: number; x: number; y: number }; x: number; y: number; finger: boolean } | undefined;
+    /** There has been another size since it came down. */
+    let resized = false;
     const fit = () => {
+      // Nothing gets another size under a finger.
+      if ((resized = !!aim)) return;
       const { clientWidth: w, clientHeight: hgt } = frame.parentElement!;
       turned = w > hgt * 1.1;
       const [cols, rows] = turned ? [H, W] : [W, H];
@@ -209,7 +225,7 @@ export const tideView: View = {
     const under = (e: PointerEvent): [number, number] => {
       const r = frame.getBoundingClientRect();
       const [px, py] = [(e.clientX - r.left - frame.clientLeft) / size, (e.clientY - r.top - frame.clientTop) / size];
-      return turned ? [Math.floor(W - py), Math.floor(px)] : [Math.floor(px), Math.floor(py)];
+      return turned ? [W - py, px] : [px, py];
     };
 
     /** Shows where ground was dug or heaped since the last look, whoever did it, and a spade when it was a habit. */
@@ -235,9 +251,36 @@ export const tideView: View = {
       host.deed(tool, { at: `c${i}` });
       const now = state(host.life());
       if (tool === 'dig' || tool === 'heap' ? now.bucket === before.bucket : now[tool] !== i) return false;
-      if (tool !== 'dig' && tool !== 'heap') tool = now.bucket === '' ? 'dig' : 'heap';
-      show();
+      if (tool === 'dig' || tool === 'heap') {
+        const was = marks.findIndex((x) => x.i === i);
+        marks.splice(was < 0 ? marks.length : was, 1, { i, key: tool, till: performance.now() + SHOWN });
+      }
+      // It stands where it has been put, and is not seen to walk there.
+      else eyes.set(tool, spot(i));
       return true;
+    }
+    /** Why nothing would come of what is in the hand there, once so many spadefuls more have been taken or put down. */
+    function hinders(s: Tide, i: number, more = 0): string {
+      if (tool === 'dig' && s.bucket.length + more >= ROOM) return 'The bucket is full. Some of it has to be heaped up first.';
+      if (tool === 'heap' && s.bucket.length <= more) return more > 0 ? 'There is no more than that in the bucket.' : 'The bucket is empty. Something has to be dug first.';
+      if (tool !== 'dig' && tool !== 'heap' && s[tool] === i) return 'That is where it is already.';
+      return i >= SEA ? 'That is the sea. It keeps nothing that it is given.' : i === s.stone ? 'The stone lies there, and does not move over.' : '';
+    }
+    /** What would come of it, or has: where they would get to then, and that a heap is not to be seen. */
+    function comes(s: Tide, i: number, as?: string): string {
+      return [
+        s.march && s.march.at >= 0 && s.march.turns !== 0 ? crossing(s, as).say : '',
+        tool === 'heap' && s.water[i]! > 2 ? (as ? 'The water would still go over it.' : 'The water still goes over it.') : '',
+      ].filter(Boolean).join(' ');
+    }
+    /** Does it in all of these squares, and says why where nothing came of it. */
+    function does(s: Tide, cells: readonly number[], last: number): boolean {
+      const why = cells.includes(last) ? '' : hinders(s, last, cells.length);
+      const did = cells.filter(touch).length > 0;
+      const now = state(host.life());
+      const text = did ? comes(now, last) : why || hinders(now, last) || 'Nothing came of that.';
+      note = { text, did, till: performance.now() + (did || ask.childElementCount === 0 ? SHOWN : BRIEFLY) };
+      return did;
     }
     /** A full bucket wants emptying, and an empty one filling. */
     function turn() {
@@ -247,7 +290,12 @@ export const tideView: View = {
       show();
     }
 
-    let at: [number, number] | undefined;
+    /** The square under a mouse that is not pressed. */
+    let hover = NONE;
+    /** What is meant at this moment, by a finger, a mouse or the keys, and the square on which nothing would come of it. */
+    let meant: { cells: readonly number[]; not: readonly number[] } = { cells: [], not: [] };
+    let note: { text: string; did: boolean; till: number } | undefined;
+    const marks: { i: number; key: 'dig' | 'heap'; till: number }[] = [];
     /** How high the sea is to stand, for as long as a finger holds it there. */
     let held: number | undefined;
     const hold = (e: PointerEvent) => {
@@ -257,32 +305,68 @@ export const tideView: View = {
       held = Math.round(Math.max(OUT, Math.min(IN, 657 - 34 * down)) / STEP) * STEP;
       if (state(host.life()).off.level !== held) host.deed('pull', { to: String(held) });
     };
-    const stroke = (e: PointerEvent) => {
-      if (state(host.life()).off.on) return hold(e);
+    /** The square under it, or the one that it was on for as long as it is hardly over the edge of that. */
+    function squareAt(e: PointerEvent, was = NONE): number {
       const [x, y] = under(e);
-      const from = at ?? [x, y];
-      const steps = Math.max(Math.abs(x - from[0]), Math.abs(y - from[1]), at ? 0 : 1);
-      for (let k = 1; k <= steps; k++) {
-        const cx = Math.round(from[0] + ((x - from[0]) * k) / steps);
-        const cy = Math.round(from[1] + ((y - from[1]) * k) / steps);
-        if (cx < 0 || cx >= W || cy < 0 || cy >= H) continue;
-        cursor = cy * W + cx;
-        touch(cursor);
-      }
-      at = [x, y];
-    };
+      const off = (v: number, c: number) => Math.max(c - v, v - c - 1);
+      if (was >= 0 && off(x, was % W) < EDGE && off(y, Math.floor(was / W)) < EDGE) return was;
+      return x < 0 || x >= W || y < 0 || y >= H ? NONE : Math.floor(y) * W + Math.floor(x);
+    }
+    /** The finger is on another square. */
+    function goesOn(to: number) {
+      const s = state(host.life());
+      const can = (i: number, after: number) => hinders(s, i, after) === '';
+      aim!.cells = aim!.one ? [to].filter((i) => can(i, 0)) : drawn(aim!.cells, aim!.last, to, can);
+      aim!.last = to;
+    }
     over.addEventListener('pointerdown', (e) => {
+      if (aim || !e.isPrimary) return;
       keys = false;
       over.setPointerCapture(e.pointerId);
-      at = undefined;
-      stroke(e);
+      if (state(host.life()).off.on) return hold(e);
+      const i = squareAt(e);
+      if (i < 0) return;
+      const r = frame.getBoundingClientRect();
+      const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+      aim = { cells: [], last: i, one: tool !== 'dig' && tool !== 'heap', out: false, rested: e.pointerType === 'mouse' ? false : undefined, from: { ms: e.timeStamp, x, y }, x, y, finger: e.pointerType !== 'mouse' };
+      note = undefined;
+      goesOn(i);
+      cursor = i;
+      show();
     });
-    over.addEventListener('pointermove', (e) => { if (at || held !== undefined) stroke(e); });
-    const lift = () => {
+    over.addEventListener('pointermove', (e) => {
+      if (held !== undefined) return hold(e);
+      if (!e.isPrimary) return;
+      if (!aim) {
+        const was = hover;
+        hover = e.pointerType === 'mouse' ? squareAt(e, hover) : NONE;
+        if (hover !== was) show();
+        return;
+      }
+      const r = frame.getBoundingClientRect();
+      [aim.x, aim.y] = [e.clientX - r.left, e.clientY - r.top];
+      // Whoever has rested there has looked at where they are, and moves over because it is the wrong square.
+      if (aim.rested === undefined && Math.hypot(aim.x - aim.from.x, aim.y - aim.from.y) > SHAKES) aim.rested = e.timeStamp - aim.from.ms > RESTS;
+      if (aim.rested) aim.one = true;
+      const i = squareAt(e, aim.last);
+      if (i === aim.last && !aim.out) return;
+      aim.out = i < 0;
+      if (i >= 0 && i !== aim.last) goesOn(i);
+      show();
+    });
+    over.addEventListener('pointerleave', () => { hover = NONE; show(); });
+    const lift = (e: PointerEvent) => {
       held = undefined;
-      if (!at) return;
-      at = undefined;
-      turn();
+      if (!aim || !e.isPrimary) return;
+      const { cells, last, out } = aim;
+      aim = undefined;
+      hover = e.pointerType === 'mouse' && !out ? last : NONE;
+      if (resized) fit();
+      if (e.type === 'pointerup' && !out) {
+        cursor = last;
+        does(state(host.life()), cells, last);
+        turn();
+      } else show();
     };
     over.addEventListener('pointerup', lift);
     over.addEventListener('pointercancel', lift);
@@ -295,26 +379,39 @@ export const tideView: View = {
         e.preventDefault();
         return host.deed('pull', { to: String(Math.max(OUT, Math.min(IN, Math.round(off.level / STEP) * STEP + by * STEP))) });
       }
-      let said = '';
+      let [said, then] = ['', ''];
       const step = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.key];
       if (step) {
         // Lying on its side, right is towards the sea.
         const [dx, dy] = turned ? [-step[1], step[0]] : step;
         const [x, y] = [cursor % W + dx, Math.floor(cursor / W) + dy];
         if (x >= 0 && x < W && y >= 0 && y < H) cursor = y * W + x;
+        const s = state(host.life());
+        then = ` ${hinders(s, cursor) || comes(would(s, tool, [cursor]), cursor, 'Then')}`;
       } else if (e.key === 'Enter' || e.key === ' ') {
-        const [used, did] = [tool, touch(cursor)];
+        const used = tool;
+        const s = state(host.life());
+        const did = does(s, hinders(s, cursor) ? [] : [cursor], cursor);
+        const came = note!.text;
         turn();
         const { bucket } = state(host.life());
         const next = tool === used ? '' : `, and your hand is for ${tool === 'dig' ? 'digging' : 'heaping'} now`;
-        said = `${!did ? 'Nothing doing' : used === 'dig' ? 'Dug' : used === 'heap' ? 'Heaped' : `The ${used} is here now`}. ${bucket.length} of ${ROOM} in the bucket${next}. `;
+        said = `${!did ? came : `${used === 'dig' ? 'Dug' : used === 'heap' ? 'Heaped' : `The ${used} is here now`}. ${came}`} ${bucket.length} of ${ROOM} in the bucket${next}. `;
       } else return;
       e.preventDefault();
       keys = true;
-      spoken.textContent = said + tell(state(host.life()), cursor, turned);
+      hover = NONE;
+      show();
+      spoken.textContent = said + tell(state(host.life()), cursor) + then;
     });
 
-    const button = (key: Tool, say: string) => h('button', { 'data-tool': key, onclick: () => { tool = key; asked = undefined; show(); } }, say);
+    const button = (key: Tool, say: string) => h('button', { 'data-tool': key, onclick: () => {
+      const { bucket } = state(host.life());
+      if (key === 'dig' && bucket.length >= ROOM) return host.hinder('The bucket is full. Some of it has to be heaped up first.');
+      if (key === 'heap' && bucket === '') return host.hinder('The bucket is empty. Something has to be dug first.');
+      [tool, asked, note] = [key, undefined, undefined];
+      show();
+    } }, say);
     const loads = h('div', {}, ...Array.from({ length: ROOM }, () => h('i')));
     const pail = h('div', { class: 'pail', 'aria-hidden': 'true' }, loads, svg({ ink: BUCKET }, '0 0 38 46'));
     const dig = button('dig', 'Dig');
@@ -359,12 +456,15 @@ export const tideView: View = {
         for (const kind of KINDS) folk[kind].setAttribute('aria-pressed', 'false');
         asked = undefined;
         trouble = NONE;
+        aim = undefined;
         if (held !== undefined && s.off.level !== held) host.deed('pull', { to: String(held) });
         return;
       }
+      // The otter may have it by now.
+      if (tool !== 'dig' && tool !== 'heap' && s[tool] === NONE) [tool, aim] = ['dig', undefined];
       for (const [key, el] of [['dig', dig], ['heap', heap], ...TOOLS.map((k) => [k, things[k]] as const)] as const) set(el, 'aria-pressed', String(tool === key));
-      dig.disabled = s.bucket.length >= ROOM;
-      heap.disabled = s.bucket === '';
+      set(dig, 'aria-disabled', String(s.bucket.length >= ROOM));
+      set(heap, 'aria-disabled', String(s.bucket === ''));
       set(heap, 'aria-label', `Heap, ${s.bucket.length} in the bucket`);
       [...loads.children].forEach((x, i) => { x.className = i >= s.bucket.length ? '' : s.bucket[i] === 'r' ? 'full roots' : 'full'; });
       for (const key of TOOLS) {
@@ -410,8 +510,13 @@ export const tideView: View = {
       if (how && m && how.textContent !== crossing(s).say) how.textContent = crossing(s).say;
       const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);
       trouble = guest && (asked === 'march' || !s.folk[asked!]) ? guest.at : NONE;
-      const text = asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
-      const thing = asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined);
+      if (note && performance.now() > note.till) note = undefined;
+      const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
+      // What is to be decided is not covered for what can be seen on the chart.
+      const now = aims ?? (note?.did && answers.length > 0 ? undefined : note?.text || (hover >= 0 && answers.length === 0 ? hinders(s, hover) : ''));
+      says.parentElement!.classList.toggle('aims', !!now);
+      const text = now ? now : asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
+      const thing = now ? undefined : asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined);
       const hands = thing && host.habits(thing, thing === 'march' ? crowd(m!) : `the ${thing === 'folk' ? 'hut' : thing}`);
       const print = `${text}|${thing}|${!!hands}`;
       if (says.dataset.print !== print) {
@@ -518,11 +623,11 @@ export const tideView: View = {
       }
     }
 
-    /** The empty space, filling up. */
-    function space(s: Tide, t: number) {
-      const [a, b] = [on(SPACE[0]! % W + 0.1, 14.1), on((SPACE.at(-1)! % W) + 0.9, 14.9)];
+    /** Where something has to be done, from one square to another, `full` of what has been so far. */
+    function field(from: number, till: number, full: number, t: number) {
+      const [a, b] = [on((from % W) + 0.1, Math.floor(from / W) + 0.1), on((till % W) + 0.9, Math.floor(till / W) + 0.9)];
       const [x, y, w, l] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
-      g.fillStyle = `rgba(165, 143, 101, ${0.2 + (0.7 * s.agreed) / ROOM})`;
+      g.fillStyle = `rgba(165, 143, 101, ${0.2 + 0.7 * full})`;
       g.fillRect(x, y, w, l);
       g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
       g.lineWidth = 2;
@@ -561,28 +666,44 @@ export const tideView: View = {
       }
     }
 
+    /** The way that somebody would go, with an arrow on every third step, and how it ends: before the boat, in a circle, before something, or under the finger. */
+    function leads(m: March, { way, end }: ReturnType<typeof ahead>) {
+      const all = [...way.map(spot), ...(end === 'home' ? [spot(m.to)] : [])];
+      g.lineCap = g.lineJoin = 'round';
+      g.beginPath();
+      all.forEach((p, n) => g[n === 0 ? 'moveTo' : 'lineTo'](...p));
+      inks(2.5, [2, size * 0.2]);
+      const r = size * 0.16;
+      g.beginPath();
+      all.forEach(([x, y], n) => {
+        if (n % 3 !== 2) return;
+        const [a, b] = all[n - 1]!;
+        const [dx, dy] = [Math.sign(Math.round(x - a)) * r, Math.sign(Math.round(y - b)) * r];
+        g.moveTo(x - dx - dy, y - dy + dx);
+        g.lineTo(x, y);
+        g.lineTo(x - dx + dy, y - dy - dx);
+      });
+      const [x, y] = all.at(-1)!;
+      const l = size * 0.34;
+      if (end === 'stuck') for (const d of [1, -1]) { g.moveTo(x - l, y - l * d); g.lineTo(x + l, y + l * d); }
+      else if (end === 'round') { g.moveTo(x + l * 0.8, y + l * 0.6); g.arc(x, y, l, 0.6, 5.6); }
+      else { g.moveTo(x + l, y); g.arc(x, y, l, 0, 6.3); }
+      inks(2.5);
+    }
     /** Whoever is crossing, the way they would go as things are, and what they are on their way to. */
     function column(s: Tide, m: March, t: number, k: number) {
       const [gx, gy] = spot(m.to);
       if (m.cast === 'boots') stand('boat', gx, gy + size * 0.5, 1.7);
       else for (let n = 0; n < 5; n++) stand('boot', gx + (n - 2) * size * 0.34, gy + size * 0.35, 0.5);
-      if (m.turns !== 0) {
-        const { way, end } = ahead(s);
-        g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
-        g.lineWidth = 2;
-        g.setLineDash([2, size * 0.2]);
-        g.lineCap = 'round';
-        g.beginPath();
-        way.forEach((i, n) => g[n === 0 ? 'moveTo' : 'lineTo'](...spot(i)));
-        g.stroke();
-        g.setLineDash([]);
-        const [x, y] = spot(way.at(-1)!);
-        const r = size * 0.18;
-        g.beginPath();
-        if (end === 'stuck') for (const d of [1, -1]) { g.moveTo(x - r, y - r * d); g.lineTo(x + r, y + r * d); }
-        else if (end === 'round') g.arc(x, y, r * 1.3, 0.6, 5.6);
-        g.stroke();
+      const now = ahead(s);
+      const then = meant.cells.length > 0 ? ahead(would(s, tool, meant.cells)) : now;
+      const other = then.end !== now.end || then.way.join() !== now.way.join();
+      if (other) {
+        g.globalAlpha *= 0.4;
+        leads(m, now);
+        g.globalAlpha = 1 - fog * 0.93;
       }
+      leads(m, then);
       const [x, y] = glide('column', m.at, k);
       // Side by side is across the way they face.
       const [ax, ay] = on(m.dir % 2 === 0 ? 1 : 0, m.dir % 2 === 0 ? 0 : 1).map((v, j) => v - on(0, 0)[j]!) as [number, number];
@@ -596,6 +717,49 @@ export const tideView: View = {
         // Prints are seen from above, so they point the way they are going.
         else stand('foot', x + ax * off - fx * size * 0.2, y + ay * off - fy * size * 0.2 - size * 0.4 - lift, small(m) ? 0.42 : 0.6, Math.atan2(fx, -fy), n % 2 === 1);
       }
+    }
+
+    /** Squares of the chart that are meant, or in which a hand has just done something: a hole points down and a heap up, and what cannot be done is crossed out. */
+    function squares(cells: readonly number[], key: Tool, not = false) {
+      for (const i of cells) {
+        const [x, y] = spot(i);
+        const [r, d] = [size / 2, size * 0.2 * (key === 'dig' ? 1 : -1)];
+        g.beginPath();
+        g.rect(x - r, y - r, size, size);
+        if (not) for (const k of [1, -1]) { g.moveTo(x - r, y - r * k); g.lineTo(x + r, y + r * k); }
+        else if (key === 'dig' || key === 'heap') { g.moveTo(x - size * 0.24, y - d / 2); g.lineTo(x, y + d); g.lineTo(x + size * 0.24, y - d / 2); }
+        inks(2);
+        if (!not && key !== 'dig' && key !== 'heap') stand(key, x, y + size * 0.4, 1);
+      }
+    }
+    /** Draws the line that has been laid, so that it shows on sand and on water. */
+    function inks(wide: number, dash: readonly number[] = []) {
+      g.setLineDash([]);
+      g.strokeStyle = night > 0.5 ? 'rgba(12, 24, 32, 0.8)' : 'rgba(250, 250, 242, 0.85)';
+      g.lineWidth = wide + 3;
+      g.stroke();
+      g.setLineDash([...dash]);
+      g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
+      g.lineWidth = wide;
+      g.stroke();
+      g.setLineDash([]);
+    }
+    /** What a finger covers, beside it and larger. */
+    function lens(x: number, y: number) {
+      const [w, l] = [over.clientWidth, over.clientHeight];
+      const r = Math.min(58, l / 4);
+      const far = r + 34;
+      const [cx, cy] = [[x, y - far], [x - far, y], [x + far, y], [x, y + far]].find(([a, b]) => a! >= r && a! <= w - r && b! >= r && b! <= l - r) ?? [x < w / 2 ? w - r : r, Math.max(r, Math.min(l - r, y))];
+      const [ratio, half] = [over.width / w, r / 1.8];
+      g.save();
+      g.beginPath();
+      g.arc(cx!, cy!, r, 0, 6.3);
+      g.clip();
+      for (const c of [land, over]) g.drawImage(c, (x - half) * ratio, (y - half) * ratio, 2 * half * ratio, 2 * half * ratio, cx! - r, cy! - r, 2 * r, 2 * r);
+      g.restore();
+      g.beginPath();
+      g.arc(cx!, cy!, r, 0, 6.3);
+      inks(2);
     }
 
     function ring([x, y]: [number, number], t: number) {
@@ -744,7 +908,7 @@ export const tideView: View = {
           way = road(s);
           show();
         }
-        const dt = Math.min(0.1, (ms - last) / 1000);
+        const dt = lapse(last, ms);
         last = ms;
         const calm = reduced();
         const t = calm ? 1 : ms / 1000;
@@ -783,22 +947,31 @@ export const tideView: View = {
         if (s.off.on) edge(s, t, glideRate);
         else eyes.delete('speaker');
         if (s.stick >= 0) { const [x, y] = glide('stick', s.stick, glideRate); stand('stick', x, y, 1.1); }
+        const one = aim ? NONE : keys && document.activeElement === frame ? cursor : hover;
+        meant = s.off.on ? { cells: [], not: [] } : aim ? { cells: aim.out ? [] : aim.cells, not: aim.out || aim.cells.includes(aim.last) ? [] : [aim.last] } : one < 0 ? { cells: [], not: [] } : hinders(s, one) ? { cells: [], not: [one] } : { cells: [one], not: [] };
         if (s.march && s.march.at >= 0) column(s, s.march, t, glideRate);
         else eyes.delete('column');
         if (!s.off.on) words(life, s);
         lines(s, true);
-        if (s.whole && s.drawn) space(s, t);
+        if (s.whole && s.drawn) field(SPACE[0]!, SPACE.at(-1)!, s.agreed / ROOM, t);
+        if (s.path > 0) field(s.spot - 1, SEA - W + (s.spot % W) + 1, 0, t);
         g.globalAlpha = 1;
         const at = asked && asked !== 'march' && s.folk[asked] && eyes.get(asked);
         if (at) ring(at, t);
         else if (asked && trouble >= 0) ring(spot(trouble), t);
         if (tool !== 'dig' && tool !== 'heap' && s[tool] >= 0) ring(spot(s[tool]), t);
-        if (keys && document.activeElement === frame) {
-          const [x, y] = spot(cursor);
-          g.strokeStyle = '#a23a1e';
-          g.lineWidth = 2;
-          g.strokeRect(x - size / 2, y - size / 2, size, size);
+        for (let i = marks.length - 1; i >= 0; i--) {
+          const { i: cell, key, till } = marks[i]!;
+          const left = (till - performance.now()) / 1000;
+          if (left <= 0) marks.splice(i, 1);
+          else {
+            g.globalAlpha = Math.min(1, left / 2);
+            squares([cell], key);
+          }
         }
+        g.globalAlpha = 1;
+        squares(meant.cells, tool);
+        squares(meant.not, tool, true);
         for (let i = spades.length - 1; i >= 0; i--) {
           const p = spades[i]!;
           const left = p.till - ms / 1000;
@@ -822,6 +995,7 @@ export const tideView: View = {
           g.fillStyle = `rgba(110, 98, 74, ${0.8 * (1 - p.age)})`;
           g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
         }
+        if (aim?.finger && !aim.out) lens(aim.x, aim.y);
       },
       destroy() {
         watcher.disconnect();
