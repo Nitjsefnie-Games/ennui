@@ -108,7 +108,9 @@ export const understudyView: View = {
     /** Opens a card as it was left, and leaves the one that is open. */
     const turnTo = (s: Understudy, id: number) => { [open, changes] = [id, left.get(cardOf(s, id)) ?? {}]; [last, line] = [id > 0 ? id : last, '']; };
     const change = (s: Understudy, to: Changes) => { changes = to; if (Object.keys(to).length > 0) left.set(cardOf(s, open), to); else left.delete(cardOf(s, open)); };
-    const isChanged = (s: Understudy, id: number) => left.has(cardOf(s, id)) && h('small', {}, ' You have changed it.');
+    const isChanged = (s: Understudy, id: number) => left.has(cardOf(s, id)) && 'You have changed it.';
+    /** What there is to know of a card, below what stands on it. A voice makes a pause between the two. */
+    const noted = (...all: (string | false)[]) => { const said = all.filter(Boolean).join(' '); return said && h('small', {}, h('span', { class: 'unseen' }, '. '), said); };
     /** All there was to read at the ring that was pressed. */
     let pressed: (Record<Sense, number> & { at: number; where: string }) | undefined;
     let drawn = '';
@@ -404,7 +406,7 @@ export const understudyView: View = {
           if (!whose && !far && !useful.has(id) && !working) { working = true; use(s, tonight, c); }
           const none = !whose && !far && useful.get(id)?.size === 0;
           return h('button', { 'data-key': `card${c.id}`, class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}${s.fresh === c.id ? ' new' : ''}${far || none ? ' idly' : ''}${c.ifs.length > 1 ? ' wordy' : ''}`, onclick: () => { [refused, gone, opened] = ['', '', true]; if (far) refused = 'That one is out of reach tonight: they are sitting under it.'; else turnTo(s, c.id); again(); } },
-            `${say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${say(q)}, `)), c.dos.map((d) => say(d)).join(' and '), ...(far ? [h('small', {}, ' Out of reach.')] : none ? [h('small', {}, ' Not tonight.')] : all.length > 0 && !whose ? [h('small', {}, ` They know ${all.length === 1 ? 'a trick' : `${all.length} tricks`}.`)] : []), !whose && isChanged(s, c.id) || '');
+            `${say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${say(q)}, `)), c.dos.map((d) => say(d)).join(' and '), noted(far ? 'Out of reach.' : none ? 'Not tonight.' : all.length > 0 && !whose && `They know ${all.length === 1 ? 'a trick' : `${all.length} tricks`}.`, !whose && isChanged(s, c.id)));
         }));
         if (s.evenings > 2 || s.none) wall.append(button('Nothing for tonight', () => { sure = true; }, { class: 'none' }));
         if (!both || mine.length < 2) return [leave.hidden, go.hidden] = [true, true];
@@ -635,7 +637,7 @@ export const understudyView: View = {
       if (!mine) {
         wall.replaceChildren(names, ...PLAIN.map((c) => {
           const has = sat.mine.find((x) => x.id === c.id);
-          return h('button', { 'data-key': `card${c.id}`, class: `pinned${has ? '' : ' bare'}`, onclick: () => { [last, refused, page] = [c.id, '', '']; if (has) turnTo(s, c.id); else host.deed('guess', { card: String(c.id), way: 'plain' }); again(); } }, has ? cardSaid(has) : `Nobody does anything here. Anybody would ${say(c.dos[0]!)}.`, has ? isChanged(s, c.id) || '' : '');
+          return h('button', { 'data-key': `card${c.id}`, class: `pinned${has ? '' : ' bare'}`, onclick: () => { [last, refused, page] = [c.id, '', '']; if (has) turnTo(s, c.id); else host.deed('guess', { card: String(c.id), way: 'plain' }); again(); } }, has ? cardSaid(has) : `Nobody does anything here. Anybody would ${say(c.dos[0]!)}.`, has ? noted(isChanged(s, c.id)) : '');
         }));
         away();
         // All of them are open: what is missing is on the cards.

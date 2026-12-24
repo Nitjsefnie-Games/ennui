@@ -77,7 +77,8 @@
 /* Theirs hang where the player's did, and are written with another pen. */
 .nextdoor .pinned.theirs { font-style: italic; color: var(--theirs); background: #f3f6ef; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45), 0 0 0 5px var(--bare); }
 .nextdoor .pinned.new { outline: 2px dashed var(--theirs); outline-offset: 3px; }
-.nextdoor .pinned small { font-size: 0.7rem; font-style: normal; color: var(--dim); }
+/* A note about a card is no part of it: a line of its own, in the colour and the letters of whatever is not written there. */
+.nextdoor .pinned small { display: block; margin-top: 2px; font: 600 0.7rem/1.15 sans-serif; color: var(--guest); }
 .nextdoor .pinned.open { font-size: 0.92rem; line-height: 1.22; transform: none; min-height: 0; padding: 9px 10px 6px; }
 .nextdoor .pinned.open:has(p) { display: flex; gap: 4px; align-items: center; min-height: 50px; padding: 6px 6px 4px 10px; }
 .nextdoor .pinned.open p { flex: 1; }
