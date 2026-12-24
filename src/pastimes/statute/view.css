@@ -284,11 +284,13 @@
 /* What somebody waits for is read beside as much of the board as there is room for: what is wrong with it is in the words. What waits for nobody is one touch on a name away, and there for whoever is led to it from the sheet about ennui. */
 @media (max-width: 59.99rem) {
   .slate.reads.sided .left { flex: 0 1 auto; min-height: 0; }
-  .slate.reads.sided > .goes-on { flex: 1 0 10.8rem; }
+  .slate.reads.sided > .goes-on { flex: 1 0 14.2rem; }
   .slate.sided .old { display: none; }
   .slate.sided .panel { padding-block: 4px; }
   .slate.sided .now { line-height: 1.22; }
-  .slate.sided .acts { margin-top: 0; }
+  .slate.sided .acts { margin-top: 0; gap: 5px; }
+  .slate.sided .acts button { min-height: 40px; font-size: 0.84rem; padding: 3px 0.7em; }
+  .slate.sided .panel p { margin-bottom: 3px; }
   .slate.sided .folk[data-n] .note:not([data-key='petition'], [data-key='stay']) { position: absolute; visibility: hidden; }
   .slate.sided .board[data-n] li { line-height: 1.24rem; }
   .slate.sided .board[data-n] .word { padding-block: 0; }

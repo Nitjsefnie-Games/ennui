@@ -1,6 +1,6 @@
 import type { Args } from '../../core/types.ts';
 import { NAMES } from './keeping.ts';
-import { excusing, meanings, misses, sayLaw, versus, type Edit, type Law } from './law.ts';
+import { boardOf, excusing, forbidder, meanings, misses, sayLaw, versus, type Edit, type Law, type Way } from './law.ts';
 import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, type Statute } from './rules.ts';
 import { LINE, markOf, missing, type Missing, type Which } from './sides.ts';
 import { KINDS, sayAtom, type Kind } from './words.ts';
@@ -55,8 +55,8 @@ function opening(s: Statute, now: Missing): Move[][] {
   if (s.room > 1) all.push([{ do: 'strike', law: law.id }]);
   return all;
 }
-/** What would keep them from what they do in its place: the words of a line that do not fit it yet, other words in that line, or a line of its own. */
-function closing(s: Statute, { o: { way }, p, i }: Missing): Move[][] {
+/** What would keep them from what they do in its place, or would think of first: the words of a line that do not fit it yet, other words in that line, or a line of its own. */
+function closing(s: Statute, { p, i }: Missing, way: Way): Move[][] {
   if (s.customs.some((c) => c.act === way.act)) return [[{ do: 'object', act: way.act }]];
   const all: Move[][] = excusing(s, way).map((l) => [word(l.id, 'why', '')]);
   const means = meanings(s);
@@ -76,6 +76,8 @@ function closing(s: Statute, { o: { way }, p, i }: Missing): Move[][] {
   }
   return all;
 }
+/** What has to be stopped: what they do now, or would think of first. */
+const next = ({ o, sooner }: Missing): Way | undefined => (o.end === 'wrong' || o.end === 'fine' ? o.way : sooner[0]);
 /** Every step after which less is missing, the one after which least is first. What else would come sooner than what they do now is counted, and nobody says beforehand what it is. */
 export function steps(s: Statute, x: Which): Step[] {
   const now = missing(s, x);
@@ -90,12 +92,13 @@ export function steps(s: Statute, x: Which): Step[] {
     const left = then && missing(then, x);
     if (!left) return;
     // Nothing is offered that would forbid it.
-    if (left.laws.length <= now.laws.length && far(left, then) < far(now, s)) found.push({ moves, left, again: tried.has(markOf(then)) });
-    // What closes too much can be put right in the same breath.
-    else if (mend && left.laws.length > 0) for (const e of opening(then, left)) if (e[0]!.do === 'count') look([...moves, ...e], false);
+    if (left.laws.length <= now.laws.length && far(left, then) < far(now, s)) found.push({ moves, left, get again() { return tried.has(markOf(then)); } });
+    // What closes too much can be put right in the same breath, also where another way of doing it is still open.
+    else if (mend && (left.laws.length > 0 || left.shut)) for (const e of opening(then, left)) if (e[0]!.do === 'count') look([...moves, ...e], false);
   };
   for (const e of opening(s, now)) look(e, false);
-  if (now.laws.length === 0 && (now.o.end === 'wrong' || now.o.end === 'fine')) for (const e of closing(s, now)) look(e, true);
+  const first = next(now);
+  if (now.laws.length === 0 && first) for (const e of closing(s, now, first)) look(e, true);
   return found.sort((a, b) => a.left.laws.length - b.left.laws.length || a.left.sooner.length - b.left.sooner.length || a.moves.length - b.moves.length);
 }
 /** Whether it makes another line of one that there is, or takes one away. */
@@ -115,11 +118,71 @@ export function hurt(s: Statute, { moves, left }: Step): string[] {
   const then = retold(s, taken(s, moves, left.p.name)!);
   return [...new Set(versus(retold(s), then).worse.filter((i) => i !== left.i).map((i) => sufferer(s.last.cast[i]!, then[i]!)))];
 }
-/** Where no step is left there is still room to be made, to begin again from another side: the line least needed without which the board has not been yet. */
-export function outOf(s: Statute): Law | undefined {
-  if (s.room < 2 || s.laws.length < 2) return undefined;
-  const tried = new Set(s.sides.open?.tried.map((t) => t.was));
-  return sharing(s).filter((l) => !tried.has(markOf({ ...s, laws: s.laws.filter((x) => x !== l) }))).sort((a, b) => a.used - b.used)[0];
+/** So many steps are gone through to see where one leads. */
+const FAR_ENOUGH = 16;
+const known = new Map<string, boolean>();
+/** Whether somebody who goes on by what is offered gets there from this board: it is tried, to the end. */
+function leads(s: Statute, x: Which, n = FAR_ENOUGH): boolean {
+  const now = missing(s, x);
+  if (!now) return false;
+  if (far(now, s) === 0) return true;
+  if (n === 0) return false;
+  const q = s.sides.open!;
+  const id = [markOf(s), s.how, x, q.key, q.round, q[x].step, now.p.trait, now.o.way.at, free(s), s.words.length, s.street, q.tried.map((t) => t.was)].join(' ');
+  let yes = known.get(id);
+  if (yes === undefined) {
+    yes = steps(s, x).filter((y) => !y.again).slice(0, 2).some((y) => leads(after_(s, y.moves, now.p.name), x, n - 1));
+    if (known.size > 2000) known.clear();
+    known.set(id, yes);
+  }
+  return yes;
+}
+/** The board after that, on which somebody remembers this one. */
+function after_(s: Statute, moves: readonly Move[], name: string): Statute {
+  const then = taken(s, moves, name)!;
+  const q = s.sides.open!;
+  return { ...then, sides: { ...s.sides, open: { ...q, tried: [...q.tried, { at: -1, was: markOf(s) }] } } };
+}
+export interface Advice {
+  /** What leads there. */
+  fresh: Step[];
+  /** What stops the same thing and forbids what is waited for as well: whoever reads the words can tell. */
+  shuts: Step[];
+  /** What the board has been like already. */
+  been: Step[];
+  /** Where nothing leads there any more, a line without which something does again. */
+  out?: Law;
+}
+let latest: { id: string; is: Advice } | undefined;
+/** What can be said about it. What leads there has been tried to the end. It goes by the board alone, so it stays the same until that has changed. */
+export function advice(s: Statute, x: Which): Advice {
+  // The page asks several times about the same moment.
+  const id = JSON.stringify([s.laws, s.amends, s.customs, s.last, s.how, s.street, s.words.length, s.sides.open, x, free(s)]);
+  if (latest?.id !== id) latest = { id, is: advise(s, x) };
+  return latest.is;
+}
+/** So many of what shuts it out are among what is offered. */
+const WRONG = 2;
+function advise(s: Statute, x: Which): Advice {
+  const all = steps(s, x);
+  const name = s.last.cast.find((p) => p.for === x)?.name ?? '';
+  const fresh = offered(all.filter((y) => !y.again && leads(after_(s, y.moves, name), x)));
+  const been = offered(all.filter((y) => y.again)).slice(0, 2);
+  if (fresh.length > 0) return { fresh, shuts: shutting(s, x), been };
+  const out = s.room < 2 || s.laws.length < 2 ? undefined : sharing(s).find((l) => leads(after_(s, [{ do: 'strike', law: l.id }], name), x));
+  return { fresh, shuts: [], been, ...(out && { out }) };
+}
+/** What would stop what they do now, or would think of first, and with it every way of doing what is waited for that is as near as the nearest. */
+function shutting(s: Statute, x: Which): Step[] {
+  const now = missing(s, x);
+  const first = now && now.laws.length === 0 ? next(now) : undefined;
+  if (!now || !first) return [];
+  const tried = new Set(s.sides.open!.tried.map((t) => t.was));
+  return closing(s, now, first).filter((e) => e.every((m) => m.do === 'count')).flatMap((moves): Step[] => {
+    const then = taken(s, moves, now.p.name);
+    const left = then && missing(then, x);
+    return left && forbidder(boardOf(then), now.way) && !tried.has(markOf(then)) ? [{ moves, left, again: false }] : [];
+  }).sort((a, b) => a.moves.length - b.moves.length).slice(0, WRONG);
 }
 
 /** A step in words, as they are said about the board. */

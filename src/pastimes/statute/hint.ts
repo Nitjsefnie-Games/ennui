@@ -1,5 +1,5 @@
 import type { Hint } from '../hint.ts';
-import { deedOf, outOf, steps, type Move as Change } from './near.ts';
+import { advice, deedOf, steps, type Move as Change } from './near.ts';
 import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
 import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
@@ -34,7 +34,7 @@ function sided(s: Statute, ennui: number): Move | undefined {
   const id = JSON.stringify([s.day, q.key, mine, s.last.cast]);
   if (plan.id !== id || plan.left.length === 0) {
     const step = steps(s, mine).find((x) => !x.again);
-    const out = step ? undefined : outOf(s);
+    const out = step ? undefined : advice(s, mine).out;
     plan = { id, left: step ? [...step.moves] : out ? [{ do: 'strike', law: out.id }] : [] };
   }
   const next = plan.left.shift();

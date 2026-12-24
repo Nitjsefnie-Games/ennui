@@ -242,6 +242,8 @@ const forbids = ({ fits, far }: Read, { at }: Way): boolean => (far ? far[at![0]
 const holds = ({ how }: Board, law: Law, day: Day, name: string): boolean => (how === 'turns' ? law.id !== day.off : how !== 'names' || (law.names ?? []).includes(name));
 /** Every line that keeps somebody from doing something on a day like any other: anybody, or whoever has this name. */
 export const forbidders = (board: Board, way: Way, name?: string): Law[] => readAll(board).flatMap((l) => (forbids(l, way) && (name === undefined || board.how !== 'names' || l.law.names?.includes(name)) ? [l.law] : []));
+/** The same for whoever asks about one thing after another: whether nothing forbids it. */
+export const opener = (board: Board, name: string): ((way: Way) => boolean) => { const all = readAll(board).filter((l) => board.how !== 'names' || l.law.names?.includes(name)); return (way) => !all.some((l) => forbids(l, way)); };
 /** The first of them. */
 export const forbidder = (board: Board, way: Way): Law | undefined => readAll(board).find((l) => forbids(l, way))?.law;
 /** Something somebody can do, from its words. */

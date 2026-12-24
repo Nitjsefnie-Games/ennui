@@ -246,8 +246,11 @@ test('a habit can take a side, open what is waited for, and see to both', () => 
     life = pass(deed(game.step(life, habit('open', 'astray', 'uncount', { what: '@wish', as: '@word' })), 'morning'), 20);
     expect(meanings(of(life))(word, wish!)).toBe(false);
   }
-  const near = pass(deed({ ...far(1, 2, 'a', (x) => open(x, 'a')), ennui: 900, wonder: 2000 }, 'morning'), 20);
+  const near = structuredClone(pass(deed({ ...far(1, 2, 'a', (x) => open(x, 'a')), ennui: 900, wonder: 2000 }, 'morning'), 20));
   expect(of(near).sides.open).toMatchObject({ a: { step: 2 }, b: { step: 2 } });
+  // The last of it is forbidden for the time being.
+  const last = goal(of(near), 'a')!;
+  of(near).laws = [{ ...law('take', 'goose', { used: 9999 }), act: last.act, thing: last.thing }];
   const sat = pass(deed(game.step(near, habit('sit', 'brink', 'settle', {})), 'morning'), 20);
   expect(Object.values(of(sat).sides.ends).map((e) => e.how)).toEqual(['both']);
 });

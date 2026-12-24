@@ -5,10 +5,10 @@ import { mix } from '../src/core/rand.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Input, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { deedOf, far, outOf, sayStep, steps, taken, type Move, type Step } from '../src/pastimes/statute/near.ts';
+import { advice, deedOf, far, sayStep, steps, taken, type Move, type Step } from '../src/pastimes/statute/near.ts';
 import { edited, type How } from '../src/pastimes/statute/law.ts';
 import { sayWay, statute, valid, type Statute } from '../src/pastimes/statute/rules.ts';
-import { between, happens, leaves, markOf, minds, missing, noSides, STEPS, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
+import { happens, leaves, markOf, minds, missing, noSides, STEPS, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { kindOf } from '../src/pastimes/statute/words.ts';
@@ -32,7 +32,7 @@ function board(n: number): { s: Statute; x: Which } {
   const key = keys[roll(1, keys.length)]!;
   const x: Which = roll(2, 2) ? 'a' : 'b';
   const side = (y: Which) => ({ who: y === 'a' ? 'Ann' : 'Ben', step: y === x ? roll(3, STEPS) : 0 });
-  Object.assign(s, { how: (['letter', 'turns', 'meant', 'names'] as How[])[roll(4, 4)], petition: null, customs: [], sides: { ...noSides(), open: { key, a: side('a'), b: side('b'), mine: x, put: false, round: roll(5, 2), since: s.day, tried: [] } } });
+  Object.assign(s, { how: (['letter', 'turns', 'meant', 'names'] as How[])[roll(4, 4)], petition: null, customs: [], sides: { ...noSides(), open: { key, a: side('a'), b: side('b'), mine: x, put: false, round: roll(5, 2), since: s.day, rush: 0, said: 0, at: 0, tried: [] } } });
   if (s.how === 'names') s.laws = s.laws.map((l) => ({ ...l, names: s.cast.slice(0, 2).map((p) => p.name) }));
   for (let k = 0; k < 14; k++) {
     const law = s.laws[roll(20 + k, s.laws.length)]!;
@@ -48,11 +48,10 @@ function board(n: number): { s: Statute; x: Which } {
   minds(s);
   return { s, x };
 }
-/** What the page offers, and where there is nothing any more the line that it would begin again without. */
-function advice(s: Statute, x: Which): Pick<Step, 'moves'>[] {
-  const all = steps(s, x).filter((y) => !y.again);
-  const out = outOf(s);
-  return all.length > 0 ? all : out ? [{ moves: [{ do: 'strike', law: out.id }] }] : [];
+/** What leads there of what the page offers, and where there is nothing any more the line that it would begin again without. */
+function offers(s: Statute, x: Which): Pick<Step, 'moves'>[] {
+  const { fresh, out } = advice(s, x);
+  return fresh.length > 0 ? fresh : out ? [{ moves: [{ do: 'strike', law: out.id }] }] : [];
 }
 
 test('after each step that is offered less is missing than before', () => {
@@ -66,15 +65,16 @@ test('after each step that is offered less is missing than before', () => {
   }
 });
 
-test('nobody who goes by what is offered comes back to a board, and nearly everybody gets there', () => {
-  let there = 0;
-  const N = 90;
+test('whoever goes by any of what leads there gets there, and never comes back to a board', () => {
+  const N = 60;
   for (let n = 0; n < N; n++) {
     let { s, x } = board(n);
     const seen = new Set([markOf(s)]);
+    let there = false;
     for (let k = 0; k < 40; k++) {
-      if (between(s, x)?.why === 'done') { there += 1; break; }
-      const all = advice(s, x);
+      // What comes to nobody's mind yet will in time.
+      if (far(missing(s, x)!, s) === 0) { there = true; break; }
+      const all = offers(s, x);
       const pick = all[mix(7, n, k) % Math.max(1, all.length)];
       if (!pick) break;
       const was = markOf(s);
@@ -83,8 +83,8 @@ test('nobody who goes by what is offered comes back to a board, and nearly every
       expect(seen.has(markOf(s)), `${n}: ${k}`).toBe(false);
       seen.add(markOf(s));
     }
+    expect(there, `${n}`).toBe(true);
   }
-  expect(there / N).toBeGreaterThan(0.93);
 });
 
 test('a board that a hand has just left is not offered again as a way forward', () => {
@@ -95,11 +95,13 @@ test('a board that a hand has just left is not offered again as a way forward', 
   back.sides.open!.tried = [{ at: 1, was: markOf(then) }];
   expect(steps(back, x).find((y) => sayStep(back, y) === sayStep(s, first!))).toMatchObject({ again: true });
   // What is changed at one moment is one change, and only where a side has been taken.
-  leaves(back, { now: 5 } as never);
-  leaves(back, { now: 5 } as never);
+  leaves(back, { now: 5, habit: 0 } as never);
+  leaves(back, { now: 5, habit: 0 } as never);
+  // What a habit has changed can be put back.
+  leaves(back, { now: 6, habit: 3 } as never);
   expect(back.sides.open!.tried).toHaveLength(2);
   back.sides.open!.mine = '';
-  leaves(back, { now: 6 } as never);
+  leaves(back, { now: 6, habit: 0 } as never);
   expect(back.sides.open!.tried).toHaveLength(2);
 });
 
@@ -169,7 +171,7 @@ test('what is said with one press tires a hand once', () => {
 test('a board from before anybody remembered which ones had been tried goes on, with the same lines, words and wishes', () => {
   const was = of((JSON.parse(text('v13-pastime-6')) as { life: Life }).life);
   const s = of(quarrel);
-  expect(s).toMatchObject({ laws: was.laws, amends: was.amends, day: was.day, same: 0, sides: { ...was.sides, open: { ...was.sides.open, tried: [] } } });
+  expect(s).toMatchObject({ laws: was.laws, amends: was.amends, day: was.day, same: 0, sides: { ...was.sides, open: { ...was.sides.open, rush: 0, said: 0, at: 0, tried: [] } } });
   expect(of(pass(deed(quarrel, 'morning'), 9)).day).toBeGreaterThanOrEqual(was.day);
   expect(happens({ end: 'fine', way: missing(s, 'a')!.way, misses: [] }, wishOf(s.sides.open!, 'a'))).toBe(true);
 });

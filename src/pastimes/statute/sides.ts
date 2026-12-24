@@ -1,9 +1,10 @@
 import { mix } from '../../core/rand.ts';
 import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
-import { HOUR } from '../tongue.ts';
+import { HOUR, yes } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
-import { boardOf, forbidders, KEEN, meanings, MOST, outcome, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { overhears } from './dare.ts';
 import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, streetOf, thinkable } from './street.ts';
@@ -31,6 +32,15 @@ export interface Quarrel {
   /** The day on which one of them last got nearer. */
   since: number;
   brink?: true;
+  /** Mornings with somebody there since the one whose side you have not taken last got anything, and one more for each word too many. */
+  rush: number;
+  /** The words that a hand has said since it was last morning, and when the last of them was: the first is free. */
+  said: number;
+  at: number;
+  /** Who does it for one of the two tomorrow, as a favour, and for which. */
+  help?: { x: Which; who: string };
+  /** You have called one in already. */
+  asked?: true;
   /** The boards that have been changed since the one whose side you have taken last got anything, by their marks, and when. */
   tried: { at: number; was: number }[];
 }
@@ -47,12 +57,14 @@ export const noSides = (): Sides => ({ open: null, ends: {}, over: {}, next: 0 }
 
 export const STEPS = 3;
 const BOTH = ['a', 'b'] as const;
-const other = (x: Which): Which => (x === 'a' ? 'b' : 'a');
+export const other = (x: Which): Which => (x === 'a' ? 'b' : 'a');
 /** Days without a quarrel, and how many people there have to be for one. */
 const REST = 7;
 /** Days without either of them getting any nearer after which they let it rest. */
 const SEASON = 40;
 const FOLK = 5;
+/** Mornings after which somebody does the one whose side you have not taken a favour. */
+export const RUSH = 8;
 /** What it takes to see to both, and how much more each time. */
 const LEAST = 40;
 const MORE = 20;
@@ -111,11 +123,12 @@ export function missing(s: Statute, x: Which): Missing | undefined {
   const { off: _, ...day } = s.last;
   const o = outcome(board, day, p, s.words);
   let first: Missing | undefined;
+  const open = opener(board, p.name);
   const sooner: Way[] = [];
   for (const way of waysOf(p.want, p.trait)) {
     if (!thinkable(street, way, WANTS[p.want]!)) continue;
+    if (!fits(wish, way)) { if (open(way)) sooner.push(way); continue; }
     const laws = forbidders(board, way, p.name);
-    if (!fits(wish, way)) { if (laws.length === 0) sooner.push(way); continue; }
     if (laws.length > 0) { first ??= { p, i, o, way, laws, sooner: [...sooner], shut: { way, laws } }; continue; }
     if (first && first.sooner.length + LINE * first.laws.length < sooner.length) return first;
     // Whoever has to do something else, and may not or would not, does nothing of their own.
@@ -135,22 +148,29 @@ export interface Between extends Missing {
 export function between(s: Statute, x: Which): Between | undefined {
   const it = missing(s, x);
   if (!it) return undefined;
-  const { p, o, way, laws } = it;
+  const { o, p, laws } = it;
   const { off: _, ...day } = s.last;
   const done = tell(boardOf(s), day, s.words).some((o) => happens(o, wishOf(s.sides.open!, x)));
-  const until = (w?: Way) => (done || !w ? 0 : Math.max(0, Math.ceil((w.cost - p.wit - (s.last.keen ? KEEN : 0)) / 10)));
-  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: until(way), next: until(it.sooner[0]) };
+  return { ...it, why: done ? 'done' : laws.length > 0 ? 'law' : o.end === 'wrong' || o.end === 'fine' ? 'nearer' : 'nights', nights: done ? 0 : nightsTo(s, it), next: done || !it.sooner[0] ? 0 : nightsTo(s, { p, way: it.sooner[0] }) };
 }
+/** How much further whoever somebody waits for thinks after an evening with turnips: the whole street is looking at them. */
+export const EAGER = 20;
+/** Evenings until something comes to somebody's mind. */
+export const nightsTo = (s: Statute, { p, way }: Pick<Missing, 'p' | 'way'>): number => Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / EAGER));
 /** What tells one board from another, whatever the day. */
 export const markOf = ({ laws, amends, customs }: Pick<Statute, 'laws' | 'amends' | 'customs'>): number =>
   [...[...laws.map((l) => [l.who, l.act, l.thing, l.when, l.why, l.must, ...[...(l.names ?? [])].sort()].join()), ...amends.map((a) => [a.atom, a.word, a.on].join()), ...customs.map((c) => c.act)].sort().join(' ')]
     .reduce((n, x) => mix(n, x.charCodeAt(0)), 0);
 /** So many boards are remembered. */
 const TRIED = 24;
-/** Takes note of the board before it is changed. What is changed in one go is one change. */
+/** A hand is about to change the board, which is taken note of. What is changed in one go is one word. What a habit changes can always be put back, and costs nobody a morning. */
 export function leaves(s: Statute, ctx: Ctx) {
+  overhears(s, ctx);
   const q = s.sides.open;
-  if (q?.mine && q.tried.at(-1)?.at !== ctx.now) q.tried = [...q.tried, { at: ctx.now, was: markOf(s) }].slice(-TRIED);
+  if (!q?.mine || ctx.habit !== 0 || q.at === ctx.now) return;
+  [q.at, q.said] = [ctx.now, q.said + 1];
+  if (q.said > 1 && !q.help) q.rush += 1;
+  q.tried = [...q.tried, { at: ctx.now, was: markOf(s) }].slice(-TRIED);
 }
 /** The words that have come to mean what they wait for, and so forbid it. */
 export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {
@@ -220,7 +240,7 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const a = here(was?.a) ?? names.find((n) => n !== was?.b);
   const b = here(was?.b) ?? names.find((n) => n !== a);
   if (!a || !b) return false;
-  const q: Quarrel = { key, a: { who: a, step: 0 }, b: { who: b, step: 0 }, mine: '', put: false, round: was?.n ?? 0, since: s.day, tried: [] };
+  const q: Quarrel = { key, a: { who: a, step: 0 }, b: { who: b, step: 0 }, mine: '', put: false, round: was?.n ?? 0, since: s.day, rush: 0, said: 0, at: 0, tried: [] };
   // Nobody waits for what is done every day in any case.
   if (BOTH.some((x) => all.some((o) => happens(o, wishOf(q, x))))) q.round += 1;
   sides.open = q;
@@ -252,11 +272,27 @@ function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
   ctx.first('rule', `stays-${q.key}-${how}`);
   ctx.tell(`got-${q.key}-${how}`, 16, how === 'both' ? { a: q.a.who, b: q.b.who, ...(sat && { sat: 1 }) } : { w: q[how].who, o: q[other(how)].who });
 }
+/** Whoever has nothing to do with it, and would do somebody a favour. */
+const friendOf = (s: Statute): string => { const all = s.cast.filter((p) => !p.for && !WANTS[p.want]!.self && !BOTH.some((x) => s.sides.open![x].who === p.name)); return (all[s.day % Math.max(1, all.length)] ?? s.cast[0]!).name; };
+/** Whose things that is done to. */
+const ownerOf = (s: Statute, { who, x }: NonNullable<Quarrel['help']>): string => { const p = s.last.cast[doer(s, x)]; return p && p.of !== who ? p.of : (s.cast.find((c) => c.name !== who) ?? s.cast[0]!).name; };
 /** A day has been lived: whether one of them has got nearer. The last of it is never without somebody there. */
 export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean) {
   const q = s.sides.open;
   if (!q) return;
-  const got = BOTH.filter((x) => all.some((o) => happens(o, wishOf(q, x))) && (q[x].step < STEPS - 1 || (seen && !q.put)));
+  const { help } = q;
+  // Whoever has nobody on their side goes round and asks. What waits for you waits also for that.
+  if (seen && q.mine && !q.put && !help) q.rush += 1;
+  if (seen) q.said = 0;
+  const may = (x: Which) => q[x].step < STEPS - 1 || (seen && !q.put);
+  const got = BOTH.filter((x) => (all.some((o) => happens(o, wishOf(q, x))) || (seen && help?.x === x)) && may(x));
+  if (help && seen) {
+    const way = goal(s, help.x);
+    if (got.includes(help.x) && way) speak(s, ctx, 'favour', 8, { who: help.who, w: q[help.x].who, what: sayWay({ name: help.who, of: ownerOf(s, help), want: storyOf(q, help.x).theme }, way), ...yes({ yours: help.x === q.mine }) });
+    delete q.help;
+  }
+  if (q.mine && got.includes(other(q.mine))) q.rush = 0;
+  else if (q.mine && q.rush >= RUSH - 1 && !q.help) { q.help = { x: other(q.mine), who: friendOf(s) }; q.rush = 0; }
   for (const x of got) {
     q[x].step += 1;
     q.since = s.day;
@@ -318,7 +354,9 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
     can: (s, { who }, ctx) => { const x = meant(s, who); return !!x && s.sides.open!.mine !== x && (ctx.habit === 0 || s.sides.open!.mine === ''); },
     because: (s, { who }) => (!s.sides.open ? 'nobody wanted anything of anybody' : meant(s, who) === s.sides.open.mine ? 'you were on that side already' : 'you had taken a side already'),
     act(s, { who }, ctx) {
-      Object.assign(s.sides.open!, { mine: meant(s, who)!, tried: [] });
+      const q = s.sides.open!;
+      Object.assign(q, { mine: meant(s, who)!, tried: [] });
+      delete q.help;
       minds(s);
       hold(s, ctx);
       ctx.first('rule', 'sided');
