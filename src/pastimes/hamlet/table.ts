@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -75,23 +75,29 @@ export const COUNTED = 11;
 /** How many bowls stay empty. */
 export const empty = (s: Hamlet, light?: number): number => { const { full, mouths } = table(s, light); return Math.max(0, mouths - full); };
 
-/** Whether it is the Field that they are missed in: more hands there would fill a bowl. */
-export const starved = (s: Hamlet, light?: number): boolean => { const { full, mouths, barn } = table(s, light); return full < mouths && !barn; };
+/** What a snow gives back to the soil, and how many stretches of six days there are between two of them. */
+const [BACK, STRETCHES] = [180, 3];
+/** Whether the soil is worse with every year under those who dig there now: seven on grey soil fill fewer bowls than four on black. */
+const wearing = (s: Hamlet): boolean => s.soil < GOOD && STRETCHES * soilGoes(s).six + BACK < 0;
+const GOOD = 900;
+/** Whether it is the Field that they are missed in: more hands there would fill a bowl, or have one over (`over`), and not only for a year or two. */
+export const starved = (s: Hamlet, light?: number, over = 0): boolean => { const { full, mouths, barn } = table(s, light); return full < mouths + over && !barn && !wearing(s); };
 /** Where one more of them does the most: where bread is made until a bowl is over, or whoever falls ill in autumn is an empty bowl in winter, then where there is nobody, and then wherever there are fewest. */
 export function missed(s: Hamlet, light?: number): Place {
   const n = (at: Place) => s.people.reduce((sum, p) => sum + Number(p.at === at && isAble(s, p)), 0);
-  const { full, mouths, barn } = table(s, light);
-  if (full <= mouths && !barn) return 'field';
+  if (starved(s, light, 1)) return 'field';
   return s.open.filter((x) => x !== 'edge').reduce((a, b) => (n(b) < n(a) ? b : a));
 }
 /**
  * What each place says while the bowls are out: how many would be filled if whoever is in hand were there, and next year, where that is another number. With nobody in hand the Field says it as they
- * stand now. What is the same wherever they went is no matter of where they go, and is not said.
+ * stand now. It is said where they are, and where it would be another one: of a place that makes no difference it is no matter.
  */
 export function bowlsAt(s: Hamlet, me: Person | undefined, places: readonly Place[], light?: number): Partial<Record<Place, string>> {
-  const at = me ? places.map((x) => ({ x, as: me.at === x ? s : moved(s, [me], x) })) : [{ x: 'field' as const, as: s }];
-  const all = at.map(({ x, as }) => { const [now, then] = [table(as, light).full, later(as, light).full]; return { x, says: now === then ? `${now}` : `${now}, then ${then}` }; });
-  return me && all.every(({ says }) => says === all[0]!.says) ? {} : Object.fromEntries(all.map(({ x, says }) => [x, says]));
+  const say = (as: Hamlet) => { const [now, then] = [table(as, light).full, later(as, light).full]; return now === then ? `${now}` : `${now}, then ${then}`; };
+  const now = say(s);
+  if (!me) return { field: now };
+  const other = places.filter((x) => x !== me.at).map((x) => [x, say(moved(s, [me], x))] as const).filter(([, says]) => says !== now);
+  return other.length === 0 ? {} : Object.fromEntries([...places.filter((x) => x === me.at).map((x) => [x, now] as const), ...other]);
 }
 /** Whose bowl stays empty: the oldest go without. */
 export function without(s: Hamlet, light?: number): Set<Person> {

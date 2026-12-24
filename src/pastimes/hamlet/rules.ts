@@ -680,8 +680,10 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
 
 /** For so many days after somebody has died nobody is given their name. */
 const SPOKEN_OF = 6;
-/** One of the dead by their name, and by what they were like where somebody is there who has the same. */
-export const late = (s: Hamlet, d: { name: string; trait?: Trait | undefined }): string => (d.trait && s.people.some((p) => p.name === d.name) ? `the ${d.name} who ${WAS[d.trait]}` : d.name);
+/** One of the dead by their name, and by what they were like where somebody is there who has the same. Of a loss from an older save that may not be known. */
+export function late(s: Hamlet, { name, trait = s.dead.find((d) => d.name === name)?.trait }: { name: string; trait?: Trait | undefined }): string {
+  return !s.people.some((p) => p.name === name) ? name : trait ? `the ${name} who ${WAS[trait]}` : `an earlier ${name}`;
+}
 
 function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Person[], salt: number, name?: string): Person {
   let n = ctx.roll(salt, NAMES.length);
@@ -1085,8 +1087,8 @@ function comesAgain(s: Hamlet, ctx: Ctx) {
   ctx.signal(what);
   tell(s, ctx, what, 14, { who: p.name, temper: p.trait, ...(h.why !== '' && { was: saidWhy(h.why) }) });
 }
-/** A year with a winter in it in which nobody has gone without, whoever was there to see it, and it is over with that. What they were told they go on living by. */
-export const settled = (s: Hamlet): boolean => s.hunger.fed > YEAR;
+/** A year with a winter in it in which nobody has gone without, whoever was there to see it, and it is over with that. What they were told they go on living by. Whoever has never been hungry has settled nothing. */
+export const settled = (s: Hamlet): boolean => s.hunger.fed > YEAR && s.hunger.bare >= 0;
 function fed(s: Hamlet, ctx: Ctx) {
   const { hunger: h } = s;
   h.fed += 1;
