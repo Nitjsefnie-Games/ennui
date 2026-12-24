@@ -8,7 +8,7 @@ import { GOODS, QUALITIES, QUALITY_IS } from '../src/pastimes/bazaar/goods.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { about } from '../src/pastimes/bazaar/view.ts';
 import { lately, takenAway } from '../src/pastimes/hamlet/moved.ts';
-import { PLACE_SAY, season, TRAITS, twinOf, type Dead, type Hamlet, type Person, type Trait } from '../src/pastimes/hamlet/rules.ts';
+import { answers, PLACE_SAY, season, TRAITS, twinOf, type Dead, type Hamlet, type Person, type Trait } from '../src/pastimes/hamlet/rules.ts';
 import { is, was } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -55,66 +55,35 @@ function twins(): { life: Life; a: Person; b: Person } {
 }
 const both = (life: Life) => village(life).pair.map((id) => village(life).people.find((p) => p.id === id)!);
 
-test('what one of two who are alike comes to know the other knows as well, however it came about, and they stay alike', () => {
-  const ways: Readonly<Record<string, (life: Life) => Life>> = {
-    // Told about somebody, with all that they knew.
-    word(life) {
-      const s = village(life);
-      s.dead.unshift({ id: 9000, name: 'Pell', at: 'hill', trait: 'why', days: 20, knows: 5 });
-      s.word = { who: 9000, given: true, till: s.day + 20 };
-      return does(life, 'tell', { who: `p${s.pair[0]}`, of: 'p9000' });
-    },
-    // Told about somebody, and no more than that.
-    told(life) {
-      village(life).dead.unshift({ id: 9001, name: 'Osk', at: 'hill', trait: 'sings', days: 20 });
-      return does(life, 'tell', { who: `p${village(life).pair[0]}`, of: 'p9001' });
-    },
-    // Taught by somebody beside them.
-    taught(life) {
-      const s = village(life);
-      const [p] = both(life);
-      Object.assign(p!, { at: 'wood', lesson: 11, since: s.day - 9 });
-      Object.assign(s.people.find((x) => !s.pair.includes(x.id) && x.trait !== 'goat')!, { at: 'wood', knows: 1, hurt: 0, ill: 0, till: s.day + 20 });
-      return passes(life);
-    },
-    // Read off a stone.
-    read(life) {
-      const s = village(life);
-      if (!s.open.includes('hill')) s.open.push('hill');
-      for (const p of s.people) Object.assign(p, { knows: 0, ...(p.at === 'hill' && { at: 'field' }) });
-      s.lost = ['letters'];
-      Object.assign(both(life)[1]!, { at: 'hill', lesson: 7, stone: 'letters', meant: true });
-      return passes(life);
-    },
-    // Asked for on a day with a name, of somebody beside them.
-    asked(life) {
-      const s = village(life);
-      for (const p of s.people) p.knows = 0;
-      Object.assign(both(life)[1]!, { at: 'wood' });
-      Object.assign(both(life)[0]!, { at: 'field' });
-      Object.assign(s.people.find((x) => !s.pair.includes(x.id) && x.trait !== 'goat')!, { at: 'wood', knows: 1, hurt: 0, ill: 0, till: s.day + 20 });
-      s.calendar.days = [{ who: 'Isolde', trait: 'why', on: (s.day + 1) % 24, n: 0 }];
-      return passes(life);
-    },
-    // Come up with by themselves.
-    found(life) {
-      const s = village(life);
-      for (const p of s.people) p.knows = 0;
-      Object.assign(s.found, { graves: 1 });
-      s.brewing = { graves: 5 };
-      Object.assign(both(life)[0]!, { at: 'field' });
-      return passes(life);
-    },
-  };
-  for (const [name, way] of Object.entries(ways)) {
-    const start = twins().life;
-    const next = way(start);
-    const [a, b] = both(next);
-    expect([a!.knows, a!.trait], name).toEqual([b!.knows, b!.trait]);
-    expect(a!.knows !== 0 || a!.trait !== 'gentle', name).toBe(true);
-    // Somebody says so.
-    expect(next.lately.filter((t) => t.at >= start.now && t.kind.startsWith('twin')).length, name).toBe(1);
+test('of two who are alike it is said that the other one knows what only one was taught, and nothing of what only one has heard', () => {
+  const start = twins().life;
+  const s = village(start);
+  const [p] = both(start);
+  Object.assign(p!, { at: 'wood', lesson: 11, since: s.day - 9 });
+  Object.assign(s.people.find((x) => !s.pair.includes(x.id) && x.trait !== 'goat')!, { at: 'wood', knows: 1, hurt: 0, ill: 0, till: s.day + 20 });
+  const taught = passes(start);
+  expect(both(taught).map((x) => x.knows)).toEqual([1, 1]);
+  expect(taught.lately.filter((t) => t.at >= start.now && t.kind === 'twin').length).toBe(1);
+  // An evening about one of the dead is for whoever hears it, and that is said before it is paid for.
+  const { life, a, b } = twins();
+  const d: Dead = { id: 9000, name: 'Pell', at: 'hill', trait: 'why', days: 20, knows: 5 };
+  village(life).dead.unshift(d);
+  village(life).word = { who: 9000, given: true, till: village(life).day + 20 };
+  expect(is(village(life), a, d)).toContain(`That goes for ${a.name} alone: ${b.name} will not have heard it.`);
+  const told = does(life, 'tell', { who: `p${a.id}`, of: 'p9000' });
+  const [first, second] = both(told) as [Person, Person];
+  expect([first, second].map((x) => [x.knows, x.trait])).toEqual([[5, 'why'], [0, 'gentle']]);
+  // Whoever goes on to the other one reads nothing of the kind: the first has heard it by now.
+  expect(is(village(told), second, d)).toMatch(/Would then take after Pell/);
+  for (const x of [first, second]) expect(is(village(told), x, d)).not.toMatch(/alone/);
+  // Nobody says more than that of them when they are decided on, in any telling.
+  Object.assign(village(life), { choice: 'twins' });
+  for (const ever of [false, true]) {
+    village(life).asks.ever = ever;
+    expect(answers(village(life)).find((x) => x.key === 'twins-alike')!.guess).toBe(`Whatever one of them is taught, the other one knows as well.${ever ? ' What you tell one of them about the dead only that one has heard.' : ''}`);
   }
+  const all = [...hamlet!.tales['twins-alike']!.say, ...hamlet!.tales.twin!.say].map((x) => x({ a: 'Dov', b: 'Hesper', who: 'Dov', with: 'Hesper', what: 'how to dig' }));
+  for (const text of all) expect(text).not.toMatch(/You tell/);
 });
 
 test('of an evening no two sentences contradict each other, whatever anybody is like', () => {
@@ -134,27 +103,33 @@ test('of an evening no two sentences contradict each other, whatever anybody is 
     if (/Nobody is like that now/.test(text)) expect(like, text).toEqual([]);
     if (/Nobody but (\S+) is like that/.test(text)) expect(like, text).toEqual([a]);
     if (/and nobody else is like that/.test(text)) expect(b.trait, text).not.toBe(a.trait);
-    if (twinOf(s, a) && theirs !== mine) expect(text).toContain(`So would ${b.name}`);
+    expect(text.includes(`${b.name} will not have heard it`), text).toBe(!!twinOf(s, a) && theirs !== mine);
     n += like.length;
   }
   expect(n).toBeGreaterThan(100);
 });
 
-test('what grows does not come in the snow, nor is anybody asked about it there', () => {
-  let bees = 0;
+test('bees that come in the snow are told of as such, and so is what is asked about them and how it ends', () => {
+  const met = new Set<string>();
+  const { say } = hamlet!.tales['odd-bees']!;
   for (let seed = 1; seed <= 12; seed++) {
     let life: Life = { ...saved(), seed, habits: [] };
     const s = village(life);
-    // All the others have been, so this is the one that comes, whenever it does.
-    Object.assign(s, { odd: ['elder', 'flood', 'stone', 'theatre', 'twins', 'choir', 'beloved', 'statue', 'goat'], choice: '', waits: seed % 3 === 0 ? 'bees' : '', day: s.day + seed * 2, news: s.story - 20 });
-    for (let i = 0; i < 40; i++) {
-      life = passes(life);
-      const now = village(life);
-      if (now.choice === 'bees') { bees += 1; expect(season(now.day), `day ${now.day % 24}`).toBeLessThan(3); }
-      for (const t of life.lately) if (t.at > life.now - 20 && t.kind === 'odd-bees') expect(now.day % 24).toBeLessThan(10);
-    }
+    // They have waited for somebody to be there, and come whenever that is.
+    Object.assign(s, { choice: '', waits: 'bees', day: s.day + seed * 2, news: s.story - 20 });
+    life = does(life, 'see');
+    const now = village(life);
+    const [snow, tale] = [season(now.day) === 3, life.lately.findLast((t) => t.kind === 'odd-bees')!];
+    met.add(`comes ${snow}`);
+    expect(/through the snow/.test(sayTale(tale, game.pastimes)), `day ${now.day % 24}`).toBe(snow);
+    const keep = answers(now).find((x) => x.key === 'bees-keep')!;
+    expect(/once the snow has gone/.test(keep.guess)).toBe(snow);
+    const kept = does(life, 'bees-keep').lately.findLast((t) => t.kind === 'bees-keep')!;
+    expect(/for the winter/.test(sayTale(kept, game.pastimes))).toBe(snow);
+    expect(/everything that grows is/.test(sayTale(kept, game.pastimes))).toBe(!snow);
   }
-  expect(bees).toBeGreaterThan(0);
+  expect([...met].sort()).toEqual(['comes false', 'comes true']);
+  expect(say[0]!({ at: 'the Wood' })).toMatch(/already honey/);
 });
 
 test('a cradle that stayed empty says why, and it is so', () => {

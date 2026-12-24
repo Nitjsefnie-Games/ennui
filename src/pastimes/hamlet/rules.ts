@@ -641,7 +641,7 @@ function holdsOut(s: Hamlet, p: Person) {
 }
 
 /** News that changes how things go and asks nothing of anybody. */
-const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4', 'bees'];
+const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4'];
 /** Whether this can happen now. What is only to be read is not worth coming back to, so it does not come to an empty room. */
 const timely = (s: Hamlet, ctx: Ctx, what: string) => watched(s, ctx) || !TO_READ.includes(what);
 
@@ -663,11 +663,6 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   s.waits = '';
   s.holder = 0;
   s.news = s.story;
-  // One from an older save may have waited until the snow was there, and comes another time.
-  if (!inSeason(s, what)) {
-    s.odd = s.odd.filter((x) => x !== what);
-    return;
-  }
   if (what in ODD) {
     ODD[what]!(s, ctx);
     if (what in CHOICES) [s.choice, s.until] = [what, s.day + CHOOSING];
@@ -1633,6 +1628,7 @@ function setPost(s: Hamlet, ctx: Ctx) {
 
 function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   s.brewing[f.craft] = 0;
+  who.knows |= f.bit;
   const again = s.found[f.craft] !== undefined;
   if (!again) s.lastFind = s.story;
   // Nobody proposes a feast over an empty barn, so the first can be called at once.
@@ -1648,7 +1644,6 @@ function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   }
   ctx.first('rule', f.craft);
   tellErrand(s, ctx, out, again ? 'again' : `found-${f.craft}`, again ? 6 : f.craft === 'road' ? LARGE : 14, { who: who.name, what: CRAFT_SAY[f.craft], ...(again && { craft: f.craft }) });
-  gets(s, ctx, who, f.bit);
 }
 
 function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
@@ -1660,22 +1655,13 @@ function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
   tell(s, ctx, `custom-${key}`, 14, { who: who.name, ...(who.at !== 'watch' && { elsewhere: 1 }) });
 }
 
-/** The one whom nobody can tell from them, for as long as both are there. */
+/** The other of two who were found alike and left so, for as long as both are there. What one of them is taught the other one knows, and nothing else. */
 export const twinOf = (s: Hamlet, p: Person): Person | undefined => (s.pair.includes(p.id) ? s.people.find((x) => x !== p && s.pair.includes(x.id)) : undefined);
-/** Somebody knows this from now on, however they have come by it, and so does whoever cannot be told from them. That is told, in words of its own where it was no lesson. */
-export function gets(s: Hamlet, ctx: Ctx, p: Person, bits: number, lesson = false) {
-  p.knows |= bits;
-  const twin = twinOf(s, p);
-  const news = twin ? bits & ~twin.knows : 0;
-  if (!twin || news === 0) return;
-  twin.knows |= news;
-  tell(s, ctx, lesson ? 'twin' : 'twin-nods', 5, { who: p.name, with: twin.name, what: listed(crafts(news).map((c) => CRAFT_SAY[c])) });
-}
 /** What fewest people know, of everything that was ever found. */
 const rarest = (s: Hamlet): Finding => FINDINGS.filter((f) => s.found[f.craft] !== undefined)
   .map((f) => ({ f, n: s.people.filter((p) => p.knows & f.bit).length })).sort((a, b) => a.n - b.n)[0]?.f ?? FINDINGS[0]!;
-function remember(s: Hamlet, ctx: Ctx, p: Person, f: Finding) {
-  gets(s, ctx, p, f.bit);
+function remember(s: Hamlet, p: Person, f: Finding) {
+  p.knows |= f.bit;
   s.lost = s.lost.filter((c) => c !== f.craft);
 }
 
@@ -1685,13 +1671,13 @@ const ODD: Readonly<Record<string, (s: Hamlet, ctx: Ctx) => void>> = {
     const rare = rarest(s);
     const p = join(s, ctx, BORN[ctx.roll(96, BORN.length)]!, s.day - 30, [], 97);
     p.till = s.day + 12;
-    remember(s, ctx, p, rare);
+    remember(s, p, rare);
     tell(s, ctx, 'odd-elder', 12, { who: p.name, what: CRAFT_SAY[rare.craft] });
     ctx.signal('grown', `p${p.id}`);
   },
   bees(s, ctx) {
     s.spot = crowded(s);
-    tell(s, ctx, 'odd-bees', 12, { at: PLACE_SAY[s.spot] });
+    tell(s, ctx, 'odd-bees', 12, { at: PLACE_SAY[s.spot], ...inWinter(s) });
   },
   flood: (s, ctx) => tell(s, ctx, 'odd-flood', 12),
   stone(s, ctx) {
@@ -1715,10 +1701,6 @@ const ODD: Readonly<Record<string, (s: Hamlet, ctx: Ctx) => void>> = {
   },
   statue: (s, ctx) => tell(s, ctx, 'odd-statue', 12),
 };
-
-/** What only comes while something grows, and early enough that nobody is still asked about it in the snow. It does not wait for anybody, or it would be shown whenever they are back. */
-const GROWS = ['bees'];
-const inSeason = (s: Hamlet, what: string): boolean => !GROWS.includes(what) || (s.day % YEAR >= 2 && s.day % YEAR + CHOOSING < SNOW);
 
 interface Way {
   key: string;
@@ -1749,10 +1731,10 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
     {
       key: 'bees-keep', say: 'let the bees be',
-      guess: 'Nothing to eat. Whatever grows would do better for having them.',
+      guess: (s) => `Nothing to eat. ${season(s.day) === 3 ? 'Whatever grows once the snow has gone' : 'Whatever grows'} would do better for having them.`,
       go(s, ctx) {
         s.soil = Math.min(RICH, s.soil + 250);
-        tell(s, ctx, 'bees-keep', 9);
+        tell(s, ctx, 'bees-keep', 9, { ...inWinter(s) });
       },
     },
   ],
@@ -1794,7 +1776,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
         const fit = s.people.filter((p) => able(s, p) && !(p.knows & rare.bit));
         const p = fit.find((x) => x.at === s.spot) ?? fit[0];
         if (!p) return tell(s, ctx, 'stone-plain', 9);
-        remember(s, ctx, p, rare);
+        remember(s, p, rare);
         tell(s, ctx, 'stone-keep', 9, { who: p.name, what: CRAFT_SAY[rare.craft] });
       },
     },
@@ -1820,7 +1802,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   twins: [
     {
       key: 'twins-alike', say: 'leave them alike',
-      guess: 'You would only ever have to teach one of them.',
+      guess: (s) => `Whatever one of them is taught, the other one knows as well.${s.asks.ever ? ' What you tell one of them about the dead only that one has heard.' : ''}`,
       go(s, ctx) {
         const [a, b] = s.pair.map((id) => find(s, id));
         if (a && b) tell(s, ctx, 'twins-alike', 9, { a: a.name, b: b.name });
@@ -1958,7 +1940,7 @@ const crowded = (s: Hamlet): Place => s.open.filter((x) => x !== 'edge').reduce(
 
 function oddDay(s: Hamlet, ctx: Ctx) {
   if (s.waits !== '' || s.story < 12 || s.story - s.news < 7 || s.people.length < 3) return;
-  const left = Object.keys(ODD).filter((k) => !s.odd.includes(k) && timely(s, ctx, k) && inSeason(s, k));
+  const left = Object.keys(ODD).filter((k) => !s.odd.includes(k) && timely(s, ctx, k));
   if (left.length === 0) return;
   const key = left[ctx.roll(95, left.length)]!;
   s.odd.push(key);
@@ -2191,11 +2173,14 @@ function lessons(s: Hamlet, ctx: Ctx) {
     p.lesson += school ? 4 : lesson.taught === p.at || benched(s, p) ? 2 : 1;
     if (p.lesson < 12) continue;
     p.lesson = 0;
-    there[p.at] |= lesson.bit;
+    p.knows |= lesson.bit;
+    there[p.at] |= p.knows;
     tell(s, ctx, 'learnt', 3, { who: p.name, from: teacher.name, what: CRAFT_SAY[lesson.craft], craft: lesson.craft, temper: p.trait, ...(p.parents.includes(teacher.id) && { child: 1 }) });
-    gets(s, ctx, p, lesson.bit, true);
-    const twin = twinOf(s, p);
-    if (twin) there[twin.at] |= lesson.bit;
+    const twin = s.pair.includes(p.id) && s.people.find((x) => x !== p && s.pair.includes(x.id));
+    if (!twin || twin.knows & lesson.bit) continue;
+    twin.knows |= lesson.bit;
+    there[twin.at] |= twin.knows;
+    tell(s, ctx, 'twin', 5, { who: p.name, with: twin.name, what: CRAFT_SAY[lesson.craft] });
   }
   // Whoever is there hears of each on the day on which the page begins to say it, and of any of them every fifth day.
   const due = s.day % 5 === 0;
@@ -2249,9 +2234,9 @@ function recall(s: Hamlet, ctx: Ctx, p: Person) {
   p.lesson = 0;
   const craft = p.stone as Craft;
   s.lost = s.lost.filter((c) => c !== craft);
+  p.knows |= BIT[craft];
   ctx.first('rule', 'recalled');
   tell(s, ctx, 'recalled', 8, { who: p.name, what: CRAFT_SAY[craft], ...(p.meant && { meant: 1 }) });
-  gets(s, ctx, p, BIT[craft]);
   unread(p);
 }
 
@@ -2528,8 +2513,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   p.stories = [...(p.stories ?? []).filter((id) => s.dead.some((x) => x.id === id)), d.id];
   const kept = d.id === s.word.who && s.word.given;
   const passes = kept ? (d.knows ?? 0) & ~p.knows : 0;
-  const as = { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0, after: d.name };
-  Object.assign(p, as);
+  Object.assign(p, { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0, after: d.name });
   if (ctx.habit === 0) p.paid = d.name;
   if (s.asks.who === p.id) [s.asks.who, s.asks.of] = [0, 0];
   ctx.first('sense', `is-${trait}`);
@@ -2539,18 +2523,12 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   ctx.first('rule', `told-${trait}`);
   if (kept) {
     // All of somebody: also what they knew.
+    p.knows |= passes;
     s.lost = s.lost.filter((c) => !(passes & BIT[c]));
     Object.assign(s.word, { who: 0, given: false, till: s.day + QUIET });
     ctx.first('rule', 'word-kept');
     tell(s, ctx, passes ? 'word-kept' : 'word-kept-plain', 14, { ...data, what: listed(crafts(passes).map((c) => CRAFT_SAY[c])) });
   } else tell(s, ctx, `told-${trait}`, ctx.habit === 0 || ctx.now - ctx.here <= ALONE ? 11 : 5, data);
-  // Whoever cannot be told from them has heard all of it as well, and is as alike after it as before.
-  const twin = twinOf(s, p);
-  gets(s, ctx, p, passes);
-  if (twin) {
-    Object.assign(twin, as, { stories: [...new Set([...(twin.stories ?? []), d.id])] });
-    if (passes === 0) tell(s, ctx, 'twin-heard', 5, { who: p.name, with: twin.name, of: d.name });
-  }
   if (d.love === p.id) tell(s, ctx, 'told-own', 8, data);
   if (widow) {
     [p.love, widow.love] = [widow.id, p.id];
