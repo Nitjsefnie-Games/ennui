@@ -52,8 +52,8 @@ test('pastime 2 names whoever its page asks about, one at a time, and a word onc
   expect(says(owed(3))).toEqual([['Una has your word', '3 days']]);
 });
 
-test('pastime 6 names whoever has brought a petition, for as long as nobody has answered it', () => {
+test('pastime 6 names whoever has brought a petition, and not for how long, so that it is named until somebody has looked', () => {
   const says = (change: (s: Statute) => void) => asked<Statute>('statute', (s) => { s.end = 0; change(s); });
   expect(says((s) => { s.petition = null; })).toEqual([]);
-  expect(says((s) => { s.petition = { by: 'Moss', day: s.day - 1, edit: { do: 'strike', law: s.laws[0]!.id } }; })).toEqual([['Moss has brought a petition', '2 days']]);
+  expect(says((s) => { s.petition = { by: 'Moss', day: s.day - 1, edit: { do: 'strike', law: s.laws[0]!.id } }; })).toEqual([['Moss has brought a petition', undefined]]);
 });
