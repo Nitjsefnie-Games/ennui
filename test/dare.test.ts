@@ -4,7 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
-import { challenges, guesses, NEED, noDares } from '../src/pastimes/statute/dare.ts';
+import { challenges, guesses, hurried, NEED, noDares, seesTo, stakeOf } from '../src/pastimes/statute/dare.ts';
 import type { Law, Person } from '../src/pastimes/statute/law.ts';
 import { advice, sayStep } from '../src/pastimes/statute/near.ts';
 import { due, goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statute/sides.ts';
@@ -221,4 +221,61 @@ test('what somebody has got past with is told as it was, whatever has been said 
   expect(did).not.toBe('');
   life = say(life, guesses(of(life))[0]!.atom);
   expect(of(life).dares.open!.did).toBe(did);
+});
+
+test('whoever has nothing left to try gives up, and nobody waits for mornings without anything to say', () => {
+  let life = dared(1);
+  while (guesses(of(life)).length > 1) life = say(life, guesses(of(life))[0]!.atom);
+  life = deed(life, 'dare', { what: 'yes' });
+  const { who } = of(life).dares.open!;
+  life = morning(say(life, guesses(of(life))[0]!.atom));
+  expect(of(life).dares).toMatchObject({ open: null, owes: [who], large: [] });
+});
+
+test('with ennui on it a bet is worth a large favour, which sits between two people once both have got something', () => {
+  const life = { ...dared(), ennui: 100 };
+  const n = stakeOf(of(life));
+  expect(deed(life, 'dare', { what: 'dear' }).ennui).toBe(100 - n);
+  expect(game.step({ ...life, ennui: n - 1 }, { do: 'deed', p: 'statute', key: 'dare', args: { what: 'dear' } }).ennui).toBe(n - 1);
+  const bet = deed(life, 'dare', { what: 'dear' });
+  const { who, line } = of(bet).dares.open!;
+  // As fast as they can be beaten at, and there is nothing beyond that.
+  expect(of(bet).dares.open!.pace).toBe(hurried(of(life), of(life).dares.open!));
+  expect(hurried(of(bet), of(bet).dares.open!)).toBe(of(bet).dares.open!.pace);
+  // Nobody can take the line away that it is about.
+  expect(game.step(staged((s) => { s.room = 3; }, bet), { do: 'deed', p: 'statute', key: 'strike', args: { law: `L${line}` } }).pastimes.statute!.s).toMatchObject({ laws: [{ id: line }] });
+  // Two of the mornings are theirs already, and nothing at all comes to them on the third.
+  const won = morning(staged((s) => { s.dares.open!.marks = '00'; Object.assign(s.dares.open!, { from: 0, pace: 0 }); }, bet));
+  expect(of(won).dares).toMatchObject({ open: null, owes: [], large: [who] });
+  const between = (a: number, b: number) => staged((s) => { Object.assign(s, { sides: structuredClone(of(saved).sides) }); Object.assign(s.sides.open!, { a: { who: 'Ada', step: a }, b: { who: 'Ben', step: b }, mine: 'a' }); }, won);
+  expect(game.step(between(1, 0), { do: 'deed', p: 'statute', key: 'seat' }).ennui).toBe(won.ennui);
+  expect(of(game.step(between(1, 0), { do: 'deed', p: 'statute', key: 'seat' })).sides.open).not.toBeNull();
+  const sat = deed(between(1, 1), 'seat');
+  expect(of(sat).sides).toMatchObject({ open: null, ends: { [of(saved).sides.open!.key]: { how: 'both' } } });
+  expect(of(sat).dares.large).toEqual([]);
+  expect(sat.ennui).toBe(won.ennui);
+});
+
+test('as a favour somebody is taken out of the street for some days, and whoever has listened to them has caught it', () => {
+  const start = staged((s) => { s.sides.open = null; s.sides.next = s.dares.next = 99999; for (const p of s.cast) { delete p.for; delete p.dares; } Object.assign(s.cast[1]!, { want: 'bird', wit: 40 }); s.last.cast = s.cast.map((p) => ({ ...p })); s.dares.owes = [s.cast[0]!.name]; s.cast[0]!.want = 'own'; for (const p of s.cast.slice(2)) if (p.want === 'bird') p.want = 'cook'; });
+  const [ower, bold] = [of(start).cast[0]!.name, of(start).cast[1]!.name];
+  expect(seesTo(of(start), 0)).toBeUndefined();
+  expect(seesTo(of(start), 1)).toBe(ower);
+  let life = deed(start, 'see', { whom: 'p1' });
+  expect(of(life).dares.owes).toEqual([]);
+  const there: boolean[] = [];
+  for (let i = 0; i < 7; i++) { life = morning(life); there.push(of(life).last.cast.some((p) => p.name === bold)); }
+  // They are in the street on the day on which it is said that they are back.
+  expect(there).toEqual([false, false, false, false, false, true, true]);
+  // Nobody of the two who want something of each other is taken home.
+  const both = staged((s) => { s.sides = structuredClone(of(saved).sides); Object.assign(s.sides.open!, { a: { who: bold, step: 0 } }); }, start);
+  expect(seesTo(of(both), 1)).toBeUndefined();
+  expect(WANTS[of(life).cast.find((p) => p.name === bold)!.want]!.nice).toBe(true);
+  expect(of(life).cast.find((p) => p.name === ower)!.want).toBe('bird');
+});
+
+test('whoever owes a favour asks after it, where there is somebody to be seen to', () => {
+  const start = staged((s) => { s.sides.open = null; s.sides.next = s.dares.next = 99999; for (const p of s.cast) { delete p.for; delete p.dares; } Object.assign(s.cast[1]!, { want: 'bird', wit: 40 }); s.laws = [law(70, 'sit', 'chair')]; s.dares.owes = [s.cast[0]!.name]; });
+  const next = morning(morning(start));
+  expect(next.lately.filter((t) => t.kind === 'favour-back')).toHaveLength(1);
 });

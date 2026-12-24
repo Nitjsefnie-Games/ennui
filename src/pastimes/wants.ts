@@ -9,9 +9,11 @@ import type { Cipher } from './cipher/rules.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
 import type { Ember } from './ember/rules.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
-import { keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
+import { asksFor, givers, waning } from './hamlet/lend.ts';
+import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import type { Skirmish } from './skirmish/rules.ts';
 import { laid, thought, whole as supper } from './skirmish/supper.ts';
+import { stakeOf, useful } from './statute/dare.ts';
 import { heads, price as upending, tempts } from './statute/head.ts';
 import { HOURS, ready, rest as day } from './statute/keeping.ts';
 import type { Statute } from './statute/rules.ts';
@@ -34,8 +36,8 @@ export interface Want {
   say?: string;
   /** Of what somebody has begun with: when it will be paid for, or until when, in a sentence. */
   due?: string;
-  /** The deed by which it has been promised, where a habit can do that: whoever hears of that can go from there and keep it, or take it back. */
-  by?: string;
+  /** The deeds by which it can have been promised, where a habit can do that: whoever hears of that can go from there and keep it, or take it back. */
+  by?: readonly string[];
   /** It comes again and again, and does not have to be saved for. */
   small?: true;
 }
@@ -61,9 +63,13 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : [] }),
   hamlet(s: Hamlet) {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
+    // Of all who have not long left whoever knows most, by whom it could cost least.
+    const [old] = s.people.filter((p) => waning(s, p) && givers(s, p).length > 0).sort((a, b) => crafts(b.knows).length - crafts(a.knows).length);
+    const days = old ? givers(s, old).map((q) => asksFor(old, q)) : [];
     return { soon: m.open === 0, all: [
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), by: 'promise', ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
+      ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
+      ...(old ? [{ key: 'days', n: Math.min(...days), most: Math.max(...days), at: `p${old.id}`, say: `twelve more days for ${old.name}, who has not long left. They would be somebody else’s`, small: true as const }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },
@@ -82,6 +88,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     return { soon: s.keep.open === 0, all: [
       ...(ready(s) && s.keep.told < HOURS ? [one('day', day(s), 'a day by your own laws', s.keep.put || s.keep.told > 0)] : []),
       ...(s.sides.open && (s.sides.open.put || brink(s)) ? [one('sides', settling(s), `to sit between ${s.sides.open.a.who} and ${s.sides.open.b.who}${brink(s) ? '' : ', once both are nearly there'}`, true)] : []),
+      ...(s.dares.open && !s.dares.open.on && useful(s) ? [{ key: 'stake', n: stakeOf(s), say: `to have something on it that ${s.dares.open.who} does not get past you`, small: true as const }] : []),
       ...(costs.length > 0 ? [{ ...one('head', Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
     ] };
   },

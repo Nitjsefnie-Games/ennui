@@ -59,7 +59,7 @@ export function tookSheet(game: Game, session: Session, x: Habit, { edit, close,
   const card = at < 0 ? -1 : x.ifs.length + at + 1;
   return h('div', {},
     h('ul', {}, ...inOne(life.spent.filter((y) => y.by === x.id)).map((y) => h('li', {}, `${y.n} ennui ${y.what}, ${sayTime(life.now - y.at)} ago.`))),
-    ...x.dos.flatMap(({ p, key }) => { const s = life.pastimes[p]?.s; return (s === undefined ? [] : wantsOf(p, s).all).filter((y) => y.by === key).map((y) => ({ p, want: y })); })
+    ...x.dos.flatMap(({ p, key }) => { const s = life.pastimes[p]?.s; return (s === undefined ? [] : wantsOf(p, s).all).filter((y) => y.by?.includes(key)).map((y) => ({ p, want: y })); })
       .map(({ p, want: { key, n, say = 'something' } }) => h('div', { class: 'owed' }, h('p', {}, `Something that has been promised is still to be paid for: ${say}, ${n} ennui.`), h('button', { onclick: () => lead(p, key) }, 'Keep it, or take it back'))),
     cards(game, life, x, card),
     keeping(game, session, redraw),
