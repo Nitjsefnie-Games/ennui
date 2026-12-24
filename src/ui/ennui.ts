@@ -2,8 +2,9 @@ import type { Game } from '../core/game.ts';
 import { backFor, boredom, bores, fedUp, felt, givesBack, HEART, idle, isAsked } from '../core/habits.ts';
 import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.ts';
 import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
+import { putByElsewhere } from '../pastimes/gifts.ts';
 import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
-import { isOpen, PAYS } from '../twists/right.ts';
+import { EAGER, isOpen, PAYS } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
@@ -274,10 +275,12 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const large = all.filter((x) => !x.small);
     const due = large.filter((x) => x.at === undefined);
     const sum = due.reduce((n, x) => n + x.n, 0);
+    const putBy = putByElsewhere({ world: game.look(life, life.deal[0]!).world });
     const soon = life.ennui < SPARE ? [] : life.deal.filter((p) => life.pastimes[p] && wantsOf(p, life.pastimes[p].s).soon).map((p) => `the ${name(p)}`);
     if (all.length + soon.length === 0) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
       ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
+      putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something nobody has seen you do.`),
       ...all.filter((x) => x.small).map(sayWant),
       soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} nobody has asked for anything large yet. They will. It takes between ${LARGE[0]} and ${LARGE[1]}.`));
   }
@@ -356,7 +359,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       h('p', {}, `What a habit does bores nobody, but for the first time that a new one does what you have written it for, in your own words: there is nothing so dull as having been right. The same with another word on it has been thought of already. A night that somebody had asked for is worth more than that.`),
       h('p', {}, 'Being away bores nobody, unless something kept coming up and nobody answered it.'),
       often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
-      h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.'));
+      h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it.'));
   }
   main();
   return box;

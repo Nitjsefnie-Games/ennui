@@ -32,6 +32,18 @@ export interface Host {
   write?(draft: HabitDraft): void;
 }
 
+/** Something that can be decided here for ennui, among a few choices. It stands among what is on offer, and opens on a sheet on which each choice says what would come of it before anybody pays. */
+export interface Decision {
+  /** Its key in `wantsOf`. */
+  want: string;
+  deed: string;
+  /** What it is called where it is on offer, and what it is about, in a few words. */
+  say: string;
+  note: string;
+  /** What is read before the choices, and what each of them is called and does. */
+  lead: string;
+  choices: readonly { args: Args; say: string; note: string }[];
+}
 export interface Instance {
   /** Draws one frame. `ms` is for motion only: nothing in the game depends on it. */
   draw(life: Life, ms: number): void;
@@ -53,6 +65,8 @@ export interface View {
   nothing?: readonly string[];
   /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Chosen already.” */
   held?: string;
+  /** What can be decided here for ennui on a sheet of its own. Nothing while there is nothing to choose from. */
+  decides?(life: Life): readonly Decision[];
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
   kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>[];
   /**

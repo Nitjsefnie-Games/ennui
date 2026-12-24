@@ -1,4 +1,5 @@
 import type { Ctx, DeedSpec, Option, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
+import { brings, hasWords } from './box.ts';
 import { unusual } from './end.ts';
 import { stirs } from './hall.ts';
 import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
@@ -109,7 +110,8 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
     return undefined;
   }
   // That somebody has come is news for whoever is there, and nothing to be counted in the morning.
-  if (hears(ctx)) tell(s, ctx, ctx.again > 0 ? `${who}-again` : who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
+  if (hasWords(s, ctx)) brings(s, ctx);
+  else if (hears(ctx)) tell(s, ctx, ctx.again > 0 ? `${who}-again` : who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
   g.who = who;
   g.left = STAYS;
   g.ends[who] ??= '';
@@ -124,6 +126,7 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
 
 /** Whoever has never been here waits for somebody to look. */
 function whose(s: Ember, ctx: Ctx): Guest | undefined {
+  if (hasWords(s, ctx)) return 'moth';
   const { ends, was } = s.guests;
   let known = 0;
   while (known < ALL.length && ALL[known]! in ends) known++;

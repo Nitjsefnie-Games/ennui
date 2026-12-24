@@ -4,6 +4,7 @@ import {
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
 } from './fight.ts';
 import { attend, newVoice, type Voice } from '../tongue.ts';
+import { backAgain, boreDeeds, type Listener, occurs } from './bore.ts';
 import { counted, taking, visit } from './occasion.ts';
 import { asks, foes, invites, laid, lateSupper, noSupper, own, ponders, served, settledAs, supperDeeds, type Supper } from './supper.ts';
 import { tales } from './tales.ts';
@@ -196,6 +197,9 @@ export interface Skirmish {
   withstood: number;
   /** The evening on which all of them are asked in. */
   supper: Supper;
+  /** Whoever sits by the wall and hears about the player's life, and how many have, or -1 while nobody has thought of it. */
+  listens: Listener | null;
+  bores: number;
 }
 
 const order = (check: Check, then: Act, otherwise: Act): Order => ({ if: check, do: then, else: otherwise });
@@ -582,6 +586,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
       else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
     } else learn(s, ctx, clan);
   }
+  if (watched || s.listens) backAgain(s, ctx, clan.banner, s.people.length);
   s.banner = clan.banner;
   if (s.reader) for (const f of clan.line) f.read = true;
   s.dark = ctx.world('light', 1000) < DIM;
@@ -637,6 +642,7 @@ function after(s: Skirmish, ctx: Ctx) {
   const clan = clanOf(s, past.banner)!;
   const { result } = past;
   const seen = here(ctx);
+  if (seen) occurs(s, ctx);
   const rushed = s.kept >= 0 && s.asked > 0;
   if (!seen) {
     s.alone += 1;
@@ -1048,17 +1054,18 @@ export const skirmish: Pastime<Skirmish> = {
   id: 'skirmish',
   no: 5,
   name: 'Skirmish',
-  v: 4,
+  v: 5,
   migrations: {
     1: (s) => ({ ...(s as object), twin: null }),
     2: (s) => ({ ...(s as object), ...unspoken(), clans: (s as Skirmish).clans.map((c) => ({ ...c, out: 0, home: 0, last: c.past && !c.past.far ? (c.past.result.held ? 'home' : 'in') : '' })) }),
     3: (s) => ({ ...(s as object), supper: lateSupper((s as Skirmish).time) }),
+    4: (s) => ({ ...(s as object), listens: null, bores: -1 }),
   },
 
   begin(ctx) {
     const s: Skirmish = {
       people: [], line: [], nights: [], clans: [], phase: 'quiet', banner: 'onion', until: 0, latest: '', acts: ['wait'], checks: ['before', 'always'],
-      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false, twin: null, ...unspoken(), supper: noSupper(),
+      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false, twin: null, ...unspoken(), supper: noSupper(), listens: null, bores: -1,
     };
     join(s, choose(s, ctx, ['looks', 'sings', 'counts', 'tells']));
     s.line[0] = { on: true, x: MIDDLE, y: OURS, order: order('before', 'wait', 'wait') };
@@ -1324,6 +1331,7 @@ export const skirmish: Pastime<Skirmish> = {
     },
     ...endings,
     ...supperDeeds,
+    ...boreDeeds,
     come: {
       say: 'let them come', answers: 'edge', light: true,
       can: (s, _, ctx) => s.phase === 'edge' && !busy(s, ctx),

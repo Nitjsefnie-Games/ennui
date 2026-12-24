@@ -6,7 +6,7 @@ import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, 
 import { lastNight, undoAll } from '../core/evening.ts';
 import { ACT } from '../core/odds.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
-import type { Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
+import type { Args, Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
 import { wantsOf } from '../pastimes/wants.ts';
@@ -57,7 +57,7 @@ import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/tel
 import { foretoldOf, type How } from '../twists/foretold.ts';
 import { Nights } from './tasks.ts';
 import { Tellers } from './telling.ts';
-import type { Instance, View } from './view.ts';
+import type { Decision, Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { sayFirst, sayFor } from './theirs.ts';
 import { giversIn, sayGivers, sayVow } from './inname.ts';
@@ -388,7 +388,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (did) isSaid();
   if (did) speaker.did(p, key);
   else because = refusedFor(p, key, args);
-  if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
+  if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${rightOf(session.life)?.eager === session.life.now ? 'and not there yet' : sayTired(felt(session.life, `${p}.${key}`))}`);
   // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
   if (did) acted = performance.now();
   if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));
@@ -489,6 +489,8 @@ function leadTo(p: string, want: string) {
   const at = wantsOf(p, session.life.pastimes[p]!.s).all.find((x) => x.key === want)?.at;
   goTo(p, at);
   if (at !== undefined) return;
+  const it = pages[p]!.decides?.(session.life).find((x) => x.want === want);
+  if (it) return decide(p, it);
   // Where it lies behind something else that is opened first.
   let on: HTMLElement | undefined;
   for (let i = 0; i < 2; i++) {
@@ -662,6 +664,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     // Of what there are many ways to do it says which one it would be.
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when'}`, ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
+  for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(life) ?? [] : [])
+    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, go: () => decide(shown, x) });
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });
@@ -691,6 +695,22 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `${oddly(game, life, wonder)}: “${nameIn(game, life, wonder)}”`, go: () => showWhy(wonder) });
   if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
+}
+
+/** What can be decided on a page for ennui: each choice with what would come of it, and with what it takes. */
+function decide(p: string, { deed, say, lead, choices }: Decision) {
+  session.catchUp();
+  const { life } = session;
+  const spec = game.pastimes.get(p)!.deeds[deed]!;
+  const [s, ctx] = [life.pastimes[p]!.s, game.look(life, p)];
+  const price = (args: Args) => Number.parseInt(spec.costs!(s, args, ctx)!, 10);
+  open(say, h('div', {}, h('p', {}, lead),
+    h('div', { class: 'on-offer' }, ...choices.map(({ args, say: what, note }) => {
+      const n = price(args);
+      return h('button', { class: 'wide', disabled: !spec.can(s, args, ctx), onclick: () => { doDeed(p, deed, args); sheet.close(); } }, h('span', {}, `${what} (${n} ennui)`), h('small', {}, note));
+    })),
+    h('p', { class: 'note' }, ((n) => sayShort(life, n) || sayLeft(n, life.ennui))(Math.min(...choices.map((x) => price(x.args))))),
+    h('div', { class: 'row' }, h('button', { onclick: () => sheet.close() }, 'Not now'))));
 }
 
 /** What becomes of a habit that nobody notices any more, for whoever has no room for another. */

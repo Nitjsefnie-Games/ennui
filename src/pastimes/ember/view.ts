@@ -4,6 +4,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { answers } from './answers.ts';
+import { burning, IN_IT, keeps } from './box.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { asked, CALLED, lamps, NEXT, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
@@ -64,6 +65,15 @@ export const emberView: View = {
     'Nothing comes of it. It would have been the same without you.',
     'Everything is where it was, the wax included.',
   ],
+  decides(life) {
+    const s = state(life);
+    const all = keeps(s);
+    return all.length === 0 ? [] : [{
+      want: 'box', deed: 'burn', say: 'Look into the box under your chair', note: `one thing out of it could be burnt, for ${burning(s.box)} ennui`,
+      lead: 'You have kept these for a few hundred years. To part with one of them you have to be bored of it, and that cannot be hurried. Only one at a time, and what is burnt is gone for good.',
+      choices: all.map((what) => ({ args: { what }, say: `Burn ${IN_IT[what].say}`, note: IN_IT[what].note(s) })),
+    }];
+  },
   left(life) {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
