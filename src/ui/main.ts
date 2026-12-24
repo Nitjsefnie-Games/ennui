@@ -502,14 +502,13 @@ function hear(t: Tale): Tale[] {
 const kept = new Kept();
 /** Whether it stands there until somebody has read it: what is large, what is their own concern, and what has waited for them. */
 const stays = (t: Tale): boolean => t.w >= LARGE || !!session.theirs.of(t) || kept.has(t);
-/**
- * Whether it waits on the page of its place until somebody comes, and is not said over what they are doing: whatever stays, and what is part of a story and is not to be seen there in any case. What a
- * press has brought about is said at once, and what they can still help is said wherever they are.
- */
-function isElsewhere(t: Tale): boolean {
+/** Whether it belongs on the page of another place, to be read there: whatever stays, and what is part of a story and is not to be seen there in any case. What a press has brought about is said at once. */
+function belongsElsewhere(t: Tale): boolean {
   const { no, tales } = game.pastimes.get(t.p)!;
-  return no > 0 && t.p !== shown && mine.isOpen(t.p) && !answers.has(t) && !helpOf(t) && (stays(t) || (t.w >= STORY && !tales[t.kind]!.stays));
+  return no > 0 && t.p !== shown && mine.isOpen(t.p) && !answers.has(t) && (stays(t) || (t.w >= STORY && !tales[t.kind]!.stays));
 }
+/** Whether it waits there until somebody comes, and is not said over what they are doing. What they can still help is said here first. */
+const isElsewhere = (t: Tale): boolean => belongsElsewhere(t) && (!helpOf(t) || kept.has(t));
 /** What is still to be said here. */
 const unsaid = () => waiting.filter((t) => !isElsewhere(t));
 /** Whether something waits there to be read. */
@@ -904,7 +903,7 @@ function tellUnread() {
 function arrives() {
   const now = performance.now();
   inSight();
-  const gone = lines.takes(({ tale }) => !!tale && isElsewhere(tale));
+  const gone = lines.takes(({ tale }) => !!tale && belongsElsewhere(tale));
   for (const { tale, el, text, stands } of gone) {
     el.remove();
     if (stands.read) {
@@ -916,7 +915,7 @@ function arrives() {
   }
   if (gone.length > 0) lines.top?.stands.passes(now, false);
   // The same goes for a line that they have not had the time to read.
-  if (brief && now < brief.until && isElsewhere(brief.tale)) {
+  if (brief && now < brief.until && belongsElsewhere(brief.tale)) {
     kept.keeps(brief.tale, { text: brief.text, stands: new Standing(now, readingTime(brief.text.length, true), seen.ms) });
     waiting.push(brief.tale);
     brief = undefined;
@@ -1020,7 +1019,12 @@ function speak() {
   const long = readingTime(text.length, mine, tale.w);
   const ask = tale.p === 'foretold' ? undefined : theirs?.want !== undefined ? () => leadTo(tale.p, theirs.want!) : by ? () => edit(by, -1, () => sheet.close())
     : leads ? () => goTo(tale.p, helpAt(tale)) : matterFor(session, tale) ? () => askAbout(tale) : ofHabit(tale, plain);
-  if (stays(tale)) stand(text, of, ask || undefined, tale, was?.stands);
+  if (leads && belongsElsewhere(tale)) {
+    // It goes by here, and waits there, but for whoever has gone there by it.
+    aloud(text, long, of, () => { waiting.splice(0, waiting.length, ...waiting.filter((t) => t !== tale)); session.theirs.reads(tale); (ask || (() => goTo(tale.p)))(); }, mine);
+    kept.keeps(tale, { text: theirs ? text : inWords(as), stands: new Standing(performance.now(), readingTime(text.length, true), seen.ms) });
+    waiting.push(tale);
+  } else if (stays(tale)) stand(text, of, ask || undefined, tale, was?.stands);
   else aloud(text, long, of, ask || undefined, mine, answers.has(tale) ? undefined : tale);
   if (tale.p === 'foretold') crossesOut(voice.lastElementChild as HTMLElement, String(as.d.text), tale.kind === 'crossed');
   const want = theirs?.want;
@@ -1098,20 +1102,17 @@ function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefi
   const long = readingTime(text.length, true);
   stands.passes(performance.now(), false);
   voice.replaceChildren();
-  // What belongs to no place has happened here.
-  const away = () => tale !== undefined && tale.p !== shown && game.pastimes.get(tale.p)!.no > 0;
-  // From another page it leads to where it happened. Here a press is as good as having read it.
+  // A press is as good as having read it.
   const goes = (e?: Event) => {
     // What was said before it is had back beside it.
     if ((e?.target as Element | undefined)?.closest('.before-that')) return;
-    if (away() && session.life.pastimes[tale!.p]) return ask ? ask() : goTo(tale!.p);
     letGo();
     ask?.();
   };
-  const el = aloud(text, long, of, ask || away() ? () => goes() : undefined);
+  const el = aloud(text, long, of, ask && (() => goes()));
   el.classList.add('large');
   if (!el.querySelector('.ask')) el.addEventListener('click', goes);
-  lines.puts({ tale, el, text, of, ask: ask ?? (away() ? () => goTo(tale!.p) : undefined), long, stands });
+  lines.puts({ tale, el, text, of, ask, long, stands });
   fitVoice();
 }
 /** For how long it could be seen. */
