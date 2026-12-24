@@ -274,11 +274,13 @@ test('a rule left to itself is worked out by the road, until it is another rule'
   expect(at(life).dared).toBe(2);
   expect(life.story.counts['bazaar.worn-more']).toBe(2);
   const same = pass(life, DAY / 2);
-  const other = pass(game.step(life, rule('@old', life.habits[0]!.id)), DAY / 2);
+  const other = pass(game.step(life, rule('@spare', life.habits[0]!.id)), DAY / 2);
   expect(at(same).trick).toBe('@fit @any');
-  expect(at(other).trick).not.toBe('@fit @any');
   expect(at(other).dared).toBe(0);
-  expect(at(other).word).toBeGreaterThan(at(same).word * 1.1);
+  expect(at(other).word).toBeGreaterThan(at(same).word * 2);
+  // Whoever has been wrong about the table says for a day nothing of the kind, and then it goes on.
+  expect(at(other).trick).toBe('');
+  expect(at(pass(other, 2 * DAY)).trick).toBe('@spare @any');
 });
 
 const act = (give: string, who = '@any') => ({ name: 'r', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give, who } }] });
@@ -298,6 +300,38 @@ test('the road turns from a rule that it knows to one that makes far more deals'
   };
   expect(worn({ 'jar @it': 100, '@fit @any': 299 })).toBe('@fit @any');
   expect(worn({ 'jar @it': 9000, '@fit @any': 299 })).toBe('jar @it');
+});
+
+test('whoever knows a rule talks a table down to one that nobody has heard of, and no further', () => {
+  const after = (word: number) => {
+    let life = table(['egg'], (s) => { stands('jar', 'any')(s); Object.assign(s, { trick: 'egg @any', uses: { 'egg @any': 99 }, memory: 99, dared: 3, since: -9 * DAY, word }); });
+    life = known(life);
+    life.here = life.now - 10_000;
+    life = game.step(life, { do: 'write', habit: act('egg') });
+    const done = pass(life, 300);
+    expect(at(done).swaps).toBeGreaterThan(10);
+    return at(done).word;
+  };
+  expect(after(800)).toBeLessThan(790);
+  expect(after(200)).toBe(200);
+});
+
+test('once the road has forgotten a rule it knows no other by what that one did before', () => {
+  const life = table(['egg'], (s) => { Object.assign(s, { trick: 'jar @it', uses: { 'jar @it': 400, 'egg @any': 300 }, memory: 1 }); });
+  life.here = life.now - 10_000;
+  const { trick, uses } = at(pass(life, 300));
+  expect([trick, uses]).toEqual(['', {}]);
+});
+
+test('a cat for a cat is the end of it: nobody goes round with it for ever, and the road stays open for others', () => {
+  const swapped = (has: Kind) => {
+    let life = known(table(['cat'], stands(has, 'soft')));
+    life = game.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'cat', who: 'g90' } });
+    expect(at(life).swaps).toBe(11);
+    return at(life).due.filter((d) => d.because === 'cat').length;
+  };
+  expect(swapped('jar')).toBe(1);
+  expect(swapped('cat')).toBe(0);
 });
 
 test('a habit is asked again about whoever stands there when something else lies on the table', () => {
