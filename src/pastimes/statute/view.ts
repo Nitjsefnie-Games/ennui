@@ -460,7 +460,7 @@ export const statuteView: View = {
     function upend(s: Statute, law: Law): HTMLElement {
       const [n, ennui] = [price(s, law), host.life().ennui];
       const lost = loses(s, law).filter((x) => x.lose > 0).map(({ word, of, lose }) => `${lose} of the ${of} things that “${kindOf(word) === 'act' ? sayAct(word, law.thing) : sayWord(word)}” means`);
-      return h('button', { 'data-key': `upend-${law.id}`, 'aria-disabled': String(ennui < n), onclick: () => { if (performance.now() - opened < ON_ITS_WAY) return; if (ennui < n) return host.hinder(`It takes ${n} ennui to stand that line on its head, and there is less than that.`); held = 0; host.deed('upend', { line: `L${law.id}` }); [chosen, held] = [{ at: 'who', i: 0 }, 0]; update(host.life()); } },
+      return h('button', { 'data-key': `upend-${law.id}`, 'aria-disabled': String(ennui < n), onclick: () => { if (performance.now() - opened < ON_ITS_WAY) return; if (ennui < n) return host.hinder(`It takes ${n} ennui to stand that line on its head, and there is less than that.`); host.deed('upend', { line: `L${law.id}` }); if (host.life().ennui >= ennui) return; [chosen, held] = [{ at: 'who', i: 0 }, 0]; update(host.life()); } },
         `“${sayLaw({ ...law, when: '', why: '' })}”, tomorrow`, h('small', {}, `It takes ${lost.length > 0 ? list([`${n} ennui`, ...lost]) : `${n} ennui, and nothing of its words`}.`));
     }
     function aboutHead(s: Statute, only?: number): (Node | string)[] {

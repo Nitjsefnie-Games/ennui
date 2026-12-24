@@ -317,7 +317,7 @@ function isAskedFirst(p: string, deed: string, args: Record<string, string>): bo
   if (!cost) return false;
   const [on, { ennui }] = [key, session.life];
   open(`${cost.n} of your ${ennui} ennui`, h('div', {},
-    h('p', {}, `It takes ${cost.n} ennui ${cost.what}.`), h('p', {}, sayLeft(cost.n, ennui)),
+    h('p', {}, `It takes ${cost.n} ennui${cost.what}.`), h('p', {}, sayLeft(cost.n, ennui)),
     h('div', { class: 'row' },
       h('button', { class: 'main', onclick: () => {
         sheet.close();
@@ -439,6 +439,7 @@ function leadTo(p: string, want: string) {
     if (!next) break;
     next.click();
     on = next;
+    instance?.draw(session.life, performance.now());
   }
 }
 /** What is still to be said, and until when the last thing said needs the silence. */
@@ -780,10 +781,11 @@ function speak() {
 function tellFirst() {
   const { theirs, life } = session;
   if (theirs.first.length === 0 || sheet.open || session.away > 0 || pressing || resting() || large || performance.now() < quiet || !voice.checkVisibility()) return;
-  const all = theirs.first.flatMap((id) => life.habits.find((x) => x.id === id) ?? []);
+  const { first } = theirs;
+  const all = first.flatMap(({ id }) => life.habits.find((x) => x.id === id) ?? []);
   theirs.first = [];
   const [one] = all;
-  if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), one.id)), false, all.length > 1 ? () => showHabits() : () => edit(one, -1, () => sheet.close()));
+  if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => showHabits() : () => edit(one, -1, () => sheet.close()));
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
 const reminded = new Set<string>();
@@ -1597,6 +1599,7 @@ function renew() {
   waiting.length = 0;
   unread.forget();
   brief = undefined;
+  reminded.clear();
   troubles = [];
   quiet = 0;
   newest = '';

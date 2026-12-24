@@ -331,7 +331,7 @@ export const cipherView: View = {
         const [lay, nth] = [scraps(), cards().findIndex((x) => x === document.activeElement)];
         const here = `${page} ${word}`;
         const whole = s.wall.filter((l, i) => lineSeen(s, i) && lineRead(s, l)).length;
-        const tab = ([id, say]: readonly [Page, string]) => h('button', { 'data-at': `tab-${id}`, 'data-want': id === 'wall' && chiselled(s) && 'line', 'aria-current': (page === id || (page === 'cut' && id === 'wall')) && !word ? 'page' : undefined, onclick: () => go(id) }, say,
+        const tab = ([id, say]: readonly [Page, string]) => h('button', { 'data-at': `tab-${id}`, 'data-want': id === 'wall' && page !== 'wall' && page !== 'cut' && chiselled(s) && 'line', 'aria-current': (page === id || (page === 'cut' && id === 'wall')) && !word ? 'page' : undefined, onclick: () => go(id) }, say,
           id === 'stone' && !!s.bed?.news && (page !== 'stone' || !!word) && h('small', { class: 'new' }, ' new'),
           id === 'own' && s.step > from('water') && s.signs.length < 9 && s.book.every((e) => e.by !== 'you') && h('small', { class: 'new' }, ' new'),
           id === 'wall' && chiselled(s) && page !== 'cut' ? h('small', { class: 'new' }, ' room') : id === 'wall' && whole > 0 ? h('small', {}, ` ${whole} of ${s.moonlit ? s.wall.length : s.wall.length - 1}`) : false);
