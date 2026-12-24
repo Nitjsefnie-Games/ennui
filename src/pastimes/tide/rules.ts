@@ -49,6 +49,8 @@ export interface Dweller {
   name: string;
   /** Who that is in pastime 2, or 0. */
   id: number;
+  /** The moment at which a habit last dug there, for a nest. */
+  cut?: number;
 }
 
 export interface Tide extends Land {
@@ -306,10 +308,10 @@ function named(s: Tide, ctx: Ctx, key: string) {
 const EXPLAINED = ['@low', '@bar', '@high', '@break', '@quick'];
 const CELLS: readonly Option[] = LAND.map((i) => ({ value: `c${i}`, say: 'there' }));
 /** Nowhere, as long as there is nothing to put there. */
-const at = (ready: (s: Tide) => boolean) => ({
+const at = (ready: (s: Tide) => boolean, not = '') => ({
   name: 'at',
   options: (s: Tide, forHabit: boolean): readonly Option[] => (forHabit
-    ? s.names.map((value) => ({ value, say: WHERE[value]!.say }))
+    ? s.names.filter((x) => x !== not).map((value) => ({ value, say: WHERE[value]!.say }))
     : ready(s) ? CELLS : []),
 });
 /** Whether a place is of the kind a name is for, though not the one it would pick. */
@@ -344,6 +346,8 @@ export const FEW = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven
 interface Look {
   at: number;
   lack?: string;
+  /** It comes, or is here, and will not be able to stay. */
+  soon?: boolean;
 }
 /**
  * What each of them comes for, and not before which tide. `look` decides whether it comes and says why it does not, so that
@@ -357,8 +361,9 @@ const WANT: Record<Kind, { from: number; look(s: Tide, dark: boolean, way: reado
       const bare = salt.filter((i) => dry(s, i) && s.reeds[i] === 0);
       if (s.folk.heron) return { at: s.folk.heron.at, lack: 'It will not come while there is a heron.' };
       if (bare.length >= 8) return { at: bare[(tideNo(s) * 7) % bare.length]! };
-      if (salt.length === 0) return { at: NONE, lack: 'The sea does not get over any of the sand, and it would take twelve patches.' };
-      if (salt.length < 12) return { at: NONE, lack: `The sand lies too high. The sea gets over ${salt.length === 1 ? 'one patch' : `${FEW[salt.length]} patches`} of it, and it would take twelve.` };
+      const next = best(LAND, (i) => (row(i) > 7 && fresh(s, i) && NEAR[i]!.some((j) => j >= SEA || !fresh(s, j)) ? 1001 - s.ground[i]! : 0));
+      if (salt.length === 0) return { at: next, lack: 'The sea does not get over any of the sand, and it would take twelve patches.' };
+      if (salt.length < 12) return { at: next, lack: `The sand lies too high. The sea gets over ${salt.length === 1 ? 'one patch' : `${FEW[salt.length]} patches`} of it, and it would take twelve.` };
       return { at: best(salt, (i) => s.water[i]!), lack: `The sea gets over enough sand, but ${bare.length === 0 ? 'none of it is' : `only ${bare.length === 1 ? 'one patch is' : `${FEW[bare.length]} patches are`}`} bare now, and it would take eight.` };
     },
     stay: (s) => LAND.some((i) => !fresh(s, i) && dry(s, i)),
@@ -375,6 +380,7 @@ const WANT: Record<Kind, { from: number; look(s: Tide, dark: boolean, way: reado
         if (stage > most || (stage === most && at >= 0 && s.water[i]! < s.water[at]!)) [at, most] = [i, stage];
       }
       if (most === 6) return { at };
+      if (most === 1) at = best(LAND, (i) => (row(i) > 1 && fresh(s, i) && rush(s, i) < 12 ? s.water[i]! : 0));
       return { at, lack: most === 1 ? lacks[1]! : `The still water ${about(at)} ${lacks[most]!}` };
     },
     stay: (s, d) => s.water[d.at]! > 8 && s.water[d.at]! < 190 && s.reeds[d.at]! < 6 && fresh(s, d.at),
@@ -394,7 +400,11 @@ const WANT: Record<Kind, { from: number; look(s: Tide, dark: boolean, way: reado
   },
   swan: {
     from: 10,
-    look: (s) => (s.isle >= 0 ? { at: s.isle } : { at: s.gull, lack: `There is no island at high water.${s.gull >= 0 ? ' The gull has found where one is nearly.' : ''}` }),
+    look(s) {
+      if (s.isle >= 0) return dry(s, s.isle) ? { at: s.isle } : { at: s.isle, lack: s.ground[s.isle]! <= sea(s) ? 'The sea is over the island.' : 'The river runs over the island when the sea is out.' };
+      if (s.gull >= 0) return { at: s.gull, lack: 'There is no island at high water. The gull has found where one is nearly.' };
+      return { at: best(LAND, (i) => (row(i) > 7 && !fresh(s, i) && NEAR[i]!.every((j) => !fresh(s, j) || j >= SEA) ? s.ground[i]! : 0)), lack: 'There is no island at high water.' };
+    },
     stay: () => true,
   },
   eel: {
@@ -430,16 +440,68 @@ function seek(s: Tide, ctx: Ctx, kind: Kind, way: readonly number[]): number {
   const { at, lack } = WANT[kind].look(s, ctx.world('light', 700) < 150, way);
   return lack ? NONE : at;
 }
+/** As high as the sea comes in so many tides. One of seven is a big one. */
+function crest(s: Tide, tides: number = HIGH.length): number {
+  // Somebody will call it, for all that is known.
+  const then = { ...s, off: { ...s.off, on: false, ...(s.off.how === 'call' && { from: 0 }) } };
+  const [n, peak] = [tideNo(s), peakOf(then)];
+  return Math.max(...Array.from({ length: tides }, (_, k) => (k === 0 && s.t % TIDE > peak ? LOW : sea({ ...then, t: (n + k) * TIDE + peak }))));
+}
+/** What would go over ground there in that time, and how many spadefuls short of it that is: the water goes through it all as it would, the river as high as after rain, and then the sea. */
+export function floods(s: Tide, i: number): { by: 'river' | 'sea'; more: number } | undefined {
+  const over = (level: number, more: number) => {
+    const then = { ...s, water: [...s.water] };
+    for (let k = 0; k < TIDE; k++) {
+      then.water[s.spring] = then.water[s.spring]! + more;
+      run(then, level);
+    }
+    return Math.max(...[i, ...NEAR[i]!].map((j) => (then.water[j]! > 2 ? then.ground[j]! + then.water[j]! : 0)));
+  };
+  const [river, tide] = [over(LOW, flows(tideNo(s)) + FLOOD), over(crest(s), flows(tideNo(s)))];
+  const more = Math.ceil((Math.max(river, tide) + SAFE - s.ground[i]!) / LOAD);
+  return more > 0 ? { by: river >= tide ? 'river' : 'sea', more } : undefined;
+}
+/** So much higher than the water a nest had better be: the ground gives way a little with every tide. */
+const SAFE = 12;
+export const SPADEFULS = ['', 'One spadeful', 'Two spadefuls', 'Three spadefuls', 'Four spadefuls', 'Five spadefuls', 'Six spadefuls'];
+/** The same in words, for the ground under a nest or where there will be one. */
+export function sayFloods(s: Tide, i: number, what: string): string {
+  const x = floods(s, i);
+  return !x ? '' : `${x.by === 'river' ? 'After rain the river' : crest(s, 2) + SAFE > s.ground[i]! ? 'The next tide' : 'The big tide'} goes over ${what}. ${SPADEFULS[x.more] ?? 'A great many spadefuls'} more on it would keep it dry.`;
+}
+/** Whether a habit has dug at a nest within a tide. */
+const isCut = (s: Tide, { cut }: Dweller): boolean => cut !== undefined && s.t - cut <= TIDE;
+/** Whether that is the ground under a nest. A place can be nowhere. */
+const under = (s: Tide, i: number): boolean => i >= 0 && s.folk.swan?.at === i;
+/** Whether it has only just been flooded out, and is not to be had back yet whatever is done. */
+export const lost = (s: Tide, kind: Kind): boolean => !s.folk[kind] && s.past[kind]?.why === 'drowned' && !!s.past[kind].short && tideNo(s) - (s.away[kind] ?? 0) < 2;
 /** How things stand with one of them, met or not, and where to look for it. */
 export function standing(s: Tide, kind: Kind, dark: boolean): Look & { say: string } {
   const way = road(s);
   const look = WANT[kind].look(s, dark, way);
   const d = s.folk[kind];
-  if (!d) return { ...look, say: look.lack || 'Everything is as it should be. It will have heard by next low water.' };
-  if (kind === 'swan' && s.warned === tideNo(s)) return { at: d.at, say: 'The water has been up to the nest this tide.' };
+  const was = s.past[kind];
+  if (!d && lost(s, kind)) return { at: was!.at, say: was!.short!.cut ? `A habit of yours had dug at the nest, and the ${was!.short!.by} went over it.` : `The ${was!.short!.by} went over the nest. ${SPADEFULS[was!.short!.more] ?? 'A great many spadefuls'} more under it would have kept it dry.`, soon: true };
+  const wet = kind !== 'swan' ? '' : d ? sayFloods(s, d.at, 'the nest') : look.lack ? '' : sayFloods(s, look.at, 'the island');
+  if (d && kind === 'swan' && isCut(s, d)) return { at: d.at, say: `A habit of yours digs at the nest. ${wet}`.trim(), soon: true };
+  if (d && wet) return { at: d.at, say: wet, soon: true };
+  if (d && was?.short?.cut) return { at: d.at, say: 'It is dry so far. A habit of yours had dug the last nest away.' };
+  if (!d) return { ...look, say: look.lack || wet || 'Everything is as it should be. It will have heard by next low water.', ...(wet && { soon: true }) };
   if (isFriend(s, kind)) return { at: d.at, say: 'It has got used to you, and stays whatever is done here.' };
   if (WANT[kind].stay(s, d, way)) return { at: d.at, say: 'It has what it came for.' };
-  return { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : look.lack || 'This is no longer the place it came to.' };
+  const [water, reeds] = [s.water[d.at]!, s.reeds[d.at]!];
+  if (kind === 'heron') return { at: d.at, say: `Where it stands ${!fresh(s, d.at) ? 'the sea gets in' : water <= 8 ? 'there is hardly any water left' : reeds >= 6 ? 'it is grown right over with reeds' : 'the water is too deep'}.` };
+  return kind === 'crab' || !look.lack ? { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : 'This is no longer the place it came to.' } : { at: look.at, say: look.lack };
+}
+/** Whom the page asks after by itself: whoever lives here and will not be able to stay, and then whoever has been here and would come back for a place that is there to be seen. */
+export function wanting(s: Tide, dark: boolean): Kind | undefined {
+  const way = road(s);
+  return KINDS.find((kind) => (lost(s, kind) || (kind === 'swan' && s.folk.swan) ? !!standing(s, kind, dark).soon : s.folk[kind] && !isFriend(s, kind) && !WANT[kind].stay(s, s.folk[kind], way)))
+    ?? KINDS.find((kind) => {
+      if (s.folk[kind] || (kind === 'crab' && s.folk.heron) || !(s.met.includes(kind) || s.tracks.includes(kind))) return false;
+      const { at, lack, soon } = standing(s, kind, dark);
+      return at >= 0 && (!!lack || !!soon);
+    });
 }
 /** What those who cross the shore are after, and where it would end `as` things are. */
 export function crossing(s: Tide, as = 'As things lie,'): Look & { say: string } {
@@ -1070,7 +1132,9 @@ function leans(s: Tide, ctx: Ctx) {
     if (s.water[swan.at]! > 6) {
       ctx.first('failure', 'drowned');
       tell(s, ctx, 'drowned', 12, so.hatched(s, swan) ? { hatched: 1 } : {}, 'nest', () => so.nest(s, swan));
+      const short = { by: s.ground[swan.at]! <= level + 12 ? 'sea' as const : 'river' as const, more: Math.max(1, floods(s, swan.at)?.more ?? 1), cut: isCut(s, swan) };
       goes(s, ctx, 'swan', 'drowned', true);
+      s.past.swan!.short = short;
     } else if (rim > s.ground[swan.at]! - 45 && s.warned !== tideNo(s)) {
       s.warned = tideNo(s);
       ctx.signal('nest', `c${swan.at}`);
@@ -1122,7 +1186,7 @@ function moment(s: Tide, ctx: Ctx) {
   if (phase === 0) ebb(s, ctx);
   else if (phase === peakOf(s)) flood(s, ctx);
   else if (phase === s.off.listens && s.off.how === 'mine') ctx.signal('listens');
-  if (s.t === 64 && here(ctx)) {
+  if (s.t === 56 && here(ctx)) {
     s.tracks.push('crab');
     ctx.tell('track-crab', 9);
   }
@@ -1207,7 +1271,9 @@ function startles(s: Tide, args: Args, ctx: Ctx, say: string): Touch[] {
 }
 /** Puts down something there is only one of, wherever it was before. */
 const sets = (key: Thing, say: string, did: string) => ({
-  say, chore: `moving the ${key} about`, called: called(say.replace(' {at}', '')), answers: 'turn', slots: [at((s) => s[key] !== NONE)], fits,
+  say, chore: `moving the ${key} about`, called: called(say.replace(' {at}', '')), answers: 'turn', slots: [at((s) => s[key] !== NONE, `@${key}`)],
+  // Where it is already is no place to put it.
+  fits: (s: Tide, args: Args, ctx: Ctx) => fits({ ...s, names: s.names.filter((x) => x !== `@${key}`) }, args, ctx),
   can: (s: Tide, args: Args, ctx: Ctx) => s[key] !== NONE && reach(s, args, ctx) && found!.i !== s[key],
   because: (s: Tide, args: Args, ctx: Ctx) => kept(s, args, ctx, key),
   dull: (s: Tide) => !s.lately.includes(key),
@@ -1376,7 +1442,7 @@ export const tide: Pastime<Tide> = {
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket.length < ROOM),
       because: (s, args, ctx) => kept(s, args, ctx),
       dull: (s, { at }) => !s.lately.includes(`heap ${at}`),
-      touches: (s, args, ctx) => startles(s, args, ctx, 'dug'),
+      touches: (s, args, ctx) => [...startles(s, args, ctx, 'dug'), ...(under(s, place(s, args, ctx)) ? [{ what: 'swan', say: 'dug at the nest' }] : [])],
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         const full = s.bucket.length >= ROOM;
@@ -1399,6 +1465,7 @@ export const tide: Pastime<Tide> = {
         lay(s, i, stale ? -LOAD >> 2 : -LOAD);
         s.banks = s.banks.filter((b) => b.at !== i);
         if (ctx.habit === 0) begins(s, i);
+        else if (under(s, i)) s.folk.swan!.cut = s.t;
         if (s.glint !== '' && s.lies === i) takes(s, ctx);
         touch(s, ctx, i, 'dug', args.at);
         scribes(s, ctx, i, true);

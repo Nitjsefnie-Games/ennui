@@ -18,6 +18,8 @@ export interface Past {
   /** How often it was a habit that drove it off, and how often it has gone for each reason. */
   drills: number;
   n: Partial<Record<Why, number>>;
+  /** What went over the nest, how many spadefuls more would have kept it dry, and whether a habit had just dug there. */
+  short?: { by: 'river' | 'sea'; more: number; cut: boolean };
 }
 
 const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
