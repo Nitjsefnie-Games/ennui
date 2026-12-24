@@ -50,6 +50,7 @@
 [data-pastime='ember'] .comes-by { position: absolute; left: 50%; translate: -50% 0; width: min(100% - 16px, 30rem); display: flex; justify-content: space-between; pointer-events: none; }
 [data-pastime='ember'] .comes-by[hidden] { display: none; }
 [data-pastime='ember'] .comes-by button { pointer-events: auto; width: min(33%, 9.5rem); min-height: 58px; padding: 6px 8px; font-size: 0.95rem; line-height: 1.2; border-color: var(--light); transition: opacity 1.5s; }
+[data-pastime='ember'] .comes-by [aria-disabled='true'] { border-style: dashed; border-color: #b09c82; color: #d3bfa2; }
 [data-pastime='ember'] .comes-by.going button { opacity: 0.6; }
 
 /* Somebody holds up their hands: the wall above, and under it what the hands can do. */

@@ -185,6 +185,20 @@ describe('what an evening leaves behind', () => {
   });
 });
 
+test('an evening ends with a sentence about its last picture, and with another one the next time that it ends like that', () => {
+  const ways: Record<string, string[]> = { laugh: ['fox', 'hen'], yawn: ['fox', 'hen', 'fox', 'hen', 'fox', 'hen'], murmur: ['fox', 'hen', 'boat'], gasp: ['hen', 'fox'], hush: ['fox', 'hen', 'thumb'] };
+  const heard = Object.entries(ways).map(([how, all]) => [0, 1, 2, 3].map((n) => {
+    const life = up(['fox', 'hen', 'boat'], undefined, { said: { [`ends-${how}`]: n - 1 } });
+    if (how === 'yawn') hall(life).play!.folk.forEach((x) => { hall(life).worn['fox>hen'] = [15, 15, 1e6]; x.tired = -9; });
+    const end = does(row(life, ...all), 'lower');
+    expect(hall(end).over!.row.at(-1)!.got).toBe(how);
+    return says(candle(end)).split('. ')[0]!;
+  }));
+  // None of the twenty is any of the others, so none of them is told of another kind of ending either.
+  expect(new Set(heard.flat()).size).toBe(20);
+  for (const say of heard[1]!) expect(say).not.toMatch(/laugh/);
+});
+
 describe('what a change does to them goes by the change and not by the picture', () => {
   test('what would eat the last one is a fright, and the other way round it is a joke', () => {
     expect(got(row(up(['hen', 'fox']), 'hen', 'fox'))).toEqual(['murmur', 'gasp']);
