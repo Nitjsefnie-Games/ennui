@@ -100,7 +100,7 @@ const FAR = 50;
 export const isKept = (said: number, came: number): boolean => Math.abs(came - said) <= Math.max(FAR, Math.abs(said) / 2);
 /** Why a night was not what had been said: by what eight others that begin as somebody left come to. Either it was that one night, or what had been said was so no longer. */
 export const sayMissed = (said: number, others: number): string => (isKept(said, others) ? `That was one night. Eight others from that evening are ${sayNights(others)}, on average.`
-  : `What you had been told was asked some time before you left. Eight other nights from that moment on are ${sayNights(others)}, on average.`);
+  : `That was not so any more as you left: eight other nights that begin at that moment are ${sayNights(others)}, on average.`);
 /** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. */
 export function sayPromise(game: Game, n: number, { better, by, changes }: Pick<Odds, 'better' | 'by' | 'changes'>, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;

@@ -132,7 +132,7 @@ export function sayMine(name: string, label: string, { v, called, did }: Pick<Mi
  * What a morning says of the habits: first what the player has changed, the best and the worst of it by name, or the only one, and then whether the night kept to what had been said of all of them together (`deeds`). Which does the most good (`finest`) and what is to be done
  * now (`count`) are of all habits. `but` is the one that the worst is put down to, as far as that is known by then. What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it.
  */
-export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but: () => readonly number[] = () => []): { deeds: HTMLElement[] | false; answers: boolean; finest: HTMLElement | false; count: HTMLElement | false; worst(): number | undefined; hear(book: Book): void; others(): Generator<void, void>; tell(book?: Book): void; judge(hand?: Hand | null, many?: string): Generator<void, void> } {
+export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but: () => readonly number[] = () => []): { deeds: HTMLElement[] | false; answers: boolean; finest: HTMLElement | false; count: HTMLElement | false; hear(book: Book): void; others(): Generator<void, void>; tell(book?: Book): void; judge(hand?: Hand | null, many?: string): Generator<void, void> } {
   const [left, night] = [session.left!, session.night()!];
   const { life } = session;
   // One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest. What was lent for the night has changed nothing of the player's own.
@@ -175,7 +175,6 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const rest = h('ul', {});
   const line = lateFold('The page goes through nights like this one, each time without one of your habits.', 'harms two', rest);
   const most = lateFold('The page looks for the one that does the most good.', 'finest two');
-  let harmful: number | undefined;
   /** Each is said once: nobody loses the place that they have come to. */
   let [told, known, chosen] = [false, false, false];
   /** What it is for is said by its name, also where there was none of it, beside what most nights have of it, and else by how much it is good or harm. */
@@ -222,7 +221,6 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const second = bad ?? others.find((m) => weightOf(m.v) > 0 || m.good);
     if (second) tellRule(1, second, second === bad ? 'Worst' : 'Good as well', aimed(second));
     else lines[1]!.line.el.hidden = true;
-    harmful = bad && doesHarm(bad.v) ? bad.x.id : undefined;
     own = [best?.x.id, second?.x.id];
     sayBehind();
     listOthers();
@@ -240,8 +238,6 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       for (let worst = extremes(ofMine(), hand).worst; worst && doesHarm(worst.v) && !inFull.has(worst.x.id); worst = extremes(ofMine(), hand).worst) inFull.set(worst.x.id, yield* judgeWhole(game, session, life.habits, worst.x));
       choose(hand, many);
     },
-    /** The one that has been named as the worst of what was changed. */
-    worst: () => harmful,
     /** What is known of the night alone. */
     hear(book) {
       through = book ?? through;

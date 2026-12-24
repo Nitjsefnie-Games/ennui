@@ -362,7 +362,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** On a first evening nobody knows before they have come upon the nights to come. */
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
   /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
-  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.wake([x]); wokeNow(game, session, [x]); redraw(); }, (el) => many && lifts('nobody', el)) : undefined;
+  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.wake([x]); wokeNow(game, session, [x]); redraw(); }, (el) => { if (!many || !lifts('nobody', el)) return false; waits.textContent = ''; return true; }) : undefined;
   const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
@@ -726,6 +726,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     marks.clear();
     for (const el of [page, gate]) el.classList.toggle('finding', sought !== '');
     if (sought === '') {
+      // Whatever stood on the first screen and has been found is back in its place there.
+      for (const el of lifted.values()) waits.before(el);
       hits.replaceChildren();
       found.textContent = '';
       stand = undefined;
@@ -762,7 +764,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(game, life, own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, SOME))}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.` : free));
   if (many) {
     if (anew) first.append(anew);
-    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, ...entries, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
+    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, ...entries, words.length > SOME && fresh, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
   }
   page.append(...[
     // Whoever has seen the dot on the button comes for these. Of many habits they stand with the way to write one.

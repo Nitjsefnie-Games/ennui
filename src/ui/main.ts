@@ -37,7 +37,7 @@ import { called, Nothing } from './nothing.ts';
 import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { handsIn, isKnown, sayHand as sayHandIn, type Thing } from './many.ts';
-import { justNow } from './justnow.ts';
+import { isStill, justNow } from './justnow.ts';
 import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
@@ -1592,7 +1592,7 @@ const UNSEEN = 700;
 /** Letters that go into four lines of a phone: where there are fewer words for the same those are taken. */
 const FOUR = 160;
 /** What has been done with a press on the sheet of a morning, and the press that takes it back: it stands where the first one was, for as long as that is the last night. */
-let done: { night: number; at: 'against' | 'else'; say: string; key: string; back(): void } | undefined;
+let done: { night: number; at: 'against' | 'else'; say: string; key: string; undo: Input; back(): void } | undefined;
 interface Remedy {
   el: HTMLElement;
   tell(ways: readonly string[], key: string, go: () => void): void;
@@ -1727,7 +1727,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** What a press does at once is said where it was, with the way back, on the same sheet laid out anew: all else on it goes by that. */
   const does = (at: 'against' | 'else') => (say: string, key: string, input: Input, undo: Input) => () => {
     session.send(input);
-    done = { night: story.to, at, say, key, back: () => { done = undefined; session.send(undo); refresh(); back(); } };
+    done = { night: story.to, at, say, key, undo, back: () => { done = undefined; session.send(undo); refresh(); back(); } };
     refresh();
     const top = sheet.scrollTop;
     back();
@@ -1751,7 +1751,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** Something can be found to do where something went wrong for a habit, or where there are enough of them to look for the best. */
   const keyed = !!mine && (!!blame?.ask || !!mine.finest);
   /** What has only just been done here, and by which of the two. */
-  const just = done?.night === story.to ? done : undefined;
+  const just = done?.night === story.to && isStill(game, session.life, done.undo) ? done : undefined;
   const against = !!blame && (!!blame.ask || !!blame.prove || just?.at === 'against');
   const asked = story === night && nights.morning(story.to, back);
   // What was lent has its line where it is said what went wrong, if anything did.
@@ -1868,7 +1868,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
         settled = blame.ask.tell(answer);
         if (settled && answer.word === 'child') kin.without(blame.ask.h.id);
       }
-    } else if (against) thing.none('Nothing is to be done about that with a habit that you have now.');
+    // Something has been done about it since, or it comes of no habit that is in force: whose doing it was has said so.
+    } else thing.el.hidden = true;
     // Nobody is told twice of the same child.
     answered = true;
     kin.tell(book);
