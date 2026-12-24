@@ -132,6 +132,10 @@ describe('what an evening leaves behind', () => {
     for (let i = 0; i < 700; i++) { seen.add(hall(life).lamps); life = watch(life, 2); }
     expect([...seen]).toEqual(Array.from({ length: lamps + 1 }, (_, i) => lamps - i));
     expect(windows(candle(life))).toMatch(/dark/);
+    // That they are about to go out is said beforehand, and of all of them.
+    const soon = structuredClone(good());
+    hall(soon).burn = 40;
+    expect(windows(candle(soon))).toMatch(/about to go out/);
   });
   test('is what somebody had asked for, or not, and that is said', () => {
     expect(wishes(candle(good()))).toMatch(/^The child would like one without a fright$/);
@@ -142,6 +146,7 @@ describe('what an evening leaves behind', () => {
     expect(says(candle(calm))).toContain('The child has had an evening without a fright, and puts up a hen');
     expect(house(candle(calm), 2)).toContain('stands on the roof: a hen');
     expect(wishes(candle(calm))).toContain('that ends with what it began with');
+    expect(emberView.left!(calm)).toMatch(/^The one with the stick would like one that ends with what it began with, [^.]*\.$/);
     const loud = good({ ...good1, roofs: { 1: 'cat' } });
     expect(hall(loud).roofs[2]).toBeUndefined();
     expect(says(candle(loud))).toContain('The child had wanted one without a fright.');
@@ -152,7 +157,7 @@ describe('what an evening leaves behind', () => {
       'that ends with what it began with': [['fox', 'hen', 'dog'], ['hen', 'fox', 'thumb', 'roofs', 'hen']],
       'that is over before the soup is cold': [['fox', 'hen'], ['fox', 'thumb', 'roofs', 'hen']],
       'that ends quietly': [['fox', 'hen'], ['hen', 'fox', 'hen', 'thumb']],
-      'with one and the same thing in it all along': [['dog'], ['dog', 'thumb', 'roofs', 'life']],
+      'with the same thing in it all along': [['dog'], ['dog', 'thumb', 'roofs', 'life']],
       'at which nobody yawns': [['fox', 'hen', 'dog'], ['hen', 'fox', 'thumb', 'roofs', 'hen', 'thumb']],
     };
     expect(Object.keys(plays)).toEqual(WISHES.map((x) => x.one));

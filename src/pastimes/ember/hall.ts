@@ -151,7 +151,7 @@ const HOUR = 6000;
 const PALE = 330;
 /** Beats for which all of the lamps burn, and between two of them that go out after that. */
 const LAMPS = 360;
-const NEXT = 45;
+export const NEXT = 45;
 
 const clock = (s: Ember): number => s.hall.plays * PLAY + s.said.company;
 /** How often this one of them has seen that. */

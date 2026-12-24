@@ -2,8 +2,8 @@
 [data-pastime='ember'] .burns-down { position: absolute; left: 50%; bottom: calc(var(--keys, 160px) + 4px); translate: -50% 0; min-height: 40px; padding: 0 1.1em; border-radius: 20px; font-size: 0.9rem; font-style: italic; white-space: nowrap; display: grid; place-items: center; }
 /* Both of them, for whoever does not want to know how a candle ends. */
 [data-pastime='ember'] .burns-down:has(+ .burns-down:not([hidden])) { bottom: calc(var(--keys, 160px) + 50px); }
-[data-pastime='ember'] .burns-down small { font-size: 0.74rem; color: var(--dim); line-height: 1.1; }
-[data-pastime='ember'] .burns-down:has(small:not(:empty)) { padding-block: 5px 7px; }
+[data-pastime='ember'] .burns-down small { white-space: normal; font-size: 0.74rem; color: var(--dim); line-height: 1.1; }
+[data-pastime='ember'] .burns-down:has(small:not(:empty)) { width: max-content; max-width: calc(100% - 16px); padding-block: 5px 7px; }
 [data-pastime='ember'] .burns-down small:empty { display: none; }
 [data-pastime='ember'] .burns-down.called { border-color: var(--light); color: var(--light); }
 

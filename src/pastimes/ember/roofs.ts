@@ -30,7 +30,7 @@ export const WISHES: readonly Wish[] = [
   { house: 5, who: 10, one: 'that ends with what it began with', is: (play) => { const all = things(play); return all[0]?.what === all.at(-1)?.what && all.some((x) => x.what !== all[0]!.what); }, least: 5, lamps: 2 },
   { house: 1, who: 4, one: 'that is over before the soup is cold', off: ({ n }) => n > 4, least: 2, lamps: 2 },
   { house: 4, who: 1, one: 'that ends quietly', is: ({ row }) => row.at(-1)?.got === 'hush', least: 4, lamps: 3 },
-  { house: 0, who: 9, one: 'with one and the same thing in it all along', off: (play) => { const all = things(play); return all.some((x) => x.what !== all[0]!.what); }, least: 4, lamps: 1 },
+  { house: 0, who: 9, one: 'with the same thing in it all along', off: (play) => { const all = things(play); return all.some((x) => x.what !== all[0]!.what); }, least: 4, lamps: 1 },
   { house: 6, who: 7, one: 'at which nobody yawns', off: ({ row }) => row.some((x) => x.got === 'yawn' || !!x.bored?.length), least: 6, lamps: 1 },
 ];
 export const wishOf = (house: number): Wish | undefined => WISHES.find((x) => x.house === house);
@@ -51,7 +51,8 @@ export function putsUp(hall: Hall, play: Play, how: How, worth: number, lit: num
   // Whoever has not seen a good one yet has not thought of asking.
   const wish = hall.best ? WISHES.find((x) => !hall.roofs[x.house] && came(x, play, lit) === 'got') : undefined;
   const best = worth > (hall.best?.worth ?? 0);
-  if (best) [hall.best, hall.roofs[HIGHEST]] = [{ worth, size, mood: play.mood }, what];
+  // What it ended on is only so where nobody had yawned at the end.
+  if (best) [hall.best, hall.roofs[HIGHEST]] = [{ worth, size, mood: hall.ended }, what];
   if (wish) hall.roofs[wish.house] = what;
   return wish ? wish.house : best ? HIGHEST : undefined;
 }
