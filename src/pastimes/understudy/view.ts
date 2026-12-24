@@ -60,12 +60,12 @@ export const understudyView: View = {
   describe(life) {
     const s = state(life);
     return s.home ? 'Your own wall, what they have asked about it, and the evenings you could keep.' : s.end === 3 ? 'The empty wall next door, and one card.'
-      : s.slipped ? 'What came of it.' : s.tonight ? 'The evening that is coming next door, the evenings in their book, and the cards on their wall.' : 'It is still light next door.';
+      : s.slipped ? 'What came of it.' : s.tonight?.goal.kind === 'whose' ? 'The evening as it went next door, the evenings in their book, and the cards on their wall.' : s.tonight ? 'The evening that is coming next door, the evenings in their book, and the cards on their wall.' : 'It is still light next door.';
   },
   now(life) {
     const s = state(life);
     return s.home ? 'They have been asking about your own wall, and are waiting for you to choose an evening.' : s.end === 3 ? 'Next door the wall is empty, but for one card.'
-      : s.slipped ? 'It is over next door for tonight, and you have not said yet that you have seen it.' : s.tonight ? 'An evening is coming next door, and nobody has slipped a card in yet.' : 'It is still light next door.';
+      : s.slipped ? 'It is over next door for tonight, and you have not said yet that you have seen it.' : s.tonight?.goal.kind === 'whose' ? 'It is dark next door, it was not you, and they want to hear from you which card it was.' : s.tonight ? 'An evening is coming next door, and nobody has slipped a card in yet.' : 'It is still light next door.';
   },
   nothing: [
     'Nothing comes of it, on either side of the wall.',
@@ -401,7 +401,7 @@ export const understudyView: View = {
           // One card in each frame: the page answers meanwhile.
           if (!whose && !far && !useful.has(id) && !working) { working = true; use(s, tonight, c); }
           const none = !whose && !far && useful.get(id)?.size === 0;
-          return h('button', { 'data-key': `card${c.id}`, class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}${s.fresh === c.id ? ' new' : ''}${far || none ? ' far' : ''}`, onclick: () => { [refused, gone, opened] = ['', '', true]; if (far) refused = 'That one is out of reach tonight: they are sitting under it.'; else turnTo(s, c.id); again(); } },
+          return h('button', { 'data-key': `card${c.id}`, class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}${s.fresh === c.id ? ' new' : ''}${far || none ? ' idly' : ''}${c.ifs.length > 1 ? ' wordy' : ''}`, onclick: () => { [refused, gone, opened] = ['', '', true]; if (far) refused = 'That one is out of reach tonight: they are sitting under it.'; else turnTo(s, c.id); again(); } },
             `${say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${say(q)}, `)), c.dos.map((d) => say(d)).join(' and '), ...(far ? [h('small', {}, ' Out of reach.')] : none ? [h('small', {}, ' Not tonight.')] : all.length > 0 && !whose ? [h('small', {}, ` They know ${all.length === 1 ? 'a trick' : `${all.length} tricks`}.`)] : []), !whose && isChanged(s, c.id) || '');
         }));
         if (s.evenings > 2 || s.none) wall.append(button('Nothing for tonight', () => { sure = true; }, { class: 'none' }));

@@ -72,7 +72,7 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
     for (const end of ['pointerup', 'pointercancel']) line.addEventListener(end, () => { held = undefined; });
     const read = h('small', {});
     // Without a finger to draw with: in from the left, in from the right, and back.
-    const name = h('button', { class: 'named', 'data-key': k, onclick: () => {
+    const name = h('button', { class: 'sensed', 'data-key': k, onclick: () => {
       if (!now) return;
       touched(k);
       const { stops, hangs } = now[k];
