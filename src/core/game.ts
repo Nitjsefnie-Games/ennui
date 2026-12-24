@@ -1180,7 +1180,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
 export function copy<T>(value: T): T {
   if (typeof value !== 'object' || value === null) return value;
   if (Array.isArray(value)) {
-    const twin = value.slice();
+    // Not `slice`: once the engine has seen a list with gaps there it says of every other that it may have some as well, and all code that reads one of them is thrown away and compiled anew.
+    const twin = value.toSpliced(0, 0);
     // Most hold nothing but numbers, and no call is made for those.
     for (let i = 0; i < twin.length; i++) if (typeof twin[i] === 'object') twin[i] = copy(twin[i]);
     return twin as T;
