@@ -79,7 +79,7 @@
 [data-pastime='tide'] .does { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 [data-pastime='tide'] .does button { background: rgb(255 255 255 / 0.4); border-radius: 3px; font-size: 0.92rem; padding: 0.2em 0.7em; min-height: 42px; }
 [data-pastime='tide'] .does .go { color: var(--light); border-color: var(--light); }
-[data-pastime='tide'] .does [aria-disabled='true'] { opacity: 0.6; }
+[data-pastime='tide'] .does [aria-disabled='true'] { border-style: dashed; color: var(--dim); }
 [data-pastime='tide'] .does .choice { flex: 1 1 100%; text-align: left; line-height: 1.2; padding: 0.4em 0.7em; }
 [data-pastime='tide'] .does .choice small { font-size: 0.82rem; color: var(--dim); }
 /* With a fourth thing to put somewhere the row is as wide as a phone. */

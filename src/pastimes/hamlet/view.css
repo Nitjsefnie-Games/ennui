@@ -226,7 +226,7 @@
 [data-pastime='hamlet'] .choice.word { flex-wrap: wrap; }
 [data-pastime='hamlet'] .choice.word .telling { flex: 1 1 100%; }
 [data-pastime='hamlet'] .choice.word .bed { flex: 1; }
-[data-pastime='hamlet'] .telling[aria-disabled='true'] { opacity: 0.55; cursor: default; }
+[data-pastime='hamlet'] .telling[aria-disabled='true'] { border-style: dashed; color: var(--dim); cursor: default; }
 [data-pastime='hamlet'] .telling { flex: 1; color: var(--light); border-color: var(--light); }
 
 /* The night on which they tell about the bucket: one side here, one side there, and the bucket in the light between them. */
