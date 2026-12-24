@@ -1,0 +1,98 @@
+import type { TaleSpec } from '../../core/types.ts';
+import { listed, spelt, type Hamlet } from './rules.ts';
+import { from } from './tongue.ts';
+
+/** What has become of them since there were the most of them: for whoever sees that there are fewer, and wants to know what they were lost to. */
+export interface Since {
+  /** Those who have died: of old age, of hunger, in the dark, or taken along by whoever is out there. */
+  old: number;
+  hungry: number;
+  dark: number;
+  taken: number;
+  /** Those who have been born, and those who have come. */
+  born: number;
+  came: number;
+  /** Days on which there was not bread enough for a child, and those that took a day off each of them: with water in the soup, and without a fire. */
+  lean: number;
+  soup: number;
+  cold: number;
+  /** What habits had a hand in, by their number. */
+  by: Record<string, Share>;
+  /** They had begun to be fewer before anybody wrote it down. */
+  late?: true;
+}
+/** Sacks that one of them took, people whom it took from the Field while something grew there, and those who died because it had said that they were to go without. */
+interface Share { sacks: number; hands: number; dead: number }
+export const noSince = (): Since => ({ old: 0, hungry: 0, dark: 0, taken: 0, born: 0, came: 0, lean: 0, soup: 0, cold: 0, by: {} });
+/** Takes note of what a habit had a hand in. What a hand does is nobody's fault but the player's, who knows. */
+export function blames(s: Hamlet, habit: number, key: keyof Share, n = 1): void {
+  if (habit > 0) (s.most.since.by[habit] ??= { sacks: 0, hands: 0, dead: 0 })[key] += n;
+}
+
+/** So many habits are named, those with the largest share first. */
+const NAMED = 2;
+/** What one that died weighs, and one who was taken from the Field, in sacks. */
+const [LIFE, HAND] = [60, 8];
+const weight = ({ sacks, hands, dead }: Share): number => sacks + hands * HAND + dead * LIFE;
+const cap = (x: string): string => x.replace(/^./, (c) => c.toUpperCase());
+const inDays = (n: number): string => (n === 1 ? 'one day' : `${spelt(n)} days`);
+
+/** What they lost them to, in as few words as it takes, and which of it was the doing of a habit. `named` gives a habit its name, where it is there still. */
+export function shrunk({ day, most: { day: then, since: x } }: Hamlet, named: (habit: number) => string | undefined): string {
+  const died = x.old + x.hungry + x.dark + x.taken;
+  const how = [x.old > 0 && `${spelt(x.old)} of old age`, x.hungry > 0 && `${spelt(x.hungry)} of hunger`, x.dark > 0 && `${spelt(x.dark)} in the dark`, x.taken > 0 && `${spelt(x.taken)} taken along from the post`].filter((y) => y !== false);
+  const new_ = [x.born > 0 && `${spelt(x.born)} ${x.born === 1 ? 'was' : 'were'} born`, x.came > 0 && `${spelt(x.came)} came`].filter((y) => y !== false);
+  const days = Math.max(1, day - then);
+  const off = [x.soup > 0 && `the thin soup took ${inDays(x.soup)}`, x.cold > 0 && `the cold took ${inDays(x.cold)}`].filter((y) => y !== false);
+  const by = Object.entries(x.by).map(([id, share]) => ({ share, name: named(Number(id)) })).filter((y) => y.name !== undefined).sort((a, b) => weight(b.share) - weight(a.share)).slice(0, NAMED);
+  const did = ({ sacks, hands, dead }: Share) => listed([dead > 0 && `let ${spelt(dead)} die of going without`, sacks > 0 && `took ${sacks} sacks`, hands > 0 && `took ${spelt(hands)} of them from the Field`].filter((y) => y !== false));
+  return [
+    x.late && 'Nobody wrote it down at first.',
+    died === 0 ? 'Nobody has died since.' : `Since then ${died === 1 ? 'one has' : `${spelt(died)} have`} died${how.length === 1 && x.old > 0 ? ', of old age' : `: ${listed(how)}`}.`,
+    `${new_.length === 0 ? 'Nobody was born, and nobody came' : cap(listed(new_))}${x.lean * 3 >= days ? `: there was no bread for a child on ${x.lean >= days ? 'any' : spelt(x.lean)} of these days` : ''}.`,
+    off.length > 0 && `${cap(listed(off))} off each of them.`,
+    by.length > 0 ? `${by.map(({ share, name }) => `“${name}” ${did(share)}`).join(', and ')}.` : !x.late && 'No habit took bread or hands away.',
+  ].filter(Boolean).join(' ');
+}
+
+/** Somebody who has died whom a hand had paid for, or had put where they were, until it has been read. */
+export interface Loss {
+  who: string;
+  at: string;
+  /** Whom a hand had told them about. */
+  of?: string;
+  /** Days for which the page has said so by now. */
+  read: number;
+}
+/** For so many days it stands on the page, not counting those on which something else has to be said there first. */
+const READ = 4;
+/** So many are remembered, the last of them. */
+const KEPT = 6;
+export function loses(s: Hamlet, loss: Omit<Loss, 'read'>): void {
+  s.losses.push({ ...loss, read: 0 });
+  // Whom it has cost something is not pushed out by whoever was only put somewhere.
+  if (s.losses.length > KEPT) s.losses.splice(Math.max(0, s.losses.findIndex((x) => x.of === undefined)), 1);
+}
+/** A day has gone by on which it could be read. */
+export function readLosses(s: Hamlet): void {
+  if (s.losses.length === 0) return;
+  for (const x of s.losses) x.read += 1;
+  s.losses = s.losses.filter((x) => x.read < READ);
+}
+/** What there is to say of them, whoever has cost something first. */
+export function mourned({ losses }: Hamlet): string {
+  const [paid, put] = [losses.filter((x) => x.of !== undefined), losses.filter((x) => x.of === undefined)];
+  return [
+    ...paid.map((x) => `${x.who} has died ${x.at}, to whom you had told all of ${x.of}.`),
+    put.length === 0 ? '' : put.length === 1 ? `${put[0]!.who} has died ${put[0]!.at}, where you had put them.` : `${listed(put.map((x) => x.who))} have died where you had put them.`,
+  ].filter(Boolean).join(' ');
+}
+
+export const sinceTales: Readonly<Record<string, TaleSpec>> = {
+  'yours-told': { many: 'people who had heard something from you', say: [
+    (d) => `${d.who} is dead, to whom you had told all of ${d.of}. So there are two of them now whom only you remember.`,
+    (d) => `${d.who} has died. It was you who had told ${d.who} what ${d.of} was like, and ${d.who} had kept to it, up to yesterday.`,
+    (d) => `They have found ${d.who} ${d.at}. ${d.who} had ${d.of}’s way of doing things, and had it from you. They have tidied it up with the rest.`,
+    from(3, (d) => `${d.who} is dead, and takes ${d.of} along for the second time. You are left with both.`),
+  ] },
+};

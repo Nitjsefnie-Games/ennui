@@ -81,13 +81,13 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `It has been a whole year, with a winter in it, and nobody has gone without. ${d.who} noticed it first, and did not like to say so. They have taken the stone out of the soup and put it on the Hill, with a date on.`,
   ] },
   fewer: { many: 'times that there were a good many fewer of them', help: () => '', bad: true, say: [
-    (d) => `They have counted themselves, and there are ${d.n}. In ${d.year} there were ${d.most}. Nobody can say when that happened. It was never more than one at a time.`,
+    (d) => `They have counted themselves, and there are ${d.n}. In ${d.year} there were ${d.most}. Nobody had said anything. It was never more than one at a time.`,
     (d) => `There are ${d.n} of them round the table, and it was made for ${d.most}. They have all moved up to one end of it, so that it does not show.`,
     has('bowls', (d) => `There were ${d.most} of them, in ${d.year}, and there are ${d.n}. They still put out all the bowls. ${d.bowls} of them get filled.`),
   ] },
   thinly: { many: 'people sent to where there was room, and not to where there was bread to be made', say: [
     (d) => `${d.who} was sent to ${d.at}, since that was the emptiest place. That was well said, as long as there were fewer places. There are ${d.places} now, and one of them makes the bread. They miss ${d.who} in the Field.`,
-    (d) => `${d.at} was the emptiest place, so ${d.who} is there. The emptiest place of all is a bowl, says somebody, and is told to keep out of it.`,
+    (d) => `The emptiest place was ${d.at}, so ${d.who} is there. The emptiest place of all is a bowl, says somebody, and is told to keep out of it.`,
     (d) => `${d.who} has gone to ${d.at}, where there was most room. There is most room wherever nobody needs anybody.`,
     (d) => `Each of the ${d.places} places has its turn, and it was the turn of ${d.at}, and of ${d.who}. The Field has to wait like everybody else. So have those who eat.`,
   ] },

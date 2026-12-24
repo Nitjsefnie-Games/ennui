@@ -1,5 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
-import { ebbs, scant, urgent, type Hamlet, type Trait } from './rules.ts';
+import { ebbs, scant, season, soilGoes, THIN, urgent, type Hamlet, type Trait } from './rules.ts';
 import { either, from, has, is, once, when } from './tongue.ts';
 
 /** At the beginning of a sentence. */
@@ -377,7 +377,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `There was somebody else out there in the dark, as lost as ${d.who}. They have decided to be lost here. It is ${d.guest}, who ${d.trait}.`,
     (d) => `${d.who} has come back with ${d.guest}. They do not agree on who found whom. ${d.guest} ${d.trait}.`,
   ] },
-  hunger: { say: [(d) => `The last sack is empty. From now on the oldest goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
+  hunger: { say: [(d) => `The last sack is empty. It has always been the oldest who goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
   without: { many: 'people who were told to go without', say: [
     when((d) => !d.habit, (d) => `You have told ${d.who} to go without. ${d.who} asked who else, and then asked nothing else.`),
     (d) => `It is ${d.who} who goes without. The others are being very nice to ${d.who}, at a distance.`,
@@ -403,6 +403,14 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => (d.goat ? 'It is the oldest again who goes without. That is the goat. It has been told, and has eaten what it was told with.' : 'It is the oldest again who goes without. The oldest had only just sat down to supper.'),
     (d) => (d.goat ? 'The oldest is to go without, and they all looked at the goat. The goat looked at the sacks.' : 'The oldest is to go without after all. Somebody has gone to tell them, and is walking slowly.'),
     (d) => `As it always was, then: the oldest goes without. ${d.goat ? 'The goat has no objection. It was not listening.' : 'They say that they are not hungry at that age. They are.'}`,
+  ] },
+  'without-goat': { many: 'times it was to be the goat', say: [
+    () => 'You have told the goat to go without. It has been written down for the goat, so that there can be no mistake. The goat is reading it, beginning with a corner.',
+    from(2, () => 'It is to be the goat again. They have written it on something thicker this time.'),
+  ] },
+  'goat-ate': { many: 'papers that the goat has eaten', say: [
+    (d) => `The goat has gone without for three days, all but the paper on which it said so. Now nobody can prove anything. ${d.old} is the oldest, and has been looked at.`,
+    from(2, (d) => `The goat has eaten what it was told again. It took it three days, because of the thickness. They are all looking at ${d.old}.`),
   ] },
   'without-thaw': { many: 'springs without grain', say: [
     () => 'The snow has gone, and what you had said about going without was said about the snow. There is no more grain than there was. It is the oldest again, unless you say otherwise.',
@@ -496,7 +504,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `Nobody goes home with anybody. ${cap(d.old)} of them are old, and say that in their time one stood next to somebody at work, and that was that.`,
     (d) => `The sacks are full enough and the cradle is empty. Everybody here has somebody whom they cannot stand, or nobody. ${cap(d.old)} of them are too old to be choosy.`,
   ] },
-  thins: { many: 'times that the soil began to go', say: [
+  thins: { many: 'times that the soil began to go', help: (s) => (s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 ? '' : undefined), say: [
     (d) => `The Field was black, and is ${d.soil} now. They are ${d.n} in there, and at night it does not get back what they take out by day.`,
     (d) => `Somebody has picked up a handful of the Field, looked at it, and put it back. It has begun to give less. With ${d.n} of them at it, it is not going to stop at that.`,
     (d) => `The rows stand a little further apart than they did. Nobody has done anything wrong. ${cap(d.n)} of them have done it every day, that is all.`,

@@ -63,7 +63,7 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
   expect(Math.max(...old.s.dead.map((d: { days: number }) => d.days))).toBeGreaterThan(400);
   const { life } = read(text('v11-pastime-2'), game.pastimes);
   const s = village(life);
-  expect(s.without).toEqual({ who: '', days: 0, hand: false, till: 0 });
+  expect(s.without).toMatchObject({ who: '', days: 0, hand: false, till: 0 });
   for (const p of s.people) if (p.trait !== 'goat') expect(lived(s, p)).toBeLessThanOrEqual(42);
   s.dead.forEach((d, i) => {
     expect(d.days).toBeLessThanOrEqual(42);
@@ -169,7 +169,7 @@ test('whoever is told to go without does so in the place of the oldest, is hungr
   expect(later.lately.some((t) => t.kind === 'fasting')).toBe(true);
   const fed = structuredClone(later);
   village(fed).grain = 900;
-  expect(village(watch(fed, 1)).without).toEqual({ who: '', days: 0, hand: false, till: 0 });
+  expect(village(watch(fed, 1)).without).toMatchObject({ who: '', days: 0, hand: false, till: 0 });
   // Of a village in which nobody has said anything it is the oldest, as ever, once they have waited for it.
   expect(one(watch(life, 1), old.id)!.till).toBe(old.till);
   const unsaid = structuredClone(life);

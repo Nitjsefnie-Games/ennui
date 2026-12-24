@@ -32,14 +32,15 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   const heard = at === undefined && !busy;
   if (s.choice === LAPSES) return !heard ? [] : answers(s).map(({ key, say, guess }) => plain(key, say, guess));
   const who = asked(s) ? s.people.find((p) => p.id === s.word.who) : undefined;
-  const asks = [
-    ...(heard ? answers(s) : []).map(({ key, say, guess }) => plain(key, say, guess)),
+  // One thing at a time: its answers stand under what is asked, and nothing else does.
+  const asks = s.choice !== '' ? (heard ? answers(s) : []).map(({ key, say, guess }) => plain(key, say, guess)) : [
     ...(who && heard ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
   ];
   // Who goes without is asked where everybody sees it, before whatever waits for as long as anybody likes.
   if (asks.length === 0 && heard && starves(s, light, bleak)) return [...remedies(s, 'field', light, bleak).filter((x) => x.key === 'without'), chosen()];
-  return [...asks,
-    ...(can(s, 'see') ? [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')] : []),
+  if (asks.length > 0) return asks;
+  if (can(s, 'see')) return [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')];
+  return [
     ...(can(s, 'let') ? [plain('let', 'let them walk past the post', 'There is nothing out there that anybody knows of. They know that as well.')] : []),
     ...(can(s, 'nod') ? [plain('nod', 'nod to the one who came back', 'Whoever has been seen by you holds out for some days longer, it is said.')] : []),
   ];
