@@ -1,16 +1,16 @@
 import type { Game } from '../core/game.ts';
-import { titleOf } from '../core/habits.ts';
+import { nameOf, placeOf, titleOf } from '../core/habits.ts';
 import { gain, withDraft, type Night } from '../core/again.ts';
 import { ACT } from '../core/odds.ts';
-import type { Habit, Life } from '../core/types.ts';
+import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
 import { isMostlyIdle, mindedOf, nightAhead, oddsBetween, othersLike, tonight, type Eve, type OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
-import { judgeOne, looksInto, wordFor, type Word, type Worth } from './verdict.ts';
-import { capital, listed, nameIn } from './words.ts';
+import { judgeOne, looksInto, weightOf, wordFor, type Verdict, type Word, type Worth } from './verdict.ts';
+import { capital, listed, nameIn, sayWhen } from './words.ts';
 import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
 
@@ -134,11 +134,12 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
 }
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-/** The same in a few words, the number first: no phone cuts that off. `vain` says that it never did anything that night. */
-export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, wish, was, then, named, once, tried, spared: leaving }: Answer, vain = false): string {
+/** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
+export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, wish, was, then, named, once, tried, spared: leaving }: Answer, vain = false, brief = false): string {
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
+    if (brief) return `Nothing helped of what the page tried.${worth.odds.better > 0 && !(vain && worth.idle) ? ` Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`;
     return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
@@ -146,8 +147,38 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   const what = word === 'child' ? `its child, “${titleOf(game.pastimes, { ...child!, when: h.when }, life)}”.` : !way ? '' : way.at < 0 ? `add “${to}”.` : way.draft.ifs.length < of.ifs.length ? `throw away “${to}”${on}.` : `“${to}” instead${on}.`;
   const without = of.id === h.id ? 'without it' : `without “${nameIn(game, life, of)}”`;
   // A second habit has its name there, and that is more than there is room for beside it.
-  const spared = of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
+  const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
   if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}`;
   if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Other nights go either way.' : 'Most other nights come to the same.'}`;
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}`;
+}
+
+/** Something to write or to wake that has been tried on other nights, and how much better those are for it. */
+export interface Tried {
+  draft: HabitDraft;
+  /** What has helped is a deed of another place. That there is one is said, and where, but not which: finding it is the player's, and `draft` is what they begin with. */
+  there?: HabitDraft;
+  wakes?: true;
+  by: number;
+  wish?: Wished | undefined;
+}
+/** The one thing that helps most of all that the page has found out, wherever else it says so: what is to be done about any habit, or something new. */
+export type Most = { x: Habit; v: Verdict } | Tried;
+const muchOf = ({ by = 0, wish }: { by?: number | undefined; wish?: Wished | undefined }): number => weightOf({ odds: { better: 1, by, changes: [] }, wish });
+export function mostOf(habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined, tried: readonly Tried[]): Most | undefined {
+  const known = habits.flatMap((x) => { const v = verdict(x); return v?.word === 'rest' || v?.word === 'change' ? [{ it: { x, v }, much: muchOf({ by: v.by, wish: v.gains }) }] : []; });
+  return [...known, ...tried.map((it) => ({ it, much: muchOf(it) }))].filter((y) => y.much >= ACT).sort((a, b) => b.much - a.much)[0]?.it;
+}
+export function sayMost(game: Game, life: Life, most: Most): string {
+  if ('x' in most) {
+    const { x, v } = most;
+    if (v.way?.child) return `${v.gains ? `On most nights ${sayMuch(game, v.gains)}` : `Better by about ${points(v.by!)} most nights`}: let the child of “${nameIn(game, life, x)}” have its way.`;
+    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, of: x, by: v.by ?? 0, wish: v.gains, was: 0, then: 0 });
+  }
+  const { draft, wakes, there, by, wish } = most;
+  const name = `“${wakes ? nameIn(game, life, { id: draft.id!, name: draft.name }) : nameOf(game.pastimes, draft, life)}”`;
+  // One of the same name waits for something else.
+  const when = !wakes && life.habits.some((x) => `“${nameIn(game, life, x)}”` === name) ? `, ${sayWhen(game, draft.when, life).replace(/^W/, 'w')}` : '';
+  const what = there ? `something that can be done in the ${game.pastimes.get(placeOf(there))!.name}` : wakes ? `${name} awake` : `a new habit, ${name}${when}`;
+  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}.`;
 }

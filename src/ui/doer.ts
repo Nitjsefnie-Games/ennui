@@ -35,10 +35,13 @@ export interface Doer {
 }
 /** So many of them are asked about, and so many of those first of whom the page says that they took what is missing at this moment. */
 const [ASKED, MISSED] = [6, 3];
+/** So large a part of it has to be missing without a habit for that one to be named: 14 a night against 13 is nobody's doing. */
+const WORTH = 0.2;
+export const isDoing = (now: number, without: number): boolean => now - without >= Math.max(1, now * WORTH);
 /** Whether somebody has written a habit anew since that night, or laid it to rest, or forgotten it. */
 export const isSeenTo = ({ life }: Pick<Session, 'life'>, { to }: { to: number }, { id }: Pick<Habit, 'id'>): boolean => { const x = life.habits.find((y) => y.id === id); return !x?.on || x.made >= to; };
 /**
- * Finds whoever did most towards it, on the nights by which every habit is judged: the one without which there is least of it, and on none of them more. One that makes no difference has only been there. It is found once for a night, and stays
+ * Finds whoever did most towards it, on the nights by which every habit is judged: the one without which there is least of it, and on none of them more. One that makes next to no difference has only been there. It is found once for a night, and stays
  * found whatever is done about it. What has been changed before anybody asked cannot be asked about any more.
  */
 export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds'>): Generator<void, Doer | undefined> {
@@ -62,7 +65,7 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
     while (n < OTHERS && may()) yield* liveOthers(game, seconds, [now, without], ++n);
     if (!may()) continue;
     const [a, b] = [0, 1].map((k) => Math.round(times(OTHERS).reduce((sum, pair) => sum + pair[k]!, 0) / OTHERS)) as [number, number];
-    if (b < a && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
+    if (isDoing(a, b) && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
   }
   return (book.doer = { hands, ...most });
 }

@@ -26,12 +26,13 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
   const fit = () => {
     door.el.classList.remove('more');
     let some = cutTo();
-    // A very long name is worth a third line: what tells it from the others may be its last word.
-    if (door.el.classList.contains('two') && some !== text && some.length <= text.lastIndexOf('”') + 1) {
+    // A very long name is worth a third line: what tells it from the others may be its last word. One that `grows` has it for whatever it says.
+    if (door.el.classList.contains('two') && some !== text && (some.length <= text.lastIndexOf('”') + 1 || door.el.classList.contains('grows'))) {
       door.el.classList.add('more');
       some = cutTo();
     }
     line.textContent = quoted(some);
+    door.el.classList.toggle('cut-off', some !== text);
     door.opens(known && (all || some !== text));
   };
   fit();

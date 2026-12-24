@@ -61,6 +61,8 @@ export interface Hand {
 }
 /** What is said where something was changed there, and no part of that can be told from chance. */
 export const NOBODY = 'None of what you changed made that by itself.';
+/** The same of one that is named already: “More people for it on nights to come, by 3.” `many` is what a lot of them are called. */
+export const sayHeadsFor = ({ by }: Pick<Hand, 'by'>, many: string): string => `${by > 0 ? 'More' : 'Fewer'} ${many} for it on nights to come, by ${Math.max(1, Math.round(Math.abs(by)))}.`;
 /** `how` is how many there were in between. */
 export const sayHand = (how: string, name: string, { by }: Pick<Hand, 'by'>): string => `${how.slice(0, -1)}, and ${by > 0 ? 'fewer' : 'more'} without ${name}.`;
 /**

@@ -335,9 +335,10 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .foremost .behind { margin: 0; }
 .sheet .foremost .behind .card { padding: 5px 10px; min-height: 44px; line-height: 1.3; gap: 0 10px; }
 .foremost + .foremost, .foremost + .morning { margin-top: 0; }
-/* What there is to do about it comes late, into room for three lines. */
+/* What there is to do comes late, into room for three lines, and is never cut off. */
 .sheet .foremost .answer { width: 100%; margin: 0; background: #e9dcc4; color: #2b1d10; border: 0 solid #a5502d; border-left-width: 6px; border-radius: 6px; text-align: left; opacity: 1; padding: 5px 10px; line-height: 1.3; gap: 0 10px; }
 .sheet .foremost .answer > span { flex-basis: 100%; height: 3.9em; overflow: hidden; overflow-wrap: anywhere; }
+.sheet .foremost .answer.long > span { height: auto; }
 .doers > summary { min-height: 40px; text-decoration: none; line-height: 1.35; }
 .doers > summary::after { content: '+'; margin-left: auto; padding-left: 0.6em; color: var(--dim); }
 .doers[open] > summary::after { content: '−'; }
@@ -349,6 +350,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .late-door.two > summary > .cut { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; height: 2.7em; }
 .late-door.two:is(.more, .three) > summary > .cut { height: 4.05em; }
 .late-door.opens > summary { cursor: pointer; }
+.late-door:not(.cut-off) .same { display: none; }
 .late-door.opens > summary::after { content: '+'; flex: none; margin-left: 0.6em; color: var(--dim); }
 .late-door.opens[open] > summary::after { content: '−'; }
 .reason { color: var(--dim); font-size: 0.9rem; }
@@ -357,6 +359,9 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .cards-of { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .morning p { margin: 0 0 4px; }
 .stands, .became { margin: 8px 0; }
+.own > .late-door { margin: 0 0 4px; }
+.own > .late-door > summary { line-height: 1.35; }
+.for-good > summary { min-height: 0; text-decoration: none; }
 /* A name and what came of it are two lines, and the next name is not a third. */
 .late-door.two { margin-bottom: 4px; }
 .new-words { margin-bottom: 12px; }

@@ -12,7 +12,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
-import { sayCame, sayCounted, sayDeeds, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
+import { extremes, sayCame, sayCounted, sayDeeds, sayMine, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { promisedIn, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
@@ -313,6 +313,26 @@ test('a rule of the evening is named with what it did and what it is worth, good
   expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', and goes either way');
   expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
   expect(sayRule('“X”', 'instead')).toBe('You chose “X”.');
+});
+
+test('of several that were changed the best and the worst are named, each with what came of it before a long name', () => {
+  const { habits } = read(old, game.pastimes).life;
+  const one = (at: number, by: number, did = 5, called = 9) => ({ x: habits[at]!, v: { odds: { better: Math.sign(by) as -1 | 0 | 1, by, changes: [] }, minded: [], idle: did === 0 }, called, did, good: by > 0 });
+  const [good, better, bad, idle, same] = [one(0, 30), one(1, 90), one(2, -80), one(3, 0, 0, 212), one(4, 0)];
+  expect(extremes([good, better, bad, idle, same])).toEqual({ best: better, worst: bad });
+  expect(extremes([good, idle, same])).toEqual({ best: good, worst: idle });
+  expect(extremes([same])).toEqual({});
+  // What does what it was written for is no failure where nights come to the same.
+  const useful = { ...same, good: true };
+  expect(extremes([bad, useful])).toEqual({ best: useful, worst: bad });
+  expect(sayMine('“X”', 'Best of what you changed', useful, 'Coughs: 1 last night, and 8 a night without it.')).toBe('Best of what you changed: “X”. Coughs: 1 last night, and 8 a night without it.');
+  // Whoever makes the difference to how many there are of somebody comes before any number.
+  expect(extremes([good, better, same], { h: same.x, by: 3 })).toEqual({ best: same });
+  expect(extremes([good, better, same], { h: same.x, by: -3 })).toEqual({ best: better, worst: same });
+  expect(sayMine('“X”', 'Best of what you changed', better)).toBe('Best of what you changed, by about 9: “X”.');
+  expect(sayMine('“X”', 'Best of what you changed', better, 'Dishes that ran over: 2 last night, and 10 a night without it.')).toBe('Best of what you changed: “X”. Dishes that ran over: 2 last night, and 10 a night without it.');
+  expect(sayMine(`“${'long '.repeat(12)}”`, 'Worst', bad, 'Dishes that ran over: 12 last night, and 10 a night without it.')).toMatch(/^Worst, by about 8: “long/);
+  expect([sayMine('“X”', 'Worst', idle), sayMine('“X”', 'Worst', { ...idle, called: 0 })]).toEqual(['Called 212 times for nothing: “X”.', 'Never called: “X”.']);
 });
 
 test('what was changed in a life before it was brought here, or by a clock that is hours ahead, is nothing that was changed on this evening', () => {
