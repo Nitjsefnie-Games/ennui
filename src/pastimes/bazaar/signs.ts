@@ -106,7 +106,7 @@ export const steps = ({ signs: { aim, got } }: Bazaar): boolean[] => pathOf(aim)
 export const spoils = (s: Bazaar): Kind[] => (sortOf(s.signs.aim) === 'is' && s.signs.hard > 0 ? [...new Set(lying(s).filter((k) => !isLike(s, k, quality(s.signs.aim))))] : []);
 
 /** Whether it has become true. */
-function check(s: Bazaar, ctx: Ctx) {
+export function check(s: Bazaar, ctx: Ctx) {
   const { signs } = s;
   if (signs.aim === '' || signs.wet || far(s) < many(signs.aim, signs) || spoils(s).length > 0) return;
   signs.wet = true;

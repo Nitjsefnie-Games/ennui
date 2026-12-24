@@ -930,6 +930,10 @@ describe('where a habit gives away what a hand was after', () => {
     expect(sayTaken(at(life)).join(' ')).toContain('If you have it back the painter will not have seen it.');
     const back = does(life, 'recall', { what: 'bell' });
     expect([lies(back).includes('bell'), at(back).signs.got]).toEqual([true, 3]);
+    // Whoever has come meanwhile is counted with them, and a row that is long enough by that is painted.
+    const more = structuredClone(life);
+    at(more).signs.got = 4;
+    expect(at(does(more, 'recall', { what: 'bell' })).signs).toMatchObject({ got: 7, wet: true });
     // Whoever has another sentence by then has no row of that one.
     const other = structuredClone(life);
     Object.assign(at(other).signs, { aim: 'for-loud', got: 1 });
