@@ -1,15 +1,16 @@
 import { MIND, placeOf, titleOf } from './habits.ts';
 import { mix } from './rand.ts';
-import type { Habit, Keepsake, Life, Pastime, Tale, Twist } from './types.ts';
+import type { Habit, Keepsake, Life, Pastime, Twist } from './types.ts';
 
 /** How much can be kept of a life in any case, and how much more by whoever has learnt it by heart. */
 export const MEMORIES = 3;
 const BY_HEART = 2;
-/** Each of those is learnt in so many goes. One of them takes so much for the first, and twice as much for the second. */
+/** For each of those so many moments are learnt. */
 export const GOES = 4;
-const GO = 50;
-/** What something has to have been worth to be gone through. */
-const WORTH = 12;
+/** What the first takes, and by how much each takes more than the one before. */
+const [GO, MORE] = [40, 10];
+/** So many places have to have opened in a first life before there is anything in it that anybody would want to know by heart. */
+const SEEN = 3;
 /** The pastimes every life begins with, and how many follow them in a later one. */
 const OPENING = 2;
 const DEALT = 3;
@@ -30,24 +31,15 @@ export const isOver = (life: Life): boolean => {
 export const gone = ({ learnt }: Pick<Life, 'learnt'>): number => Object.values(learnt).reduce((sum, { n }) => sum + n, 0);
 /** How much can be kept of this one, as it stands. */
 export const placesIn = (life: Life): number => MEMORIES + Math.floor(gone(life) / GOES);
-/** What the next go takes. Nothing where there is no more to be learnt, nor in a first life before it can end: nobody there knows yet that anything is kept. */
+/** What the next moment takes. Nothing where there is no more to be learnt, nor early in a first life. */
 export const learning = (life: Life): number | undefined =>
-  gone(life) >= BY_HEART * GOES || (life.no === 1 && !isOver(life)) ? undefined : GO * (1 + Math.floor(gone(life) / GOES));
-/** What no habit uses up, beside what is put by in places: all of it, where the player has said so, or else what the next go takes for whoever is in the middle of them. */
-export const reserved = (life: Life): number => (life.shut ? life.ennui : gone(life) % GOES > 0 ? (learning(life) ?? 0) : 0);
+  gone(life) >= BY_HEART * GOES || (life.no === 1 && life.deal.filter((p) => life.pastimes[p]).length < SEEN) ? undefined : GO + MORE * gone(life);
+/** What no habit uses up, beside what is put by in places: all of it, where the player has said so, or else what the next moment takes for whoever is in the middle of the four that make room for one thing more, and knows what that is. */
+export const reserved = (life: Life): number => (life.shut ? life.ennui : gone(life) % GOES > 0 && (life.no > 1 || isOver(life)) ? (learning(life) ?? 0) : 0);
 /** The same with this one gone through once more. It is the last of them from then on: several can be gone through in one moment. */
 export function goneThrough({ learnt, now }: Pick<Life, 'learnt' | 'now'>, p: string): Life['learnt'] {
   const { [p]: was, ...others } = learnt;
   return { ...others, [p]: { n: (was?.n ?? 0) + 1, at: now } };
-}
-/** What there is to go through in a pastime: the gravest thing that has been told of it since the last time. Nothing until something has happened there. */
-export function memoryOf(life: Life, p: string, pastimes: ReadonlyMap<string, Pastime>): Tale | undefined {
-  const since = life.learnt[p]?.at ?? -1;
-  const tales = life.deal.includes(p) ? pastimes.get(p)?.tales : undefined;
-  let most: Tale | undefined;
-  for (const { best } of [...life.past, life.story]) for (const t of best)
-    if (t.p === p && t.at > since && t.w >= Math.max(WORTH, most?.w ?? 0) && tales?.[t.kind]) most = t;
-  return most;
 }
 
 /** What each habit has to say when it is left behind. The first that is true of it. */

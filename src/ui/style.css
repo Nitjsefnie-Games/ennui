@@ -549,3 +549,14 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .heard > summary { min-height: 40px; padding: 4px 0; text-decoration-color: var(--dim); }
 .sheet .differently { display: block; background: none; border: none; padding: 0; margin: -0.6em 0 0 auto; min-height: 36px; color: var(--dim); font-size: 0.86rem; text-decoration: underline dotted; text-underline-offset: 4px; }
 .who-tells button { margin-top: 6px; }
+/* A moment that is read word by word, each of them a key. */
+.by-heart .moment { line-height: 2.5; font-size: 1.1rem; }
+.by-heart .moment span { white-space: nowrap; }
+/* The head of the sheet stays where it is. */
+.by-heart .sure { scroll-margin-top: 4rem; }
+.sheet .by-heart .moment button { display: inline; min-height: 0; min-width: 0; margin: 0; padding: 0.7em 0 0.35em; background: none; border: 0; border-bottom: 1px dotted var(--dim); border-radius: 0; font: inherit; line-height: 1; color: inherit; }
+.sheet .by-heart .moment button[aria-pressed='true'] { color: var(--light); border-bottom: 2px solid var(--light); }
+.by-heart .by-now { margin: 14px 0; padding: 0; list-style: none; }
+.by-heart .by-now li { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--edge); }
+.by-heart .by-now small { display: block; color: var(--dim); font-style: italic; }
+.by-heart h4 { margin: 12px 0 6px; font-weight: normal; color: var(--dim); }

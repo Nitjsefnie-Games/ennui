@@ -32,6 +32,8 @@ export interface Want {
   most?: number;
   /** What it is, for whoever has begun with it or has said that they will, and of what comes again for whoever has seen it before. Without it nobody is told more than that there is something. */
   say?: string;
+  /** Of what somebody has begun with: when it will be paid for, or until when, in a sentence. */
+  due?: string;
   /** It comes again and again, and does not have to be saved for. */
   small?: true;
 }
@@ -46,13 +48,20 @@ export const LARGE = [40, 65] as const;
 /** One that is only named once somebody knows what it is. */
 const one = (key: string, n: number, say: string, known: boolean): Want => ({ key, n, ...(known && { say }) });
 
+const days = (n: number): string => (n > 1 ? `${n} days` : 'a day');
+/** When somebody who has the player's word is to be told about: once they are dead, and then until a certain day. */
+function wordDue(s: Hamlet): string {
+  const p = s.people.find((x) => x.id === s.word.who);
+  if (!p) return `${days(s.word.till - s.day)} ${s.word.till - s.day > 1 ? 'are' : 'is'} left for it`;
+  return p.till > s.day ? `${p.name} is alive, and may be for ${days(p.till - s.day)} yet.` : `${p.name} is alive still.`;
+}
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : [] }),
   hamlet(s: Hamlet) {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     return { soon: m.open === 0, all: [
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [{ ...one('word', putBy(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }) }] : []),
+      ...(word ? [{ ...one('word', putBy(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },

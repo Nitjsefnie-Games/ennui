@@ -24,10 +24,12 @@ export function leaves({ dos }: { dos: readonly DoCard[] }): boolean {
 }
 /** The buttons that are the player's own belong to no pastime either: see `src/twists/own.ts`. */
 export const OWN = 'own';
+/** Nor does what is known by heart: see `src/twists/heart.ts`. */
+export const HEART = 'heart';
 /** The pastime a habit is for: where it does something, or where it leaves something be or presses something. */
 export function placeOf({ when, dos }: Pick<Habit, 'when' | 'dos'>): string {
   // Written out, since it is asked of every habit at every call where a rule goes by places.
-  for (const d of dos) if (d.p !== MIND && d.p !== OWN) return d.p;
+  for (const d of dos) if (d.p !== MIND && d.p !== OWN && d.p !== HEART) return d.p;
   return when.p;
 }
 
@@ -142,6 +144,7 @@ export const REST = 3600;
 export function rest(life: Life): void {
   delete life.tired[GIVEN];
   delete life.tired[UNASKED];
+  for (const id of Object.keys(life.tired)) if (id.startsWith(HAD)) delete life.tired[id];
   for (const id of Object.keys(life.tired)) if (felt(life, id) > NUMB) life.rested[id] = weary(life, id) - 3;
 }
 /** How often a hand feels that it has done it. */
@@ -169,14 +172,30 @@ export function isAsked({ heard, watched }: Life, p: string, key: string, answer
   return heard.some((x) => !x.own && ((x.at > last && x.key === `${p}.${answers}`)
     || (x.subject !== '' && about.includes(x.subject) && x.key.startsWith(`${p}.`) && x.at > lastTo(x.subject))));
 }
-/** Ennui that there is in doing this now, for the nth time. */
-export const boredom = (life: Life, n: number, asked: boolean): number => (asked ? tedium(n) : Math.min(tedium(n), idle(life)));
+/** So much ennui can be had from one page at one go. After that there is half as much in everything there, and after twice as much none, until so many seconds have gone by for each. It is so once there are so many pages to choose from: before that nobody has anywhere else to go. */
+const [AT_ONCE, EACH, SEVERAL] = [10, 15, 3];
+/** What has been had from a page, among how often a hand has done each deed: when all of it will have gone by. */
+const HAD = `${MIND}.had `;
+export const hadFrom = (life: Life, p: string): number => Math.max(0, Math.ceil(((life.tired[HAD + p] ?? 0) - life.now) / EACH));
+/** How tired somebody is of a whole page: not at all, of half of it, or of all of it. */
+export function fedUp(life: Life, p: string): 0 | 1 | 2 {
+  const had = hadFrom(life, p);
+  if (had < AT_ONCE || life.deal.filter((id) => life.pastimes[id]).length < SEVERAL) return 0;
+  return had < 2 * AT_ONCE ? 1 : 2;
+}
+/** Ennui that there is in doing this now, for the nth time, on this page. */
+export function boredom(life: Life, n: number, asked: boolean, p: string): number {
+  const all = asked ? tedium(n) : Math.min(tedium(n), idle(life));
+  return [all, Math.ceil(all / 2), 0][fedUp(life, p)]!;
+}
 /** A hand has done something once more, and is bored by it. Whoever pays for something with ennui is `not`. */
 export function bores(life: Life, id: string, asked: boolean, not: boolean): void {
   life.tired[id] = (life.tired[id] ?? 0) + 1;
   if (not) return;
-  const n = boredom(life, felt(life, id), asked);
+  const p = id.slice(0, id.indexOf('.'));
+  const n = boredom(life, felt(life, id), asked, p);
   life.ennui += n;
+  life.tired[HAD + p] = Math.max(life.tired[HAD + p] ?? 0, life.now) + n * EACH;
   if (!asked) life.tired[UNASKED] = (life.tired[UNASKED] ?? 0) + n;
 }
 

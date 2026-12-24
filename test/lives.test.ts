@@ -4,7 +4,7 @@ import { again, judge } from '../src/core/again.ts';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { backFor, cardsHeld, cardsIn, habitCost, mind, NATURAL, REST, roomFor } from '../src/core/habits.ts';
-import { comesAgain, GOES, goneThrough, isOver, learning, MEMORIES, memoryOf, placesIn } from '../src/core/lives.ts';
+import { comesAgain, GOES, gone, goneThrough, isOver, learning, MEMORIES, placesIn } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Input, Keepsake, Life, Pastime, Tale, Twist } from '../src/core/types.ts';
 import { nameVariant, takenBy, variants } from '../src/core/vary.ts';
@@ -14,6 +14,7 @@ import { rivals, telling } from '../src/ui/family.ts';
 import { goThrough, keyOf } from '../src/ui/worth.ts';
 import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
+import { bare, heartOf, nameOf, sayMoment, toLearn } from '../src/twists/heart.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Nudge } from '../src/twists/nudge.ts';
 import { callers, crowd, sayLeaves, type Past } from '../src/twists/past.ts';
@@ -69,41 +70,39 @@ test('nobody keeps more than three things', () => {
   expect(end(old, all.slice(0, MEMORIES))).toMatchObject({ no: 2 });
 });
 
-/** A life in which something grave was told of each of these at this moment. */
-const happens = (life: Life, places: readonly string[], w = 14): Life => ({ ...life, now: life.now + 1, story: { ...life.story, best: places.map((p) => ({ at: life.now + 1, p, kind: Object.keys(pastimes.find((x) => x.id === p)!.tales)[0]!, d: {}, w, h: 0, card: 0 })) } });
-const learn = (life: Life, ...places: string[]): Life => places.reduce((l, p) => game.step(l, { do: 'learn', p }), life);
+const whole = createGame(pastimes, twists, rooms);
+/** A life in which so many different things have stayed with somebody, one kind of each place after the other. */
+function moved(life: Life, n: number, ennui = 1000): Life {
+  const kinds = life.deal.map((p) => Object.keys(pastimes.find((x) => x.id === p)!.tales));
+  const best = Array.from({ length: n }, (_, i) => ({ at: life.now, p: life.deal[i % life.deal.length]!, kind: kinds[i % kinds.length]![Math.floor(i / kinds.length)]!, d: { who: 'Tobit' }, w: 14, h: 0, card: 0 }));
+  return whole.step({ ...life, ennui, past: [], story: { ...life.story, best } }, { do: 'pass', to: life.now + 1, here: true });
+}
+/** Learns the next that can be learnt, so many times. */
+const learn = (life: Life, times = 1): Life => Array.from({ length: times }).reduce<Life>((l) => {
+  for (const m of toLearn(heartOf(l))) for (const word of sayMoment(m, whole.pastimes).split(' ').map(bare)) {
+    const next = whole.step(l, { do: 'deed', p: 'heart', key: 'learn', args: { what: nameOf(m), word } });
+    if (next !== l) return next;
+  }
+  return l;
+}, life);
 /** Somebody who has gone through so much of it. */
 const known = (life: Life, times: number): Life => ({ ...life, learnt: { ember: { n: times, at: 0 } } });
 
-test('a life can be learnt by heart, so that a fourth thing can be kept of it, and for twice as much a fifth', () => {
-  const all = game.keepable(old);
-  const rich = happens({ ...old, ennui: 1000, past: [] }, old.deal);
-  expect(old.deal).toHaveLength(GOES);
-  expect(end(learn(rich, ...old.deal.slice(1)), all.slice(0, 4)).no).toBe(1);
-  const four = learn(rich, ...old.deal);
-  expect([placesIn(four), four.ennui]).toEqual([4, 800]);
-  expect(end(four, all.slice(0, 4)).kept).toHaveLength(4);
-  expect(end(four, all.slice(0, 5))).toBe(four);
-  const five = learn(happens(four, old.deal), ...old.deal);
-  expect([placesIn(five), five.ennui]).toEqual([5, 400]);
-  expect(end(five, all.slice(0, 5)).kept).toHaveLength(5);
-  // After that there is nothing left in it, and nobody has to have learnt anything to go on.
-  const more = happens(five, old.deal);
-  expect(learn(more, 'ember')).toBe(more);
+test('for every four moments that are known by heart one thing more can be kept of a life, and each takes more than the one before', () => {
+  const all = whole.keepable(old);
+  const rich = moved(old, 12);
+  expect(whole.step(learn(rich, GOES - 1), { do: 'end', keep: all.slice(0, 4) }).no).toBe(1);
+  const four = learn(rich, GOES);
+  expect([placesIn(four), four.ennui]).toEqual([4, 1000 - 40 - 50 - 60 - 70]);
+  expect(end(four, all.slice(0, 4), whole).kept).toHaveLength(4);
+  expect(end(four, all.slice(0, 5), whole)).toBe(four);
+  const five = learn(four, GOES);
+  expect([placesIn(five), five.ennui]).toEqual([5, 1000 - 600]);
+  expect(end(five, all.slice(0, 5), whole).kept).toHaveLength(5);
+  // After that a head is full, and nobody has to have learnt anything to go on.
+  expect(learn(five)).toBe(five);
   expect(end({ ...old, ennui: 0 }, all.slice(0, MEMORIES)).no).toBe(2);
-  expect(end(five).learnt).toEqual({});
-});
-
-test('a place that has been gone through has nothing more in it until something has happened there that is worth it', () => {
-  const rich = happens({ ...old, ennui: 1000, past: [] }, ['ember', 'hamlet']);
-  expect(memoryOf(rich, 'tide', game.pastimes)).toBeUndefined();
-  expect(learn(rich, 'tide')).toBe(rich);
-  const once = learn(rich, 'hamlet');
-  expect(once.learnt).toEqual({ hamlet: { n: 1, at: rich.now } });
-  expect(learn(once, 'hamlet')).toBe(once);
-  // Nor is it something that is told in passing, or that happened somewhere else.
-  for (const other of [happens(once, ['hamlet'], 5), happens(once, ['ember'])]) expect(learn(other, 'hamlet')).toBe(other);
-  expect(learn(happens(once, ['hamlet']), 'hamlet').learnt.hamlet!.n).toBe(2);
+  expect(end(five, [], whole).learnt).toEqual({});
 });
 
 test('of the places that do not come in any case, the one that has been gone through most comes again, whatever is kept', () => {
@@ -120,13 +119,13 @@ test('of the places that do not come in any case, the one that has been gone thr
   }
 });
 
-test('whoever has too little for it keeps what they have, and nobody hears of it in a first life before it can end', () => {
-  const poor = happens({ ...old, ennui: 49 }, ['ember']);
-  expect(learn(poor, 'ember')).toBe(poor);
-  const young = happens({ ...game.begin(1), ennui: 1000 }, ['ember']);
+test('whoever has too little for it keeps what they have, and early in a first life there is nothing to learn', () => {
+  const poor = moved(old, 1, 39);
+  expect(learn(poor)).toBe(poor);
+  const young = moved(whole.begin(1), 1);
   expect(learning(young)).toBeUndefined();
-  expect(learn(young, 'ember')).toBe(young);
-  expect(learning(end(old))).toBe(50);
+  expect(learn(young)).toBe(young);
+  expect(learning(end(old))).toBe(40);
 });
 
 test('for each thing beyond the third there is one more rule in the next life, and never two that are too much for one', () => {
@@ -142,10 +141,11 @@ test('for each thing beyond the third there is one more rule in the next life, a
 test('a life from before anything could be learnt by heart has learnt nothing yet, and can begin with it', () => {
   const before = readFileSync(new URL('./saves/v11-pastime-8.json', import.meta.url), 'utf8');
   expect((JSON.parse(before) as { life: object }).life).not.toHaveProperty('learnt');
-  const whole = createGame(pastimes, twists, rooms);
   const { life } = read(before, whole.pastimes);
   expect([life.learnt, placesIn(life)]).toEqual([{}, MEMORIES]);
-  expect(whole.step(happens({ ...life, ennui: 60 }, ['hamlet']), { do: 'learn', p: 'hamlet' })).toMatchObject({ learnt: { hamlet: { n: 1 } }, ennui: 10 });
+  // What its stories have kept is there to choose from.
+  const next = learn(whole.step({ ...life, ennui: 60 }, { do: 'pass', to: life.now + 1, here: true }));
+  expect([gone(next), next.ennui]).toEqual([1, 20]);
 });
 
 test('a habit that gives its work back to the hand leaves some ennui behind, less each time until the hand has rested', () => {
@@ -667,7 +667,6 @@ test('what is written before it happens is known again when it does, also by who
 });
 
 /** What the rule itself has said of it. The rooms are there as well. */
-const whole = createGame(pastimes, twists, rooms);
 function crossings(life: Life, input: Input | undefined, at: string): { did: string; text: string }[] {
   const all: { did: string; text: string }[] = [];
   const hears = { call: () => {}, tale: (t: Tale) => { if (t.p === 'foretold' && t.kind === 'crossed') all.push({ did: String(t.d.did), text: String(t.d.text) }); } };

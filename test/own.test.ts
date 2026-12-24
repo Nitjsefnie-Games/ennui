@@ -6,7 +6,7 @@ import { sayIf, sayWhen } from '../src/core/say.ts';
 import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { follow, sayKey, sayPress } from '../src/ui/own.ts';
+import { follow, inARow, liesOn, sayKey, sayPress } from '../src/ui/own.ts';
 import { twists } from '../src/twists/index.ts';
 import { FAST, isMeant, own, ownOf, type Button, type Own, type Which } from '../src/twists/own.ts';
 
@@ -114,6 +114,47 @@ test('what a button was is the habits’ alone, and can be had back while nothin
   expect(free.ennui).toBe(1);
   expect(mine(free)).toEqual({});
   expect(at(game.step(free, { do: 'deed', p: 'gate', key: 'ring' })).rung).toBe(1);
+});
+
+test('what a hand does in a row, as it has done several times before, is offered as one press at that moment and at no other', () => {
+  const two = createGame([{ ...gate, deeds: { ...gate.deeds, sweep: { say: 'sweep', can: () => true, act: () => true } } } as unknown as Pastime], [], [own as never]);
+  const later = (l: Life, seconds: number) => two.step(l, { do: 'pass', to: l.now + seconds, here: true });
+  const hand = (l: Life, key: string) => two.step(l, { do: 'deed', p: 'gate', key });
+  const both = (l: Life) => hand(later(hand(later(l, 60), 'ring'), 5), 'sweep');
+  const twice = both(both(two.begin(1)));
+  expect(inARow(two, twice, 'gate')).toBeUndefined();
+  const often = both(twice);
+  expect(inARow(two, often, 'gate')?.map((d) => d.key)).toEqual(['ring', 'sweep']);
+  expect(inARow(two, later(often, 60), 'gate')).toBeUndefined();
+  expect(inARow(two, hand(later(often, 5), 'ring'), 'gate')).toBeUndefined();
+});
+
+test('what a press is to do is written as it can be done without anybody having called', () => {
+  const options = (_: unknown, forHabit: boolean) => (forHabit ? [{ value: '@it', say: 'the one it is about' }, { value: '@last', say: 'whoever came last' }] : [{ value: 'p1', say: 'Una' }]);
+  const greet = (fits: string[]) => ({ say: 'greet {who}', slots: [{ name: 'who', options }], can: () => true, act: () => true, fits: () => fits });
+  const offered = (fits: string[]) => {
+    const by = createGame([{ ...gate, deeds: { ...gate.deeds, greet: greet(fits) } } as unknown as Pastime], [], [own as never]);
+    let l = by.begin(1);
+    for (let i = 0; i < 3; i++) for (const [wait, key, args] of [[60, 'greet', { who: 'p1' }], [5, 'ring', {}]] as const) l = by.step(by.step(l, { do: 'pass', to: l.now + wait, here: true }), { do: 'deed', p: 'gate', key, args });
+    return inARow(by, l, 'gate');
+  };
+  expect(offered(['who=@it', 'who=@last'])?.[0]!.args).toEqual({ who: '@last' });
+  expect(offered(['who=@it'])).toBeUndefined();
+});
+
+test('one without a name lies only where something comes of it, and one with a name where it has been put', () => {
+  const l = life({ one: button() }, habit('own.one', [['gate.ring']]));
+  expect(liesOn(l, 'one', button(), 'gate')).toBe(true);
+  expect(liesOn({ ...l, deal: ['gate', 'yard'] }, 'one', button(), 'yard')).toBe(false);
+  expect(liesOn({ ...l, deal: ['gate', 'yard'] }, 'one', button({ name: 'Tea' }), 'yard')).toBe(true);
+  expect(liesOn(l, 'one', button({ name: 'Tea', on: 'yard' }), 'gate')).toBe(false);
+  // One that stays down can be all that a habit there looks at, or waits for.
+  for (const h of [habit('gate.comes', [['gate.ring']], 'down'), habit('own.one-up', [['gate.ring']])]) expect(liesOn(life({ one: button({ stays: FAST }) }, h), 'one', button(), 'gate')).toBe(true);
+  // A word that is known by heart is said in the place that it is from.
+  const says: Life = { ...l, habits: l.habits.map((h) => ({ ...h, dos: [{ p: 'heart', key: 'say', args: { which: 'a' } }] })), pastimes: { ...l.pastimes, heart: { ...l.pastimes.own!, s: { lines: { a: { p: 'gate', word: 'Tobit', step: 4 } } } } } };
+  expect(liesOn(says, 'one', button(), 'gate')).toBe(true);
+  const asleep = { ...l, habits: l.habits.map((h) => ({ ...h, on: false })) };
+  expect(liesOn(asleep, 'one', button(), 'gate')).toBe(false);
 });
 
 test('its cards go by what is written on it', () => {
@@ -287,6 +328,7 @@ test('a button takes no room before it has a name or something to do', () => {
 });
 
 test('a button with nothing written on it says what it is', () => {
-  expect(sayKey('one', { name: '' })).toBe('your button');
-  expect(sayKey('two', { name: 'Tea' })).toBe('Tea');
+  const l = life({ one: button() }, habit('own.one', [['gate.ring']]));
+  expect(sayKey(game, l, 'one', { name: '' }, 'gate')).toBe('Ring');
+  expect(sayKey(game, l, 'two', { name: 'Tea' }, 'gate')).toBe('Tea');
 });

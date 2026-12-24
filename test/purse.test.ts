@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh, VERSION } from '../src/core/game.ts';
-import { felt, idle, tedium } from '../src/core/habits.ts';
+import { boredom, felt, idle, tedium } from '../src/core/habits.ts';
 import { reserved } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { HabitDraft, Life, Spent } from '../src/core/types.ts';
@@ -146,6 +146,8 @@ test('whoever is in the middle of learning a life by heart has the next go kept 
   expect(reserved(begun)).toBe(50);
   expect(could({ ...begun, ennui: 50 + cost })).toBe('yes');
   expect(could({ ...begun, ennui: 49 + cost })).toBe('what there was had been put by for yourself');
+  // Nor is anybody early in a first life, who does not know that anything is kept.
+  expect(reserved({ ...begun, no: 1, deal: [...begun.deal, 'tide'] })).toBe(0);
   // With a fourth thing to keep they are not in the middle of anything.
   expect(reserved({ ...later, learnt: { ember: { n: 4, at: 1 } } })).toBe(0);
 });
@@ -177,15 +179,30 @@ test('what habits took is told by whose doing it was, with all that was paid for
   expect(tookSince({ spent }, by(1, 'long ago', 3, 1))).toHaveLength(4);
 });
 
-test('whoever has far more than they need hears of each kind of thing it could be for once', () => {
-  const life: Life = { ...saved('v5-second-life'), ennui: 154, learnt: {} };
-  const best = { ...life.story, best: [{ at: life.now, p: 'ember', kind: 'blown', d: {}, w: 14, h: 0, card: 0 }] };
-  const rich: Life = { ...life, story: best };
-  const it = plenty(game, { life: rich, said: {} });
-  expect(it?.key).toBe('heart');
-  expect(it!.text).toContain('154 ennui');
-  expect(plenty(game, { life: rich, said: { heart: 1 } })).toBeUndefined();
-  expect(plenty(game, { life: { ...rich, ennui: 60 }, said: {} })).toBeUndefined();
-  // Whoever has begun with it knows.
-  expect(plenty(game, { life: { ...rich, learnt: { ember: { n: 1, at: 1 } } }, said: {} })).toBeUndefined();
+test('what ennui is is said once as soon as there is any, and then once each what it could be for', () => {
+  const life: Life = pass({ ...saved('v5-second-life'), ennui: 154, learnt: {} }, 1);
+  const says = (ennui: number, said: Record<string, number>, of = life) => plenty(game, { life: { ...of, ennui }, said })?.key;
+  expect(says(2, {})).toBeUndefined();
+  expect(says(3, {})).toBe('ennui');
+  expect(says(39, { ennui: 1 })).toBeUndefined();
+  expect(says(40, { ennui: 1 })).toBe('heart');
+  expect(says(154, { ennui: 1, heart: 1 })).toBeUndefined();
+  // Nobody is told of what they have too little for.
+  expect(says(45, { ennui: 1 }, { ...life, learnt: { ember: { n: 1, at: 1 } } })).toBeUndefined();
+});
+
+test('with several pages to choose from one page gives only so much at one go, and all of it again after some minutes', () => {
+  const life: Life = { ...saved('v12-pastime-7'), habits: [], tired: { 'ember.trim': 5 }, rested: {}, ennui: 0 };
+  expect(life.deal.filter((p) => life.pastimes[p]).length).toBeGreaterThanOrEqual(3);
+  const gives = (l: Life, p: string) => boredom(l, 7, true, p);
+  const asked = (l: Life): Life => press({ ...l, heard: [{ at: l.now, key: 'ember.smoke', subject: '' }], tired: { ...l.tired, 'ember.trim': 5 }, watched: {} }, 'trim');
+  const later = [asked(life)];
+  for (let i = 0; i < 8; i++) later.push(asked(later.at(-1)!));
+  expect(gives(life, 'ember')).toBe(tedium(7));
+  expect(gives(later.at(-1)!, 'ember')).toBe(0);
+  expect(sayFelt(later.at(-1)!, 'ember', 'trim', { answers: 'smoke' })).toBe('enough of all this');
+  expect(gives(later.at(-1)!, 'hamlet')).toBe(tedium(7));
+  expect(gives({ ...later.at(-1)!, now: life.now + 600 }, 'ember')).toBe(tedium(7));
+  // Where there are only two there is nowhere else to go.
+  expect(gives({ ...later.at(-1)!, deal: ['ember', 'hamlet'] }, 'ember')).toBe(tedium(7));
 });

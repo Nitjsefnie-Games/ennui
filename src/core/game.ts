@@ -1,7 +1,7 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, titleOf, watch, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
-import { dealAfter, goesAlong, goneThrough, isDone, isOver, keepable, learning, MEMORIES, memoryOf, placesIn, reserved, twistsAfter } from './lives.ts';
+import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
@@ -971,14 +971,6 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           r.first('rule', 'mind.back');
         }
         life.habits = life.habits.filter((x) => x !== h);
-        break;
-      }
-      case 'learn': {
-        const cost = learning(life);
-        if (cost === undefined || life.ennui < cost || !memoryOf(life, input.p, pastimes)) return undefined;
-        life.ennui -= cost;
-        life.learnt = goneThrough(life, input.p);
-        r.first('rule', 'mind.heart');
         break;
       }
       case 'rest': {

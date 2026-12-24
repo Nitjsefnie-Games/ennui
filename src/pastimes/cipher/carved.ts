@@ -40,6 +40,7 @@ export const WHEN: Readonly<Record<string, string>> = {
   'cipher.stone': 'stone come', 'cipher.dark': 'fire sleep', 'cipher.asleep': 'cat sleep', 'cipher.gone': 'bird go', 'cipher.flood': 'water grow', 'cipher.gale': 'wind grow', 'cipher.blaze': 'fire grow', 'cipher.stalk': 'cat come', 'cipher.odd': 'moon fall', 'cipher.worn': 'stone sing', 'cipher.grand': 'cat grow', 'cipher.cutout': 'stone sleep',
   'past.knock': 'door sing', 'past.crowd': 'door come', 'echo.echo': 'me sing', 'thanks.sulks': 'cat sleep', 'children.born': 'bird come', 'children.awake': 'moon sing', 'foretold.ill': 'stone sing', 'nudge.wall': 'stone shrink', 'turns.spoilt': 'stone fall', 'own.one': 'door come', 'own.one-up': 'door rise', 'own.two': 'door grow', 'own.two-up': 'door shrink', 'own.three': 'door sing', 'own.three-up': 'door go',
   'understudy.evening': 'moon come', 'understudy.back': 'stone come', 'understudy.written': 'stone sing', 'understudy.own': 'moon rise', 'understudy.home': 'moon fall', 'understudy.done': 'moon go', 'understudy.page': 'stone rise', 'understudy.fits': 'stone sleep', 'understudy.found': 'bird come',
+  'heart.a': 'moon sing', 'heart.b': 'moon rise', 'heart.c': 'moon come', 'heart.d': 'moon grow', 'heart.e': 'moon sleep', 'heart.f': 'moon fall', 'heart.g': 'moon shrink', 'heart.h': 'moon go',
 };
 /** What there is to do, in the same way, with a “!” before what is not to be done. “me” is the player. */
 export const THEN: Readonly<Record<string, string>> = {
@@ -54,6 +55,7 @@ export const THEN: Readonly<Record<string, string>> = {
   'cipher.say': 'me sing', 'cipher.aside': 'stone sleep', 'cipher.back': 'stone go', 'cipher.turn': 'stone fall', 'cipher.swap': 'bird become cat', 'cipher.take': 'stone rise', 'cipher.off': 'stone !sing', 'cipher.heed': 'stone !fall', 'cipher.gloss': 'stone come', 'cipher.ask': 'stone grow',
   'understudy.slip': 'cat come', 'understudy.point': 'cat rise', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'understudy.forge': 'cat become moon', 'understudy.told': 'moon sing', 'understudy.invite': 'door !sleep', 'understudy.guess': 'stone sing', 'understudy.turn': 'stone fall', 'understudy.ask': 'bird sing', 'children.let': 'bird go', 'children.back': 'bird come', 'children.home': 'bird sleep', 'mind.leave': 'me sleep', 'own.press': 'me fall', 'own.up': 'me rise',
   'past.take': 'cat come', 'past.in': 'door come', 'past.other': 'door sing', 'past.swap': 'door become cat', 'past.away': 'door sleep', 'echo.still': 'me sleep', 'thanks.thank': 'me sing', 'nudge.stay': 'me !fall', 'nudge.calm': 'stone sleep', 'nudge.poke': 'stone !sleep', 'turns.pass': 'stone rise',
+  'heart.say': 'me sing',
 };
 /** Where a deed chooses among things, that choice is most of what it does, and has words of its own: where somebody is put, and what is given away. */
 const CHOSEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {

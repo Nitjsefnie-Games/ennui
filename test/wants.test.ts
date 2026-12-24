@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
+import type { Dead, Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { LARGE, wantsOf } from '../src/pastimes/wants.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 import { affordable, tooDear } from '../src/ui/ennui.ts';
 
 /** What ennui could be for, as whoever touches the number is told. */
@@ -31,17 +36,34 @@ test('something large is there with what it takes before anybody is told what it
   const put = game.step(life, { do: 'deed', p: 'ember', key: 'scratch', args: { what: 'end' } });
   expect(wants(put).all).toEqual([{ key: want!.key, n: want!.n, say: expect.any(String) }]);
   // It is no news that it could be had once somebody has looked, whatever it is called since.
-  expect(affordable(life, game.pastimes)).toEqual(affordable(put, game.pastimes));
-  expect(affordable(life, game.pastimes)).toHaveLength(1);
-  expect(affordable({ ...life, ennui: want!.n - 1 }, game.pastimes)).toEqual([]);
+  expect(affordable(life)).toEqual(affordable(put));
+  expect(affordable(life)).toHaveLength(1);
+  expect(affordable({ ...life, ennui: want!.n - 1 })).toEqual([]);
   // What is said is what it takes: a part of it is paid for, and the rest is less by as much.
   const watched = game.step(put, { do: 'deed', p: 'ember', key: 'watch', args: { what: 'end' } });
   expect(wants(watched).all[0]!.n).toBe(want!.n - (put.ennui - watched.ennui));
 });
 
-test('another go by heart is only too dear while there is something to go through', () => {
-  const begun = game.begin(1, ['ember']);
-  const over: Life = { ...begun, no: 2, now: 10, ennui: 49, story: { ...begun.story, best: [{ at: 5, p: 'ember', kind: 'end', d: {}, w: 14, h: 0, card: 0 }] } };
-  expect(tooDear(over, game.pastimes)).toEqual([50]);
-  expect(tooDear({ ...over, learnt: { ember: { n: 1, at: 5 } } }, game.pastimes)).toEqual([]);
+test('another moment by heart is only too dear while there is one to learn', () => {
+  const all = createGame(pastimes, [], rooms);
+  const begun = all.begin(1, ['ember']);
+  const over = (best: Life['story']['best']): Life => all.step({ ...begun, no: 2, ennui: 39, story: { ...begun.story, best } }, { do: 'pass', to: 1, here: true });
+  expect(tooDear(over([{ at: 0, p: 'ember', kind: 'blown', d: {}, w: 14, h: 0, card: 0 }]))).toEqual([40]);
+  expect(tooDear(over([]))).toEqual([]);
+});
+
+test('a word to somebody who is alive says when it will be due, and is nothing that could be had yet', () => {
+  const life: Life = { ...read(readFileSync(new URL('./saves/v12-purse.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes).life, ennui: 500 };
+  const s = structuredClone(life.pastimes.hamlet!.s) as Hamlet;
+  const who = s.people.find((p) => p.trait !== 'goat')!;
+  Object.assign(who, { till: s.day + 3 });
+  s.word = { who: who.id, given: true, till: 0 };
+  const word = (x: Hamlet) => wantsOf('hamlet', x).all.find((w) => w.key === 'word')!;
+  expect(word(s)).toMatchObject({ say: `your word to ${who.name}`, at: `p${who.id}`, due: expect.stringContaining('alive') });
+  expect(word(s).due).toContain('3 days');
+  const of = (x: Hamlet): Life => ({ ...life, pastimes: { ...life.pastimes, hamlet: { ...life.pastimes.hamlet!, s: x } } });
+  expect(affordable(of(s))).not.toContain('hamlet word');
+  const dead = { ...s, people: s.people.filter((p) => p !== who), dead: [{ id: who.id, name: who.name, days: 20 } as Dead, ...s.dead], word: { ...s.word, till: s.day + 9 } };
+  expect(word(dead).due).toContain('9 days');
+  expect(affordable(of(dead))).toContain('hamlet word');
 });

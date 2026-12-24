@@ -103,13 +103,13 @@ let byKeys = false;
 const elsewhere = () => (habitsButton.hidden ? bar.querySelector('button') : habitsButton)?.focus();
 const offers = new Offers((body) => open('On offer', body), () => sheet.close(), elsewhere);
 const mine = new Mine({
-  game, session, shown: () => shown, open, close: () => sheet.close(), deed: (key, args) => {
+  game, session, shown: () => shown, open, close: () => sheet.close(), deed: (key, args, p = 'own') => {
     // Whoever has it back is not told any more that it is gone.
     if (key === 'back') {
       hush();
       waiting.splice(0, waiting.length, ...waiting.filter((t) => t.p !== 'own'));
     }
-    doDeed('own', key, args ?? {});
+    doDeed(p, key, args ?? {});
   },
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
@@ -533,7 +533,7 @@ function refresh() {
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
   tellWaits(doors);
-  const more = affordable(life, game.pastimes).some((x) => !wanted.includes(x));
+  const more = affordable(life).some((x) => !wanted.includes(x));
   const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), caller?.p, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return fold.tell();
   drawn = print;
@@ -711,8 +711,8 @@ function showVerdict(x: Habit, back: () => void) {
 let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
-  wanted = affordable(session.life, game.pastimes);
-  open('Ennui', ennuiSheet(game, session, shown, (p, want) => { sheet.close(); leadTo(p, want); }, refresh, showTook));
+  wanted = affordable(session.life);
+  open('Ennui', ennuiSheet(game, session, shown, (p, want) => { sheet.close(); leadTo(p, want); }, refresh, showTook, (x) => edit(x, -1, showEnnui)));
 }
 /** What a habit took of it, and what there is to do about that. */
 function showTook({ id }: Habit) {

@@ -1,6 +1,7 @@
 import type { Game } from '../core/game.ts';
-import { OWN } from '../core/habits.ts';
-import type { DoCard, HabitDraft, Life } from '../core/types.ts';
+import { HEART, OWN, placeOf, UNNAMED, usual } from '../core/habits.ts';
+import type { DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
+import { heartOf, laughing, wordsOf, type Slot } from '../twists/heart.ts';
 import { buttonsOf, FAST, GATHERED, isDown, isGone, isMeant, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
 import { h, reduced } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
@@ -8,7 +9,7 @@ import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { whole } from './whole.ts';
-import { nameIn, sayDo } from './words.ts';
+import { begun, capital, nameIn, sayDo } from './words.ts';
 
 /** Seconds for which nobody has touched the page before anything on it moves by itself. */
 const UNTOUCHED = 5;
@@ -21,7 +22,8 @@ export interface Around {
   game: Game;
   session: Session;
   shown(): string;
-  deed(key: string, args?: Record<string, string>): void;
+  /** Of the player's own buttons, unless it says whose. */
+  deed(key: string, args?: Record<string, string>, p?: string): void;
   open(title: string, body: HTMLElement): void;
   close(): void;
   /** Opens the editor, and what the player came from after that. */
@@ -36,8 +38,22 @@ export interface Around {
  */
 export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
 
-/** What can be read on a button: also while the player has written nothing on it that is short enough to be read whole. */
-export const sayKey = (which: Which, { name }: Pick<Button, 'name'>): string => name || sayButton(which);
+/** What a habit does on this page. A word that is known by heart is said in the place that it is from. */
+const doesOn = ({ dos }: Pick<Habit, 'dos'>, life: Life, p: string): DoCard[] => dos.filter((d) => (d.p === HEART ? heartOf(life)?.lines[d.args.which as Slot]?.p : d.p) === p);
+/** What habits that are awake do on this page when a button is pressed. */
+const doneBy = (life: Life, which: Which, p: string): DoCard[] => life.habits.filter((x) => x.on && x.when.p === OWN && x.when.key === which).flatMap((x) => doesOn(x, life, p));
+/** Whether a button lies on this page: one with a name where the player has put it, and one without only where something comes of it, be it that a habit there looks whether it is down, or waits for it to come up. */
+export const liesOn = (life: Life, which: Which, b: Pick<Button, 'name' | 'on'>, p: string): boolean =>
+  (b.on === '' ? life.deal.includes(p) : b.on === p) && isMeant(life, which, b) && (b.name !== '' || users(life, which).some((x) => x.on && doesOn(x, life, p).length > 0));
+/** So many words of what it does are read on one without a name. */
+const FEW = 4;
+/** What can be read on a button: where the player has written nothing on it, what it does on this page. */
+export function sayKey(game: Pick<Game, 'pastimes'>, life: Life, which: Which, { name }: Pick<Button, 'name'>, p: string): string {
+  const [first] = doneBy(life, which, p);
+  if (name || !first) return name || sayButton(which);
+  const say = capital(sayDo(game, first, life.pastimes[p]?.s));
+  return say.split(' ').length > FEW ? begun(say.split(' '), FEW) : say;
+}
 
 /** So many of the things that were done are named, and the rest counted. */
 const NAMED = 4;
@@ -51,6 +67,39 @@ export function sayPress(game: Pick<Game, 'pastimes'>, life: Life, name: string,
   const said = did.slice(0, NAMED).map((d) => sayDo(game, d, life.pastimes[d.p]?.s));
   return `${name}: ${said.join(', ')}${did.length > NAMED ? `, and ${did.length - NAMED} more` : ''}.${did.length < all ? ' There was nothing in the rest of it just now.' : ''}`;
 }
+
+/** Seconds between two things that a hand does in a row, at most, and since the last of them. */
+const ROW = 20;
+/** So often it has to have done the same before. */
+const BEFORE = 2;
+/** Two things that a hand has just done one after the other on this page, as it has several times before. As a habit would do them, and only where habits can. */
+export function inARow(game: Pick<Game, 'pastimes'>, life: Life, p: string): DoCard[] | undefined {
+  const spec = game.pastimes.get(p)!;
+  const all = Object.entries(life.watched).filter(([id]) => id.startsWith(`${p}.`)).flatMap(([id, some]) => some.map(({ at }) => ({ at, key: id.slice(p.length + 1) }))).sort((a, b) => a.at - b.at);
+  const [a, b] = [all.at(-2), all.at(-1)];
+  if (!a || !b || a.key === b.key || life.now - b.at > ROW || spec.deeds[a.key]?.handOnly || spec.deeds[b.key]?.handOnly) return undefined;
+  const pairs = all.filter((x, i) => { const next = all[i + 1]; return x.key === a.key && next?.key === b.key && next.at - x.at <= ROW; });
+  return pairs.length > BEFORE ? [a, b].reduce<DoCard[] | undefined>((dos, { key }) => { const card = dos && uncalled(game, life, p, key); return card && [...dos, card]; }, []) : undefined;
+}
+/** What a hand does, as a habit would do it that nothing has called about anybody: whoever “it is about” is nobody then. */
+function uncalled(game: Pick<Game, 'pastimes'>, life: Life, p: string, key: string): DoCard | undefined {
+  const { card, fits } = usual(life, p, key);
+  const args: Record<string, string> = {};
+  for (const { name, options } of game.pastimes.get(p)!.deeds[key]!.slots ?? []) {
+    const known = options(life.pastimes[p]!.s, true).filter((o) => !o.say.includes('it is about'));
+    const value = [...fits.filter((f) => f.startsWith(`${name}=`)).map((f) => f.slice(name.length + 1)), card.args[name]].find((v) => known.some((o) => o.value === v));
+    if (value === undefined) return undefined;
+    args[name] = value;
+  }
+  return { p, key, args };
+}
+/** Whether a habit has just done something here, where a hand was at work as well. */
+function crosses(life: Life, p: string): boolean {
+  const hand = Math.max(-Infinity, ...Object.entries(life.watched).filter(([id]) => id.startsWith(`${p}.`)).map(([, some]) => some.at(-1)?.at ?? -Infinity));
+  return life.now - hand <= AT_WORK && life.hands.all.some((x) => x.p === p && x.at >= hand && life.now - x.at <= ROW);
+}
+const AT_WORK = 60;
+const LONG: Readonly<Record<number, string>> = { 60: 'for a minute', 30: 'for half a minute' };
 
 /** The buttons that are the player's own, and what becomes of the others on the way there. */
 export class Mine {
@@ -79,14 +128,28 @@ export class Mine {
 
   /** What is out of its place, or has something to ask, lies where things are offered. Nothing that is there already is moved for it. */
   offer(): Offer[] {
-    return [...this.#blank(), ...this.#stray()];
+    return [...this.#words(), ...this.#blank(), ...this.#stray()];
   }
 
-  /** One that is for nothing yet says what it could be for. It is there after all else, for as long as that is so. */
+  /** One that is for nothing yet is offered where a hand has just done several things in a row, as it does again and again: it could do all of that at one press. */
   #blank(): Offer[] {
-    const s = ownOf(this.#life);
-    if (buttonsOf(s).every(([w, b]) => isMeant(this.#life, w, b))) return [];
-    return [{ key: ' blank', p: '', say: 'Make a button of your own', note: `a habit can wait for it${s!.stay ? ', and can look whether it is down' : ' to be pressed'}`, later: true, go: () => this.write() }];
+    const { game } = this.#to;
+    const life = this.#life;
+    const blankOne = buttonsOf(ownOf(life)).find(([w, b]) => !isMeant(life, w, b));
+    const row = blankOne && inARow(game, life, this.#to.shown());
+    if (!row) return [];
+    const say = row.map((d) => `“${sayDo(game, d, life.pastimes[d.p]?.s)}”`).join(' and ');
+    return [{ key: ' blank', p: this.#to.shown(), say: 'One button for all of that', note: `${say}, as you have just done once more`,
+      go: () => this.#to.edit({ name: UNNAMED, when: { p: OWN, key: blankOne[0] }, ifs: [], dos: row }, () => this.#to.close()) }];
+  }
+
+  /** What is enough to have them laugh here. It is the first thing on offer where habits have just been at something that a hand had been at. */
+  #words(): Offer[] {
+    const [life, p] = [this.#life, this.#to.shown()];
+    if (laughing(life, p) > 0 || !life.habits.some((x) => x.on && placeOf(x) === p)) return [];
+    const now = crosses(life, p);
+    return wordsOf(life, p).map(({ word, long, card }) => ({ key: ` word ${card.args.which}`, p, say: `Say “${word}”`, note: long === 0 ? 'they have heard it too often just now' : `they laugh, and ${LONG[long] ?? 'for a moment'} no habit does anything here`, ...((!now || long === 0) && { later: true as const }),
+      go: () => this.#to.deed(card.key, { ...card.args }, card.p) }));
   }
 
   #stray(): Offer[] {
@@ -181,7 +244,7 @@ export class Mine {
   draw(): void {
     const life = this.#life;
     // A page that is no pastime's is left as it is.
-    const here = buttonsOf(ownOf(life)).filter(([which, b]) => isMeant(life, which, b) && ((b.on === '' && life.deal.includes(this.#to.shown())) || b.on === this.#to.shown()));
+    const here = buttonsOf(ownOf(life)).filter(([which, b]) => liesOn(life, which, b, this.#to.shown()));
     if (this.el.hidden !== (here.length === 0)) this.el.hidden = here.length === 0;
     for (const [which, { el }] of this.#keys) if (!here.some(([w]) => w === which)) { el.remove(); this.#keys.delete(which); }
     for (const [i, [which, b]] of here.entries()) {
@@ -192,10 +255,10 @@ export class Mine {
         this.#keys.set(which, (key = { el, left }));
       }
       const { el, left } = key;
-      const say = sayKey(which, b);
+      const say = sayKey(this.#to.game, life, which, b, this.#to.shown());
       if (el.firstChild!.textContent !== say) el.firstChild!.textContent = say;
       el.classList.toggle('bare', b.name === '');
-      if (b.name === '') el.setAttribute('aria-label', `${say}, with nothing written on it`);
+      if (b.name === '') el.setAttribute('aria-label', `${say}, a button of your own`);
       else el.removeAttribute('aria-label');
       if (b.stays === 0) el.removeAttribute('aria-pressed');
       else el.setAttribute('aria-pressed', String(isDown(b)));
