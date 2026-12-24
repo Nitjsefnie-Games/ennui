@@ -7,6 +7,11 @@ export const OTHERS = 4;
 /** Where three of four say the same, and it would be worth doing something about, it is asked of so many, and all but one have to say it. */
 export const SURE = 8;
 const NEARLY = 3;
+/**
+ * So many seconds after one another those nights begin. Of an old village waking eleven habits came to anything between 25 worse and 2 better on ten evenings half a minute apart, where chance alone would have made about half of that: how things stand at the second
+ * at which somebody leaves goes on for the whole night. With a minute between them one evening is as far from the next as chance has it, and with half a minute it is not. Nights that begin later with nobody there are all of the one evening, and no better.
+ */
+export const LATER = 60;
 /** From so much on, of 1000, something is worth doing something about. */
 export const ACT = 20;
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft, type Fare } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
-import { isHopeless, isOpen, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
+import { isHopeless, isOpen, LATER, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
 import { findBetter } from '../src/ui/nobody.ts';
-import { askAnew, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
+import { askAnew, eveOf, foresee, knownOdds, leaving, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -86,6 +86,24 @@ test('a few other nights have other chances each, and never those of the night t
   const ahead = lived.filter((x) => x.now >= session.life.now);
   expect(ahead.length).toBeGreaterThan(0);
   for (const x of ahead) expect(x.seed).not.toBe(session.life.seed);
+});
+
+test('each of a few other nights begins a minute after the one before, with somebody on the same page until then, and it is the same evening for whatever is tried on it', () => {
+  const session = page();
+  session.page = 'ember';
+  const [life, habits] = [tonight(game, session), session.life.habits];
+  const all = [1, 2, 3].map((i) => whole(eveOf(game, life, i)));
+  expect(all.map((x) => x.now - life.now)).toEqual([0, LATER, 2 * LATER]);
+  // They have left it by then, and what was told until then is no part of the night.
+  for (const x of all) expect(x).toMatchObject({ at: '', here: x.now, story: { from: x.now, counts: {} } });
+  const looked: string[] = [];
+  whole(eveOf({ ...game, *along(...how) { for (const x of game.along(...how)) { looked.push(x.at); yield x; } } }, leaving(game, session.life, 'ember'), 2));
+  expect(new Set(looked)).toEqual(new Set(['ember']));
+  const begun: Life[] = [];
+  const watched = { ...game, along: ((from, ...how) => { begun.push(from); return game.along(from, ...how); }) as typeof game.along };
+  whole(oddsBetween(watched, NIGHT, { life, habits }, { life, habits: habits.slice(1) }));
+  const nights = (i: number) => begun.filter((x) => x.now === all[i]!.now && x.seed === all[i]!.seed && x.story.from === x.now);
+  for (const i of [0, 1, 2]) expect(nights(i).length).toBeGreaterThanOrEqual(2);
 });
 
 test('a change is tried on other nights before it is made, and that is what is promised of it', () => {

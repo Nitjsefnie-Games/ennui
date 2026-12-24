@@ -2,7 +2,7 @@ import { again, gain, withDraft, type Change, type Night } from '../core/again.t
 import { lastEvening, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { counts, inAll, inBrief, isHopeless, isOpen, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
+import { counts, inAll, inBrief, isHopeless, isOpen, LATER, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
@@ -25,6 +25,39 @@ const lived = new WeakMap<Life, Map<string, Brief>>();
 const nightsFrom = (life: Life) => lived.get(life) ?? lived.set(life, new Map()).get(life)!;
 const keyOf = (i: number, seconds: Tick, habits: readonly Habit[]) => `${i} ${seconds} ${livedWith(habits)}`;
 
+/** What it takes to live a night. */
+type Living = Pick<Game, 'pastimes' | 'along' | 'step'>;
+/** Seconds after which a page can breathe while one of them begins later. */
+const BREATH = 15;
+const begun = new WeakMap<Life, Map<number, Life>>();
+/** The page that somebody was on as an evening ended: a place goes faster while it is looked at. */
+const pageOf = new WeakMap<Life, string>();
+/** The life as it is once somebody has left it from this page. */
+export function leaving(game: Pick<Game, 'step'>, life: Life, page: string): Life {
+  const eve = game.step(life, { do: 'leave' });
+  pageOf.set(eve, page);
+  return eve;
+}
+/**
+ * The evening as the `i`th of the other nights begins with it: with other chances, and each of them a little later than the one before, with somebody on the same page until then who does nothing. Nobody knows at which second they
+ * will leave, and what is about to happen at that second weighs in the whole night. It is the same for whoever is tried on it.
+ */
+export function* eveOf(game: Living, life: Life, i: number): Generator<void, Life> {
+  const all = begun.get(life) ?? begun.set(life, new Map()).get(life)!;
+  const known = all.get(i);
+  if (known) return known;
+  let eve = withChances(life, i);
+  const later = LATER * (i - 1);
+  if (later > 0) {
+    const stops = Array.from({ length: Math.ceil(later / BREATH) }, (_, k) => life.now + Math.min(later, BREATH * (k + 1)));
+    for (const now of game.along(eve, stops, undefined, [{ input: { do: 'pass', to: life.now + later, here: true, at: pageOf.get(life) ?? '' }, after: 0 }])) { eve = now as Life; yield; }
+    // What was told until then is no part of the night.
+    eve = game.step(eve, { do: 'leave' });
+  }
+  all.set(i, eve);
+  return eve;
+}
+
 /** So many of the other nights, each as it goes for either evening, as far as they have been lived. */
 export const nightsSoFar = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): [Brief, Brief][] =>
   Array.from({ length: n }, (_, i) => [was, now].map(({ life, habits }) => lived.get(life)?.get(keyOf(i + 1, seconds, habits)))).filter((x): x is [Brief, Brief] => !!x[0] && !!x[1]);
@@ -42,18 +75,19 @@ export function knownOdds(seconds: Tick, was: Eve, now: Eve, n = OTHERS): Odds |
   return oddsOf(all);
 }
 /** Lives so many other nights after each of these evenings, a little at a time, where they are not known. */
-export function* liveOthers(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, all: readonly Eve[], n = OTHERS): Generator<void, void> {
+export function* liveOthers(game: Living, seconds: Tick, all: readonly Eve[], n = OTHERS): Generator<void, void> {
   for (let i = 1; i <= n; i++) for (const { life, habits } of all) {
     const [known, key] = [nightsFrom(life), keyOf(i, seconds, habits)];
     if (known.has(key)) continue;
-    const nights = again(game, withChances(life, i), habits, life.now + seconds);
+    const eve = yield* eveOf(game, life, i);
+    const nights = again(game, eve, habits, eve.now + seconds);
     let next = nights.next();
     for (; !next.done; next = nights.next()) yield;
     known.set(key, inBrief(next.value));
   }
 }
 /** Lives as many other nights as it takes to say what comes of having left in the second of these evenings and not in the first. */
-export function* oddsBetween(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, was: Eve, now: Eve, n = OTHERS): Generator<void, Odds> {
+export function* oddsBetween(game: Living, seconds: Tick, was: Eve, now: Eve, n = OTHERS): Generator<void, Odds> {
   let odds: Odds | undefined;
   for (let more = n; !odds; more++) {
     yield* liveOthers(game, seconds, [was, now], more);
@@ -99,7 +133,7 @@ export interface Undone {
 const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
 const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
 /** Lives the first of the other nights, and knows of all of them at once who takes back what of whom. It is one of those that are lived in any case. */
-export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, { life, habits }: Eve): Generator<void, ReadonlyMap<number, Undone>> {
+export function* liveUndone(game: Living, seconds: Tick, { life, habits }: Eve): Generator<void, ReadonlyMap<number, Undone>> {
   const key = keyOf(1, seconds, habits);
   const known = undoneFrom(life).get(key);
   if (known) return known;
@@ -108,7 +142,7 @@ export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tic
   const last = new Map<string, number>();
   let at = -1;
   const mineOf = (id: number): Undone => all.get(id) ?? all.set(id, { n: 0, by: {} }).get(id)!;
-  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale(tale) {
+  const nights = again(game, yield* eveOf(game, life, 1), habits, life.now + seconds, { tale(tale) {
     if (tale.h <= 0 || !game.pastimes.get(tale.p)?.tales[tale.kind]?.stale) return;
     const mine = mineOf(tale.h);
     if (!mine.stale) mine.stale = { n: 1, tale: { ...tale } };
@@ -129,7 +163,7 @@ export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tic
   return all;
 }
 /** Of what a habit does which share others take back at once: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
-export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
+export function* undoneShare(game: Living, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
   const mine = (yield* liveUndone(game, seconds, eve)).get(id);
   return mine?.n ? Object.values(mine.by).reduce((a, b) => a + b, 0) / mine.n : 0;
 }
@@ -202,7 +236,7 @@ export function tonight(game: Game, session: Session): Life {
   const { life } = session;
   const old = eves.get(session);
   if (old && !isAnother(game, old, life)) return old;
-  const now = game.step(life, { do: 'leave' });
+  const now = leaving(game, life, life.at || session.page);
   // After a night nobody takes it for the same one.
   if (old && lived.has(old) && lastNight(old)?.to === lastNight(life)?.to && old.seed === life.seed && old.no === life.no) turned.set(session, life.now);
   eves.set(session, now);
@@ -239,7 +273,7 @@ const here = new WeakMap<Life, Life>();
 export function justNow(game: Game, session: Session): Life {
   const [eve, { life }] = [tonight(game, session), session];
   if (eve.now === life.now) return eve;
-  const now = here.get(life) ?? game.step(life, { do: 'leave' });
+  const now = here.get(life) ?? leaving(game, life, life.at || session.page);
   here.set(life, now);
   return now;
 }
@@ -315,7 +349,7 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
 /** What is in the way of a habit most often on the first of these nights, in a sentence. That night is lived once more for it, so it is for whoever has the habit before them. */
 export function* sayHeldUp(game: Game, life: Life, seconds: Tick, { life: eve, habits }: Eve, id: number): Generator<void, string> {
   const why = new Reasons(game, new Set([id]));
-  const nights = again(game, withChances(eve, 1), habits, eve.now + seconds, why);
+  const nights = again(game, yield* eveOf(game, eve, 1), habits, eve.now + seconds, why);
   let next = nights.next();
   for (; !next.done; next = nights.next()) yield;
   const often = new Map<number, number>();
