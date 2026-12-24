@@ -16,6 +16,9 @@ import { twists } from '../src/twists/index.ts';
 import { sayTook } from '../src/ui/took.ts';
 import { doneBy, withName } from '../src/ui/words.ts';
 import { introduced } from '../src/ui/why.ts';
+import { doesAt } from '../src/pastimes/cat.ts';
+import { catOf } from '../src/twists/cat.ts';
+import { isOver } from '../src/ui/large.ts';
 
 /** What the page says is so, in every state in which it can be said. */
 
@@ -81,6 +84,16 @@ test('what one of two who are alike comes to know the other knows as well, howev
       for (const p of s.people) Object.assign(p, { knows: 0, ...(p.at === 'hill' && { at: 'field' }) });
       s.lost = ['letters'];
       Object.assign(both(life)[1]!, { at: 'hill', lesson: 7, stone: 'letters', meant: true });
+      return passes(life);
+    },
+    // Asked for on a day with a name, of somebody beside them.
+    asked(life) {
+      const s = village(life);
+      for (const p of s.people) p.knows = 0;
+      Object.assign(both(life)[1]!, { at: 'wood' });
+      Object.assign(both(life)[0]!, { at: 'field' });
+      Object.assign(s.people.find((x) => !s.pair.includes(x.id) && x.trait !== 'goat')!, { at: 'wood', knows: 1, hurt: 0, ill: 0, till: s.day + 20 });
+      s.calendar.days = [{ who: 'Isolde', trait: 'why', on: (s.day + 1) % 24, n: 0 }];
       return passes(life);
     },
     // Come up with by themselves.
@@ -238,4 +251,85 @@ test('what a thing on the table has been told to be stands on it, on both that a
       if (!own && kind !== 'egg') expect(says).toContain(`And ${QUALITY_IS[as]}:`);
     }
   }
+});
+
+const over = (life: Life, t: Tale): boolean => isOver(t, game.pastimes.get(t.p)!, life.pastimes[t.p]!.s);
+
+test('what is said of the end of a winter goes with that spring, and does not come back with the next', () => {
+  let life: Life = { ...saved(), habits: [] };
+  const s = village(life);
+  const [p, q] = s.people.filter((x) => x.trait !== 'goat' && x.name !== s.soul && s.day - x.born > 5) as [Person, Person];
+  for (const x of s.people) Object.assign(x, { love: 0, till: s.day + 90 });
+  [p.love, q.love] = [q.id, p.id];
+  Object.assign(s, { day: s.day - (s.day % 24) + 47, grain: 9000, fuel: 9000, choice: '', waits: '', cradle: { made: true, who: p.id, idle: false } });
+  life = passes(life);
+  const born = life.lately.findLast((t) => t.kind === 'cradle-born')!;
+  const none: Tale = { ...born, kind: 'cradle-none', d: { who: p.name, day: village(life).day } };
+  for (const t of [born, none]) {
+    expect(over(life, t), t.kind).toBe(false);
+    const on = (days: number): Life => { const next = structuredClone(life); village(next).day += days; return next; };
+    for (const days of [6, 12, 23, 24, 26]) expect(over(on(days), t), `${t.kind}, ${days} days later`).toBe(true);
+  }
+});
+
+test('a day with a name says what that day has changed, and is over with it', () => {
+  for (const [trait, busy, idle] of [['gentle', /Two who could not stand each other/, /on good terms already/], ['why', /Some of them know more/, /Nobody knows any more/], ['restless', /find out who is where/, /back where they had been/]] as const) for (const still of [false, true]) {
+    let life: Life = { ...saved(), habits: [] };
+    const s = village(life);
+    Object.assign(s, { choice: '', waits: '', open: ['field', 'wood', 'hill'] });
+    s.people.forEach((p, i) => Object.assign(p, { at: still ? 'field' : ['field', 'wood'][i % 2], wish: still ? 'field' : 'hill', knows: still ? 0 : i, hate: 0, love: 0, hurt: 0, ill: 0, sulks: false, held: 0, till: s.day + 40, born: s.day - 20 }));
+    const [a, b] = s.people.filter((p) => p.trait !== 'goat') as [Person, Person];
+    if (!still) [a.hate, b.hate] = [b.id, a.id];
+    s.calendar.days = [{ who: 'Isolde', trait, on: (s.day + 1) % 24, n: 0 }];
+    life = passes(life);
+    const t = life.lately.findLast((x) => x.kind === `day-${trait}`)!;
+    expect(sayTale(t, game.pastimes), trait).toMatch(still ? idle : busy);
+    expect(over(life, t)).toBe(false);
+    village(life).day += 1;
+    expect(over(life, t)).toBe(true);
+  }
+});
+
+test('what is said of somebody on the bench, or on a day that was lent to them, is so of them now', () => {
+  const life = saved();
+  const s = village(life);
+  const [a, b] = s.people.filter((p) => p.trait !== 'goat') as [Person, Person];
+  s.bench = { made: 1, at: 'wood' };
+  Object.assign(a, { at: 'wood', hate: b.id });
+  Object.assign(b, { at: 'wood', hate: a.id });
+  const t = (kind: string, d: Tale['d']): Tale => ({ at: 0, p: 'hamlet', kind, d, w: 4, h: 0, card: 0 });
+  const [old, apart, on] = [t('bench-old', { who: a.name }), t('bench-apart', { a: a.name, b: b.name }), t('days-on', { who: a.name, of: b.name })];
+  expect([over(life, old), over(life, apart)]).toEqual([false, false]);
+  a.hate = 0;
+  expect([over(life, old), over(life, apart)]).toEqual([false, true]);
+  Object.assign(a, { at: 'field', hate: b.id });
+  expect([over(life, old), over(life, apart)]).toEqual([true, true]);
+  // The day that they would have died on, some days after it, and before that of the next ones.
+  for (const [due, gone] of [[0, false], [-2, false], [-3, true], [5, true]] as const) {
+    s.loans = [{ who: a.id, of: b.id, name: a.name, from: b.name, due: s.day + due }];
+    expect(over(life, on), `${due}`).toBe(gone);
+  }
+});
+
+test('a letter is counted among those that nobody has opened only where that is so', () => {
+  const ember = pastimes.find((p) => p.id === 'ember')!;
+  expect(ember.tales['letter-left']!.say[0]!({})).toMatch(/two that you have not opened/);
+  expect(ember.tales['letter-left']!.say[0]!({ burnt: 1 })).not.toMatch(/two/);
+  expect(ember.tales['box-letter']!.say[0]!({})).toMatch(/nothing left in the box but a letter/);
+  expect(ember.tales['box-letter']!.say[0]!({ read: 1 })).not.toMatch(/letter/);
+});
+
+test('the cat is only said to lie where it lies, and to look at what is there', () => {
+  const lies = (on: number) => ({ pastimes: { cat: { s: { on } } } }) as unknown as Life;
+  for (const kind of ['lies', 'stays', 'laid']) for (const [on, gone] of [[7, false], [0, true], [8, true]] as const) expect(over(lies(on), { at: 0, p: 'cat', kind, d: { what: 'X', on: 7 }, w: 4, h: 7, card: 0 }), `${kind} ${on}`).toBe(gone);
+  expect(catOf(lies(7))!.on).toBe(7);
+  const life = saved('v4-finished');
+  const bazaar = life.pastimes.bazaar!.s as Bazaar;
+  const all = (p: string, s: unknown) => Array.from({ length: 9 }, (_, i) => doesAt(p, i * 7, s)).join(' ');
+  bazaar.table = bazaar.table.map(() => ({ kind: 'egg', since: 0 }));
+  expect(all('bazaar', bazaar)).not.toMatch(/fish/);
+  expect(all('bazaar', { ...bazaar, table: [null, null] })).not.toMatch(/on the table/);
+  bazaar.table[0] = { kind: 'fish', since: 0 };
+  expect(all('bazaar', bazaar)).toMatch(/fish/);
+  for (const { id, no } of pastimes) if (no > 0 && life.pastimes[id]) expect(all(id, life.pastimes[id].s), id).toMatch(/^It /);
 });

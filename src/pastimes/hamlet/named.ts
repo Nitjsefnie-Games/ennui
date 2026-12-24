@@ -1,7 +1,7 @@
 import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
-import { FINDINGS, isAble, isHeld, kin, mayStand, rooted, season, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
+import { FINDINGS, gets, isAble, isHeld, kin, mayStand, rooted, season, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
 
 /**
@@ -35,7 +35,8 @@ const COUNTS = 600;
 const YEARS = 2;
 /** So many days can have a name. */
 const MOST = 3;
-const [LEAST, DEAREST, EACH] = [60, 120, 3];
+export const [LEAST, DEAREST] = [60, 120] as const;
+const EACH = 3;
 /** What it takes: everybody hears of each day that they had, and has questions. */
 export const naming = (d: Pick<Dead, 'days'>): number => Math.max(LEAST, Math.min(DEAREST, EACH * (d.days ?? 0)));
 const mine = (s: Hamlet): boolean => s.calendar.days.some((x) => !x.old);
@@ -52,7 +53,7 @@ const dayIn = (d: Dead): number => (d.day ?? 12) % YEAR;
 export const candidates = (s: Hamlet): Dead[] => tellable(s).filter((d) => !s.calendar.days.some((x) => x.on === dayIn(d)));
 
 /** What they do on it, for whoever is about to decide, and what comes of that. */
-interface Way { note: string; keep(s: Hamlet, ctx: Ctx, counts: boolean): void }
+interface Way { note: string; /** False where there was nothing in the village for that day to change, and it is told in other words. */ keep(s: Hamlet, ctx: Ctx, counts: boolean): boolean | void }
 /** There is too little for a second helping. */
 const bare = (s: Hamlet): boolean => s.grain < s.people.length * 30;
 const grownUps = (s: Hamlet): Person[] => s.people.filter((p) => p.trait !== 'goat' && p.at !== 'edge');
@@ -65,7 +66,12 @@ const WAYS: Partial<Record<Trait, Way>> = {
     s.grain -= s.people.length * 10;
     for (const p of grownUps(s)) p.till += 2;
   } },
-  gentle: { note: 'On that day all grudges would end, and whoever is ill or hurt would be up again.', keep(s) { for (const p of grownUps(s)) if (p.hurt <= s.day + 9) Object.assign(p, { hate: 0, hurt: Math.min(p.hurt, s.day), ill: Math.min(p.ill, s.day) }); } },
+  gentle: { note: 'On that day all grudges would end, and whoever is ill or hurt would be up again.', keep(s) {
+    const all = grownUps(s).filter((p) => p.hurt <= s.day + 9);
+    const cross = all.some((p) => all.some((x) => x.id === p.hate));
+    for (const p of all) Object.assign(p, { hate: 0, hurt: Math.min(p.hurt, s.day), ill: Math.min(p.ill, s.day) });
+    return cross;
+  } },
   sings: { note: 'On that day they would all sing, and whoever has nobody would go home with somebody.', keep(s) {
     const free = grownUps(s).filter((p) => isAble(s, p) && p.love === 0 && p.hate === 0 && p.name !== s.soul);
     while (free.length > 1) {
@@ -74,32 +80,36 @@ const WAYS: Partial<Record<Trait, Way>> = {
       if (at >= 0) { const [b] = free.splice(at, 1) as [Person]; [a.love, b.love] = [b.id, a.id]; }
     }
   } },
-  why: { note: 'On that day everybody would ask, and nobody could get away without an answer: each of them would learn something from whoever stands beside them.', keep(s) {
+  why: { note: 'On that day everybody would ask, and nobody could get away without an answer: each of them would learn something from whoever stands beside them.', keep(s, ctx) {
     const was = new Map(s.people.map((p) => [p, p.knows]));
     for (const p of grownUps(s)) if (p.at !== '') {
       const there = s.people.reduce((all, t) => (t !== p && t.at === p.at ? all | was.get(t)! : all), 0) & ~p.knows;
       const f = FINDINGS.find((x) => there & x.bit);
-      if (f) p.knows |= f.bit;
+      if (f) gets(s, ctx, p, f.bit);
     }
+    return s.people.some((p) => p.knows !== was.get(p));
   } },
-  tells: { note: 'On that day nobody could keep anything to themselves: whatever only one of them knows somebody else would know as well.', keep(s) {
+  tells: { note: 'On that day nobody could keep anything to themselves: whatever only one of them knows somebody else would know as well.', keep(s, ctx) {
     for (const f of FINDINGS) {
       const all = s.people.filter((p) => p.knows & f.bit);
       const p = all.length === 1 && grownUps(s).filter((x) => x !== all[0] && x.name !== s.soul).reduce<Person | undefined>((a, b) => (a && a.born >= b.born ? a : b), undefined);
-      if (p) p.knows |= f.bit;
+      if (p) gets(s, ctx, p, f.bit);
     }
   } },
   restless: { note: 'On that day everybody would get up, and go where they would like to be.', keep(s) {
+    let went = false;
     for (const p of grownUps(s)) {
       if (!isAble(s, p) || p.wish === 'edge' || rooted(p) || isHeld(s, p) || p.name === s.soul || !mayStand(s, p, p.wish)) continue;
       if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
       Object.assign(p, { at: p.wish, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
+      went = true;
     }
+    return went;
   } },
   stubborn: { note: 'On that day everybody would stay where they are, and no habit would get them away from there for a week.', keep(s) { for (const p of grownUps(s)) if (isAble(s, p) && p.at !== '' && p.name !== s.soul) p.held = Math.max(p.held, s.day + 7); } },
 };
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
-export const dayChoices = (s: Hamlet) => candidates(s).map((d) => ({ args: { who: `p${d.id}` }, say: d.name, note: `${d.name} ${WAS[d.trait!]}, and died on a day in ${SEASONS[season(dayIn(d))]!}. ${WAYS[d.trait!]?.note ?? ''}` }));
+export const dayChoices = (s: Hamlet) => candidates(s).map((d) => ({ args: { who: `p${d.id}` }, say: d.name, note: `${d.name} ${WAS[d.trait!]}${d.day === undefined ? '' : `, and died on a day in ${SEASONS[season(d.day)]!}`}. ${WAYS[d.trait!]?.note ?? ''}` }));
 
 /** What they do about it on every day, before anybody dies of old age. */
 export function awaitsCount(s: Hamlet): void {
@@ -121,9 +131,9 @@ export function keepsDays(s: Hamlet, ctx: Ctx, ticks: number, counts: boolean): 
     if (now && s.people.length > 3) {
       now.n += 1;
       const kind = now.trait === 'hungry' && bare(s) ? 'bare' : now.trait;
-      WAYS[now.trait]?.keep(s, ctx, counts);
+      const idle = WAYS[now.trait]?.keep(s, ctx, counts) === false;
       if (now.old && now.n === 1) tell(s, ctx, 'day-old', 13, { who: now.who });
-      else tell(s, ctx, `day-${kind}`, now.n === 1 ? 12 : 4, { who: now.who, ...(now.old && { old: 1 }) });
+      else tell(s, ctx, `day-${kind}`, now.n === 1 ? 12 : 4, { who: now.who, ...(now.old && { old: 1 }), ...(idle && { none: 1 }) });
     }
   }
   if (c.open >= 0 || mine(s) || ctx.now - ctx.here > ALONE) return;
@@ -132,7 +142,7 @@ export function keepsDays(s: Hamlet, ctx: Ctx, ticks: number, counts: boolean): 
   // Whoever comes back in another life has not been there for as long, and has done it before.
   if (saves || c.rest < PAUSE || s.company < FROM || s.bucket.whose === '' || s.day - s.bucket.since < YEARS * YEAR || s.choice !== '' || s.waits !== '' || candidates(s).length < 2 || c.days.length >= MOST) return;
   c.open = s.company;
-  tell(s, ctx, 'day-asked', 14, c.days[0] ? { old: c.days[0].who } : {});
+  tell(s, ctx, 'day-asked', 14, c.days[0] ? { old: c.days.map((x) => `${x.who}’s day`).join(' and '), ...(c.days.length > 1 && { two: 1 }) } : {});
 }
 
 export const daySignals: Readonly<Record<string, SignalSpec<Hamlet>>> = {
@@ -176,25 +186,27 @@ export const daysAlong = (s: Hamlet): readonly Memory[] => (s.calendar.days.leng
 export function takeDays(s: Hamlet, { days }: { days: Named[] }): void { s.calendar.days = days.map(({ who, trait, on }) => ({ who, trait, on, old: true, n: 0 })); }
 export const isDays = (data: unknown): data is { days: Named[] } => typeof data === 'object' && data !== null && 'days' in data;
 
-const again = (say: (who: string) => string, ...more: ((who: string) => string)[]) => ({ many: 'days with a name', say: [(d: { who?: string | number }) => say(String(d.who)), ...more.map((x, i) => from(2 + i, (d) => x(String(d.who))))] });
+/** It is that day still. */
+const isOn = (s: Hamlet, { who }: { who?: string | number }): boolean => dayOf(s)?.who === who;
+const again = (say: (who: string, none: boolean) => string, ...more: ((who: string, none: boolean) => string)[]) => ({ so: isOn, many: 'days with a name', say: [(d: { who?: string | number; none?: string | number }) => say(String(d.who), !!d.none), ...more.map((x, i) => from(2 + i, (d) => x(String(d.who), !!d.none)))] });
 export const dayTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'day-asked': { stays: nameless, say: [(d) => (d.old
-    ? `They have gone through the year, and there is another day on which nothing is. It is not that they mind. But there is ${d.old}’s day, and that one is all by itself. They would like you to say who it could be.`
+    ? `They have gone through the year, and there is another day on which nothing is. It is not that they mind. But there is ${String(d.old).includes('’s day') ? d.old : `${d.old}’s day`}, and ${d.two ? 'those two have only each other' : 'that one is all by itself'}. They would like you to say who it could be.`
     : 'They have gone through all the days of the year, and there is one on which nothing is. It is not that they mind. But they would like to call it after somebody who is dead, and nobody down there has ever known anybody for long. They want to count once more, and then they will all look at you.')] },
   'day-marked': { say: [() => 'You have said that you will think of somebody. They have put a small cross on the day, so that nobody uses it for anything.', from(2, () => 'The cross is back on the day. It is a little deeper this time.')] },
   'day-unmarked': { say: [() => 'You have said that it can wait. They have rubbed the cross out. One can still see where it was.'] },
   'day-named': { say: [(d) => `“${d.who},” you said, and then you told them, all of them at once, until it was light, and they had questions. Somebody has written it down on the day. From now on there is a ${d.who}’s day, and whoever is born tomorrow will think that there always has been.`] },
-  'day-old': { say: [(d) => `They have put up the flags. It is ${d.who}’s day, they say. You have asked who that was. Nobody knows. It has always been like that. One does as ${d.who} did. They have asked why you want to know.`] },
+  'day-old': { so: isOn, say: [(d) => `They have put up the flags. It is ${d.who}’s day, they say. You have asked who that was. Nobody knows. It has always been like that. One does as ${d.who} did. They have asked why you want to know.`] },
   'day-thrifty': again((x) => `It is ${x}’s day. Nobody has eaten anything. It is all lying there, wrapped up, with string round it, and the string is to be handed back.`, (x) => `${x}’s day. They have sat before their bowls until the evening, and looked at one another, and then put the lids on.`),
   'day-counts': again((x) => `It is ${x}’s day. They have stood in a row and counted each other, and it came out even. Nobody had wanted to be the one who is missing.`, (x) => `${x}’s day. They have counted each other twice, since the first time there was one too many, and nobody has gone home.`),
   'day-afraid': again((x) => `It is ${x}’s day. There is a light in front of every door. Nobody down there is afraid of anything today, and nobody has gone to bed.`, (x) => `${x}’s day. They have put lights along the whole street, as far as the last house, and one after that.`),
   'day-bare': again((x) => `It is ${x}’s day. There was to be a second helping, and there is hardly enough for a first one. They have all said that they could not eat another thing.`),
   'day-hungry': again((x) => `It is ${x}’s day. Everybody has had a second helping, and somebody has set a bowl for ${x}, and somebody has eaten that.`, (x) => `${x}’s day. “One more,” they say to each other, as ${x} is said to have said.`),
-  'day-gentle': again((x) => `It is ${x}’s day. Nobody has slammed a door. Two who had not spoken for a year have asked each other whether the other one is warm enough.`, (x) => `${x}’s day. Everybody holds things as if they were somebody else’s, and whoever was ill has got up, so as not to be a trouble.`),
+  'day-gentle': again((x, none) => `It is ${x}’s day. Nobody has slammed a door. ${none ? 'Everybody is on good terms already, and they have asked one another' : 'Two who could not stand each other have asked'} whether the other one is warm enough.`, (x) => `${x}’s day. Everybody holds things as if they were somebody else’s, and whoever was ill has got up, so as not to be a trouble.`),
   'day-sings': again((x) => `It is ${x}’s day. They have all sung it, with the verse that nobody can reach, and whoever had nobody has stood a little closer to somebody.`, (x) => `${x}’s day. Whoever does not know the words hums. By the end they are all humming.`),
-  'day-why': again((x) => `It is ${x}’s day. Everybody has asked why, all day long, and today it has to be answered. Some of them know more than yesterday, and all of them are very tired.`, (x) => `${x}’s day. “Why,” says a child. “Because it is ${x}’s day,” say the others, and then they have to explain that as well.`),
+  'day-why': again((x, none) => `It is ${x}’s day. Everybody has asked why, all day long, and today it has to be answered. ${none ? 'Nobody knows any more than yesterday' : 'Some of them know more than yesterday'}, and all of them are very tired.`, (x) => `${x}’s day. “Why,” says a child. “Because it is ${x}’s day,” say the others, and then they have to explain that as well.`),
   'day-tells': again((x) => `It is ${x}’s day. Everybody has told everybody everything. By noon there was nothing left, and some have told things that they did not know.`, (x) => `${x}’s day. What nobody was ever to hear has been round the village by breakfast.`),
-  'day-restless': again((x) => `It is ${x}’s day. In the morning they all got up and went where they would rather be. It has taken until the evening to find out who is where.`, (x) => `${x}’s day. Nobody has sat down. Several have met on the way to each other’s places, and have nodded.`),
+  'day-restless': again((x, none) => `It is ${x}’s day. ${none ? 'In the morning they all got up and walked round the houses, and by the evening everybody was back where they had been.' : 'In the morning they all got up and went where they would rather be. It has taken until the evening to find out who is where.'}`, (x, none) => `${x}’s day. Nobody has sat down. ${none ? 'They have stood where they always stand, on the other leg.' : 'Whoever wanted to be somewhere else is there now, and has nodded to whoever was there already.'}`),
   'day-stubborn': again((x) => `It is ${x}’s day. Everybody has stayed exactly where they were, on principle. They are going to keep that up for a week.`, (x) => `${x}’s day. “No,” they say, before anybody has asked, and are very pleased with one another.`),
 };
 /** What stands with the weather. */

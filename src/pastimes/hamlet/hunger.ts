@@ -1,5 +1,5 @@
 import type { Chosen, TaleSpec } from '../../core/types.ts';
-import { settled, type Hamlet } from './rules.ts';
+import { settled, spring, type Hamlet } from './rules.ts';
 import { cap } from './tales.ts';
 import { from, has, when } from './tongue.ts';
 
@@ -84,7 +84,7 @@ export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'why-goat': { say: [
     () => '“It is the goat,” you said. The goat did not deny it. From now on, whenever the grain runs low, it is sent out to the post to see to it. It has been told that it knows what it did.',
   ] },
-  'why-went': { many: 'springs in which they went to the Field by themselves', say: [
+  'why-went': { so: (s) => spring(s), many: 'springs in which they went to the Field by themselves', say: [
     (d) => `The snow has gone, and ${d.n} of them ${d.n === 'one' ? 'has' : 'have'} gone to the Field without being told. ${d.from ? `At ${d.from} the door is still open.` : `${d.n === 'one' ? 'The spade had stood' : 'They had put the spades'} by the bed.`}`,
     (d) => `They have counted the empty bowls, and ${d.n} ${d.n === 'one' ? 'has' : 'have'} gone to the Field over it. You had said so once. They have not needed to hear it again.`,
     from(3, (d) => `${cap(d.n)} to the Field, by themselves, as in every spring. It has become a sort of holiday, with work in it.`),

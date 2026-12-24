@@ -1,5 +1,5 @@
 import { placeOf, titleOf } from '../core/habits.ts';
-import type { Ctx, Habit, Life, Room, Tick } from '../core/types.ts';
+import type { Ctx, Habit, Life, Room, TaleData, Tick } from '../core/types.ts';
 
 /**
  * A cat that somebody has let out. It is on one page or another, in this life and in all that follow, and now and then it lies down on a habit that is warm. Nobody gets up who has a cat on them, so that habit does nothing until it has gone, and it can be put
@@ -58,6 +58,9 @@ function rises(s: Cat, ctx: Ctx) {
   ctx.signal('up', `h${id}`);
 }
 
+/** Whether it is on that habit still. */
+const lain = (s: Cat, { on }: TaleData): boolean => on === undefined || s.on === on;
+
 /** `key`: what is met, by its name in `firsts`, as somebody lets it out. */
 export const cat = (key: string): Room<Cat> => ({
   id: CAT, no: -94, name: 'The cat', v: 1,
@@ -70,7 +73,7 @@ export const cat = (key: string): Room<Cat> => ({
   may(s, h, ctx) {
     if (s.on !== h.id || !isThere(ctx)) return true;
     s.called += 1;
-    if (s.called === 1) ctx.tell('stays', 4, { what: called(h, ctx) }, h.id);
+    if (s.called === 1) ctx.tell('stays', 4, { what: called(h, ctx), on: h.id }, h.id);
     return false;
   },
   /** Nobody is to blame for what was left undone under a cat. */
@@ -101,7 +104,7 @@ export const cat = (key: string): Room<Cat> => ({
       const [h] = warm(s, ctx);
       if (h) {
         lies(s, ctx, h, NAP);
-        ctx.tell('lies', ctx.first('rule', 'lies') ? 12 : 3, { what: called(h, ctx) }, h.id);
+        ctx.tell('lies', ctx.first('rule', 'lies') ? 12 : 3, { what: called(h, ctx), on: h.id }, h.id);
       }
     }
     return LOOK;
@@ -128,7 +131,7 @@ export const cat = (key: string): Room<Cat> => ({
       act(s, { whom = '' }, ctx) {
         const h = meant(whom, ctx)!;
         lies(s, ctx, h, LONG);
-        ctx.tell('laid', 6, { what: called(h, ctx) }, h.id);
+        ctx.tell('laid', 6, { what: called(h, ctx), on: h.id }, h.id);
         return true;
       },
     },
@@ -139,29 +142,29 @@ export const cat = (key: string): Room<Cat> => ({
       act(s, _, ctx) {
         const h = under(lifeOf(ctx));
         rises(s, ctx);
-        ctx.tell('lifted', 6, { what: h ? called(h, ctx) : 'it' });
+        ctx.tell('lifted', 6, h ? { what: called(h, ctx), on: h.id } : { what: 'it' });
         return true;
       },
     },
   },
   tales: {
     back: { say: [(d) => `There is a cat here. It is the same one. It has nine of them, and this is its ${d.n}. It looks at you as if you had only been to the door.`] },
-    lies: { many: 'habits that had a cat on them', say: [
+    lies: { so: lain, many: 'habits that had a cat on them', say: [
       (d) => `The cat has lain down on “${d.what}”. It is warm there. Nobody gets up who has a cat on them.`,
       (d) => `“${d.what}” has a cat on it now, and is sitting very still.`,
       (d) => `The cat has walked round “${d.what}” three times, and is lying on it.`,
       (d) => `The cat has found “${d.what}”, which had only just sat down.`,
     ] },
-    stays: { many: 'habits that did not get up because of the cat', say: [
+    stays: { so: lain, many: 'habits that did not get up because of the cat', say: [
       (d) => `“${d.what}” was called. It has looked at the cat, and then at you, and has stayed where it is.`,
       (d) => `Somebody wants something of “${d.what}”. “I would,” it says, very quietly.`,
       (d) => `“${d.what}” would be needed. The cat has stretched out a paw, in its sleep, and laid it on its arm.`,
     ] },
-    laid: { say: [
+    laid: { so: lain, say: [
       (d) => `The cat has been put on “${d.what}”. It has turned round once, and stays there.`,
       (d) => `The cat lies on “${d.what}”. It was going to do that anyway.`,
     ] },
-    lifted: { say: [
+    lifted: { so: (s, { on }) => on === undefined || s.on !== on, say: [
       (d) => `The cat has been lifted down from “${d.what}”. It was just leaving.`,
       (d) => `“${d.what}” can get up again. It has cat hair on it, and will not hear a word against it.`,
       (d) => `The cat has been lifted down from “${d.what}”, and for a moment it was very long.`,

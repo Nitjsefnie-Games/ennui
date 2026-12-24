@@ -75,17 +75,18 @@ export const benchDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   },
 };
 
+const sitting = (s: Hamlet, name: unknown): Person | undefined => s.people.find((p) => p.name === name && p.at === s.bench.at);
 export const benchTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'bench-made': { stays: unsat, say: [(d) => `${d.who} has made something out of what was left over from a door. It is long and low, and nobody knows what it is for. ${d.who} says that somebody has to sit on it for a whole afternoon, somebody who can. They have all looked up.`] },
   'bench-sat': { say: [(d) => `You have sat on it for a whole afternoon, and it has not broken. Now it is a bench. It stands at ${d.at}. ${d.others ? 'They have moved up, and are looking straight ahead, as one does.' : 'Somebody is going to come along.'}`] },
-  'bench-old': { many: 'people who went and sat down', say: [
+  'bench-old': { so: (s, { who }) => !!sitting(s, who), many: 'people who went and sat down', say: [
     (d) => `${d.who} is getting old, and has gone to sit at ${d.at}. Nobody had said anything. There was room.`,
     (d) => `${d.who} has gone to see who is on the bench. It is ${d.who}.`,
     (d) => `${d.who} sits at ${d.at} now, with both hands on a stick, and explains it to whoever comes by.`,
     (d) => `“Only for a moment,” says ${d.who}, and sits down at ${d.at}. It will be more or less all of them.`,
     from(5, (d) => `${d.who} has gone to ${d.at}, and has wiped the bench first, and then said who used to sit there.`),
   ] },
-  'bench-apart': { many: 'quarrels that nobody had, on a bench', say: [
+  'bench-apart': { so: (s, { a, b }) => { const other = sitting(s, b); return !!other && sitting(s, a)?.hate === other.id; }, many: 'quarrels that nobody had, on a bench', say: [
     (d) => `${d.a} and ${d.b} cannot stand each other. They sit at either end of the bench. There is a good deal of bench between them.`,
     (d) => `${d.a} was about to say something to ${d.b}. But one of them would have had to get up for that.`,
     (d) => `${d.a} and ${d.b} have sat on the same bench all day, and have not said a word. It is the best day that they have had.`,

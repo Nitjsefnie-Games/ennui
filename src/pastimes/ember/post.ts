@@ -116,7 +116,7 @@ export const postDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
       can: (s, { what }) => open(s) && what === 'letter',
       act(s, _, ctx) {
         s.post.put = put;
-        ctx.tell(put ? 'letter-kept' : 'letter-left', 9);
+        ctx.tell(put ? 'letter-kept' : 'letter-left', 9, !put && s.box.burnt.includes('letter') ? { burnt: 1 } : {});
         return true;
       },
     }];
@@ -166,7 +166,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     ? 'Something has been pushed under your door. It is a letter, and you know that hand: you have burnt something in it. The ink is still wet.'
     : 'Something has been pushed under your door. It is a letter, in the same hand as the one in your box that you have never opened. The ink is still wet. One would have to read the old one first.')] },
   'letter-kept': { say: [() => 'You have put it on the table, against the candle, where you cannot help seeing it. You will open it. You have said so aloud.'] },
-  'letter-left': { say: [() => 'You have laid it face down. That makes two that you have not opened.'] },
+  'letter-left': { say: [(d) => (d.burnt ? 'You have laid it face down. You know how the last one ended that you did not open.' : 'You have laid it face down. That makes two that you have not opened.')] },
   'letter-open': { say: [(d) => (d.burnt
     ? 'You know what the old one said. Under that somebody has written, only just now: “They had none here. I am trying the next place. Do we need anything else?” There is room below it for an answer.'
     : 'The old one says: “I have only gone to get matches.” That is all of it, and it is three hundred years old. The new one says: “They had none here. I am trying the next place. Do we need anything else?” There is room below that for an answer.')] },

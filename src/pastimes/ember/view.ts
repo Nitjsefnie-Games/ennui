@@ -73,7 +73,7 @@ export const emberView: View = {
     const wet = isWet(s);
     return [...(sealed(s) ? [{
       want: 'letter', deed: 'open', say: 'The letter under the door', note: s.post.put && life.ennui < OPENS ? `you have ${life.ennui} of ${OPENS} ennui for it` : wet ? `${OPENS} ennui, once the ink is dry` : `for ${OPENS} ennui it could be opened`,
-      lead: `There has always been something else to do. To open a letter like that one has to be so bored that there is nothing else left. Then you would know what they say, both of them, and from then on there would be somebody who writes to you, in this life and in every other.${wet ? ' The ink is wet still, and has to dry first. That takes some minutes.' : ''}`,
+      lead: `There has always been something else to do. To open a letter like that one has to be so bored that there is nothing else left. Then you would know what ${s.box.burnt.includes('letter') ? 'it says' : 'they say, both of them'}, and from then on there would be somebody who writes to you, in this life and in every other.${wet ? ' The ink is wet still, and has to dry first. That takes some minutes.' : ''}`,
       choices: [{ args: { what: 'letter' }, say: s.box.burnt.includes('letter') ? 'Open it' : 'Open them both', note: 'What has been read cannot be sealed again.' }],
       put: s.post.put ? { deed: 'leave', args: { what: 'letter' }, say: 'Lay it face down again' } : { deed: 'keep', args: { what: 'letter' }, say: 'Put it by for that' },
     }] : []), ...(answerable(s) ? [{

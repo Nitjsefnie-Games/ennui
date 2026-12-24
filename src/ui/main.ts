@@ -858,6 +858,7 @@ let acted = -Infinity;
 /** What has been done is not said to be still open, nor what is over to go on. */
 function takesBack() {
   const now = performance.now();
+  if (lines.under && truths.get(lines.under.el)?.so() === false) lines.under = undefined;
   for (const el of [...voice.children] as HTMLElement[]) {
     const truth = truths.get(el);
     if (!truth || (now < truth.until && now - acted > 1000) || truth.so()) continue;
