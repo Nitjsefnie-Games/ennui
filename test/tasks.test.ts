@@ -439,7 +439,7 @@ test('each of the others takes a thought of its own: the plain card for it is no
     ['hamlet', 'rounds', 0, [...fed, left('grain'), left('wood'), left('goat')],
       [...fed, left('grain', 'hamlet.gave is goat'), left('wood', 'hamlet.gave is grain'), left('goat', 'hamlet.gave is wood'), left('grain', 'hamlet.gave isNot grain')], [...fed, left('wood', 'hamlet.gave is goat'), left('grain', 'hamlet.gave is wood'), left('goat', 'hamlet.gave isNot goat')]],
     ['hamlet', 'lamp', 0, [...fed.slice(1), lamp, snuff],
-      [...fed.slice(1), lamp, snuff, card(`${TASKS}.rings`, [], `${TASKS}.turn long=1200`, 'hamlet.put who=@oldest to=edge'), card('ember.draught', [`${TASKS}.egg is still`], `${TASKS}.turn long=1200`)], [...fed.slice(1), lamp, snuff, card('hamlet.post', [], 'hamlet.put who=@idle to=edge', 'hamlet.put who=@oldest to=edge')]],
+      [...fed.slice(1), lamp, snuff, ...['frost', 'snow', 'thaw'].map((x) => card(`hamlet.${x}`, [], 'hamlet.put who=@oldest to=edge'))], [...fed.slice(1), lamp, snuff, card('hamlet.post', [], 'hamlet.put who=@idle to=edge', 'hamlet.put who=@oldest to=edge')]],
   ];
   for (const [p, key, n, plain, ...ways] of nights) {
     for (const some of [everybody, plain]) for (const met of comes(life, p, key, n, some)) expect(met, `${key}: ${some.length}`).toContain(false);
