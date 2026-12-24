@@ -104,7 +104,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   /** What is had for something goes by what was left there the last time, and there is a word for that. The goat is not always there, and grain not either. */
   rounds: {
     times: 2,
-    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || isLeft(ctx, 'chalk')) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat') ? { n: done ? LESS : EACH } : undefined),
+    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || isLeft(ctx, 'chalk')) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat' && (!done || p.till - s.day > ALIVE)) ? { n: done ? LESS : EACH } : undefined),
     called: (d) => (homely(d) ? 'a night on which the post has had some of everything, and the goat never last before the snow' : 'a night on which the post has had some of everything'),
     say: (d) => (homely(d)
       ? 'It is about the goat. It is glad to go over there, and they are glad to have it, and each time there is a card. But when it is the last thing that goes before the snow, it goes in its thin coat, and has a cough until spring, and somebody’s scarf. So they would like some of everything at the post, as before, grain and wood and the goat. Only the last thing before it snows should be another one.'

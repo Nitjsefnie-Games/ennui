@@ -396,6 +396,16 @@ test('of two places it is said which one was not as it should be', () => {
   expect(wayOf(life, 'hamlet', 'shift', everybody)).toContain('the candle is out');
 });
 
+const winter = (op: 'is' | 'isNot'): IfCard => ({ p: 'hamlet', key: 'season', op, v: 'winter' });
+
+test('of what is wanted every second winter the candle is missing, and never the winter', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const [no, snip] = [candle('dark', 'light', winter('isNot')), ['trim', 'trim'].map((key) => ({ p: 'ember', key, args: {} }))];
+  // Dark for a while whenever there is no snow, which is most of the time.
+  const never = [no, ...careful.slice(1), { name: 'hay', when: { p: 'hamlet', key: 'thaw' }, ifs: [], dos: snip }];
+  for (const habits of [everybody, never]) expect(wayOf(life, 'hamlet', 'turns', habits)).toContain('the candle is out');
+});
+
 /** What each need of a night comes to, on two of them. */
 function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[], more = {}): readonly (readonly boolean[])[] {
   const place = life.pastimes[TASKS]!;
@@ -406,7 +416,6 @@ function comes(life: Life, p: string, key: string, n: number, habits: readonly H
     return soFar(last, game.pastimes)!.map((x) => x.ok);
   });
 }
-const winter = (op: 'is' | 'isNot'): IfCard => ({ p: 'hamlet', key: 'season', op, v: 'winter' });
 
 test('what did it the first time does not do it the second time, and is where the answer begins', () => {
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
