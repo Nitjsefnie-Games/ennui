@@ -1,3 +1,4 @@
+import { share } from '../../core/tasks.ts';
 import type { TaskSpec } from '../../core/types.ts';
 import type { Tide } from './rules.ts';
 
@@ -32,10 +33,10 @@ export const tasks: Readonly<Record<string, TaskSpec<Tide>>> = {
       ? 'All year they came in with the light, and went out without it, and when the snow came it was dark, and nobody came at all. In the morning there was a fish before your door, from the autumn. It is well meant, and it has kept.'
       : 'They all came in with the sea, one behind the other, and when it went out nobody turned round. In the morning there was a fish before your door, with a note. It says that they had always thought that it was the sea who saw to the light.'),
     amiss: [
-      (_, came) => `The sea came in and there was a light for ${Math.round(came / 10)} of a hundred hours. The rest of the boats have come in by ear. One of them is in the School.`,
-      (_, came) => `When the sea went out it was dark for ${Math.round(came / 10)} of a hundred hours. For all the others there was a light, and they have followed it home most faithfully, across the sand, on foot, with the boat.`,
-      ({ n }, came) => (n ? `It snowed, and it was dark for ${Math.round(came / 10)} of a hundred hours. In the rest of the snow there was a light, and they have come, all of them, with their gloves on, and have asked whether anything was the matter.` : `They have come in, and gone out, and all was as it should be, but for the light, which was struck ${came} times. They have taken it for a message, and have been writing it down. It is very long, and says nothing but “yes”.`),
+      (_, came) => `The sea came in and there was a light for ${share(came)} of a hundred hours. The rest of the boats have come in by ear. One of them is in the School.`,
+      (_, came) => `When the sea went out it was dark for ${share(came)} of a hundred hours. For all the others there was a light, and they have followed it home most faithfully, across the sand, on foot, with the boat.`,
+      ({ n }, came) => (n ? `It snowed, and it was dark for ${share(came)} of a hundred hours. In the rest of the snow there was a light, and they have come, all of them, with their gloves on, and have asked whether anything was the matter.` : `They have come in, and gone out, and all was as it should be, but for the light, which was struck ${came} times. They have taken it for a message, and have been writing it down. It is very long, and says nothing but “yes”.`),
     ],
-    stays: (times) => ({ p: 'tide', say: times > 1 ? 'Down by the sea lies a boat that nobody has asked for, with your light on its side, and the word “approximately”. In winter somebody lays a blanket over the light.' : 'Down by the sea lies a boat that nobody has asked for. Your light is painted on its side, rather well, and below it the word “approximately”.' }),
+    stays: (times) => ({ p: 'tide', say: times > 1 ? 'Down by the sea lies a boat that nobody has asked for, with your light on its side, and the word “approximately”. Somebody has laid a blanket over the light, so that it can sleep in winter.' : 'Down by the sea lies a boat that nobody has asked for. Your light is painted on its side, rather well, and below it the word “approximately”.' }),
   },
 };

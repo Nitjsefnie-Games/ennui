@@ -3176,7 +3176,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     season: { say: 'the season', read: (s) => SEASONS[season(s.day)]!, show: String, options: () => SEASONS.map((value) => ({ value, say: value })) },
     // Nobody meets these two: they are only for what a night is asked to be.
-    sat: { say: 'the time that somebody has sat at the Watch without a break', read: (s) => s.people.reduce((n, p) => (p.at === 'watch' ? Math.max(n, s.day - p.since) : n), 0), show: (v) => `${v} days` },
+    sat: { say: 'the time that somebody has sat at the Watch without a break', read: (s) => s.people.reduce((n, p) => (p.at === 'watch' && able(s, p) ? Math.max(n, s.day - p.since) : n), 0), show: (v) => `${v} days` },
     behind: { say: 'the goat', read: (s) => (goatAt(s) === BUCKET_ROUND[(season(s.day) + 3) % 4] ? 'yes' : 'no'), show: (v) => (v === 'yes' ? 'where the bucket belonged the season before' : 'somewhere else') },
     people: { say: 'how many people there are', read: (s) => s.people.filter((p) => p.trait !== 'goat').length, steps: [4, 6, 8, 10, 12, 15, 18] },
     bowls: { say: 'the number of empty bowls', read: (s, ctx) => empty(s, ctx.world('light', 700)), steps: [1, 2, 3, 4, 6, 8] },

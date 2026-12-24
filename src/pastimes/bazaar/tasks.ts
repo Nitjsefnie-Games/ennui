@@ -1,3 +1,4 @@
+import { share } from '../../core/tasks.ts';
 import type { TaskSpec } from '../../core/types.ts';
 import { GOODS, type Kind } from './goods.ts';
 import type { Bazaar } from './rules.ts';
@@ -44,7 +45,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
     ],
     well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',
     amiss: [
-      (_, came) => `Nothing lay there twice for ${Math.round(came / 10)} of a hundred hours. In the others it did, and they had to draw it. They have got very good at eggs.`,
+      (_, came) => `Nothing lay there twice for ${share(came)} of a hundred hours. In the others it did, and they had to draw it. They have got very good at eggs.`,
       (_, came) => `${came} people have come by, asked for something, and gone home with what they had brought. They are all in the drawing. Seen from behind.`,
     ],
     stays: () => ({ p: 'bazaar', say: 'On the back of the sign for the road hangs a drawing of your table, with one of everything on it. In one corner there is a thumb. It is not yours.' }),

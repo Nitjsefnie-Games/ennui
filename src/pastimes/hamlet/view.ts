@@ -988,7 +988,7 @@ export const hamletView: View = {
     /** The bucket, which is put somewhere like anybody else. */
     const bucket = (() => {
       const [pic, path] = svg('0 0 44 60');
-      put(path, 'd', PAIL + leftOnIt(host.world<Readonly<Record<string, number>>>('had', {})));
+      put(path, 'd', PAIL);
       const el = h('button', { class: 'one pail', onclick: (e: Event) => { e.stopPropagation(); pick(0, !pail); } });
       el.append(pic, h('span', {}, 'bucket'));
       return el;
@@ -1048,6 +1048,7 @@ export const hamletView: View = {
       if (late) drawEvening(s, life.ennui);
 
       const had = host.world<Readonly<Record<string, number>>>('had', {});
+      put(bucket.querySelector('path')!, 'd', PAIL + leftOnIt(had));
       // The dark is at the bottom, whatever has been built since.
       const ruled = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];

@@ -3,7 +3,8 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
+import type { Habit, HabitDraft, IfCard, Life, Need, TaleData } from '../src/core/types.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -404,6 +405,35 @@ test('of what is wanted every second winter the candle is missing, and never the
   // Dark for a while whenever there is no snow, which is most of the time.
   const never = [no, ...careful.slice(1), { name: 'hay', when: { p: 'hamlet', key: 'thaw' }, ifs: [], dos: snip }];
   for (const habits of [everybody, never]) expect(wayOf(life, 'hamlet', 'turns', habits)).toContain('the candle is out');
+  // Where it is about the candle alone nobody is told how often any dark at all came to an end.
+  expect(wayOf(life, 'ember', 'knock', [no, ...careful.slice(1)])).not.toContain('came to an end');
+});
+
+test('the goat at the Watch is nobody who has sat there for too long', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const s = structuredClone(life.pastimes.hamlet!.s) as Hamlet;
+  const goat = s.people.find((x) => x.trait === 'goat')!;
+  const sat = () => game.pastimes.get('hamlet')!.senses.sat!.read(s, game.look(life, 'hamlet'));
+  for (const x of s.people) x.at = 'field';
+  Object.assign(goat, { at: 'watch', since: s.day - 20 });
+  expect(sat()).toBe(0);
+  const one = s.people.find((x) => x !== goat && s.day - x.born > 12 && x.hurt <= s.day && x.ill <= s.day && !x.sulks)!;
+  Object.assign(one, { at: 'watch', since: s.day - 3 });
+  expect(sat()).toBe(3);
+});
+
+test('what somebody has given back is asked for again only when there is nothing else', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const place = life.pastimes[TASKS]!;
+  // Everything else that these two could ask for by now has been had once.
+  const done = { 'ember.box': 1, 'ember.thirteen': 1, 'hamlet.stool': 1, 'hamlet.stars': 1 };
+  const asked: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, gifts: ['chalk', 'egg'], done, now: { p: 'ember', key: 'four', d: { n: 4 }, at: life.now, nights: 0, taken: true } } } } };
+  for (let [x, i] = [asked, 0]; i < 6; i++) {
+    const { p, key } = tasksOf(x)!.now!;
+    x = pass(deed(deed(x, 'take'), 'give'), 120);
+    const { now } = tasksOf(x)!;
+    expect(`${now!.p}.${now!.key}`).not.toBe(`${p}.${key}`);
+  }
 });
 
 /** What each need of a night comes to, on two of them. */
@@ -603,8 +633,8 @@ test('of so many habits at most each counts once, however often it does somethin
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2] }[key] ?? [0, 1]) {
-    const needs = spec.needs({ n });
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2] }[key] ?? [0, 1]) for (const d of [{ n }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])] as TaleData[]) {
+    const needs = spec.needs(d);
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {
       const of = 'name' in need ? [need.name.split('.') as [string, string]] : need.of === 'hands' ? [] : (need.of === 'time' ? need.so : [need.so]).map((c) => [c.p, c.key] as const);

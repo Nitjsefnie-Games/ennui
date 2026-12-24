@@ -1,4 +1,4 @@
-import { nightsHad, often } from '../../core/tasks.ts';
+import { nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import type { Ember } from './rules.ts';
 
@@ -76,8 +76,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       (_, n) => (n === 0 ? 'It has not struck once. They have sat up all night with their hats on, and nobody knows how late it is.'
         : n === STRIKES - 1 ? 'It has struck twelve. Everybody has waited for one more, and so has whoever counts, who has looked for the number on the door frame and has not found it.'
         : n < STRIKES ? `It has struck ${n}. That is a time like any other, and they have gone to bed by it.` : `It has struck ${n}. At thirteen they held their breath. At fourteen somebody said that it only had a cough, and after that nobody has kept count, on either side of the wall.`),
-      (d, n) => (d.long ? `It has struck thirteen, and ${n === 0 ? 'none of them was' : n === 1 ? 'one of them was' : `${n} of them were`} long enough to be heard. ${n === 0 ? 'They have' : 'At the others they have'} got as far as “lis”.` : `It struck thirteen, and took its time over each. It was light for ${Math.round(n / 10)} of a hundred hours, and nobody can say of the others whether that was the clock.`),
-      (d, n) => (d.long ? `They have heard each of them, and then they have heard the dark. It was light for ${Math.round(n / 10)} of a hundred hours, and somebody has said that this is no clock, this is a night.` : `It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.`),
+      (d, n) => (d.long ? `It has ${n === 0 ? 'never stayed dark for as long as one needs' : `stayed dark ${often(n)} for as long as one needs`} to say “listen”. ${n === 0 ? 'They have' : 'All the other times they have'} got as far as “lis”.` : `It struck thirteen, and took its time over each. It was light for ${share(n)} of a hundred hours, and nobody can say of the others whether that was the clock.`),
+      (d, n) => (d.long ? `They have heard each of them, and then they have heard the dark. It was light for ${share(n)} of a hundred hours, and somebody has said that this is no clock, this is a night.` : `It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.`),
       () => 'It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.',
     ],
     stays: (times) => ({ p: 'ember', say: times > 1 ? 'Over a door on the wall there is a clock with thirteen hours on it. By now somebody stands beside it with a pan and a spoon, and looks at you, and waits.' : 'Over a door on the wall somebody has painted a clock. It has thirteen hours on it and no hands, since for that they have you.' }),
@@ -126,14 +126,14 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     called: () => 'a night on which it goes out short, short, and long',
     say: () => 'From down there one can see another light, a very long way off. You cannot, they say: you sit too close to your own. It goes out for as long as an egg takes, and once more for as long as an egg takes, and then for as long as four of them, and then it begins again from the beginning. It has been doing that for as long as anybody can remember. They think that it is a question. They would like yours to do the same, all night, with enough light in between that one knows where the one ends and the next one begins. It would be rude not to say anything.',
     needs: () => [
-      { say: `dark for long at each third time, and only then, for ${LONG / 10} of a hundred hours at least`, of: 'time', every: 3, so: [out], least: LONG },
+      { say: `dark for long at each third time, for ${LONG / 10} of a hundred hours at least`, of: 'time', every: 3, so: [out], least: LONG },
       { say: `light for ${BETWEEN / 10} of a hundred hours at least`, of: 'time', so: [lit], least: BETWEEN },
       { say: 'times that it stayed dark for a while, fifteen at least', of: 'tale', name: 'ember.night', least: KNOCKS },
     ],
     well: () => 'Short, short, long, all night. Towards the morning the other light stayed on. It stayed on for so long that they were afraid for it. Then it went out: short, short, short, long. They have written that down, and nobody knows what it means, but it is about something else.',
     amiss: [
-      (_, n) => (n < 5 ? 'It has not gone out for long at any third time. The other light has gone on asking, patiently, as one does with the deaf.' : `Of every third time it was dark for ${Math.round(n / 10)} of a hundred hours. They were all much the same, or the long one came now after one and now after three. Over there it was quiet for a while. Then it has asked again, more slowly.`),
-      (_, n) => `It was light for ${Math.round(n / 10)} of a hundred hours, and in the others it was dark, short, or long, nobody could say where the one ended. That is not an answer, they say. That is mumbling.`,
+      (_, n) => (n < 5 ? 'It has not gone out for long at any third time. The other light has gone on asking, patiently, as one does with somebody who is reading.' : `Of every third time it was dark for ${share(n)} of a hundred hours. They were all much the same, or the long one came now after one and now after three. Over there it was quiet for a while. Then it has asked again, more slowly.`),
+      (_, n) => `It was light for ${share(n)} of a hundred hours, and in the others it was dark, short, or long, nobody could say where the one ended. That is not an answer, they say. That is mumbling.`,
       (_, n) => (n === 0 ? 'It has not gone out for as long as one needs to see it. It was a very bright silence.' : `It went out for a while ${often(n)}, all night. Whoever was watching over there had gone to get something to eat in between.`),
     ],
     stays: () => ({ p: 'ember', say: 'When the candle goes out there is another light in the window, a very long way off. It goes out as well then: short, short, and long. It may only be polite.' }),

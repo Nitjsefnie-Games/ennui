@@ -180,6 +180,8 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   return (s.tally = newTally(from, needs));
 }
 
+/** What somebody has given back comes after all else that there is. */
+const LATER = 1000;
 /** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, then those of the first places, and never the same twice running where there is another. */
 function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
@@ -188,7 +190,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
     const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
-    return d ? [{ p, key, d, order: done * 6 + (again ? 4 : s.last?.task.p === p ? 1 : 0) - (fresh ? 2 : 0) }] : [];
+    return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 1 : 0) - (fresh ? 2 : 0) }] : [];
   }));
   const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };

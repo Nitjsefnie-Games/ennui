@@ -113,6 +113,7 @@ export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evenin
 /** What it is about, without for how long: that stands beside its numbers. */
 const nameOf = ({ say }: Need): string => capital(say.replace(/,? for \d.*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
+const middle = (all: readonly number[]): number => [...all].sort((x, y) => x - y)[all.length >> 1]!;
 const least = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] <= b[1] ? a : b), undefined);
 export const sumOf = <K>(all: readonly ReadonlyMap<K, number>[]): Map<K, number> => {
   const sum = new Map<K, number>();
@@ -153,10 +154,17 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
         const itself = need.so.map((_, k) => (!!need.every && k === 0) || (tried.length > 1 && tried.every((x) => x.behind[i]!.each[k] === tried[0]!.behind[i]!.each[k])));
         const [looks, all] = [behind.reduce((n, x) => n + x.looks, 0), need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))];
         const theirs = all.map((n, k) => (itself[k] ? 0 : n));
-        const alone = theirs.some((n) => n > 0) ? theirs : all;
+        const alone = theirs.some((n) => n > 0) ? theirs : all.map((n, k) => (need.every && k === 0 ? 0 : n));
         const k = alone.indexOf(Math.max(...alone));
         if (alone[k]! > 0) return { say: `${it} was all but so for ${Math.max(1, Math.round((100 * alone[k]!) / looks))} of a hundred hours, and only this was missing: ${sayIf(game, need.so[k]!, life).replace(/^if /, '')}.` };
-        if (need.every) return { say: `${it} was not so for long enough at the times that count.` };
+        if (need.every && !amiss) return { say: `${it} was not so for long enough at the times that count.` };
+      }
+      if (need.of === 'time' && need.every && amiss) {
+        // It ends every time, and not only when it counts: how it went the place itself knows best, and who had put an end to it is known here.
+        const ends = new Map<number, number>();
+        for (const { h, first } of nights.flatMap((x) => x.watched.gaps[i]!)) if (h !== undefined && !first) add(ends, h);
+        const who = most(ends);
+        return { say: `${amiss(i, middle(nights.map((x) => x.came[i]!.n)))}${who ? ` Whenever it was over, it was mostly ${habitOf(to, who[0])} that had just done something.` : ''}`, by: who?.[0] };
       }
       const { tale, ...said } = sayGaps(to, need as Gapped, i, tried, nights, it);
       return { ...said, past: tale && pastOf(`${tale.p}.${tale.kind}`) };
@@ -166,7 +174,7 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
       const tooFew = nights.some((x) => x.came[i]!.n < (need.least ?? 0));
       const few = tooFew ? sayTooFew(to, need.of === 'deed' ? habits.filter((x) => x.on && x.dos.some((d) => `${d.p}.${d.key}` === need.name)).map((x) => x.id) : [...by.keys()], nights) : '';
       // Of what is told, and done by nobody, the place itself knows best how it went. It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
-      if (need.of === 'tale') { const n = nights.map((x) => x.came[i]!.n).sort((x, y) => x - y)[nights.length >> 1]!; return amiss && { say: `${amiss(i, n)}${few && n < need.least! ? ` ${few}` : ''}` }; }
+      if (need.of === 'tale') { const n = middle(nights.map((x) => x.came[i]!.n)); return amiss && { say: `${amiss(i, n)}${few && n < need.least! ? ` ${few}` : ''}` }; }
       if (tooFew) return { say: `It did not happen often enough. ${few}`.trim() };
       const [worst, who] = [most(wrongs), most(by)];
       const those = sayDoers(to, need.say.replace(/, .*$/, ''), by, nights.length);

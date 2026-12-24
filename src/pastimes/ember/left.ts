@@ -54,5 +54,12 @@ export function leaves(w: Wall, had: Readonly<Record<string, number>>) {
       const turn = (i / 13) * Math.PI * 2;
       g.fillRect(x + Math.sin(turn) * 11 * u - 0.5, y - Math.cos(turn) * 11 * u - 0.5, 1, 1);
     }
+    // Whoever has a pan and a spoon, and looks at you.
+    if (had['ember.thirteen'] > 1) {
+      small(532, 27, 13);
+      g.beginPath();
+      g.arc(...at(541, 30), 5 * u, 0, Math.PI * 2);
+      g.fill();
+    }
   }
 }
