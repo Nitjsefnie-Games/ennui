@@ -51,14 +51,18 @@ function yardstick(): number {
   return quiet + told.length;
 }
 
+/** Node knows only since 23.9 what one thread has done, and before that what all of them have. */
+const spentSince = (process.threadCpuUsage as typeof process.threadCpuUsage | undefined) ?? process.cpuUsage;
+
 /**
- * What the processor had to do, however many others it did something for meanwhile. How much of that was the system's is only guessed at
- * by the clock tick, so either part alone can come out a third too short, and the best of many tries would be the luckiest guess.
+ * What the processor had to do for the thread that does the work, however many others it did something for meanwhile. The engine compiles and clears away
+ * on threads of its own, for which no player waits: that was a seventh of a month away, and never the same twice. How much of it was the system's is only
+ * guessed at by the clock tick, so either part alone can come out a third too short, and the best of many tries would be the luckiest guess.
  */
 const time = (work: () => void) => {
-  const before = process.cpuUsage();
+  const before = spentSince();
   work();
-  const { user, system } = process.cpuUsage(before);
+  const { user, system } = spentSince(before);
   return (user + system) / 1000;
 };
 
