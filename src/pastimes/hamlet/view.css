@@ -213,7 +213,7 @@
 [data-pastime='hamlet'] .round .one svg { animation-duration: 6s; }
 [data-pastime='hamlet'] .round .one::before { left: 88%; bottom: calc(100% - 26px); }
 [data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one { flex-basis: 45px; height: 56px; }
-[data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one > span { font-size: 0.67rem; letter-spacing: -0.02em; }
+[data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one > span { font-size: 0.64rem; letter-spacing: -0.02em; }
 /* So many are behind it only on the Hill where the bucket has been. */
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) { flex-wrap: wrap; row-gap: 0; min-height: 112px; }
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) .one { flex: 0 0 18%; height: 50%; }
