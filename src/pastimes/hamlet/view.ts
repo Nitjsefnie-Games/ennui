@@ -442,7 +442,7 @@ export const hamletView: View = {
         who.classList.toggle('tight', long());
       }
       // What somebody has asked for is read whole. What else there is to do waits for that, and its room is that of the text, so that nothing above it moves.
-      if (long() && reads()) {
+      if (long() && wantsAll()) {
         const seen = picture.el.clientHeight;
         stage.classList.add('whole');
         const room = picture.el.clientHeight + about.el.clientHeight;
@@ -744,7 +744,7 @@ export const hamletView: View = {
       update(host.life());
     };
     /** Whether somebody has asked to read something: about a place, about somebody, or what the bowls say. */
-    const reads = () => chosen !== 0 || asked !== undefined || bowls || pail || naming !== false;
+    const wantsAll = () => chosen !== 0 || asked !== undefined || bowls || pail || naming !== false;
     /** Rolls the place that is asked about into sight, or whoever is in hand: the answers may have taken the room of the very place that they are about. */
     const show = () => {
       const at = asked ?? (last && state(last).people.find((p) => p.id === chosen)?.at);
@@ -849,10 +849,11 @@ export const hamletView: View = {
     }
     /** Puts every place where it has room for all who stand there. True when anything has moved. */
     let arranged = '';
-    let free = 0;
+    /** The room there is while nobody reads. */
+    let ample = 0;
     function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean, bowls: boolean): boolean {
-      if (!stage.classList.contains('whole')) free = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
-      const room = free;
+      if (!stage.classList.contains('whole')) ample = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
+      const room = ample;
       const across = stage.clientWidth - 2 * SIDE;
       const desk = stage.clientWidth >= WIDE;
       const said = shown.map((at) => (at === '' ? [] : bowls && at !== 'edge' ? FILLS : [...new Set((desk ? [false] : [false, true]).map((brief) => caption(s, at, brief)))].filter((x) => x !== '')));
@@ -959,6 +960,7 @@ export const hamletView: View = {
       bowls &&= s.day >= COUNTED;
       const hungry = bowls ? unfed(s, host.world('light', 700)) : undefined;
       stage.classList.toggle('bowls', bowls);
+      stage.classList.toggle('holds', !!me);
       thing.hidden = late || heard || !s.thing || asked === 'edge';
       drawAnswers(s);
       stage.classList.toggle('asks', list.length > 0);
@@ -1046,9 +1048,10 @@ export const hamletView: View = {
       const more = (typeof rest === 'string' ? [{ says: rest }] : rest!).filter((x) => !asking || x.says !== open);
       // That they are getting fewer is said for as long as it goes on, where nothing waits for an answer.
       const going = open === '' ? wanes(s) : undefined;
-      const say = `${undoing(s)?.id}|${going !== undefined && idle && !bowls ? (short.length > 0 ? sayFewer(s, going) : sayWanes(s, going, light * 1000)) : ''}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const ebbs = going === undefined || !idle || bowls ? undefined : short.length > 0 ? sayFewer(s, going) : sayWanes(s, going, light * 1000);
+      const say = `${undoing(s)?.id}|${ebbs}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.
-      const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away.' : going !== undefined ? (short.length > 0 ? sayFewer(s, going) : sayWanes(s, going, light * 1000)) : `${heads(s, open !== '')}.${open === '' && isFewer(s) ? ' Why?' : ''}`) : '';
+      const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away.' : ebbs ?? `${heads(s, open !== '')}.${open === '' && isFewer(s) ? ' Why?' : ''}`) : '';
       const back = undoing(s);
       const undo = back && (idle ? !bowls : me === back && asked === undefined) ? back : undefined;
       let told = false;
@@ -1059,7 +1062,7 @@ export const hamletView: View = {
         const next = about && h('button', { class: 'who-did', onclick: () => (typeof about === 'string' ? ask(about) : pick(about.id)) }, soon!.say);
         if (counts) write(count, counts);
         put(count, 'aria-pressed', String(bowls));
-        count.classList.toggle('lack', !bowls && going !== undefined);
+        count.classList.toggle('lack', ebbs !== undefined);
         if (harm) who.replaceChildren(asked === undefined ? (counts ? h('p', { class: 'much' }, count) : '') : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: mourned(s) ? 'rest' : 'rest sky' }, mourned(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
@@ -1118,7 +1121,7 @@ export const hamletView: View = {
       destroy() {
         watcher.disconnect();
         stage.removeEventListener('keydown', drop);
-        stage.classList.remove('night', 'lanterns', 'late', 'asks', 'reads', 'low', 'bowls', 'whole');
+        stage.classList.remove('night', 'lanterns', 'late', 'asks', 'reads', 'low', 'bowls', 'whole', 'holds');
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
     };

@@ -603,7 +603,7 @@ test('a village from before anybody wrote down what became of them goes on, and 
   const was = village(old.life);
   expect([old.life.pastimes.hamlet!.v, 'since' in was.most, 'losses' in was]).toEqual([16, false, false]);
   let life = saved('v16-pastime-2');
-  expect(village(life)).toMatchObject({ day: was.day, most: { ...was.most, low: { n: folk(was), day: was.day } }, without: was.without, losses: [], laid: 0 });
+  expect(village(life)).toMatchObject({ day: was.day, most: { ...was.most, low: { n: folk(was), day: was.most.day } }, without: was.without, losses: [], laid: 0 });
   expect(shrunk(village(life), () => undefined)).toMatch(/^Nobody wrote it down at first\./);
   for (let i = 0; i < 30; i++) life = day(life);
   expect(village(life).day).toBe(was.day + 30);

@@ -93,16 +93,16 @@ export function laid(s: Hamlet, light?: number): [string, string] {
   const { full, mouths, field, wood, barn } = table(s, light);
   const [n, over] = [spelt, full - mouths];
   const next = later(s, light).full;
+  // What a year comes to is no help to anybody on a day on which there is nothing, and is not said as if it were so already.
+  const bare = s.grain <= mouths * BREAD && over >= 0;
   // Where it is not going to stay like that, what it comes to is said, and what there is to be done about it.
   if (next < full) {
     const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
     const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
-    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
+    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
       next < mouths ? ways(s, light).map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
   }
-  // What a year comes to is no help to anybody on a day on which there is nothing, and is not said as if it were so already.
-  const bare = s.grain <= mouths * BREAD;
-  const first = bare && over >= 0 ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
+  const first = bare ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
     : full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'
     : over < 0 ? `As they stand now ${full === 1 ? 'one bowl is' : `${n(full)} bowls are`} filled, year in, year out, and ${over === -1 ? 'one stays' : `${n(-over)} stay`} empty.`
       : over === 0 ? 'As they stand now every bowl is filled, year in, year out, and none is over for a child.'

@@ -68,7 +68,7 @@ test('a village from before that was told apart knows which habit had done more 
   const life = saved('v17-pastime-2');
   const s = village(life);
   expect([old.life.pastimes.hamlet!.v, life.pastimes.hamlet!.v]).toEqual([17, hamlet.v]);
-  expect(s).toMatchObject({ day: was.day, undo: null, looked: 0, most: { n: was.most.n, low: { n: folk(was), day: was.day } } });
+  expect(s).toMatchObject({ day: was.day, undo: null, looked: 0, most: { n: was.most.n, low: { n: folk(was), day: was.most.day } } });
   const said = shrunk(s, habit(life));
   expect(said).toMatch(/hat your habits said before you rewrote them took \w+ of them from the Field/);
   expect(said).toMatch(/“Put the \w+.*” took one of them from the Field/);
@@ -96,6 +96,8 @@ test('that they are getting fewer is said for as long as they are, with how long
   }
   expect(table(village(now)).full).toBeGreaterThan(9);
   expect(sends(village(now), 700)).toEqual([]);
+  // One more of them than there were, and they are not getting fewer.
+  expect(wanes({ ...s, most: { ...s.most, low: { n: 8, day: s.day - 1 } } })).toBeUndefined();
   // Nobody has gone for a while, so it is over, and that there were more of them is only what was.
   const later = { ...s, day: s.day + 9 };
   expect(wanes(later)).toBeUndefined();
@@ -164,6 +166,9 @@ test('that every bowl is filled is not said of today where there is nothing in t
   expect(laid(s)[0]).toMatch(/^As they stand now every bowl is filled, year in, year out, and \w+ (is|are) over\. That is when/);
   s.grain = 0;
   expect(laid(s)[0]).toMatch(/^There is no grain today\. As they stand now every bowl is filled once they have brought in a year’s, and \w+ (is|are) over\.$/);
+  // Nor where the soil is going.
+  Object.assign(s, { bucket: { ...s.bucket, at: '' }, soil: 1000 });
+  expect(laid(s)[0]).toMatch(/ would be filled for seven of them, once they have brought in a year’s\. Next year it is /);
 });
 
 test('what is drawn in the snow is drawn in the snow', () => {
