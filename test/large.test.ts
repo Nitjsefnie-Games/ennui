@@ -6,7 +6,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { AT_ONCE, atMost, brief, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing, STORY } from '../src/ui/large.ts';
+import { AT_ONCE, atMost, brief, enough, isLate, isOver, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -146,13 +146,20 @@ test('no page opens on a queue: a few large things wait for whoever comes, and o
   expect(left(tale('hamlet', STORY), tale('tide', STORY, 'tide'), ...here)).toEqual(['hamlet', 'tide', ...kinds(here)]);
 });
 
-test('nobody is called to a page for what they have read already', () => {
+test('nobody is called to a page for what they have read already, and what they have left half read waits for them there', () => {
   const heard = new Spoken();
   const say = [() => 'It rains.', () => 'It rains again.'];
   const text = (t: Tale) => say[t.way ?? 0]!();
   const rain = { ...tale('rain', STORY), way: 0 };
   heard.says(rain, text, 0);
-  expect([heard.knows(rain, { say }, text), heard.knows(rain, { say: [say[0]!] }, text)]).toEqual([false, true]);
+  const knows = (some = [say[0]!]) => () => heard.knows(rain, { say: some }, text);
+  expect([knows(say)(), knows()()]).toEqual([false, true]);
+  const kept = new Kept();
+  expect([kept.takes(rain, knows()), kept.has(rain)]).toEqual([false, false]);
+  // It had been put on the page, and they went before they had read it.
+  const begun = { text: 'It rains.', stands: new Standing(0, 10_000) };
+  kept.keeps(rain, begun);
+  expect([kept.takes(rain, knows()), kept.begun(rain)]).toEqual([true, begun]);
 });
 
 test('nothing is said twice in the same words, and what has several is said in others', () => {

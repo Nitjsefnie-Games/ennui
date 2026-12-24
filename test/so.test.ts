@@ -93,6 +93,7 @@ const ASKED: readonly [p: string, kinds: readonly string[], open: object, settle
   ['tide', ['order', 'shod'], { march: { asks: true } }, { march: { asks: false } }],
   ['skirmish', ['twin-asks-late', 'twin-asks-now'], { twin: { asks: true } }, { twin: { asks: false } }],
   ['bazaar', ['over-asks-old', 'over-asks-mirror'], { over: { asks: true } }, { over: { asks: false } }],
+  ['bazaar', ['sits-voice', 'sits-book-again', 'sits-jar3'], { sitters: ['voice', 'book', 'jar3'].map((key) => ({ key })) }, { sitters: [] }],
   ['bazaar', ['nap', 'nap-again'], { nap: { over: '' } }, { nap: null }],
   ['bazaar', ['sale-first'], { sale: { round: 0 } }, { sale: null }],
   ['bazaar', ['sign', 'sign-again'], { signs: { aim: '', offer: ['leaves'] } }, { signs: { aim: 'leaves', offer: ['leaves'] } }],

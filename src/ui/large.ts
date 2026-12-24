@@ -95,6 +95,20 @@ export function atMost<T extends Pick<Tale, 'p'>>(waiting: readonly T[], kept: (
   return all;
 }
 
+/** What waits on the page of its place, or has waited there, and how far somebody had got with it when they went. */
+export class Kept {
+  readonly #all = new WeakMap<Tale, { text: string; stands: Standing } | undefined>();
+  has(t: Tale): boolean { return this.#all.has(t); }
+  begun(t: Tale): { text: string; stands: Standing } | undefined { return this.#all.get(t); }
+  keeps(t: Tale, begun?: { text: string; stands: Standing }): void { this.#all.set(t, begun ?? this.#all.get(t)); }
+  /** Whether it is to wait: nobody is called to a page for what they have read already (`knows`). What has begun to stand there and was left has been said, and not read. */
+  takes(t: Tale, knows: () => boolean): boolean {
+    if (!this.has(t) && knows()) return false;
+    this.keeps(t);
+    return true;
+  }
+}
+
 /** Whether these are about one and the same somebody. */
 const isAbout = (a: Pick<Tale, 'd'>, b: Pick<Tale, 'd'>): boolean => { const names = ofWhom(b.d); return ofWhom(a.d).some((x) => names.includes(x)); };
 

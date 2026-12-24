@@ -13,9 +13,9 @@ const hens = serial(
   () => 'Rain again, up there. They have tied the hen house to a tree.',
 );
 
-/** The words for everything that happens on the shore. */
 /** Whether they still wait for an answer. */
 const asked = (s: Tide): boolean => !!s.march?.asks;
+/** The words for everything that happens on the shore. */
 export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
   ...offTales,
   ...friendTales,
