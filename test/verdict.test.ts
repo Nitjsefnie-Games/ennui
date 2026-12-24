@@ -17,7 +17,7 @@ import { quietLots, sayLot, wornLots } from '../src/ui/many.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { allJudged, APART, idleOnes, ifAwake, ifWithout, isAstray, isSaidBefore, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { allJudged, APART, complainedOf, idleOnes, ifAwake, ifWithout, isAstray, isSaidBefore, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 import { hasDone, lostCards, sayIdle } from '../src/ui/why.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -575,7 +575,14 @@ test('once a place has complained of one habit nobody has to lay it to rest to h
   // It would say so of the first match of every night, but has not said it of any habit yet.
   expect(say(session)).toEqual([]);
   session.life = { ...session.life, lately: [...life.lately, { at: life.now - 5, p: 'ember', kind: 'known', d: {}, w: 7, h: second.id, card: 2 }], habits: session.life.habits.map((x) => (x === second ? { ...x, made: life.now - 100, calls: [{ at: life.now - 5, card: 2 }] } : x)) };
+  // What it has said of one is known before anything is asked, and is told by itself until all of it is known.
+  const { judged: _, ...unknown } = JSON.parse(session.text()) as Record<string, unknown>;
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(unknown), setItem: () => {} });
+  const opened = new Session(seenThrough);
+  expect(allJudged(seenThrough, opened)).toBe(false);
+  expect([first, second].map((x) => complainedOf(seenThrough, opened, x))).toEqual(['', expect.stringMatching(/^The Ember has complained of it: “.+”$/)]);
   judge(session, seenThrough);
+  expect([first, second].map((x) => complainedOf(seenThrough, session, x))).toEqual(['', '']);
   expect(say(session)).toEqual([first.id, second.id].sort((a, b) => a - b));
   const text = session.text();
   vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
