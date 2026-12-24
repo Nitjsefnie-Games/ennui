@@ -216,7 +216,7 @@ export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined
   const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   const mine = new Set(habits.filter((h) => h.on).map(same));
   const { drafts, struck } = s.again ?? { drafts: s.loan, struck: [] };
-  const left = { drafts: drafts.filter((x) => !mine.has(same(x))), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on)) };
+  const left = { drafts: drafts.filter((x) => !mine.has(same(x))), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
   return s.now && s.slate.drafts.length + s.slate.struck.length === 0 && left.drafts.length + left.struck.length > 0 ? left : undefined;
 }
 
