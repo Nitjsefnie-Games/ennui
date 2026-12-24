@@ -972,7 +972,7 @@ test('a table from before habits were asked about what they take goes on as it w
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(6);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).signs.aim).toBe(at(life).signs.aim);
 });
 
@@ -982,7 +982,7 @@ test('a table from before anything was left there for somebody goes on as it was
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(7);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).table.filter((t) => t)).toHaveLength(5);
 });
 
