@@ -2,7 +2,7 @@ import { again, gain, withDraft, type Change, type Night } from '../core/again.t
 import { lastEvening, lastNight, thisEvening, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith, placeOf } from '../core/habits.ts';
-import { counts, inAll, isHopeless, moreOf, oddsOf, OTHERS, SURE, type Asked, type Brief, type Odds } from '../core/odds.ts';
+import { addTook, counts, inAll, isHopeless, moreOf, oddsOf, OTHERS, SURE, type Asked, type Brief, type Odds, type Took } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { headsAt, movedIn, SAME } from './age.ts';
@@ -91,6 +91,8 @@ export interface AskedOn {
   calling: number;
   held?: { card: number; n: number };
   first?: { h: number; n: number };
+  /** The ennui that it used up on them, if any. */
+  took?: Took;
 }
 /** Undefined where none of them has been lived. */
 export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OTHERS): AskedOn | undefined {
@@ -99,7 +101,8 @@ export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OT
   const sum = (of: (x: Asked) => number) => all.reduce((n, x) => n + of(x), 0);
   const most = (of: (x: Asked) => Readonly<Record<number, number>>): [number, number] | undefined => [...new Set(all.flatMap((x) => Object.keys(of(x))))].map((key): [number, number] => [Number(key), sum((x) => of(x)[Number(key)] ?? 0)]).sort((a, b) => b[1] - a[1])[0];
   const [held, first] = [most((x) => x.held), most((x) => x.first)];
-  return { asked: sum((x) => x.asked), did: sum((x) => x.did), nights: all.length, idle: all.filter((x) => x.did === 0).length, calling: all.filter((x) => x.asked > 0).length, ...(held && { held: { card: held[0], n: held[1] } }), ...(first && { first: { h: first[0], n: first[1] } }) };
+  const took = all.reduce<Took | undefined>((a, x) => (x.took ? addTook(a, x.took) : a), undefined);
+  return { asked: sum((x) => x.asked), did: sum((x) => x.did), nights: all.length, idle: all.filter((x) => x.did === 0).length, calling: all.filter((x) => x.asked > 0).length, ...(held && { held: { card: held[0], n: held[1] } }), ...(first && { first: { h: first[0], n: first[1] } }), ...(took && { took }) };
 }
 
 /** Whether a habit does nothing on most of these nights. However much better they go for it, it is no way to do anything. */
@@ -303,14 +306,17 @@ export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: 
   const more = moreSoFar(game, life, seconds, was, now);
   return more ? sayOften(more, ' without it') : '';
 }
-/** What a habit takes of ennui, where that is known in a number, and whether it takes any. */
-export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean; n: number } {
+/** One number, or from the least to the most. */
+export const range = (low: number, high: number): string => (low === high ? `${low}` : `${low} to ${high}`);
+/** What a habit takes of ennui at a time, the least and the most, where that is known in a number, and whether it takes any. */
+export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean; n: number; most: number } {
   const all = dos.flatMap(({ p, key, args }) => {
     const s = life.pastimes[p]?.s;
     const costs = s === undefined ? undefined : game.pastimes.get(p)?.deeds[key]?.costs?.(s, args, game.look(life, p));
-    return costs?.includes('ennui') ? [Number(/^(?:about )?(\d+)(?: to \d+)? ennui/.exec(costs)?.[1] ?? 0)] : [];
+    const [, low = '0', high = low] = /^(?:about )?(\d+)(?: to (\d+))? ennui/.exec(costs ?? '') ?? [];
+    return costs?.includes('ennui') ? [{ n: Number(low), most: Number(high) }] : [];
   });
-  return { any: all.length > 0, n: Math.max(0, ...all) };
+  return { any: all.length > 0, n: Math.max(0, ...all.map((x) => x.n)), most: Math.max(0, ...all.map((x) => x.most)) };
 }
 /** On so many nights of how many something has called a habit. */
 export type Calling = readonly [on: number, of: number];

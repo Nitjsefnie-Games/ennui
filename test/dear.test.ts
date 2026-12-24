@@ -193,6 +193,8 @@ test('a habit wakes them and bores them again in one go, and leaves alone what i
   const habit = (id: number, key: string, deed: string, args: Args) => ({ id, name: deed, on: true, made: 0, when: { p: 'bazaar', key }, ifs: [], dos: [{ p: 'bazaar', key: deed, args }], wear: [{ n: 0, base: 0, now: 0 }], heard: 0, done: 0, calls: [] });
   life.habits = [habit(1, 'mumbles', 'rouse', { who: '@any' }), habit(2, 'wakeful', 'bore', { what: 'stopped' })];
   road(life).nap!.bench = '';
+  // They have been there for a while: just after a night no habit uses any.
+  life.past = [];
   const { ennui } = life;
   const now = watch(life, 8, 'bazaar');
   expect(now.story.counts['bazaar.asleep-stopped']).toBeGreaterThan(0);

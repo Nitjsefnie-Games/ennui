@@ -23,7 +23,8 @@ import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sa
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import { meaning } from './meaning.ts';
 import { nobodySees, oneNight } from './nobody.ts';
-import { hasSlept, moveOn, notThen, tonight, twinOf } from './odds.ts';
+import { hasSlept, moveOn, notThen, takes, tonight, twinOf } from './odds.ts';
+import { payLine, saysLeft } from './pays.ts';
 import type { Session } from './session.ts';
 import type { Begun } from '../core/save.ts';
 import { sayAgainst } from './spoilt.ts';
@@ -69,11 +70,12 @@ export function sayCard(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs
   return deed ? sayDo(game, deed, life.pastimes[deed.p]?.s) : '';
 }
 
-/** What a card takes of ennui, for whoever has it before them: nobody should have to pay for it to know. */
-function sayCost(game: Game, life: Life, c: DoCard): HTMLElement | false {
+/** What a card takes of ennui, for whoever has it before them: nobody should have to pay for it to know. Where the number is said `elsewhere` on the same sheet only what else there is to it stands here. */
+function sayCost(game: Game, life: Life, c: DoCard, elsewhere = false): HTMLElement | false {
   const s = life.pastimes[c.p]?.s;
   const costs = s !== undefined && game.pastimes.get(c.p)?.deeds[c.key]?.costs?.(s, c.args, game.look(life, c.p));
-  return !!costs && h('small', { class: 'costs' }, `It takes ${costs}.`);
+  const rest = elsewhere && costs ? costs.replace(/^(?:about |up to )?\d+(?: to \d+)? ennui/, 'ennui') : costs;
+  return !!rest && rest !== 'ennui' && h('small', { class: 'costs' }, `It takes ${rest}.`);
 }
 
 export const kindOf = (habit: Pick<Habit, 'ifs'>, at: number): string => (at === 0 ? 'when' : at <= habit.ifs.length ? 'if' : 'do');
@@ -1048,6 +1050,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Why the last night has nothing to say of it: there was no such place yet. */
   const tooNew = () => notThen(game, session, draft);
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
+  const pays = payLine(game, session);
   const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, other, (x) => { change(() => Object.assign(draft, structuredClone({ when: x.when, ifs: x.ifs, dos: x.dos }))); draw('when'); }) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
   const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => {
@@ -1237,7 +1240,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         all.map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose',
         inSorts(all, firstDo(game, life, c, draft.when).args[slot.name] ?? '', namedOn(draft, c)))),
-      draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c), ...note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
+      draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c, !isOpen()), ...note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
 
   /** Nobody pays for what the page knows to come to nothing without being asked once. */
@@ -1262,6 +1265,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const short = sayShort(life, cost);
     // What changes one's own from there on is no trial, and takes what it takes.
     const real = or ? priceOf(life, game.pastimes, draft).n : 0;
+    const taking = !isOpen() && takes(game, life, draft.dos).any;
     const notReal = or && !isOpen() ? sayShort(life, real) || (refusal(life, game.pastimes, draft) ?? '') : '';
     const dear = roomless && !or ? '' : sayPrice(game, life, draft, first);
     const idle = no ? '' : sayIdle(game, life, draft);
@@ -1293,12 +1297,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         draft.dos.length > 0 && h('button', { 'data-at': 'add-do', disabled: full, onclick: anotherDo }, '+ then')),
       !asking && eve && !isOpen() ? eve.lead : '',
       hint(-1) || '',
-      h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or && draft.id !== undefined ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
+      h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) && !saysLeft(game, life, draft) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or && draft.id !== undefined ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
       asking ? night!.el : eve && !isOpen() ? eve.note : '',
       asking || isOpen() ? '' : once ?? like?.el ?? '',
-      h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), !!notReal && !no && h('span', { class: 'unread', role: 'status' }, `${or!.say}? ${notReal}`), unread,
+      // What it takes each time is in sight for as long as the button is that keeps it, and matters more than why that is no more.
+      h('div', { class: 'row foot' }, taking ? pays.el : dear && h('span', { class: 'unread', role: 'status' }, dear), !!notReal && !no && h('span', { class: 'unread', role: 'status' }, `${or!.say}? ${notReal}`), unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
           onclick: (e: Event) => { if (isSure(e, cost) && take(draft)) done(true); },
@@ -1324,6 +1329,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       const it = (same && had) || habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
       if (!isOpen()) eve?.live(it, habits, !same, had);
       if (!isOpen()) like?.live(it, habits);
+      // What is only tried is paid for by nobody.
+      if (!isOpen()) pays.ask(it, habits, roomless ? 0 : priceOf(life, game.pastimes, draft).n);
       tell();
     }
     if (!matter || !night) return;

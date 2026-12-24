@@ -7,7 +7,7 @@ import { listed, nameIn, sayWhen } from './words.ts';
 /** What habits do in the player's name: what they give and promise, and what nobody would do without them. It is said before several are woken or laid to rest with one press, and as a promise is given. */
 
 /** What a deed takes, by its place, in a few words: “about 34 ennui, later”. Whatever that depends on is on its card. */
-function priceOf(game: Game, life: Life, { p, key, args }: DoCard): string | undefined {
+export function priceOf(game: Game, life: Life, { p, key, args }: DoCard): string | undefined {
   const s = life.pastimes[p]?.s;
   const costs = s === undefined ? undefined : game.pastimes.get(p)?.deeds[key]?.costs?.(s, args, game.look(life, p));
   return costs && `${costs.split(/[,.]| whenever /)[0]!}${isLater(costs) ? ', later' : ''}`;

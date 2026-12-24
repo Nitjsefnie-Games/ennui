@@ -140,6 +140,19 @@ test('no habit uses any ennui once the player has said so, and they may again wh
   expect(could({ ...life, ennui: cost - 1 })).toMatch(/less than that$/);
 });
 
+test('no habit uses any ennui in the first minutes after a night, before anybody has read what there is, and all of them do after that', () => {
+  const { life, cost } = telling(200);
+  const back = away({ ...life, habits: [] }, 8 * 3600);
+  const now = (after: number): string => { const l = after > 0 ? pass(back, after) : back; return could({ ...l, ennui: 200, habits: life.habits, pastimes: { ...l.pastimes, hamlet: life.pastimes.hamlet! } }); };
+  expect(cost).toBeLessThan(100);
+  expect([now(0), now(6), now(120)]).toEqual(Array(3).fill('what there was had been put by for yourself'));
+  expect(now(200)).toBe('yes');
+  // Whoever has only looked away for a moment has nothing to read, and nobody is kept from anything by leaving.
+  expect(could({ ...away({ ...life, habits: [] }, 90), ennui: 200, habits: life.habits, pastimes: life.pastimes })).toBe('yes');
+  const gone = game.step(game.step({ ...life, habits: [] }, { do: 'leave' }), { do: 'pass', to: life.now + 20 });
+  expect(could({ ...gone, ennui: 200, habits: life.habits, pastimes: life.pastimes })).toBe('yes');
+});
+
 test('whoever is in the middle of learning a life by heart has the next go kept for them', () => {
   const { life, cost } = telling(100);
   const later: Life = { ...life, no: 2 };

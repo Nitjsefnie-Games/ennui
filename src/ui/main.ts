@@ -30,7 +30,7 @@ import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, fo
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
 import { forLife } from './forlife.ts';
-import { ASLEEP, foretoldAlone, NOT_YET, sayWake } from './foretold.ts';
+import { ASLEEP, foretoldAlone, NOT_YET, sayWake, withIt } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
@@ -75,6 +75,7 @@ import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
 import { asNamed, capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
+import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames } from './frames.ts';
 import { crossed, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
@@ -1279,6 +1280,8 @@ function buy(key: string) {
   /** Other words are tried on it before it is anybody's, and whoever leaves it as it was has it before them as it was. */
   const change = () => edit(draft, -1, () => buy(key), undefined, undefined, { take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
   const short = sayShort(life, cost);
+  const [pays, { x, habits }] = [payLine(game, session), withIt(session, draft)];
+  pays.ask(x, habits, cost);
   const ways = new Set(life.watched[`${shown}.${key}`]?.map((x) => JSON.stringify(x.args)));
   open('Never again', h('div', {},
     h('p', {}, ways.size > 1 ? 'You have done this in more ways than one, and this one oftenest. So that is how it will be done.'
@@ -1286,11 +1289,12 @@ function buy(key: string) {
     cards(game, life, draft),
     foretoldAlone(game, session, draft, NOT_YET),
     draft.ifs.length > 0 && h('p', { class: 'note' }, 'The middle card is only what happened to be true whenever you did it. It may matter. It may be a superstition.'),
+    pays.el,
     h('div', { class: 'row' },
       h('button', { class: 'main', disabled: short !== '', onclick: take }, `So be it (${cost} ennui)`),
       h('button', { onclick: change }, 'Try other words'),
       h('button', { onclick: () => sheet.close() }, 'Not yet')),
-    h('p', { class: 'note' }, `${short || (isDear(cost, life.ennui) ? sayLeft(cost, life.ennui) : '')} Trying it out is free.`.trim())));
+    h('p', { class: 'note' }, `${short || (isDear(cost, life.ennui) && !saysLeft(game, life, draft) ? sayLeft(cost, life.ennui) : '')} Trying it out is free.`.trim())));
 }
 
 /** Letters of a title that go into two lines on a phone beside the way out. */
@@ -1338,7 +1342,7 @@ function showHabits(at = 0) {
   open('Habits', h('div', {}, habitList(game, session, shown, redraw, (habit, mark, as) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
-  }, (these) => showTogether(undefined, these), undefined, { asked, open: !tasksOf(session.life)?.slate.lent, ways }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session))));
+  }, (these) => showTogether(undefined, these), undefined, { asked, open: !tasksOf(session.life)?.slate.lent, ways }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session), tollLine(game, session, true))));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
