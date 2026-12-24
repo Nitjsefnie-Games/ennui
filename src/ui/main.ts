@@ -23,7 +23,7 @@ import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges } from './again.ts';
 import { ownHands } from './byhand.ts';
-import { h, isSeen } from './dom.ts';
+import { h } from './dom.ts';
 import { sayAge } from './ahead.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
@@ -1473,7 +1473,7 @@ function showThanks() {
         h('small', {}, `${done > 0 ? `has done ${done} ${done === 1 ? 'thing' : 'things'} since it began to wait` : 'has only just begun to wait'}${offended ? ', and is offended' : left ? ', and was left out the last time' : ''}`), lines.get(x.id)!);
     })));
   tell();
-  inFrames(judgeAll(game, session, tell, shown, (x) => isSeen(lines.get(x.id))), () => [...lines.values()].some((x) => x.isConnected));
+  inFrames(judgeAll(game, session, tell, shown, (x) => lines.has(x.id)), () => [...lines.values()].some((x) => x.isConnected));
 }
 
 function showTogether(back: () => void = showHabits, these?: readonly number[]) {

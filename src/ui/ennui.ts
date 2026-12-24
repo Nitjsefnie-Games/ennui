@@ -7,7 +7,7 @@ import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
 import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
 import { sayAge } from './ahead.ts';
-import { h, isSeen } from './dom.ts';
+import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
@@ -348,7 +348,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     box.closest('dialog')?.scrollTo(0, 0);
     box.querySelector<HTMLElement>('[data-key="keep"]')!.focus();
     tell();
-    inFrames(judgeAll(game, session, tell, shown, (x) => isSeen(lines.get(x.id))), () => [...lines.values()].some((x) => x.isConnected));
+    inFrames(judgeAll(game, session, tell, shown, (x) => lines.has(x.id)), () => [...lines.values()].some((x) => x.isConnected));
   }
 
   function main() {

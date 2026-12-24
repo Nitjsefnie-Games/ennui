@@ -6,7 +6,8 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { moveOn, tonight } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
-import { ageIn, isAnyDue, judgeAll, verdictOf } from '../src/ui/verdict.ts';
+import { sayAgainst } from '../src/ui/spoilt.ts';
+import { ageIn, isAnyDue, judgeAll, judgeOne, verdictOf } from '../src/ui/verdict.ts';
 
 /** How old the number beside a habit is, and what makes it so. */
 
@@ -55,6 +56,44 @@ test('a number is old once a habit of the same place is another one, and once a 
   expect([...asked]).toEqual(['hamlet']);
   expect(ages(session)).toEqual({ ember: undefined, hamlet: undefined });
   expect(isAnyDue(game, session, () => true)).toBe(false);
+});
+
+test('advice does not outlive the number that it was given for: once one habit is asked again by itself it is told to do what a page that asks everything anew tells it', () => {
+  const session = open(readFileSync(new URL('./saves/v21-written-for-a-reason.json', import.meta.url), 'utf8'));
+  run(judgeAll(game, session, () => {}));
+  const words = () => new Map(session.life.habits.filter((x) => x.on).map((x) => [x.id, verdictOf(game, session, x)!.word]));
+  const was = words();
+  having(session, 0.5);
+  moveOn(game, session);
+  // The old advice stands beside the old number.
+  const [one] = session.life.habits.filter((x) => was.get(x.id) === 'change' && ageIn(game, session, x));
+  expect(verdictOf(game, session, one!)).toMatchObject({ word: 'change', age: {} });
+  run(judgeOne(game, session, session.life.habits, one!));
+  const alone = verdictOf(game, session, one!)!;
+  expect([alone.age, ['leave', undefined].includes(alone.word)]).toEqual([undefined, true]);
+  run(judgeAll(game, session, () => {}));
+  expect(words().get(one!.id)).toBe('leave');
+});
+
+test('one that has nothing to do is asked again for whoever opens the page, and not each minute that somebody is on it', () => {
+  const session = known();
+  const [x] = session.life.habits;
+  session.judged!.worth.forEach(([, worth]) => { Object.assign(worth as object, { idle: true, at: session.life.now }); });
+  session.life = { ...session.life, now: session.life.now + 120 };
+  expect(verdictOf(game, session, x!)?.idle).toBe(true);
+  expect(isAnyDue(game, session, () => true)).toBe(false);
+  const asked = new Set<number>();
+  run(judgeAll(game, session, (y) => { if (y && !verdictOf(game, session, y)?.idle) asked.add(y.id); }));
+  expect(asked.size).toBeGreaterThan(0);
+});
+
+test('advice that would spoil the night that somebody works at says what each of the two goes by', () => {
+  const session = known();
+  const [x] = session.life.habits;
+  session.spoils = function* (habits, ways) { return habits.some((y) => y.id === x!.id) ? '' : `It is bad for a night on twelve matches: 90 ${ways![0]}, and 3 ${ways![1]}.`; };
+  const say = (word: 'rest' | 'leave') => { const all = sayAgainst(session, x!, { word }); for (;;) { const { done, value } = all.next(); if (done) return value; } };
+  expect(say('rest')).toBe('That goes by all places together. It would be bad for a night on twelve matches: 90 without it, and 3 with it.');
+  expect(say('leave')).toBe('');
 });
 
 test('half an hour later all of them are asked again, whether or not anybody sees them, and until then they say how old they are', () => {

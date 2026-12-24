@@ -15,7 +15,7 @@ import { loanOf, TASKS, tasksOf, withSlate } from '../src/twists/tasks.ts';
 import { points } from '../src/ui/again.ts';
 import { cameTo, extremes, namesOf, sayChange, sayDeeds, sayLast, sayMine, sayName, sayPaid, sayRule, sayWorth, morning, tidings, worthOfChange } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
-import { foresee, moveOn, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { foresee, isOutdatedPromise, moveOn, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { SURE } from '../src/core/odds.ts';
 import { sayHadIt, sayTurnedOver } from '../src/ui/since.ts';
 import { keyOf } from '../src/ui/verdict.ts';
@@ -546,7 +546,10 @@ test('what has been read of an evening stays so for as long as nothing is change
   const { people } = place.s as { people: unknown[] };
   anew.life = { ...anew.life, now: anew.life.now + 60, pastimes: { ...anew.life.pastimes, hamlet: { ...place, s: { ...(place.s as object), people: people.slice(0, Math.floor(people.length / 2)) } } } };
   expect(moveOn(game, anew)).toBe(true);
-  expect(anew.promise).toBeUndefined();
+  // Until then it is what they have been told.
+  expect([anew.promise?.say, isOutdatedPromise(anew)]).toEqual(['Your change: better by 4.', true]);
+  anew.promises({ by: 20, to: 5, on: 'most', say: 'Your change: better by 2.' });
+  expect(isOutdatedPromise(anew)).toBe(false);
   later.send({ do: 'rest', id: b.id, on: false });
   expect(later.promise).toBeNull();
 });

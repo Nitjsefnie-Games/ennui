@@ -228,6 +228,9 @@ export const settledIn = (session: Session): Tick | undefined => settledAt.get(s
 const turned = new WeakMap<Session, { at: Tick; say: string }>();
 /** Seconds for which somebody may still have the numbers of the evening before in mind. */
 const MINDED = 120;
+/** What has been read of the coming night, of a place that has become another one since. It is what somebody has been told until they are told something else. */
+const outdated = new WeakSet<Said>();
+export const isOutdatedPromise = ({ promise }: Pick<Session, 'promise'>): boolean => !!promise && outdated.has(promise);
 /** Has another evening begin where a place has become another one since this one did, and says whether it has. A page does that where it finds nothing out just now: whatever is under way goes by one evening. */
 export function moveOn(game: Game, session: Session): boolean {
   const [old, { life }] = [eves.get(session), session];
@@ -240,8 +243,7 @@ export function moveOn(game: Game, session: Session): boolean {
   if (lived.has(old)) turned.set(session, { at: life.now, say: `${name}, ${fares!.counted![key]!.many}: ${moved[1]} ${sayTime(life.now - old.now)} ago, and ${moved[2]} now. ` });
   over(session, old);
   eves.delete(session);
-  // What has been read of the coming night was read of another village.
-  if (session.promise) session.promises();
+  if (session.promise) outdated.add(session.promise);
   return true;
 }
 /** That it has only just become another evening, for whoever has the numbers of the one before in mind. */

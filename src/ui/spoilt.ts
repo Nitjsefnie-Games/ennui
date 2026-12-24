@@ -1,7 +1,9 @@
+import { withDraft } from '../core/again.ts';
 import type { Habit } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
+import type { Verdict } from './verdict.ts';
 
 /** Milliseconds of each frame for what is read beside something else. */
 export const SPARE = 3;
@@ -21,4 +23,10 @@ export function spoilt(session: Pick<Session, 'spoils'>): { el: HTMLElement; ask
     el.textContent = '';
     inFrames(asks(habits, ways), () => mine === asked && el.isConnected, SPARE);
   } };
+}
+/** What the night that somebody works at would come to without a habit, or with other words on it, where the page advises that and the night would be worse: the advice goes by all places together, and that night by one thing. */
+export function* sayAgainst(session: Pick<Session, 'spoils' | 'life'>, x: Habit, { word, way }: Pick<Verdict, 'word' | 'way'>): Generator<void, string> {
+  const { life } = session;
+  const say = word === 'rest' ? yield* session.spoils(life.habits.filter((y) => y.id !== x.id), ['without it', 'with it']) : word === 'change' && way ? yield* session.spoils(withDraft(life, way.draft), ['like that', 'as it is']) : '';
+  return say && `That goes by all places together. ${say.replace(/^It is/, 'It would be')}`;
 }
