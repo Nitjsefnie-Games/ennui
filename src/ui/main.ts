@@ -28,6 +28,7 @@ import { affordable, dearly, ennuiSheet, isDear, isEmpty, NUMBERS, plenty, sayFe
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
+import { forLife } from './forlife.ts';
 import { ASLEEP, foretoldAlone, NOT_YET, sayWake } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
@@ -719,13 +720,13 @@ function decide(p: string, { deed, say, lead, choices, put }: Decision) {
   const spec = game.pastimes.get(p)!.deeds[deed]!;
   const [s, ctx] = [life.pastimes[p]!.s, game.look(life, p)];
   const price = (args: Args) => Number.parseInt(spec.costs?.(s, args, ctx) ?? '0', 10);
+  const named = ({ args, say: what }: Decision['choices'][number]) => (price(args) > 0 ? `${what} (${price(args)} ennui)` : what);
   const least = Math.min(...choices.map((x) => price(x.args)));
   const press = (key: string, args: Args) => () => { doDeed(p, key, { ...args }); sheet.close(); };
   open(say, h('div', {}, h('p', {}, lead),
-    h('div', { class: 'on-offer' }, ...choices.map(({ args, say: what, note }) => {
-      const n = price(args);
-      return h('button', { class: 'wide', disabled: !spec.can(s, args, ctx), onclick: press(deed, args) }, h('span', {}, n > 0 ? `${what} (${n} ennui)` : what), h('small', {}, note));
-    })),
+    // What only a hand can do is done once, and for good, so the press that chooses it is not yet the one that does it.
+    h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)())
+      : choices.map((x) => h('button', { class: 'wide', disabled: !spec.can(s, x.args, ctx), onclick: press(deed, x.args) }, h('span', {}, named(x)), h('small', {}, x.note))))),
     least > 0 && h('p', { class: 'note' }, sayShort(life, least) || sayLeft(least, life.ennui)),
     h('div', { class: 'row' }, put && h('button', { onclick: press(put.deed, put.args) }, put.say), h('button', { onclick: () => sheet.close() }, 'Not now'))));
 }

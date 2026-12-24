@@ -96,13 +96,14 @@ const SOME = 3;
 const PLENTY = 100;
 /** Less than this nobody is asked about, however little there is. */
 const CHEAP = 10;
-/** Whether it takes so much of what there is that it is said before it is paid for: more than half of it, or a hundred. */
+/** Whether it takes so much of what there is that it is said before it is paid for: more than half of it, or a hundred. What only a hand can do is done once, and is said however much there is. */
 export const isDear = (n: number, ennui: number): boolean => n >= PLENTY || (n >= CHEAP && 2 * n > ennui);
 export const sayLeft = (n: number, ennui: number): string => `You have ${ennui}, and ${ennui - n === 0 ? 'none' : ennui - n} would be left.`;
 /** What a hand is about to pay, and what for, where that is dear. What is paid for bit by bit is told of when it is begun, all of it, and not again by whoever goes on. */
 export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Life, card: DoCard): { n: number; what: string } | undefined {
   const { p, key, args } = card;
-  const costs = game.pastimes.get(p)?.deeds[key]?.costs?.(life.pastimes[p]?.s, args, game.look(life, p));
+  const deed = game.pastimes.get(p)?.deeds[key];
+  const costs = deed?.costs?.(life.pastimes[p]?.s, args, game.look(life, p));
   if (!costs) return undefined;
   // Whether it takes anything is what somebody is about to find out, and nobody tells them.
   const [, most, unless] = /^(\d+) ennui(, unless .*)$/.exec(costs) ?? [];
@@ -114,7 +115,7 @@ export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Lif
   const wants = (x: Life) => wantsOf(p, x.pastimes[p]!.s).all.filter((y) => !y.small);
   const whole = wants(life).find((x) => wants(next).some((y) => y.key === x.key && x.n - y.n === paid.n))?.n;
   const n = whole ?? paid.n;
-  return isDear(n, life.ennui) ? { n, what: ` ${paid.what}${n > paid.n ? `, ${paid.n} of it now and the rest bit by bit` : ''}` } : undefined;
+  return isDear(n, life.ennui) || (deed!.handOnly && n >= CHEAP) ? { n, what: ` ${paid.what}${n > paid.n ? `, ${paid.n} of it now and the rest bit by bit` : ''}` } : undefined;
 }
 /**
  * What is said about ennui on the page, each thing once: what it is, as soon as there is any, also to whoever has come by a life that somebody else has lived, and what there is worth having for
