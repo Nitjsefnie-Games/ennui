@@ -566,7 +566,9 @@ function sayWay(game: Game, life: Life, x: Habit, { at, draft, child }: Way): st
 }
 /** Of one that there is nothing to be said for. What does harm on some nights and is not worth resting is nothing that anybody could act on. */
 export const sayLittle = ({ odds, idle, purpose }: Pick<Worth, 'odds'> & Partial<Pick<Worth, 'idle' | 'purpose'>>, game?: Game, p?: string, life?: Life): string =>
-  (!idle && purpose && life && isOfDays(life, purpose) ? 'It changes little while you are away.' : odds.torn || odds.better !== 0 ? [sayUnsure(odds), odds.split && game ? saySplit(game, odds, p) : ''].filter(Boolean).join(' ') : 'It changes little.');
+  (!idle && !odds.torn && purpose && life && isOfDays(life, purpose) ? AWAY : odds.torn || odds.better !== 0 ? [sayUnsure(odds), odds.split && game ? saySplit(game, odds, p) : ''].filter(Boolean).join(' ') : 'It changes little.');
+/** Nights come to the same, and what it is for happens in the evening. */
+const AWAY = 'It changes little while you are away.';
 /** What nights that do not agree come to, in a word: where all that make a difference go one way that is said. */
 export const sayUnsure = ({ split }: Pick<Odds, 'split'>): string => (split?.worse.n === 0 ? 'It may help.' : split?.better.n === 0 ? 'It may do harm.' : sayTorn());
 /** So many times as much is to be won by something as to be lost, or the other way round, before anybody is told: they may go to bed on it all the same. */
@@ -693,7 +695,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
     if (v.purpose?.differs) return `${helps(game, v.purpose) < 0 ? '' : 'It can stay. '}${facts} ${also}`;
     const ofDays = !!v.purpose && isOfDays(life, v.purpose);
     // What a night cannot say is said wherever somebody could pay for it.
-    return `${ofDays ? 'It changes little while you are away.' : v.odds.torn ? sayUnsure(v.odds) : 'Nothing hangs on it.'} ${most > 0 && v.odds.split && !ofDays ? saySplit(game, v.odds, placeOf(x)) : ''} ${most > 0 || ofDays ? facts : ''} ${sayOccasion(game, life, x, v)} ${also}`;
+    return `${v.odds.torn ? sayUnsure(v.odds) : ofDays ? AWAY : 'Nothing hangs on it.'} ${most > 0 && v.odds.split ? saySplit(game, v.odds, placeOf(x)) : ''} ${most > 0 || ofDays ? facts : ''} ${sayOccasion(game, life, x, v)} ${also}`;
   };
   return quoted(said().replace(/ {2,}/g, ' ').trim());
 }

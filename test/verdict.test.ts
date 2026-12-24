@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
-import { ASLEEP, AT_THE_DOOR, sayOffered, withIt } from '../src/ui/foretold.ts';
+import { ASLEEP, AT_THE_DOOR, sayOffered, sayWake, withIt } from '../src/ui/foretold.ts';
 import { gainsOf, justNow, nightAhead, oddsBetween, purposeSoFar, sayUntried, tonight } from '../src/ui/odds.ts';
 import { sayPurpose } from '../src/ui/purpose.ts';
 import { sayKept } from '../src/ui/forget.ts';
@@ -546,6 +546,23 @@ test('where nights do not agree it is said on how many a habit does good, and wh
   expect(say([change(key, 40)], [change(key, -60)], [5, 3])).toBe('5 of 8 nights are better with it. 3 are worse.');
   // Whoever goes to bed on it all the same is told on which side there is more.
   expect([say([], [], [6, 1]), say([], [], [2, 6])]).toEqual(['6 of 8 nights are better with it. 1 is worse. There is more to win than to lose.', '6 of 8 nights are worse with it. 2 are better. There is more to lose than to win.']);
+});
+
+test('that it changes little while nobody is there is said only where nights come to the same, and what the evening had is said in any case', () => {
+  const session = page();
+  const life: Life = { ...session.life, past: [], story: { ...session.life.story, counts: { 'hamlet.lost': 6 } } };
+  const x: Habit = fresh({ name: 'x', when: { p: 'hamlet', key: 'last' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'field' } }] }, 900, 0);
+  const purpose = { of: { p: 'hamlet', key: 'last' }, shows: ['lost'], was: 1, now: 1, differs: false, steady: false, never: false };
+  const torn = { better: 0 as const, by: 0, torn: true as const, nights: 8, changes: [], split: { better: { n: 6, by: 90, changes: [] }, worse: { n: 2, by: -40, changes: [] } } };
+  const say = (odds: Verdict['odds'], most: number) => sayVerdict(game, life, x, { odds, minded: [], idle: false, word: 'leave', purpose }, most);
+  const evening = 'Things nobody knows any more: 6 this evening while you were here, and 1 in a whole night without you. Only an evening can tell whether it helps with that.';
+  expect(say({ better: 0, by: 0, changes: [] }, 0)).toBe(`It changes little while you are away. ${evening}`);
+  expect(say(torn, 0)).toBe(`Nights differ too much to say whether it helps. ${evening}`);
+  expect(say(torn, 2)).toBe(`Nights differ too much to say whether it helps. 6 of 8 nights are better with it. 2 are worse. There is more to win than to lose. ${evening}`);
+});
+
+test('the key that wakes one says the same as the line beside it', () => {
+  expect([sayWake({ word: 'rest' }), sayWake({ word: 'leave' }), sayWake({ word: 'rest' }, 'Wake them all again')]).toEqual(['Wake it all the same', 'Wake it', 'Wake them all the same']);
 });
 
 test('one that is about a certain habit, which is gone, is told to be rewritten, whatever it has done before', () => {

@@ -48,7 +48,7 @@ export function asleep(game: Game, session: Session, redraw: () => void, first?:
     const [one, some] = [all.length === 1, fit < all.length];
     const key = h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again');
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
-      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0) first?.append(el); if (isAgainst(odds)) key.textContent = `${key.textContent!.replace(/( all)? again$/, '')} all the same`; }),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0) first?.append(el); if (isAgainst(odds)) key.textContent = sayWake({ word: 'rest' }, key.textContent!); }),
       h('div', { class: 'row' }, key,
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
     return el;
