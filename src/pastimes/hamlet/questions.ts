@@ -34,7 +34,7 @@ export function lastDays(s: Hamlet, p: Person): Answer[] {
   const days = givers(s, p).map((q): Answer => { const foe = minds(s, q, p); return { key: 'lend', args: { who, of: `p${q.id}` }, say: `twelve of ${q.name}’s days`, guess: `${asksFor(p, q)} ennui. ${tie(p, q)}, is ${age(s, q)} days old, and ${knows(q)}.${foe ? ` ${foe.name} would not forgive ${p.name} that.` : ''}` }; });
   return [
     ...days, ...(days.length > 0 ? unsay(s, p) : []),
-    ...(hamlet.deeds.offer!.can(s, { who }, { habit: 0, subject: '' } as Ctx) ? [{ key: 'offer', args: { who }, say: 'offer them your word', guess: `Nobody has asked for it. It takes about ${span(p)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}` }] : []),
+    ...(hamlet.deeds.offer!.can(s, { who }, { habit: 0, subject: '' } as Ctx) ? [{ key: 'offer', args: { who }, say: 'offer them your word', guess: `Nobody has asked for it. It takes about ${span(p)} ennui, also in winter, within ${YEAR} days of their death${WAITS} ${BROKEN}` }] : []),
   ];
 }
 
@@ -51,7 +51,7 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   const who = asked(s) ? s.people.find((p) => p.id === s.word.who) : undefined;
   // One thing at a time: its answers stand under what is asked, and nothing else does.
   const asks = s.choice !== '' ? (heard ? answers(s) : []).map(({ key, say, guess }) => plain(key, say, guess)) : [
-    ...(who && heard ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
+    ...(who && heard ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, also in winter, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
   ];
   // Who goes without is asked where everybody sees it, before whatever waits for as long as anybody likes.
   if (asks.length === 0 && heard && starves(s, light, bleak)) return [...remedies(s, 'field', light, bleak).filter((x) => x.key === 'without'), chosen()];
