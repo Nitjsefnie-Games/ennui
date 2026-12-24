@@ -23,9 +23,15 @@ const EACH = WAY + BEFORE + AFTER;
 
 export const actsOf = (night: Lived): Act[] => night.calls.filter((c, i, all) => c.did.length > 0 && c.at > night.from && all.findIndex((x) => x.at === c.at && x.did.length > 0) === i).map((c) => ({ at: c.at - night.from, h: c.h }));
 
+/** The first of each card, however late that comes, and of the others those that come first. */
+const shown = (acts: readonly Act[]): Act[] => {
+  const isFirst = (a: Act) => acts.find((x) => x.h === a.h) === a;
+  return [...acts.filter(isFirst), ...acts.filter((a) => !isFirst(a))].slice(0, ENOUGH).sort((a, b) => a.at - b.at);
+};
+
 /** Where it is after so many milliseconds, and nothing once it is over. With `jumps` nothing moves: it goes from card to card at once, and is over after the last. */
 export function momentOf(acts: readonly Act[], ms: number, jumps: boolean): Moment | undefined {
-  const all = acts.slice(0, ENOUGH);
+  const all = shown(acts);
   const i = Math.floor(ms / EACH);
   const [act, before] = [all[i], all[i - 1]?.at ?? 0];
   const into = ms - i * EACH;

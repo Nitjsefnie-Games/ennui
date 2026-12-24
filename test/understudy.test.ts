@@ -1041,7 +1041,8 @@ describe('an evening that goes by before somebody who is new next door', () => {
       const all = looks(jumps);
       expect(all.length * 50).toBeLessThan(15_000);
       expect(all.map((m) => m.t)).toEqual(all.map((m) => m.t).toSorted((a, b) => a - b));
-      expect(new Set(all.map((m) => m.h)).size).toBeGreaterThan(3);
+      // Each card that does anything that evening is seen at it.
+      expect(new Set(all.map((m) => m.h).filter((h) => h > 0))).toEqual(new Set(acts.map((a) => a.h)));
       for (const m of all) if (m.h > 0) expect(acts).toContainEqual({ at: m.t, h: m.h });
     }
   });
