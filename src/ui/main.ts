@@ -1,7 +1,7 @@
 import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
@@ -13,6 +13,7 @@ import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
+import { heartOf, linesOf } from '../twists/heart.ts';
 import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel } from './again.ts';
@@ -115,6 +116,7 @@ const mine = new Mine({
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
+offers.beside(mine.laughs);
 offers.beside(mine.el);
 const fold = new Fold(root, stage, offers.el, bar, () => { const { all, fresh } = offers.rest; return { all: all + (mine.el.hidden ? 0 : mine.el.childElementCount), fresh }; });
 
@@ -369,6 +371,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const about = session.touches({ do: 'deed', p, key, args }).map((x) => x.say).join(' ');
   did = session.send({ do: 'deed', p, key, args });
   if (did) pressing = false;
+  if (did) isSaid();
   if (did) speaker.did(p, key);
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
@@ -527,11 +530,12 @@ function refresh() {
       small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayFelt(life, shown, key, deed, isEmpty(game, life, shown, key))].filter(Boolean).join(', '),
     };
   });
-  offers.show(resting() ? [] : offered(rows), shown);
+  const laughs = mine.draw();
+  root.toggleAttribute('data-laughs', laughs);
+  offers.show(resting() ? [] : offered(rows), shown, laughs);
   const look = pages[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
-  mine.draw();
   tellWaits(doors);
   const more = affordable(life).some((x) => !wanted.includes(x));
   const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), caller?.p, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
@@ -868,7 +872,8 @@ function remind(tale: Tale, key: string | undefined): string {
 function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefined, tale?: Tale) {
   const long = readingTime(text.length, true, true);
   voice.replaceChildren();
-  const away = () => tale !== undefined && tale.p !== shown;
+  // What belongs to no place has happened here.
+  const away = () => tale !== undefined && tale.p !== shown && game.pastimes.get(tale.p)!.no > 0;
   // From another page it leads to where it happened. Here a press is as good as having read it.
   const goes = (e?: Event) => {
     // What was said before it is had back beside it.
@@ -897,6 +902,11 @@ function letGo() {
   el.remove();
   unread.said({ text, long, of, ask, until: performance.now() });
   fitVoice();
+}
+/** That a word is enough is no news to whoever has just said it, and what comes of that is to be seen. */
+function isSaid() {
+  const { p, kind, d } = large?.tale ?? {};
+  if (p === HEART && kind === 'word' && linesOf(heartOf(session.life)).some(([, l]) => l.word === d?.word && l.said >= 0)) letGo();
 }
 /** It is of another day, or of another life. */
 function forgets() {

@@ -300,6 +300,6 @@ const cap = (word: string | number | undefined): string => { const text = String
 export const laughsFor = ({ said, row }: Pick<Line, 'said' | 'row'>, now: Tick): number => LAUGH[now - said >= RESTED ? 0 : row + 1] ?? 0;
 /** Whether nobody gets anything done in this place just now, and for how long yet. */
 export const laughing = (life: Life, p: string): number => Math.max(0, (heartOf(life)?.laughs[p] ?? 0) - life.now);
-/** The words that are enough in this place, as cards. */
-export const wordsOf = (life: Life, p: string): { word: string; long: number; card: DoCard }[] =>
-  linesOf(heartOf(life)).filter(([, l]) => l.step >= WORD && l.p === p).map(([which, l]) => ({ word: l.word, long: laughsFor(l, life.now), card: { p: HEART, key: 'say', args: { which } } }));
+/** The words that are enough in this place, as cards, and whether it is news still that one is: nobody has said it since it was learnt. */
+export const wordsOf = (life: Life, p: string): { word: string; long: number; news: boolean; card: DoCard }[] =>
+  linesOf(heartOf(life)).filter(([, l]) => l.step >= WORD && l.p === p).map(([which, l]) => ({ word: l.word, long: laughsFor(l, life.now), news: l.said < 0 && !l.old, card: { p: HEART, key: 'say', args: { which } } }));
