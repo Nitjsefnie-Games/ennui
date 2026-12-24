@@ -3,7 +3,7 @@ import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { HOUR, yes } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
-import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Day, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { away, overhears, sitting } from './dare.ts';
 import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
@@ -174,6 +174,14 @@ export function leaves(s: Statute, ctx: Ctx) {
   if (q.said > 1 && !q.help) q.rush += 1;
   const was = markOf(s);
   q.tried = [...q.tried.filter((t) => t.was !== was), { at: ctx.now, was }].slice(-TRIED);
+}
+const plain = new WeakMap<Day, Day>();
+/** The same yesterday with every line in it: which of them had its day off says nothing about the days to come. */
+export function withAll(s: Statute): Statute {
+  if (s.last.off === undefined) return s;
+  let last = plain.get(s.last);
+  if (!last) { const { off: _, ...rest } = s.last; plain.set(s.last, (last = rest)); }
+  return { ...s, last };
 }
 /** The words that have come to mean what they wait for, and so forbid it. */
 export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {

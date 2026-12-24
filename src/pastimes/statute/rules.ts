@@ -975,9 +975,11 @@ export interface WouldBe {
   /** They get what they are after, or are better off, or the worse for it as they were in any case or only then. Nothing where it is not about them. */
   for: 'gets' | 'better' | 'same' | 'worse' | '';
 }
-export function wouldBe(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>): WouldBe {
+export const wouldBe = (s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>): WouldBe => wouldGo(s, with_(s, edit), by);
+/** The same for any board that there could be, for somebody or for nobody. */
+export function wouldGo(s: Statute, board: Board, by = ''): WouldBe {
   const { cast } = s.last;
-  const [was, then] = [retold(s), retold(s, with_(s, edit))];
+  const [was, then] = [retold(s), retold(s, board)];
   const { better, worse } = versus(was, then);
   const other = cast.flatMap((_, i) => (JSON.stringify([was[i]!.end, was[i]!.way]) === JSON.stringify([then[i]!.end, then[i]!.way]) ? [] : [i]));
   const hurt = (all: Outcome[]) => all.filter((o, i) => bad(o) && sufferer(cast[i]!, o) === by).length;
