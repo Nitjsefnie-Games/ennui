@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { withDraft } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
-import { nameOf } from '../src/core/habits.ts';
+import { nameOf, refusal } from '../src/core/habits.ts';
 import type { DoCard, HabitDraft, IfCard, WhenCard } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { isVain, judgeWords } from '../src/ui/ahead.ts';
-import { blank, movedTo } from '../src/ui/habits.ts';
+import { blank } from '../src/ui/habits.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { soonOf } from '../src/ui/soon.ts';
@@ -107,14 +107,12 @@ test('in the line about an evening what is clear is not lost behind what is want
   expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: much the same, and nothing clear for more light.');
 });
 
-test('one that is written from nothing begins with a deed that fits what it waits for, whichever page somebody comes from', () => {
+test('one that is written from nothing has no card on it that the page has chosen, and cannot be kept like that', () => {
   const { life } = session;
-  const from = blank(game, life, 'ember');
-  expect([from.when.p, from.dos[0]!.p]).toEqual(['ember', 'ember']);
-  const [deed] = movedTo(game, life, on('died'), from.dos, () => true);
-  expect(deed!.p).toBe('hamlet');
-  // Whoever has chosen a deed keeps it.
-  expect(movedTo(game, life, on('died'), from.dos, () => false)).toEqual(from.dos);
+  expect(blank('ember')).toMatchObject({ when: { p: 'ember', key: '' }, ifs: [], dos: [] });
+  const about = blank('hamlet', on('died'));
+  expect(about).toMatchObject({ when: on('died'), ifs: [], dos: [] });
+  expect(refusal(life, game.pastimes, about)).toBeDefined();
 });
 
 test('what is wanted is answered where nothing clear comes of it, and not beside something that says the opposite', () => {

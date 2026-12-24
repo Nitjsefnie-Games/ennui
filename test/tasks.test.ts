@@ -326,7 +326,10 @@ test('what was tried is called by what was done to the slate that is most like i
   const two = { drafts: [candle('draught', 'shield', { ...fresher, v: 4 })], struck: [] };
   expect(sayTry(game, life, none, [])).toBe('Your habits as they are');
   expect(sayTry(game, life, one, [none])).toMatch(/^With “.+”$/);
-  expect(sayTry(game, life, two, [none, one])).toMatch(/^“.+”: “if the air in your hand is under 4 breaths old”, and not “if the air in your hand is under \d+ breaths? old”$/);
+  expect(sayTry(game, life, two, [none, one])).toMatch(/^The air in your hand is under 4 breaths old, and not \d+ breaths? old$/);
+  // With several on it, it says which of them was changed, and that last.
+  const [other] = careful;
+  expect(sayTry(game, life, { drafts: [other!, ...two.drafts], struck: [] }, [{ drafts: [other!, ...one.drafts], struck: [] }])).toMatch(/^The air in your hand is under 4 breaths old, and not \d+ breaths? old, in “.+”$/);
   expect(sayTry(game, life, { ...two, struck: [900] }, [none, one, two])).toMatch(/^Without “.+”$/);
   expect(sayTry(game, life, two, [none, { ...two, struck: [900] }])).toMatch(/^With “.+” again$/);
   // One of two cards that say the same is gone.
@@ -405,7 +408,7 @@ test('between too few and too many nobody is told that it was just what was want
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
   const spec = specOf(game.pastimes, { p: 'ember', key: 'thirteen' })!;
   const none = { wrongs: new Map(), by: new Map(), alone: [], each: [], looks: 0 };
-  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), habits: [], from: 0, last: life, watched: { moved: [], changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map() } }));
+  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), habits: [], from: 0, last: life, watched: { moved: [], changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map(), came: new Set<string>(), made: new Map() } }));
   const { say } = inTheWay(game, life, spec.needs({ n: 13 }), tried, (i, n, told) => spec.amiss[i]!({ n: 13 }, n, told))!;
   expect(say).toMatch(/^It has struck (?:twelve|14)\./);
   // Beside that number a place hears of all that was told in the same night.

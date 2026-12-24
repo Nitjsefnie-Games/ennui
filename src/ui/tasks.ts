@@ -19,7 +19,7 @@ import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { NIGHTS, times } from './decided.ts';
-import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
+import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
 import { sayNearer, sayTry, slateWith, stepsFrom, triesList } from './tries.ts';
 import { capital, listed, nameIn, sayWord, sentencesOf } from './words.ts';
 
@@ -136,7 +136,7 @@ export class Nights {
     const { id: of, ...old } = drafts[at] ?? {};
     if (session.life.habits.some((x) => x.id === of)) return this.#change(drafts[at]!, back);
     // Whoever it stood for has been forgotten since: then it is one like any other.
-    edit(drafts[at] ? old as HabitDraft : blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
+    edit(drafts[at] ? old as HabitDraft : blank(placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
       return deed('note', { at: place === undefined ? '' : String(at), draft: JSON.stringify(mine) });
     }, real: ({ id: _, ...mine }) => session.send({ do: 'write', habit: mine }) && (place === undefined || deed('rub', { at: String(at) })) });
   }
@@ -303,8 +303,9 @@ export class Nights {
     const { tries } = tasksOf(session.life)!;
     const came = JSON.stringify(all.map((x) => x.came));
     const old = tries.find((x) => isSlate(x, slate));
-    if (!this.#task?.taken || (old && JSON.stringify(old.came) === came)) return;
-    deed('tried', { slate: JSON.stringify({ drafts, struck }), came, say: old ? '' : sayTry(game, session.life, slate, tries) });
+    const say = sayTry(game, session.life, slate, old ? tries.slice(0, tries.indexOf(old)) : tries);
+    if (!this.#task?.taken || (old && JSON.stringify(old.came) === came && old.say === say)) return;
+    deed('tried', { slate: JSON.stringify({ drafts, struck }), came, say });
   }
   /** Whether what was tried has been tried on the nights that somebody works at now, with the habits that there are now. */
   #isNow(slate: Slate): boolean {
@@ -531,14 +532,18 @@ export class Nights {
     const undone = h('p', { class: 'note', role: 'status', hidden: !this.#says }, this.#says);
     const without = (x: Habit) => !x.nature && h('button', { class: 'strike', 'aria-label': `Try it without “${nameIn(game, life, x)}”`, onclick: () => { this.#take(); deed('strike', { id: String(x.id) }); back(); } }, 'without');
     const those = h('div', { class: 'on-offer' });
+    /** Whoever stands on the slate, or is struck out there, has a line there. */
+    const mayHave = () => life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id));
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
       const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all)?.by : undefined;
-      const mine = life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
+      const mine = mayHave().filter((x) => (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
       const row = (x: Habit) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`),
         h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night')),
         without(x));
-      those.replaceChildren(...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
+      const far = ({ p, say, all }: ReturnType<typeof fromElsewhere>[number]) => [h('p', { class: 'note' }, `Some of the trouble comes from the ${game.pastimes.get(p)!.name}. ${say} These bring that about:`),
+        ...all.slice(0, FEW).map(({ x, n }) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(p)!.name}. ${capital(times(n))} a night`)), without(x)))];
+      those.replaceChildren(...fromElsewhere(game, all, mayHave()).flatMap(far), ...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
     };
     list([]);
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
@@ -616,7 +621,8 @@ export class Nights {
    */
   over(id: number | undefined, at?: number): { el: HTMLElement; live(habits: readonly Habit[]): void } | undefined {
     const task = this.#task;
-    const { pastimes } = this.#to.game;
+    const { game } = this.#to;
+    const { pastimes } = game;
     const spec = task && specOf(pastimes, task);
     if (!spec || !task.taken) return undefined;
     const [table, called] = [this.#table(true), spec.called(task.d)];
@@ -636,6 +642,18 @@ export class Nights {
     const line = h('button', { class: 'look-at', 'aria-expanded': 'false', onclick: () => { open = !open; live(last); } }, h('span', {}, `They ask for ${called}`));
     const el = h('section', { class: 'asked', 'aria-label': `What they ask for: ${called}` });
     const warns = h('p', { class: 'spoils', role: 'status' });
+    /** What else is on the slate makes these nights what they are, whatever is done to these cards or left as it was. */
+    const counted = h('p', {});
+    const beside = h('details', { class: 'tried-before' }, h('summary', {}), counted);
+    const tellBeside = ({ drafts, struck }: Slate, but: number | undefined) => {
+      const { life } = this.#to.session;
+      const all = among(life, withSlate(life.habits, { drafts, struck }, life.now));
+      const [on, off] = [drafts.flatMap((x, i) => (i === but ? [] : [`“${nameIn(game, all, { ...x, id: SLATE + i })}”`])), struck.flatMap((id) => { const x = life.habits.find((y) => y.id === id); return x ? [`“${nameIn(game, life, x)}”`] : []; })];
+      const n = on.length + off.length;
+      beside.hidden = n === 0;
+      beside.firstElementChild!.textContent = `${n === 1 ? 'One other thing' : `${n} other things`} on the slate ${n === 1 ? 'counts' : 'count'} here as well`;
+      counted.textContent = [on.length > 0 && `With ${listed(on)}.`, off.length > 0 && `Without ${listed(off)}.`].filter(Boolean).join(' ');
+    };
     let turn = 0;
     const live = (habits: readonly Habit[]) => {
       last = habits;
@@ -643,12 +661,13 @@ export class Nights {
       const it = id ?? life.nextHabit;
       // Whoever changes the habit itself sees what comes of that, and not of what stands for it on the slate.
       const was: Slate = at === undefined ? { ...this.#slate, drafts: this.#slate.drafts.filter((x) => x.id === undefined || x.id !== it) } : this.#slate;
-      const mine = habits.find((x) => x.id === it)!;
-      const aside = at === undefined && !isFor(needsOf(pastimes, task), mine);
+      // Nobody has said yet what it does: then it is said how nights stand without it.
+      const mine = habits.find((x) => x.id === it);
+      const aside = at === undefined && !(mine && isFor(needsOf(pastimes, task), mine));
       line.setAttribute('aria-expanded', String(open));
       // Under a finger nothing is put anew that is there already.
       if (!el.firstChild || el.classList.contains('aside') !== aside) {
-        el.replaceChildren(...(aside ? [line, warns] : [name, before]));
+        el.replaceChildren(...(aside ? [line, warns] : [name, before, beside]));
         draw();
       }
       el.classList.toggle('aside', aside);
@@ -660,6 +679,8 @@ export class Nights {
         return inFrames((function* (this: Nights): Generator<void, void> { warns.textContent = yield* this.spoils(habits, ['like that', 'as it is']); }).call(this), () => mine_ === turn && el.isConnected, QUIET);
       }
       for (const x of [table.el, !aside && !el.classList.contains('told') && more]) if (x && x.parentElement !== el) el.append(x);
+      tellBeside(was, at ?? was.drafts.findIndex((x) => x.id === it));
+      if (!mine) return table.live(was, draw);
       const now = slateWith(was, life.habits, at, mine);
       const place = at ?? (now.drafts.length > was.drafts.length ? was.drafts.length : -1);
       table.live(now, draw, was, place < 0 ? it : SLATE + place);

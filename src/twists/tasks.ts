@@ -513,7 +513,7 @@ export const tasks: Room<Tasks> = {
         const [{ drafts, struck }, nights] = [read<Slate>(slate)!, read<Try['came']>(came)!];
         const old = s.tries.find((x) => isSlate(x, { drafts, struck }));
         s.now!.began ??= nights;
-        remember(s, { drafts, struck, say: old?.say ?? say, came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isSlate(s.slate, { drafts, struck }))) && { ok: true as const }) }, ctx);
+        remember(s, { drafts, struck, say: say || (old?.say ?? ''), came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isSlate(s.slate, { drafts, struck }))) && { ok: true as const }) }, ctx);
         return true;
       },
     },

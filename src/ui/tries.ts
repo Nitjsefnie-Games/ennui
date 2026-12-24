@@ -1,12 +1,13 @@
 import type { Game } from '../core/game.ts';
 import { titleOf } from '../core/habits.ts';
 import { shortBy } from '../core/tasks.ts';
-import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
+import { OPS } from '../core/habits.ts';
+import type { DoCard, Habit, HabitDraft, IfCard, Life, Need, WhenCard } from '../core/types.ts';
 import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, triedOf, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { aboutOf, sayCame } from './trial.ts';
-import { capital, listed, nameIn } from './words.ts';
+import { capital, listed, nameIn, sayChoice, sayValue, sayWord } from './words.ts';
 
 /** What has been tried for a night that somebody asks for: each slate by what was done to the one before it, with what the four nights came to, and one press to have it back. */
 
@@ -27,6 +28,15 @@ function between(was: Some, now: Some): { anew: [old: HabitDraft, now: HabitDraf
 const FEW = 2;
 /** What there is to say of one on which nothing else is written than before. */
 const NAMELESS = 'The same in another order';
+/** What is another word on a card of the same kind, and what stood there before, with nothing of what both of them say. Nothing where they are not about the same. */
+function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: WhenCard | IfCard | DoCard): string | undefined {
+  if (was.p !== now.p || was.key !== now.key) return undefined;
+  if ('op' in was && 'op' in now) return `${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}, and not ${was.op === now.op ? '' : `${OPS[was.op].replace(/^is /, '')} `}${sayValue(game, was)}`;
+  if (!('args' in was && 'args' in now)) return undefined;
+  const slots = Object.keys(now.args).filter((x) => now.args[x] !== was.args[x]);
+  const say = (c: DoCard) => listed(slots.map((x) => sayChoice(game, c, x, life.pastimes[c.p]?.s)));
+  return slots.length === 0 ? undefined : `${say(now)}, and not ${say(was)}`;
+}
 /** So much of what was done is named, and the rest counted. */
 const NAMED = 2;
 /** What sets a slate apart from whichever of those that were tried is most like it, the later of two that are. */
@@ -38,14 +48,16 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
   const own = (id: number) => { const x = life.habits.find((y) => y.id === id); return x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'; };
   const written = ([old, x]: [HabitDraft, HabitDraft]) => {
     const [a, b] = [cardsOf(old), cardsOf(x)];
-    const other = (cards: string[], others: string[]) => cards.flatMap((y, i) => (others.includes(y) ? [] : [i]));
+    const alone = (cards: string[], others: string[]) => cards.flatMap((y, i) => (others.includes(y) ? [] : [i]));
     const say = (of: HabitDraft, those: number[]) => listed(those.map((i) => `“${sayCard(game, life, of, i)}”`));
-    const [come, gone] = [other(b, a), other(a, b)];
+    const [come, gone] = [alone(b, a), alone(a, b)];
     if (come.length + gone.length === 0) return `${nameOf(x, now.drafts)} with the same cards, in another order or number`;
     if (come.length > FEW) return `with ${nameOf(x, now.drafts)}`;
-    // Mostly a habit is called by what it does. Where that is another it says so itself, and else it is said which habit it is.
-    const on = come.some((i) => i > x.ifs.length) ? '' : `${nameOf(x, now.drafts)}: `;
-    return `${on}${come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`}`;
+    // Which habit it is stands last, and only where there are several: what they all have in common tells nobody which of them was which.
+    const on = now.drafts.length > 1 ? `, in ${nameOf(x, now.drafts)}` : '';
+    const at = (of: HabitDraft, i: number) => [of.when, ...of.ifs, ...of.dos][i]!;
+    const other = come.length === 1 && gone.length === 1 && sayOther(game, life, at(old, gone[0]!), at(x, come[0]!));
+    return `${other || (come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`)}${on}`;
   };
   const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${titleOf(game.pastimes, x, life)}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
   // What was there before anybody took note of what is tried is nothing that was done to another.

@@ -242,7 +242,7 @@ export function byHeart(game: Game, session: Session, then: () => void, write?: 
     el.replaceChildren(...[
       done,
       known.length > 0 && h('ul', { class: 'by-now' }, ...known.toReversed().map(([slot, l]) => h('li', {}, `“${text(l)}” `, h('small', {}, `${l.step >= WORD ? `One word is enough: “${capital(l.word)}”` : STEPS[l.step]!}. ${l.old ? 'It is from another life.' : l.n > 0 ? `Its like has happened ${times(l.n)} since.` : ''}`),
-        write && !life.habits.some((x) => x.when.p === HEART && x.when.key === slot) && h('button', { onclick: () => write(blank(game, life, l.p, { p: HEART, key: slot })) }, 'Have a habit wait for it')))),
+        write && !life.habits.some((x) => x.when.p === HEART && x.when.key === slot) && h('button', { onclick: () => write(blank(l.p, { p: HEART, key: slot })) }, 'Have a habit wait for it')))),
       cost !== undefined && (about ? moment(about, cost) : left.length > 0 && h('div', { class: 'on-offer' },
         h('p', {}, `Which moment would you like to know by heart? It takes ${cost} ennui${life.ennui < cost ? `, and you have ${life.ennui}` : ''}.`), ...front.map(offer), rest.length > 0 && more)),
       keeps && h('p', {}, cost === undefined ? 'At the end of this life you can keep five things. Your head is full.'

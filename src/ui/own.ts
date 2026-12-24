@@ -199,7 +199,7 @@ export class Mine {
 
   /** The sheet on which a button gets what is written on it, its place, and its habits. */
   write(): void {
-    const { game, session } = this.#to;
+    const { game } = this.#to;
     const life = this.#life;
     const s = ownOf(life)!;
     const pages = life.deal.filter((id) => life.pastimes[id] && !isGone(s, id));
@@ -232,8 +232,8 @@ export class Mine {
         s.stay && pick('What it does when it is pressed', String(b.stays), STAYS.map((x) => [String(x), SAY[x]!]), (stays) => set({ stays })),
         h('p', { class: 'note' }, all.length === 0 ? 'When it is pressed, nothing happens yet.' : `It is on the cards of ${all.map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`),
         h('div', { class: 'row' },
-          h('button', { class: waits.length === 0 ? 'main' : undefined, onclick: () => this.#to.edit(blank(game, session.life, this.#to.shown(), { p: 'own', key: which }), again) }, waits.length === 0 ? 'Say what happens when it is pressed' : 'Say what else happens'),
-          waits.length > 0 && h('button', { onclick: () => this.#to.edit({ ...blank(game, session.life, this.#to.shown()), dos: [{ p: OWN, key: 'press', args: { which } }] }, again) }, 'Have a habit press it'),
+          h('button', { class: waits.length === 0 ? 'main' : undefined, onclick: () => this.#to.edit(blank(this.#to.shown(), { p: 'own', key: which }), again) }, waits.length === 0 ? 'Say what happens when it is pressed' : 'Say what else happens'),
+          waits.length > 0 && h('button', { onclick: () => this.#to.edit({ ...blank(this.#to.shown()), dos: [{ p: OWN, key: 'press', args: { which } }] }, again) }, 'Have a habit press it'),
           all.length === 0 && b.was !== '' && life.ennui < GATHERED ? h('span', { class: 'note' }, `${sayWas(game.pastimes, b.was)} would come back for the ${GATHERED} ennui that it left you, and you have ${life.ennui}.`) : all.length === 0 && b.was !== '' && isDear(GATHERED, life.ennui) && h('span', { class: 'note' }, sayLeft(GATHERED, life.ennui)),
           all.length === 0 && (b.was === '' || life.ennui >= GATHERED) && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back (${GATHERED} ennui)`)));
     };

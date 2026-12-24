@@ -1298,8 +1298,9 @@ function handKey(thing: Thing): HTMLElement | undefined {
   if (!hasMany(session)) return undefined;
   // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
   if (!isKnown(session) && !bookOf(session)) goThrough(game, session, () => !isKnown(session), () => {});
-  return handsIn(game, session, thing).length > 0
-    ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined;
+  const all = handsIn(game, session, thing);
+  return all.length > 0
+    ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, !isKnown(session) || all.some((x) => x.did || x.yielded) ? 'Whose doing is this?' : 'Which habits could change this?') : undefined;
 }
 function showHands(thing: Thing, at = 0) {
   open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark, as) => {
@@ -1424,6 +1425,8 @@ function showTogether(back: () => void = showHabits, these?: readonly number[]) 
 function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void; at?: number }, as?: HabitDraft) {
   looked = session.life.now;
   const before = session.life.habits;
+  // Whoever has begun to say it in other words goes on from there.
+  const begun = price || as ? undefined : session.begun.find((x) => (habit.id === undefined ? x.from === habit : x.draft.id === habit.id));
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
     if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
@@ -1433,12 +1436,13 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else if (saved) then();
     else back();
     refresh();
-  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as));
+  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as ?? begun?.as, begun));
   const asked = nights.over(habit.id, price?.at);
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);
-    asked.live(habit.id === undefined || as || price?.at !== undefined ? withDraft(session.life, as ?? habit) : session.life.habits);
+    const now = begun?.draft ?? as ?? habit;
+    asked.live((habit.id === undefined || as || begun || price?.at !== undefined) && now.dos.length > 0 ? withDraft(session.life, now) : session.life.habits);
     box.addEventListener('tries', (e) => asked.live((e as CustomEvent<Habit[]>).detail));
   }
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
@@ -1544,7 +1548,7 @@ function asleep(x: Habit, back: () => void): HTMLElement {
 function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const { life } = session;
   const no = refusal(life, game.pastimes, draft);
-  const own = blank(game, life, placeOf(draft), draft.when);
+  const own = blank(placeOf(draft), draft.when);
   const called = ({ ifs, dos }: HabitDraft) => `“${capital([...dos.map((c) => sayDo(game, c, life.pastimes[c.p]?.s)), ...ifs.map((c) => sayIf(game, c, life))].join(', '))}”`;
   let mine = draft;
   // It is looked at and tried for nothing, and what it takes is said by the button that keeps it.
@@ -2056,7 +2060,7 @@ function showForetold() {
     ...s.written.map((w) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(w.p)!.name}: `), quoted(`“${w.text}”`))),
     h('p', { class: 'note' }, 'So much of it is written beforehand:'),
     h('div', { class: 'row' }, ...HOWS.map(([how, say]) => h('button', { 'aria-pressed': String(s.how === how), class: s.how === how && 'main', onclick: () => { doDeed('foretold', 'pencil', { how }); showForetold(); } }, say))),
-    ill && life.habits.length > 0 && h('p', { class: 'note' }, 'A habit can read it as well, and do something before it happens. ', h('button', { class: 'who-did', onclick: () => edit(blank(game, session.life, shown, { p: 'foretold', key: 'ill' }), -1, () => sheet.close()) }, 'Write one'))));
+    ill && life.habits.length > 0 && h('p', { class: 'note' }, 'A habit can read it as well, and do something before it happens. ', h('button', { class: 'who-did', onclick: () => edit(blank(shown, { p: 'foretold', key: 'ill' }), -1, () => sheet.close()) }, 'Write one'))));
 }
 
 /** Those of the older stories that somebody has opened, by when they ended. */

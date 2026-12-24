@@ -126,11 +126,11 @@ test('second nature and what rests already cannot be left out', () => {
   expect(spared(session).map((h) => h.id)).toEqual(evening.habits.filter((h) => h !== a && h !== b).map((h) => h.id));
 });
 
-test('of habits with the same name all but the first say what is different', () => {
+test('of habits with the same name each says what is different, the first as well', () => {
   const one: HabitDraft = { name: 'Strike a match', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] };
   const life = { ...add({ ...evening, habits: [] }, one, { ...one, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] }, { ...one, when: { p: 'ember', key: 'smoke' } }, one) };
   expect([...titles(game.pastimes, life).values()]).toEqual([
-    'Strike a match', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match, the same again']);
+    'Strike a match, every time', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match']);
   // However many are the same in every word, no name says so more than once.
   expect([...titles(game.pastimes, add({ ...evening, habits: [] }, one, one, one, one, one)).values()].slice(1)).toEqual(
     ['Strike a match, the same again', 'Strike a match, the same a third time', 'Strike a match, the same a fourth time', 'Strike a match, the same, number 5']);
@@ -140,8 +140,8 @@ test('where a name leaves out just what is different all of the deed stands in i
   const give = (who: string, name = 'Give an egg'): HabitDraft => ({ name, when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'egg', who } }] });
   const { life } = read(readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8'), game.pastimes);
   const names = (...all: HabitDraft[]) => [...titles(game.pastimes, add({ ...life, habits: [] }, ...all)).values()];
-  expect(names(give('@it'), give('@any'))).toEqual(['Give an egg', 'Give an egg to whoever will take it']);
-  expect(names(give('@it', 'Mine'), give('@any', 'Mine'))).toEqual(['Mine', 'Mine, but give an egg to whoever will take it']);
+  expect(names(give('@it'), give('@any'))).toEqual(['Give an egg to the one it is about', 'Give an egg to whoever will take it']);
+  expect(names(give('@it', 'Mine'), give('@any', 'Mine'))).toEqual(['Mine, but give an egg to the one it is about', 'Mine, but give an egg to whoever will take it']);
 });
 
 /** What a name can end up with that nobody understands who reads it for the first time. */
@@ -159,7 +159,7 @@ test.each(readdirSync(new URL('./saves/', import.meta.url)))('every habit in %s 
 test('one that asks less than another of the same name is called by what it does then, and not by what it does not ask', () => {
   const one: HabitDraft = { name: 'Strike a match', when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }, { p: 'ember', key: 'force', op: 'atLeast', v: 3 }], dos: [{ p: 'ember', key: 'light', args: {} }] };
   const life = add({ ...evening, habits: [] }, one, { ...one, ifs: [] }, { ...one, ifs: one.ifs.slice(1) });
-  expect([...titles(game.pastimes, life).values()]).toEqual(['Strike a match', 'Strike a match, every time', 'Strike a match, also if the tallow is under 3 tenths']);
+  expect([...titles(game.pastimes, life).values()]).toEqual(['Strike a match, if the tallow is at least 3 tenths', 'Strike a match, every time', 'Strike a match, also if the tallow is under 3 tenths']);
 });
 
 test('habits whose pastime has not opened yet are told apart as well', () => {

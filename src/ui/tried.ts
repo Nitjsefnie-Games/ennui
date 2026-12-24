@@ -52,7 +52,7 @@ export function* tryOne(game: Game, eve: Life, habits: readonly Habit[], seconds
   const answered = needs.map((need) => { if (need.of !== 'deed') return ''; const [p, key] = need.name.split('.') as [string, string]; return `${p}.${game.pastimes.get(p)?.deeds[key]?.answers}`; });
   const watch = new Watch(game, needs, places, habits);
   const witness: Witness = {
-    asks: watch.asks.bind(watch), stuck: watch.stuck.bind(watch), sent: watch.sent.bind(watch),
+    asks: watch.asks.bind(watch), stuck: watch.stuck.bind(watch), sent: watch.sent.bind(watch), touched: watch.touched.bind(watch),
     call(x, call, cards) {
       const { by } = call;
       watch.call(x, call, cards);

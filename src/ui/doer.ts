@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import { OTHERS } from '../core/odds.ts';
+import { OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { wasLent } from '../twists/tasks.ts';
 import type { Outcome } from './foremost.ts';
@@ -42,6 +42,24 @@ const WORTH = 0.2;
 export const isDoing = (now: number, without: number): boolean => now - without >= Math.max(1, now * WORTH);
 /** Whether somebody has written a habit anew since that night, or laid it to rest, or forgotten it. */
 export const isSeenTo = ({ life }: Pick<Session, 'life'>, { to }: { to: number }, { id }: Pick<Habit, 'id'>): boolean => { const x = life.habits.find((y) => y.id === id); return !x?.on || x.made >= to; };
+/** Of these the one without which there is least of what is counted on nights like the one to come, and on none of them more: how often it is so with that one, and without. `isTheirs` says of the nights with one and without whether it can be called its doing at all. */
+export function* mostTowards(game: Game, session: Session, asked: readonly Habit[], count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
+  const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
+  const now: Eve = { life: eve, habits };
+  let most: Pick<Doer, 'h' | 'now' | 'without'> = { now: 0, without: 0 };
+  for (const x of asked) {
+    const without: Eve = { life: eve, habits: habits.filter((y) => y !== x) };
+    const times = (n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(count) as [number, number]);
+    let n = 0;
+    // One night may come to the same, and none to more.
+    const may = () => { const all = times(n); return all.every(([a, b]) => b <= a) && all.filter(([a, b]) => a === b).length <= 1; };
+    while (n < OTHERS && may()) yield* liveOthers(game, seconds, [now, without], ++n);
+    if (!may() || !isTheirs(nightsSoFar(seconds, now, without))) continue;
+    const [a, b] = [0, 1].map((k) => Math.round(times(OTHERS).reduce((sum, pair) => sum + pair[k]!, 0) / OTHERS)) as [number, number];
+    if (isDoing(a, b) && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
+  }
+  return most;
+}
 /**
  * Finds whoever did most towards it, on the nights by which every habit is judged: the one without which there is least of it, and on none of them more. One that makes next to no difference has only been there. It is found once for a night, and stays
  * found whatever is done about it. What has been changed before anybody asked cannot be asked about any more.
@@ -55,20 +73,7 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
   if (hands.length === 0) return undefined;
   const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
   const asked = [...new Set([...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
-  const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), life];
-  const now: Eve = { life: eve, habits };
-  let most: Pick<Doer, 'h' | 'now' | 'without'> = { now: 0, without: 0 };
-  for (const x of asked) {
-    const without: Eve = { life: eve, habits: habits.filter((y) => y !== x) };
-    const times = (n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(({ counts }) => m.kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0)) as [number, number]);
-    let n = 0;
-    // One night may come to the same, and none to more.
-    const may = () => { const all = times(n); return all.every(([a, b]) => b <= a) && all.filter(([a, b]) => a === b).length <= 1; };
-    while (n < OTHERS && may()) yield* liveOthers(game, seconds, [now, without], ++n);
-    if (!may()) continue;
-    const [a, b] = [0, 1].map((k) => Math.round(times(OTHERS).reduce((sum, pair) => sum + pair[k]!, 0) / OTHERS)) as [number, number];
-    if (isDoing(a, b) && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
-  }
+  const most = yield* mostTowards(game, session, asked, ({ counts }) => m.kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0));
   return (book.doer = { hands, ...most });
 }
 /** In a line, by its `name`. Where nobody alone has made it that is said of the one that the place has named. */

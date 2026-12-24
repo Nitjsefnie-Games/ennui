@@ -447,6 +447,11 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 #game .ways button, .sheet .ways button { min-height: 40px; padding: 0; background: none; border: 0; border-radius: 0; color: var(--dim); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 4px; }
 .first-lot > summary { border-top: 0; line-height: 1.35; font-size: 0.94rem; }
 .weak { display: grid; gap: 6px; }
+.weak > .wide { margin-top: 0; }
+#game .weak > .ask-how { justify-self: start; min-height: 40px; padding: 0 0.2em; background: none; border: 0; color: var(--dim); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 4px; }
+.weak > .how { padding-left: 10px; border-left: 2px solid var(--edge); }
+.weak > .how p { margin: 0 0 6px; font-size: 0.9rem; line-height: 1.35; }
+#game .open-card { min-width: 6em; background: #fbf4e4; border: 1px solid #b9a37c; color: #2b1d10; }
 .gate > summary { font-size: 1.05rem; }
 /* Most evenings are told in one line, and it is over everything else: a second one is there only when it is needed. */
 .late-door.promise.two:not(.whole) > summary > .cut { height: auto; max-height: 2.7em; }

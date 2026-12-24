@@ -8,7 +8,7 @@ import type { Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { chosen, findBetter, findHelp, sayHelp, sayOneNight, sayWeak, weakSpots, type Weak } from '../src/ui/nobody.ts';
+import { asks, chosen, findBetter, findHelp, isAsked, sayAsked, sayHelp, sayOneNight, sayWeak, weakSpots, type Weak } from '../src/ui/nobody.ts';
 import { answerTo } from '../src/ui/habits.ts';
 import { isMostlyIdle, nightAhead, nightsSoFar, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
 import { helps } from '../src/ui/purpose.ts';
@@ -135,7 +135,7 @@ test('where the deed that is meant for something does nothing for it whatever el
   expect(other).toEqual(found);
 });
 
-test('it says how often something goes wrong, and how often it does with what is offered', () => {
+test('it says how often something goes wrong and that something helps, and what that is only to whoever asks', () => {
   const session = page();
   const { life } = session;
   const of = { p: 'ember', key: 'door' };
@@ -143,8 +143,19 @@ test('it says how often something goes wrong, and how often it does with what is
   const weak: Weak = { when: of, of: { of, shows: ['blown'] }, n: 184, plain };
   expect(sayWeak(game, life, weak)).toBe('“A slow draught is at the door.” Times that a draught put it out: 184 a night.');
   const purpose = { of, shows: ['blown'], was: 184, now: 0, differs: true, steady: true, never: false };
-  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 0, by: 0, changes: [] }, purpose } })).toBe('None, and not 184, with a suggestion, “Cup a hand round it”.');
-  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 1, by: 40, changes: [] } } })).toBe('That stays much as it is, but most nights go better by about 4 with a suggestion, “Cup a hand round it”.');
+  const [cure, nights] = [{ draft: plain, odds: { better: 0, by: 0, changes: [] }, purpose }, { draft: plain, odds: { better: 1, by: 40, changes: [] } }] as const;
+  expect(sayHelp(game, life, { ...weak, helps: cure })).toBe('Something can be done about it: none, and not 184.');
+  expect(sayAsked(game, life, weak, cure)).toBe('None, and not 184, with a suggestion, “Cup a hand round it”.');
+  expect(sayHelp(game, life, { ...weak, helps: nights })).toBe('Something can be done about it: most nights better by about 4.');
+  expect(sayAsked(game, life, weak, nights)).toBe('That stays much as it is, but most nights go better by about 4 with a suggestion, “Cup a hand round it”.');
+  const [mine] = life.habits;
+  expect(sayHelp(game, life, { ...weak, helps: cure, whose: { h: mine!, without: 20 } })).toMatch(/^“.+” does most towards it: 20 a night without that\. Something can be done/);
+  expect(isAsked(game, session, of)).toBe(false);
+  asks(game, session, of);
+  // A fast draught and a slow one are counted by the same, and are one thing. Another life has other answers.
+  expect([isAsked(game, session, of), isAsked(game, session, { p: 'ember', key: 'draught' }), isAsked(game, session, { p: 'ember', key: 'low' })]).toEqual([true, true, false]);
+  session.life = { ...session.life, no: 2 };
+  expect(isAsked(game, session, of)).toBe(false);
   expect(sayHelp(game, life, { ...weak, helps: null })).toMatch(/^Nothing that the page tried did any good/);
 });
 
