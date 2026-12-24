@@ -56,7 +56,9 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
     tale(t: { p: string; kind: string }) {
       if (!places.includes(t.p) || !game.pastimes.get(t.p)?.tales[t.kind]?.bad || !game.pastimes.get(t.p)!.tales[t.kind]!.many) return;
       wrong[t.p] = `${t.p}.${t.kind}`;
-      needs.forEach((need, i) => { if ((need.of === 'deed' || need.of === 'tale') && placesOf(need).includes(t.p)) add(behind[i]!.wrongs, `${t.p}.${t.kind}`); });
+      // Of what is counted itself it is no reason that it happened, but whoever had just done something there may be.
+      needs.forEach((need, i) => { if (need.of === 'tale' && need.name === `${t.p}.${t.kind}` && hand[t.p]) add(behind[i]!.by, hand[t.p]!); });
+      needs.forEach((need, i) => { if ((need.of === 'deed' || (need.of === 'tale' && need.name !== `${t.p}.${t.kind}`)) && placesOf(need).includes(t.p)) add(behind[i]!.wrongs, `${t.p}.${t.kind}`); });
     },
   };
   const stops = Array.from({ length: Math.max(1, Math.floor(seconds / LOOK)) }, (_, i) => Math.min(eve.now + seconds, eve.now + LOOK * (i + 1)));
@@ -133,7 +135,8 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
       return who ? { say: `${it} came to an end ${times(perNight([...by.values()].reduce((a, b) => a + b, 0)))} a night, and mostly it was ${name(who[0])} that had just done something.`, by: who[0] } : { say: `${it} hardly ever began.` };
     }
     default: {
-      if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: 'It did not happen often enough.' };
+      if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: `It did not happen often enough.${many ? ` ${capital(many)}: ${perNight(worst[1])} a night.` : ''}` };
+      if (need.of === 'tale') return who && who[1] * 2 > nights.reduce((n, x) => n + x.came[i]!.n, 0) ? { say: `Mostly ${name(who[0])} had just done something there.`, by: who[0] } : undefined;
       if (need.most === 0 && who) return { say: `${name(who[0])} does that, ${times(perNight(who[1]))} a night.`, by: who[0] };
       return many ? { say: `${capital(many)}: ${perNight(worst[1])} a night.` } : who ? { say: `Mostly it was ${name(who[0])}.`, by: who[0] } : undefined;
     }
