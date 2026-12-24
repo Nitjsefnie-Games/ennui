@@ -66,17 +66,45 @@ export function begun(words: readonly string[], n: number): string {
   const said = words.slice(0, n).join(' ').replace(/[\s,;:.“]+$/, '');
   return `${said}…${'”'.repeat(Math.max(0, said.split('“').length - said.split('”').length))}`;
 }
+/** The most of a text that `fits`, which is of `n` parts at most and is told how many to say. */
+function most(n: number, say: (n: number) => string, fits: (text: string) => boolean): string {
+  let [some, tooMany] = [0, n];
+  while (tooMany - some > 1) {
+    const half = (some + tooMany) >> 1;
+    if (fits(say(half))) some = half;
+    else tooMany = half;
+  }
+  return some > 0 ? say(some) : '';
+}
 /** As many whole words of a text as fit, or nothing where not even the first one does. */
 export function cut(text: string, fits: (text: string) => boolean): string {
+  const words = text.split(' ');
+  return fits(text) ? text : most(words.length, (n) => begun(words, n), fits);
+}
+/** As many whole words of a text as fit, with what is left out taken from its middle: how it ends is what tells it from the others. A name in it keeps its first word and as many of its last as there is room for, and where there is none the last part of the sentence is said whole. */
+export function ended(text: string, fits: (text: string) => boolean): string {
   if (fits(text)) return text;
   const words = text.split(' ');
-  let [some, tooMany] = [0, words.length];
-  while (tooMany - some > 1) {
-    const n = (some + tooMany) >> 1;
-    if (fits(begun(words, n))) some = n;
-    else tooMany = n;
+  const name = words.findIndex((x, i) => x.startsWith('“') || words[i - 1]?.endsWith(':')) + 1;
+  const part = text.lastIndexOf(', ');
+  if (name === 0 && part > 0) {
+    const before = text.slice(0, part).split(' ');
+    // What it costs is not what is left out.
+    if (/\d/.test(text.slice(0, part)) && !/\d/.test(text.slice(part))) return cut(text, fits);
+    return most(before.length + 1, (n) => `${begun(before, n)} ${text.slice(part + 2)}`, fits) || cut(text, fits);
   }
-  return some > 0 ? begun(words, some) : '';
+  const first = words.slice(0, name || 1).join(' ');
+  // What is said behind a name is said whole.
+  const end = words.findLastIndex((x) => x.includes('”'));
+  const least = end < 0 ? 1 : Math.max(1, words.length - 1 - end);
+  return most(words.length - (name || 1) - least + 1, (n) => {
+    const from = words.length - least - n + 1;
+    const [left, last] = [words.slice(name || 1, from).join(' '), words.slice(from)];
+    // Of two names the beginning of one and the end of the other are none.
+    while (left.includes('”') && /^[^“]*”/.test(last.join(' '))) last.shift();
+    const said = last.join(' ');
+    return `${first} …${first.includes('“') && !/^[^“]*”/.test(said) ? '”' : ''} ${said}`.trim();
+  }, fits) || cut(text, fits);
 }
 /** A sentence that says that a habit has done something, with its `name` in the place of that. */
 export const withName = (text: string, name: string): string => text.replace(/\b(a habit of yours|one of your habits|a habit)(?= has\b)/i, () => name);

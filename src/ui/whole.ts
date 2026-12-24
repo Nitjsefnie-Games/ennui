@@ -25,7 +25,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     // One that is open from the beginning says so as well, and nobody has pressed it.
     let pressed = !open;
     const it: HTMLDetailsElement = h('details', { class: 'shelf', open, ontoggle: () => { if (it.open && pressed) (it.querySelector('[aria-current]') ?? it).scrollIntoView({ block: 'nearest' }); pressed = true; } },
-      h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1])), h('small', {}, String(of.length))), ...of.map(word));
+      h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1]))), ...of.map(word));
     return it;
   };
   const [shelves, said] = [h('div', { class: 'shelves' }), h('p', { class: 'note', role: 'status' })];
@@ -35,7 +35,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     if (sought() !== '') {
       const found = seek(all, sought());
       const n = found.reduce((sum, x) => sum + x.of.length, 0);
-      said.textContent = n === 0 ? 'Nothing here says that.' : `${n} of ${all.reduce((sum, x) => sum + x.of.length, 0)}.`;
+      said.textContent = n === 0 ? 'Nothing here says that.' : `${n} of ${all.reduce((sum, x) => sum + x.of.length, 0)} words.`;
       return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map(word)]));
     }
     said.textContent = '';

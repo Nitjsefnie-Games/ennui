@@ -1,6 +1,6 @@
 import { quoted } from '../core/chronicle.ts';
 import { h, reduced } from './dom.ts';
-import { begun, cut } from './words.ts';
+import { begun, ended } from './words.ts';
 
 /** Something that is offered, beside what there is to do. */
 export interface Offer {
@@ -10,6 +10,8 @@ export interface Offer {
   say: string;
   /** What comes of it, or whom it is about. */
   note: string;
+  /** The same in fewer words, for where there is no room for all of them. */
+  brief?: string;
   /** How it stands, for one that is not quite an offer: a class of the style sheet. */
   odd?: string;
   /** It cannot be had yet, and comes after all that can. */
@@ -58,10 +60,10 @@ export class Met {
 /** Those of which it is news that they can be had, then the others, and then whatever cannot be had yet. */
 export const ranked = <T extends Pick<Offer, 'first' | 'later'>>(all: readonly T[]): T[] => [...all.filter((o) => o.first), ...all.filter((o) => !o.first && !o.later), ...all.filter((o) => !o.first && o.later)];
 
-/** What there is room for of an offer. What it is comes before what comes of it, and no word is ever cut through. */
-export function fitted({ say, note }: Pick<Offer, 'say' | 'note'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
-  if (fits(say, '')) return { say, note: cut(note, (some) => fits(say, some)) };
-  return { say: cut(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
+/** What there is room for of an offer. What it is comes before what comes of it, no word is ever cut through, and how a sentence ends is said before what stands in its middle. */
+export function fitted({ say, note, brief = note }: Pick<Offer, 'say' | 'note' | 'brief'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
+  if (fits(say, '')) return { say, note: fits(say, note) ? note : ended(brief, (some) => fits(say, some)) };
+  return { say: ended(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
 }
 
 /** One row of the same height whatever is on offer: the newest, and a way to all the others. */
