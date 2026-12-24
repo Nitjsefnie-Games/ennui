@@ -9,7 +9,7 @@ import { CONTENT, disturbedBy, leansOn, metNeeds, minds, noParcels, parcelTales,
 import { closes, hung, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
 import { believed, type Fame, famous, goesRound, storyDeeds, storyTales } from './story.ts';
 import { gives, isHeldUp, lostTales, pledged, returnable, seesAgain, type Lost } from './lost.ts';
-import { snatchDeeds, snatched, snatchTales, spared, STANDS, type Snatch } from './snatch.ts';
+import { snatchDeeds, snatched, isOpen, snatchTales, spared, STANDS, type Snatch } from './snatch.ts';
 import { became, comeFor, gave, helps, inRow, newSigns, painted, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import type { Gifts } from '../gifts.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
@@ -613,8 +613,10 @@ function caravan(s: Bazaar, ctx: Ctx) {
 /** Not everybody who is on the road comes back. Those who owe something, and those who have something of a hand, do. */
 function crowds(s: Bazaar) {
   if (s.due.length <= 8) return;
-  const plain = s.due.findIndex((d) => d.owes === '' && !d.hand);
-  s.due.splice(plain >= 0 ? plain : Math.max(0, s.due.findIndex((d) => d.owes === '')), 1);
+  // Nor is anybody forgotten who waits to hear whether they may keep what they have.
+  const waits = isOpen(s) ? s.snatch!.id : 0;
+  const plain = s.due.findIndex((d) => d.owes === '' && !d.hand && d.id !== waits);
+  s.due.splice(plain >= 0 ? plain : Math.max(0, s.due.findIndex((d) => d.owes === '' && d.id !== waits)), 1);
 }
 /** What they will want when they are back. */
 const wants = (s: Bazaar, d: Due): Want => (d.because === '' ? 'any' : comesOf(d.because, undefined, s.signs.up)![1]);
@@ -683,7 +685,7 @@ function present(s: Bazaar, ctx: Ctx, salt: number): { gift: Kind; place: number
   const some = wanting(s);
   const all = some?.lack ?? TREASURES;
   const free = s.table.indexOf(null);
-  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t, i) => !GOODS[t!.kind].then && !t!.mine && !kept(s, i) && !needs(s, foreseen(s), i)), sitter: some?.sitter };
+  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t, i) => !GOODS[t!.kind].then && !t!.mine && !pledged(s).includes(i) && !kept(s, i) && !needs(s, foreseen(s), i)), sitter: some?.sitter };
 }
 function puts(s: Bazaar, ctx: Ctx, kind: Kind, place: number, who: string) {
   if (lay(s, ctx, kind, place)) s.table[place]!.gift = true;
@@ -892,10 +894,12 @@ const LAYS: Partial<Record<Kind, readonly [Kind, number]>> = { hen: ['egg', 16],
 /** What things do to each other when they are left side by side. */
 function mischief(s: Bazaar, ctx: Ctx) {
   let eaten = false;
+  // What somebody at the bend has given for something may have to be handed back to them.
+  const still = pledged(s);
   if (lotOf(s) !== 'cover') for (let i = 0; i < PLACES; i++) {
     const t = s.table[i];
     if (!t) continue;
-    const age = s.n - t.since;
+    const age = still.includes(i) ? 0 : s.n - t.since;
     if (t.kind === 'fish' && age === 14) ctx.signal('turns', 'fish');
     if (t.kind === 'fish' && age >= 20) {
       s.table[i] = { kind: 'smell', since: s.n };
@@ -922,7 +926,7 @@ function mischief(s: Bazaar, ctx: Ctx) {
     if (!eats) continue;
     for (let j = 0; j < PLACES; j++) {
       const food = s.table[j];
-      if (!food || s.n - food.since < 3 || !eats.includes(food.kind)) continue;
+      if (!food || still.includes(j) || s.n - food.since < 3 || !eats.includes(food.kind)) continue;
       s.table[j] = null;
       eaten = true;
       const { kind } = food;
@@ -936,13 +940,13 @@ function mischief(s: Bazaar, ctx: Ctx) {
   const goat = s.table.findIndex((t) => t?.kind === 'goat');
   if (goat < 0) return;
   const stay = s.n - s.table[goat]!.since;
-  if (stay >= GOAT) {
+  if (stay >= GOAT && !still.includes(goat)) {
     s.table[goat] = null;
     ctx.tell('goatleft', 6);
     return;
   }
   if (stay % 18 !== 17 || lotOf(s) === 'cover') return;
-  const others = s.table.map((t, i) => (t && t.kind !== 'goat' && t.kind !== 'cow' ? i : -1)).filter((i) => i >= 0);
+  const others = s.table.map((t, i) => (t && t.kind !== 'goat' && t.kind !== 'cow' && !still.includes(i) ? i : -1)).filter((i) => i >= 0);
   if (others.length < 2) return;
   const place = others[ctx.roll(15, others.length)]!;
   const what = s.table[place]!.kind;
@@ -954,7 +958,8 @@ function mischief(s: Bazaar, ctx: Ctx) {
 function goatComes(s: Bazaar, ctx: Ctx) {
   if (has(s, 'goat')) return;
   let place = s.table.indexOf(null);
-  const lost = place < 0 ? s.table[(place = ctx.roll(16, PLACES))]!.kind : '';
+  const open = [0, 1, 2, 3, 4].filter((i) => !pledged(s).includes(i));
+  const lost = place < 0 ? s.table[(place = open[ctx.roll(16, open.length)]!)]!.kind : '';
   s.table[place] = null;
   lay(s, ctx, 'goat', place);
   ctx.send('goat', 1);
@@ -1461,7 +1466,7 @@ export const bazaar: Pastime<Bazaar> = {
     if (s.n % 4 === 0 && spare(s).length === 0) {
       const was = hears(ctx) ? so.bare(s) : {};
       if (s.dud === 'button') s.dud = '';
-      const junk = s.table.findLastIndex((t) => t !== null && !useful(s, t.kind));
+      const junk = s.table.findLastIndex((t, i) => t !== null && !useful(s, t.kind) && !pledged(s).includes(i));
       if (free(s) > 0 || junk >= 0) {
         lay(s, ctx, 'button', free(s) > 0 ? undefined : junk);
         tell(s, ctx, 'button', 6, {}, undefined, () => was);
