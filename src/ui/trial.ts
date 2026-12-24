@@ -1,7 +1,7 @@
 import { LOOKS, setBack } from '../core/again.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { isMet, isTurn, placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
+import { isMet, isTurn, placesIn, soThat, type Came } from '../core/tasks.ts';
 import type { Call, Habit, Life, Need, Tale, Tick } from '../core/types.ts';
 import { needsOf, SLATE, soFar, TASKS, tasksOf, withSlate, type Slate } from '../twists/tasks.ts';
 import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type Gapped } from './decided.ts';
@@ -110,6 +110,8 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
 /** What a need came to, in as few letters as can be. */
 export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evening' || need.of === 'morning' ? (n ? 'yes' : 'no') : need.of === 'time' ? String(Math.floor(n / 10)) : String(n));
 
+/** The first of what it is about, for a line that is only to be told from the others. */
+export const aboutOf = ({ of, say }: Need): string => say.replace(of === 'time' ? /, \d+ hours .*$/ : /, .*$/, '');
 /** What it is about, without for how long: that stands beside its numbers. */
 const nameOf = ({ say }: Need): string => capital(say.replace(/, \d+ hours .*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
@@ -148,23 +150,26 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
     case 'morning': case 'time': {
       // Of several it is said which one.
       const it = need.of === 'morning' ? capital(need.say) : needs.length > 1 ? `${nameOf(need)}: it` : 'It';
-      // Where it is about two places, one of them can be as it should while the other is not. Where only each so many-th time counts nothing comes to an end in between, and it is only said what was missing.
-      if (need.of === 'time' && (need.every || new Set(placesOf(need)).size > 1)) {
-        // What was so for exactly as long on each night, such as the sea, goes by itself, and nobody can do anything about it. Nor is it what is missing where it only says at which times something is wanted.
-        const itself = need.so.map((_, k) => (!!need.every && k === 0) || (tried.length > 1 && tried.every((x) => x.behind[i]!.each[k] === tried[0]!.behind[i]!.each[k])));
-        const [looks, all] = [behind.reduce((n, x) => n + x.looks, 0), need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))];
-        const theirs = all.map((n, k) => (itself[k] ? 0 : n));
-        const alone = theirs.some((n) => n > 0) ? theirs : all.map((n, k) => (need.every && k === 0 ? 0 : n));
-        const k = alone.indexOf(Math.max(...alone));
-        if (alone[k]! > 0) return { say: `${it} was all but so for ${Math.max(1, Math.round((100 * alone[k]!) / looks))} of a hundred hours, and only this was missing: ${sayIf(game, need.so[k]!, life).replace(/^if /, '')}.` };
-        if (need.every && !amiss) return { say: `${it} was not so for long enough at the times that count.` };
-      }
-      if (need.of === 'time' && need.every && amiss) {
+      if (need.of === 'time') {
+        // What no habit has ever made so or put an end to, such as the season or the sea, goes by itself, and nobody can do anything about it. Nor is it what is missing where it only says at which times something is wanted.
+        const moved = need.so.map((_, k) => (['on', 'off'] as const).map((way) => sumOf(tried.map((x) => x.watched.moved[i]![k]![way]))) as [Map<number, number>, Map<number, number>]);
+        const itself = need.so.map((_, k) => (!!need.every && k === 0) || moved[k]!.every((x) => x.size === 0));
+        // Where it is about two things, one of them can be as it should while the other is not, and it is only said what was missing.
+        if (need.every || new Set(need.so.map((c) => `${c.p}.${c.key}`)).size > 1) {
+          const [looks, all] = [behind.reduce((n, x) => n + x.looks, 0), need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))];
+          const theirs = all.map((n, k) => (itself[k] ? 0 : n));
+          const alone = theirs.some((n) => n > 0) ? theirs : all.map((n, k) => (need.every && k === 0 ? 0 : n));
+          const k = alone.indexOf(Math.max(...alone));
+          const who = most(moved[k]![0]);
+          const theirDoing = who ? ` Mostly it is ${habitOf(to, who[0])} that sees to that.` : ` None of your habits has brought that about on ${tried.length === 1 ? 'that night' : 'any of these nights'}.`;
+          if (alone[k]! > 0) return { say: `${it} was all but so for ${Math.max(1, Math.round((100 * alone[k]!) / looks))} of a hundred hours, and only this was missing: ${sayIf(game, need.so[k]!, life).replace(/^if /, '')}.${theirDoing}` };
+          if (need.every && !amiss) return { say: `${it} was not so for long enough at the times that count.` };
+        }
         // It ends every time, and not only when it counts: how it went the place itself knows best, and who had put an end to it is known here.
-        const ends = new Map<number, number>();
-        for (const { h, first } of nights.flatMap((x) => x.watched.gaps[i]!)) if (h !== undefined && !first) add(ends, h);
-        const who = most(ends);
-        return { say: `${amiss(i, middle(nights.map((x) => x.came[i]!.n)))}${who ? ` Whenever it was over, it was mostly ${habitOf(to, who[0])} that had just done something.` : ''}`, by: who?.[0] };
+        if (need.every && amiss) {
+          const who = most(sumOf(nights.map((x) => x.watched.moved[i]![0]!.off)));
+          return { say: `${amiss(i, middle(nights.map((x) => x.came[i]!.n)))}${who ? ` Whenever it was over, it was mostly the doing of ${habitOf(to, who[0])}.` : ''}`, by: who?.[0] };
+        }
       }
       const { tale, ...said } = sayGaps(to, need as Gapped, i, tried, nights, it);
       return { ...said, past: tale && pastOf(`${tale.p}.${tale.kind}`) };

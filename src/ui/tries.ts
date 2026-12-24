@@ -4,7 +4,7 @@ import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
 import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
-import { sayCame } from './trial.ts';
+import { aboutOf, sayCame } from './trial.ts';
 import { capital, listed, nameIn } from './words.ts';
 
 /** What has been tried for a night that somebody asks for: each slate by what was done to the one before it, with what the four nights came to, and one press to have it back. */
@@ -72,7 +72,7 @@ export function sayNearer(step: number, began: Try['came'], came: Try['came'], n
   const by = needs.map((need, i) => [began, came].map((all) => farOf(all.map((x) => [x[i]!]), [need])) as [number, number]).map(([a, b]) => a - b);
   const i = by.indexOf(Math.max(...by));
   const row = (all: Try['came']) => listed(all.map((x) => sayCame(needs[i]!, x[i]!)));
-  return `${NEARER[step - 1]} ${capital(needs[i]!.say.replace(/, .*$/, ''))}: ${row(came)}, and ${row(began)} at first.`;
+  return `${NEARER[step - 1]} ${capital(aboutOf(needs[i]!))}: ${row(came)}, and ${row(began)} at first.`;
 }
 
 /** A list of them, for the sheet and for whoever has the cards of one before them. `now` is what is on the slate, and `isOld` says of one that its numbers are of other nights than those that are tried now. */

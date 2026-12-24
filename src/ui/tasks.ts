@@ -206,7 +206,9 @@ export class Nights {
     const cells = needs.map((_, i) => Array.from({ length: OTHERS }, (_, k) => { const [say, was] = [h('span', {}, '…'), h('small', {})]; const key = h('button', { disabled: true, onclick: () => tellOf(i, k) }, say, was); return { el: h('td', {}, key), key, say, was }; }));
     const rows = needs.map((need, i) => h('tr', {}, h('th', { scope: 'row' }, need.say), ...cells[i]!.map((x) => x.el)));
     const said = h('p', { class: 'came-of-it', role: 'status' });
-    const caption = h('caption', { class: brief && 'unseen' }, FOUR);
+    // Whatever is asked for so long is counted like that, whether the night is one of eight hours or of three.
+    const four = needs.some((x) => x.of === 'time') ? `${FOUR}, of a hundred hours each` : FOUR;
+    const caption = h('caption', { class: brief && 'unseen' }, four);
     /** How it stood in the morning after one of those nights, for whoever wants to know what lay there in the place of what was wanted. */
     const looks = brief ? undefined : h('details', { class: 'by-place how-it-stood' }, h('summary', {}, 'How it stood in those mornings'));
     const el = h('div', { class: `nights-asked${brief ? ' brief' : ''}` },
@@ -257,7 +259,7 @@ export class Nights {
         const same = !!old && isSlate(old, slate);
         const still = !same && id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
         el.classList.toggle('all-met', good === OTHERS);
-        caption.textContent = good === OTHERS ? FOUR : `${FOUR}. Press one that is none`;
+        caption.textContent = good === OTHERS ? four : `${four}. Press one that is none`;
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
         if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
         said.textContent = good === OTHERS ? 'All four are what they want. They have heard, and are getting out their good shoes. Tonight is a fifth.' : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;

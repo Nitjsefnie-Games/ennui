@@ -60,7 +60,15 @@ export type Past =
 /** `after` holds how many seconds before it something had been done, of each time where something had. */
 export interface Pasts { n: number; of: Past; after: number[]; }
 
+/** Which habits have made something so, and which have put an end to it, by how often. What none of them ever does goes by itself, as the year and the sea do. */
+export interface Moved {
+  on: ReadonlyMap<number, number>;
+  off: ReadonlyMap<number, number>;
+}
+
 export interface Watched {
+  /** For each need that has to be so for some time, and each thing that it asks: whose doing that is. */
+  moved: readonly (readonly Moved[])[];
   /** For each thing that cards go by, as `pastime.sense`, how often each habit has changed it. */
   changes: ReadonlyMap<string, ReadonlyMap<number, number>>;
   /** For each need about how things are, when it was not so. Empty for any other. */
@@ -104,6 +112,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   readonly #waited: ReadonlyMap<string, Set<string>>;
   readonly #so: (boolean | undefined)[];
   readonly #gaps: Gap[][];
+  readonly #moved: { so?: boolean; on: Tally<number>; off: Tally<number> }[][];
   /** The last thing that has gone wrong in each place since anybody looked. */
   #wrong: Record<string, Tale> = {};
   /** What has come up last, for whatever can go wrong with it, with who was asked and who has done something since. All of it is counted in one row. */
@@ -130,6 +139,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p)).map((x) => [nameOf(x.when), new Set<string>()]));
     this.#so = needs.map(() => undefined);
     this.#gaps = needs.map(() => []);
+    this.#moved = needs.map((need) => (need.of === 'time' ? need.so.map(() => ({ on: new Map(), off: new Map() })) : []));
     for (const p of places) for (const [key, { shows = [] }] of Object.entries(game.pastimes.get(p)?.signals ?? {})) for (const kind of shows) within(this.#shows, `${p}.${kind}`, () => []).push(`${p}.${key}`);
     this.#shown = new Set([...this.#shows.values()].flat());
     // Whoever helps from another place has reasons of their own.
@@ -162,10 +172,17 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     const life = this.#life;
     if (!life) return;
     this.#needs.forEach((need, i) => {
-      // Of what counts only each so many-th time nothing is over in between.
-      if ((need.of !== 'time' || need.every) && need.of !== 'morning') return;
+      if (need.of !== 'time' && need.of !== 'morning') return;
       const cards = need.of === 'time' ? need.so : [need.so];
-      const so = cards.every((c) => { const v = this.#read(c); return v !== undefined && passes(c, v as string); });
+      const each = cards.map((c) => { const v = this.#read(c); return v !== undefined && passes(c, v as string); });
+      this.#moved[i]!.forEach((x, k) => {
+        const now = each[k]!;
+        if (h !== undefined && x.so !== undefined && now !== x.so) add(now ? x.on : x.off, h);
+        x.so = now;
+      });
+      // Of what counts only each so many-th time nothing is over in between.
+      if (need.of === 'time' && need.every) return;
+      const so = each.every(Boolean);
       const [was, gaps] = [this.#so[i], this.#gaps[i]!];
       this.#so[i] = so;
       if (so === was || (so && was === undefined)) return;
@@ -287,7 +304,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     // What never came up all night may be just what somebody else keeps from coming, and nobody knows by which of these.
     for (const [name, by] of this.#waited) for (const x of by.size > 0 ? by : this.#goes.map(nameOf).filter((y) => y.startsWith(name.slice(0, name.indexOf('.') + 1)))) asked.add(x);
     const theirs = new Map(this.#goes.map(nameOf).filter((x) => asked.has(x) || [...(this.#changes.get(x)?.keys() ?? [])].some((id) => id >= SLATE)).map((x) => [x, this.#changes.get(x) ?? new Map<number, number>()]));
-    return { changes: theirs, gaps: this.#gaps, held: this.#held, past: new Map([...this.#past].map(([name, x]) => [name, [...x.values()]])) };
+    return { moved: this.#moved, changes: theirs, gaps: this.#gaps, held: this.#held, past: new Map([...this.#past].map(([name, x]) => [name, [...x.values()]])) };
   }
 }
 /** Seconds in which somebody who has done something has only just done so, and in which one sign of trouble belongs to the next. */
