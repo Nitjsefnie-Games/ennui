@@ -3,7 +3,7 @@ import { createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
-import { isDone, isOver } from '../core/lives.ts';
+import { isDone, isOver, placesIn } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
@@ -17,7 +17,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { affordable, ennuiSheet } from './ennui.ts';
+import { affordable, ennuiSheet, NUMBERS } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
@@ -208,12 +208,21 @@ function askName(id: string) {
   hush();
   aloud(text, 1200 + text.length * 35);
 }
+/** Whether nothing is being said, and somebody would see it if it were. */
+const isSilent = () => !sheet.open && session.away === 0 && !large && waiting.length === 0 && performance.now() >= quiet && voice.checkVisibility();
 /** That the name answers is said once, when nothing else is being said. */
 function tellNames() {
-  if (!pages[shown]!.left || tabs.childElementCount === 0 || knowsNames(session.said) || sheet.open || session.away > 0 || large || waiting.length > 0 || performance.now() < quiet || !wondersAt(session.life, shown)) return;
+  if (!pages[shown]!.left || tabs.childElementCount === 0 || knowsNames(session.said) || !isSilent() || !wondersAt(session.life, shown)) return;
   session.saying('names');
   const text = `“${game.pastimes.get(shown)!.name}”, up there, is a name that answers. Whoever presses it while they are here hears what is still open.`;
   aloud(text, 5000 + text.length * 35);
+}
+/** That something can be kept is said once as well, as soon as there is an end to keep it for. The line leads there. */
+function tellKeeping() {
+  if ((session.said.keeping ?? 0) > 0 || !isOver(session.life) || resting() || !isSilent()) return;
+  session.saying('keeping');
+  const text = `If this life ended now, you could keep ${NUMBERS[placesIn(session.life)]!} things out of it. Nothing ends by looking at what there is.`;
+  aloud(text, 5000 + text.length * 35, false, showEnd);
 }
 
 const nothing = new Nothing();
@@ -399,6 +408,7 @@ function refresh() {
   tellSpent();
   speak();
   tellNames();
+  tellKeeping();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
   const doable = pages[shown]!.ownControls ? [] : game.offers(life, (p, key) => p === shown && !spec.deeds[key]!.slots);
@@ -1455,6 +1465,7 @@ function renew() {
 
 function showEnd() {
   session.catchUp();
+  session.knows('keeping');
   open('What you will remember', choosing(game, session, (keep) => { session.end(keep); renew(); }, () => sheet.close()));
 }
 
