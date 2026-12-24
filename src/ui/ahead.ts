@@ -2,17 +2,17 @@ import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit, HabitDraft } from '../core/types.ts';
+import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { leadFrom, type Lead } from './nobody.ts';
-import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
+import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
 import { countedBy, helps, isOfDays, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
-import { saySoon, soonOf } from './soon.ts';
+import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayInstead, subjectOf, wishBetween } from './wish.ts';
 import { nameIn, sayWord } from './words.ts';
@@ -116,6 +116,9 @@ export function* otherWord(game: Game, session: Session, habits: readonly Habit[
   return { way, say: `With ${more ? `one more card on it, about ${sayWord(game, 'senses', more, life) ?? 'something'},` : `something else in the place of “${sayCard(game, life, it, way.at)}”`} most nights would be better, by ${points(by)}.` };
 }
 
+/** Whether it is known of a habit that it is called and never does anything, neither at night nor in the `next` minutes. One that only takes more ennui than there is would do something. */
+export const isVain = (game: Game, life: Life, { dos }: Pick<Habit, 'dos'>, { idle, asked }: Pick<Verdict, 'idle' | 'asked'>, next: readonly Soon[]): boolean => idle && !!asked && next.length === 0 && takes(game, life, dos).n <= life.ennui;
+
 export interface Ahead {
   el: HTMLElement;
   /** What else there is to say of it, and what is the matter, for whoever has had a few wordings turned down. It has its place before the cards. */
@@ -203,7 +206,7 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
       let rest = '';
       const v = yield* judgeWords(game, session, habits, it, had, (v, say, more) => {
         rest = more;
-        vain = v.idle && !!v.asked && next.length === 0;
+        vain = isVain(game, life, it, v, next);
         tell(v, first && FOUND, say, hooks && v.odds.better > 0 && HOOK);
         tellMore(more);
       });

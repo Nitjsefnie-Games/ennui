@@ -1092,6 +1092,15 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c), ...note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
 
+  /** Nobody pays for what the page knows to come to nothing without being asked once. */
+  function isSure({ currentTarget }: Event, takes: number): boolean {
+    const [button, wording] = [currentTarget as HTMLElement, cardsOf(draft)];
+    if (takes === 0 || button.dataset.sure === wording || !eve?.isVain()) return true;
+    button.dataset.sure = wording;
+    button.textContent = `It never does anything. Have it all the same (${takes} ennui)?`;
+    return false;
+  }
+
   function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {
     const { life } = session;
     const no = isOpen() ? 'It does not know when yet.' : refusal(life, game.pastimes, draft, roomless && 0) ?? '';
@@ -1140,16 +1149,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
-          onclick: (e: Event) => {
-            const [button, wording] = [e.currentTarget as HTMLElement, cardsOf(draft)];
-            // Nobody pays for what the page knows to come to nothing without being asked once.
-            if (cost > 0 && button.dataset.sure !== wording && eve?.isVain()) {
-              button.dataset.sure = wording;
-              button.textContent = `It never does anything. Have it all the same (${cost} ennui)?`;
-            } else if (take(draft)) close(true);
-          },
+          onclick: (e: Event) => { if (isSure(e, cost) && take(draft)) close(true); },
         }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
-        !!or && h('button', { disabled: isOpen() || real > life.ennui || refusal(life, game.pastimes, draft) !== undefined, onclick: () => { if (or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
+        !!or && h('button', { disabled: isOpen() || real > life.ennui || refusal(life, game.pastimes, draft) !== undefined, onclick: (e: Event) => { if (isSure(e, real) && or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();

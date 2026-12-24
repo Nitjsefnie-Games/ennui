@@ -7,13 +7,13 @@ import type { DoCard, HabitDraft, IfCard, WhenCard } from '../src/core/types.ts'
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { judgeWords } from '../src/ui/ahead.ts';
+import { isVain, judgeWords } from '../src/ui/ahead.ts';
 import { blank, movedTo } from '../src/ui/habits.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { soonOf } from '../src/ui/soon.ts';
 import { tellsOf } from '../src/ui/tells.ts';
-import { judgeOne, sayInFull } from '../src/ui/verdict.ts';
+import { judgeOne, sayInFull, sayNoWish, sayVerdict } from '../src/ui/verdict.ts';
 
 /** Whoever writes a habit for a reason of their own is told what comes of it, and not only that nights come to the same. The save is that of somebody who was told so of nine habits in ten, and these are some of theirs. */
 const game = createGame(pastimes, twists, rooms);
@@ -115,4 +115,30 @@ test('one that is written from nothing begins with a deed that fits what it wait
   expect(deed!.p).toBe('hamlet');
   // Whoever has chosen a deed keeps it.
   expect(movedTo(game, life, on('died'), from.dos, () => false)).toEqual(from.dos);
+});
+
+test('what is wanted is answered where nothing clear comes of it, and not beside something that says the opposite', () => {
+  const v = { odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false, word: 'leave', wanted: 'tale hamlet.born' } as const;
+  const births = { of: { p: 'hamlet', key: 'few' }, shows: ['born'], was: 15, now: 24, differs: true, steady: true, never: false };
+  expect(sayNoWish(game, v)).toBe('More births: no clear difference.');
+  expect(sayNoWish(game, { ...v, purpose: births })).toBe('');
+  expect(sayNoWish(game, { ...v, minded: [{ say: 'births', good: true, of: 'hamlet.born' }] })).toBe('');
+  expect(sayVerdict(game, session.life, session.life.habits[0]!, v, 2)).toContain('More births: no clear difference.');
+});
+
+test('what is said of another habit is not said any more once that one rests', () => {
+  const [mine, other] = ['leave-goat', 'leave-wood'].map((key) => session.life.habits.find((x) => x.dos[0]!.key === key)!);
+  expect(whole(judgeOne(game, session, session.life.habits, mine!)).tells?.some((x) => x.h === other!.id)).toBe(true);
+  session.send({ do: 'rest', id: other!.id, on: false });
+  expect(whole(judgeOne(game, session, session.life.habits, mine!)).tells?.some((x) => x.h === other!.id) ?? false).toBe(false);
+});
+
+test('one that never does anything is not sold without a question, and one that is only too dear just now is', () => {
+  const v = { idle: true, asked: true };
+  const { life } = session;
+  const tells = { dos: [does('tell', { who: '@youngest', of: '@last' })] };
+  expect(isVain(game, life, cradle, v, [])).toBe(true);
+  expect(isVain(game, life, cradle, v, [{ after: 60, say: 'give the cradle to Marl' }])).toBe(false);
+  expect(isVain(game, life, cradle, { ...v, asked: false }, [])).toBe(false);
+  expect(isVain(game, { ...life, ennui: 0 }, tells, v, [])).toBe(false);
 });

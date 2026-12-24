@@ -163,15 +163,16 @@ function asItIs(game: Game, session: Session, habits: readonly Habit[], x: Pick<
 function isOutdated(game: Game, session: Session, habits: readonly Habit[], x: Habit, { purpose, minded, wish, tells = [] }: Worth): boolean {
   const eve: Eve = { life: tonight(game, session), habits };
   return (!!wish && nowOf(game, session, eve, wish) !== wish.now) || (!!purpose && isCounted(purpose) && asItIs(game, session, habits, x, true)!.now !== purpose.now)
-    || [...minded.map(({ of, often }) => ({ of, now: often?.now })), ...tells].some(({ of, now }) => !!of && now !== undefined && now !== countOf(game, nightAhead(session), eve, of));
+    || [...minded.map(({ of, often }) => ({ of, now: often?.now })), ...tells].some(({ of, now }) => !!of && now !== undefined && now !== countOf(game, nightAhead(session), eve, of))
+    || tells.some(({ h, now }) => { const on = h === undefined ? undefined : askedOn(nightAhead(session), eve, h); return !!on && Math.round(on.did / on.nights) !== now; });
 }
 /** The same habit with its counts as they are by now. Its number stays, since the evening is the same one. */
 function* recounted(game: Game, session: Session, habits: readonly Habit[], x: Habit, old: Worth, short = false): Generator<void, Worth> {
   const wish = old.wish && movedAlong(old.wish, nowOf(game, session, { life: tonight(game, session), habits }, old.wish));
   // Nights take time: in a list, where it made no difference, it is only said how it is with the others.
-  if (old.idle || (short && !old.purpose?.differs && old.minded.every((y) => !y.often))) return { ...old, wish, purpose: asItIs(game, session, habits, x, old.idle) };
-  const { purpose, minded, tells, unmet } = yield* worthInAll(game, session, habits, x.id, short);
   const { tells: _, unmet: __, ...others } = old;
+  if (old.idle || (short && !old.purpose?.differs && old.minded.every((y) => !y.often))) return { ...others, wish, purpose: asItIs(game, session, habits, x, old.idle) };
+  const { purpose, minded, tells, unmet } = yield* worthInAll(game, session, habits, x.id, short);
   return { ...others, purpose, minded, wish, ...(tells && { tells }), ...(unmet && { unmet }) };
 }
 
@@ -695,7 +696,7 @@ export function sayHinder(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' 
   const quicker = first && first.n * 2 > idle ? life.habits.find((y) => y.id === first.h) : undefined;
   const card = held && held.card <= x.ifs.length && held.n * 2 > idle ? held : undefined;
   const often = (n: number) => (all === 1 ? 'the one time a night that it is called' : `${each(n) >= all ? 'each' : each(n)} of the ${all} times a night that it is called`);
-  if (idle * 2 > asked && quicker) return `: “${nameIn(game, life, quicker)}” is asked before it and has done it already, ${often(first!.n)}`;
+  if (idle * 2 > asked && quicker) return `: “${nameIn(game, life, quicker)}” is asked before it and leaves it nothing to do, ${often(first!.n)}`;
   if (idle * 2 > asked && card) return `: “${sayCard(game, life, x, card.card)}” holds it back, ${often(card.n)}`;
   if (did === 0) return `: it is called ${times(all)} a night, and never does anything`;
   if (idle * 2 > asked && all > 1) return `: it does something ${did < nights ? 'on some nights only' : `only ${times(each(did))}`}, of the ${all} times a night that it is called`;
@@ -711,8 +712,13 @@ export const isAtLoss = ({ ifs }: Pick<Habit, 'ifs'>, { acts, odds, word }: Pick
 /** What else is plainly otherwise because of it, of that which goes this `way`, or whichever that is. What is wanted by now has been asked on more nights, and is told by itself. */
 export const sayElse = (game: Game, life: Life, { tells = [], unmet, wanted }: Pick<Verdict, 'tells' | 'unmet' | 'wanted'>, way?: 1 | -1, than?: readonly [string, string]): string =>
   sayTells(game, life, { tells: tells.filter((x) => (way === undefined || x.way === way) && !(wanted && x.of !== undefined && countedBy(subjectIn(wanted)).includes(x.of))), unmet: way === 1 ? undefined : unmet }, than);
-/** That it does nothing clear for what is wanted most: whoever has said what they want is told so of every habit. */
-export const sayNoWish = (game: Game, { wanted, wish, idle }: Pick<Verdict, 'wanted' | 'wish' | 'idle'>): string => (wanted && !wish && !idle ? `${capital(sayWanted(game, subjectIn(wanted)))}: no clear difference.` : '');
+/** That it does nothing clear for what is wanted most: whoever has said what they want is told so of every habit. Not where just that has been told as clear: it is asked of more nights than all else, and can come to less on those. */
+export function sayNoWish(game: Game, { wanted, wish, idle, purpose, minded, odds }: Pick<Verdict, 'wanted' | 'wish' | 'idle' | 'purpose' | 'minded' | 'odds'>): string {
+  if (!wanted || wish || idle) return '';
+  const it = subjectIn(wanted);
+  const told = [...(purpose?.differs ? countedBy(purpose) : []), ...minded.flatMap((x) => x.of ?? []), ...odds.changes.map((x) => `${x.p}.${x.key}`)];
+  return countedBy(it).some((x) => told.includes(x)) ? '' : `${capital(sayWanted(game, it))}: no clear difference.`;
+}
 /** Of one that there is nothing to be said for, or against: what is otherwise because of it all the same, and then that, or on how many nights there is, and what stands in the way of more. That nothing is otherwise is only said where nothing is. */
 export function sayNeither(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' | 'dos'>, v: Pick<Verdict, 'odds' | 'idle' | 'purpose' | 'called' | 'acts' | 'turned' | 'tells' | 'unmet' | 'wanted'>): string {
   const { odds, idle, purpose, acts, turned } = v;
