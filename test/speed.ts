@@ -52,21 +52,24 @@ function yardstick(): number {
 }
 
 /** Node knows only since 23.9 what one thread has done, and before that what all of them have. */
-const spentSince = (process.threadCpuUsage as typeof process.threadCpuUsage | undefined) ?? process.cpuUsage;
+const used = (process.threadCpuUsage as typeof process.threadCpuUsage | undefined) ?? process.cpuUsage;
 
 /**
- * What the processor had to do for the thread that does the work, however many others it did something for meanwhile. The engine compiles and clears away
- * on threads of its own, for which no player waits: that was a seventh of a month away, and never the same twice. How much of it was the system's is only
- * guessed at by the clock tick, so either part alone can come out a third too short, and the best of many tries would be the luckiest guess.
+ * Milliseconds that the processor has worked for this thread so far, however many others it did something for meanwhile. The engine compiles and clears away on threads of its own, for
+ * which no player waits, and what those do differs from one time to the next. How much of it was the system's is only guessed at by the clock tick, so either part alone can come out a
+ * third too short, and the best of many tries would be the luckiest guess.
  */
-const time = (work: () => void) => {
-  const before = spentSince();
-  work();
-  const { user, system } = spentSince(before);
+export function worked(): number {
+  const { user, system } = used();
   return (user + system) / 1000;
+}
+const time = (work: () => void) => {
+  const before = worked();
+  work();
+  return worked() - before;
 };
 
-/** Milliseconds between two times that the yardstick is laid beside something long, and how often it is laid then: at first it has to be fetched. */
+/** Milliseconds between two times that the yardstick is laid beside something long, and how often it is laid then, in one go: the clock of a thread goes in steps of four milliseconds. */
 const BESIDE = 700;
 const AT_ONCE = 3;
 
@@ -83,9 +86,11 @@ export function pacer() {
   return {
     lay() {
       if (performance.now() < next) return;
-      const some = Array.from({ length: AT_ONCE }, () => time(yardstick));
-      laid.push(Math.min(...some));
-      ms += some.reduce((a, b) => a + b);
+      // At first it has to be fetched, and that is not the machine's fault.
+      ms += time(yardstick);
+      const all = time(() => { for (let i = 0; i < AT_ONCE; i++) yardstick(); });
+      laid.push(all / AT_ONCE);
+      ms += all;
       next = performance.now() + BESIDE;
     },
     ms: () => ms,

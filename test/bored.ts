@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { alone as byItself, edits, keeps, MANNERS, missing, play, sayEdit, wrongs, type Manner, type Run } from './players.ts';
-import { pacer } from './speed.ts';
+import { pacer, worked } from './speed.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -383,7 +383,7 @@ function main(args: string[]): number {
   /** Every step of every player goes through here, so the yardstick is laid beside all that they do. */
   const game: Game = { ...plain, step: (...args) => (pace.lay(), plain.step(...args)) };
   /** Seconds of processor time so far, without those of the yardstick. */
-  const spent = () => process.cpuUsage().user / 1e6 - pace.ms() / 1000;
+  const spent = () => (worked() - pace.ms()) / 1000;
 
   const firstLives = new Map<string, Life>();
   for (const manner of players) {
