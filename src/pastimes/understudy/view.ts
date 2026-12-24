@@ -50,7 +50,8 @@ const DONE: Readonly<Record<string, [there: string, here: string, would: string]
   light: ['a match was struck', 'a match is struck', 'a match would have been struck'], feed: ['it was fed', 'it is fed', 'it would have been fed'],
   shield: ['a hand went up', 'a hand goes up', 'a hand would have gone up'], trim: ['the wick was trimmed', 'the wick is trimmed', 'the wick would have been trimmed'],
 };
-const HOW = 'Next door they have your candle, and these cards of yours see to it. Change one, so that it goes dark and they do not know why.';
+const WHOSE = 'Next door they have your candle, and these cards of yours see to it.';
+const HOW = `${WHOSE} Change one, so that it goes dark and they do not know why.`;
 const DRAW = 'A ring for each time they ask this card, the big ones tonight. Draw a curtain over some of them: there it says no.';
 const RULE = 'They find a card if, on one of their evenings, it goes out once more than it did, or stays dark half a minute longer.';
 
@@ -438,13 +439,14 @@ export const understudyView: View = {
       if (root.dataset.is !== 'before' || s.tonight!.goal.kind === 'whose') return;
       const canvas = strips.querySelector<HTMLCanvasElement>('.tonight canvas');
       if (!canvas?.clientWidth || !isSharp(canvas)) return;
-      if (isNew && !opened && s.end === 0) going ??= { since: ms, over: false, night: live(host.beside()!, s.tonight!, s.wall) };
+      if (!isNew || s.end > 0) return;
+      if (!opened) going ??= { since: ms, over: false, night: live(host.beside()!, s.tonight!, s.wall) };
       if (going && page) going.over = true;
       const goes = !!going && !going.over;
       if (!goes && !(fresh && page === 'tonight')) return;
       const night = goes ? going!.night : live(host.beside()!, s.tonight!, s.wall);
       const acts = actsOf(night);
-      const now = goes ? momentOf(acts, ms - going!.since, reduced()) : { t: at, h: acts.findLast((x) => x.at <= at && x.at > at - 30)?.h ?? 0, done: true };
+      const now = goes ? momentOf(acts, Math.max(0, ms - going!.since), reduced()) : { t: at, h: acts.findLast((x) => x.at <= at && x.at > at - 30)?.h ?? 0, done: true };
       if (!now) going!.over = true;
       paint(canvas, night, s.tonight!, [], goes ? undefined : at, true, { goes: now, mist: goes });
       for (const el of wall.querySelectorAll<HTMLElement>('.pinned')) el.classList.toggle('at-it', el.dataset.key === `card${now?.h}`);
@@ -496,7 +498,7 @@ export const understudyView: View = {
       const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`)
         : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight${tricks(open).length > 0 ? ', or they know it' : ''}.`
         : chosen ? uses!.size === 0 ? `Nothing that this card could ask does anything tonight${tricks(open).length > 0 ? ', but for what they know' : ''}.` : tricks(open).length > 0 ? `This card has fooled them already, ${fooledWith(tricks(open))}. They know that.` : DRAW
-        : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 && (opened || !isNew) ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : HOW);
+        : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 && (opened || !isNew) ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : both || kind === 'burn' ? WHOSE : HOW);
       now.replaceChildren(gone && `${gone} `, text, ...(told && told !== text ? [h('span', { class: 'unseen' }, ` ${told}`)] : []));
       said.replaceChildren();
       if (sure) {
