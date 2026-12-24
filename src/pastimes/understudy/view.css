@@ -81,8 +81,10 @@
 .nextdoor .pinned.open { font-size: 0.92rem; line-height: 1.22; transform: none; min-height: 0; padding: 9px 10px 6px; }
 .nextdoor .pinned.open:has(p) { display: flex; gap: 4px; align-items: center; min-height: 50px; padding: 6px 6px 4px 10px; }
 .nextdoor .pinned.open p { flex: 1; }
+/* One that asks a lot takes the whole width, or it would be as high as three. */
+.nextdoor[data-is='before'] .pinned.wordy { grid-column: 1 / -1; }
 /* What can do nothing tonight hangs further back. */
-.nextdoor .pinned.far { background: var(--bare); color: var(--dim); box-shadow: none; }
+.nextdoor .pinned.idly { background: var(--bare); color: var(--dim); box-shadow: none; }
 .nextdoor .pinned.open mark { background: linear-gradient(transparent 55%, #ffd98a 55%); color: var(--red); }
 .nextdoor .pinned.bare { background: var(--bare); box-shadow: inset 0 0 6px rgb(255 255 255 / 0.8); color: var(--dim); }
 .nextdoor .none { min-height: 46px; font-size: 0.86rem; }
@@ -92,11 +94,11 @@
 .nextdoor .lines { flex: none; display: flex; flex-direction: column; gap: 3px; user-select: none; -webkit-user-select: none; }
 .nextdoor .lines[hidden], .nextdoor .whens[hidden] { display: none; }
 .nextdoor .line { display: flex; gap: 4px; height: 38px; }
-.nextdoor .line .named { flex: 0 0 66px; min-height: 0; padding: 0 2px; font-size: 0.82rem; line-height: 1.1; }
-.nextdoor .line .named small { display: block; font-size: 0.75rem; font-weight: 700; }
-.nextdoor .line .named small:empty { display: none; }
-.nextdoor .line.changed .named { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
-.nextdoor .line.pale .named, .nextdoor .whens .pale { color: var(--dim); background: var(--bare); border-style: dashed; }
+.nextdoor .line .sensed { flex: 0 0 66px; min-height: 0; padding: 0 2px; font-size: 0.82rem; line-height: 1.1; }
+.nextdoor .line .sensed small { display: block; font-size: 0.75rem; font-weight: 700; }
+.nextdoor .line .sensed small:empty { display: none; }
+.nextdoor .line.changed .sensed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
+.nextdoor .line.pale .sensed, .nextdoor .whens .pale { color: var(--dim); background: var(--bare); border-style: dashed; }
 .nextdoor .drawn { position: relative; flex: 1; min-width: 0; touch-action: pan-y; cursor: ew-resize; box-shadow: 0 0 0 1px var(--plum); }
 .nextdoor .line.pale .drawn { box-shadow: 0 0 0 1px var(--edge); }
 .nextdoor .drawn canvas { position: static; display: block; width: 100%; height: 100%; }
@@ -121,6 +123,9 @@
   .nextdoor[data-is='over'] .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
   [data-pastime='understudy']:has(.nextdoor[data-is='before'], .nextdoor[data-is='over']) > :is(.offers, .bar) { display: none; }
   .nextdoor[data-is='before'] .eve.tonight { flex-grow: 1.6; }
+  .nextdoor[data-is='before'] .papered { gap: 5px 8px; grid-auto-flow: dense; }
+  .nextdoor[data-is='before'] .pinned { min-height: 40px; padding: 7px 7px 2px; font-size: 0.75rem; }
+  .nextdoor[data-is='before'] .none { min-height: 40px; }
   /* Whoever draws has the picture before them, and all four lines. */
   .nextdoor:is([data-is='writing'], [data-is='pages writing']) { gap: 4px; }
   .nextdoor:is([data-is='writing'], [data-is='pages writing']) .wish { padding: 2px 8px; font-size: 0.8rem; }

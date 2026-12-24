@@ -810,21 +810,32 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule. It is said as soon as a card would do it tonight, and
   each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.
 - **An evening is a strip of light,** twenty minutes long: the tallow stands in it, the wick is a line across it, draughts arrive from above, the hand is
-  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by, which steps up and is led down to its ring where it would touch the one before it. On a phone tonight with the changed card takes the place of tonight, so that there is room for the numbers. A ring that is
-  pressed says all four numbers at that minute, each beside the least and the most that this card saw on their evenings. A filled red ring is a no,
-  and nothing else there is red: whoever comes has a green shape of their own, and the upper edge is hatched for as long as the matches are away.
-  What is changed about a card stays so, whatever else on it is looked at and whichever card is opened meanwhile, until the same press takes it back. Only one thing may be another one tonight, so a second takes the place of the first, and that is said.
-  What tonight would look like is shown before the card is slipped in, and when nothing comes of a no, what kept it from it: the flame was strong
-  enough for a gust, or the card was asked again in time. What becomes of their evenings has to be thought.
-- **What is wanted** changes. First it is two minutes of darkness, whenever. From the seventh evening on somebody may pass, and it has to go out
-  just then: a match mends the dark, but not having been seen. Later somebody sits down opposite for two minutes, or two pass, and the second has to see
-  it burn. A blink is what brings in the hand and the trimming: under it three times as many evenings need a thought as under darkness alone.
+  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once. A filled red ring is a no; whoever comes has a green shape of their own, and the upper edge is hatched for as long as the matches are away.
+- **All that a card could ask is four lines,** wick, tallow, air and draught, with a mark on each for every time the card was asked: tonight's on top, and one row below it for each evening of their book. A curtain is drawn in from the left (*at least*) or the right (*under*), and the
+  card says no to whatever is under it. So a number that stands out is seen at a glance, on all four at once, and nobody turns over pictures to find it. A ring that is pressed lights up on all four lines, with its numbers. Without a finger to draw with the name of a line draws its curtain, and plus and minus move it.
+- **What can do nothing tonight is pale:** a line, another *when*, a whole card on the wall. That says nothing about their book.
+- **What is tried is shown everywhere as it would have been:** tonight, and each evening of their book, with a red frame round what would show the card up and the minute beside its name. The card can be slipped in all the same, and is found. What is changed about a card stays so,
+  whatever else is looked at meanwhile. Only one thing may be another one tonight, so a second takes the place of the first, and that is said. When nothing comes of a no, what kept it from it is said: the flame was strong enough for a gust, or the card was asked again in time.
+- **What is wanted** is never what was wanted the evening before, and nine things can be:
+
+  | | what it asks of whoever thinks about it |
+  |---|---|
+  | two minutes of darkness, whenever | which number tonight has and no other evening |
+  | it goes out as somebody passes | a match mends the dark, but not having been seen: the hand and the scissors |
+  | dark for as long as somebody sits opposite, or for the first of two who pass and not for the second | the minute, and how long it lasts |
+  | two minutes with two cards | one of them puts it out, and the other keeps it from being lit. Changed cards act together, and the first alone already shows what it does. They never make out which it was, so they learn nothing |
+  | two minutes, with one card within reach | what can be done with that one. They sit under the others |
+  | two minutes, with a page from behind the clock | only its draughts and visitors are heard through the wall. Something gets past the other two and not past that one, so the smallest no is the safest. A card that it shows up comes back with that evening, and from then on it can be read |
+  | light for somebody who passes | a good turn: it would be out just then |
+  | whose card it was | it is dark already, and somebody else has been at a card. Nothing is changed. Whoever reads the picture sees what was not done, and points at the card, once |
+
+  It is the fox, who likes it dark: earth on a pin, a red hair, a hen that is missing, four small prints on the wall between, and on the seventh evening it sits there. After that it goes on, and leaves an egg.
 - **Who comes** is somebody who blows, a gale, too much tallow, somebody who borrows the matches. Nobody comes who has nothing to do with it.
 - **Thoughts.** The deal knows how each answer is found: a number or a kind of draught that stands out, two noes in a row, a hand that would have been down
   anyway, a flame that stands a sigh or a gust, a hand without air, too much tallow, a wick that is left long, a *when* for each kind of card, something
-  they wrote themselves. Each comes twice at most, the second time in other company. Three evenings can be looked up, and after that one or two more. An
-  evening is dealt only when the no that counts can be seen on it as it stands, shortly before what comes of it.
-- **Nothing for tonight** can be said, and be right, twice: once on the twin of an evening in their book, and once on an evening of its own.
+  they wrote themselves. None comes twice in a row, and each comes twice at most, the second time in other company. An evening is dealt only when the no that counts can be seen on it as it stands, shortly before what comes of it, and when no more than nine
+  things on the whole wall do anything for it: with more it would be a search.
+- **Nothing for tonight** can be said, and be right. Then five things at most do anything, so it is soon plain that their book shows up each. It asks before it is so, since the evening is over with it.
 - **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
 - **They write as well,** four times. They write whatever makes everything go best, so they get better because of the player, and the better it burns, the more
   there is to think about. What they know hangs on the card that it was about, and goes with it.
@@ -834,15 +845,16 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   rolled, and so is right as often as a guess. Right or wrong, the no that did it is shown. It comes twice at most, only when there is something to choose, and once
   more to somebody who has been out.
 - **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
-  player has had. They also choose the evening to keep and leave the neighbour alone.
+  player has had. They also choose the evening to keep, leave the neighbour alone, and point at the card that was called last before it went dark, or oftenest for nothing. Of sixteen such evenings the first was right on six, and the second on fourteen.
 - **Drift:** what has fooled them is known, so a habit that always looks for the same finds nothing until they write that card anew.
 - **Crack:** after fifteen evenings they hang up one of the player's cards themselves, and it goes dark while somebody passes. The next evening it is the same card
   at the same minute. On the third nobody looks after anything: the cards are down, and one is left, *when somebody comes over, strike a match*.
-- **Pace:** an evening takes one to four minutes, the whole of it about forty.
+- **Pace:** an evening is meant to take one or two minutes, and the whole of it half an hour.
+- **What is heard next door** is another thing for each kind of evening, and is told in turn. After the last line it begins again.
 - **Taking home:** they have looked at the player's wall as well, and there is a card of theirs that they would put there. It opens in the editor.
 - **Whoever has sat there.** Some pages of their book are in nobody's hand: when they could not be bothered, somebody from the village sat with the candle. Once the player has been over there, whose evenings these are can be found out.
   - *The verb turns round.* A page shows an evening as it went, and below it the same evening by four cards that the player writes, beginning with what anybody would. Several things on a card can be changed before it is written down. It says where the two part and over what: “They part at 5:51: by your cards it is fed, and there nobody did.” Whoever opens the card sees a white ring for
-    each time that somebody did it on the page, a red one for each time that they did not, a dot where they could not have, and a triangle where they did it without being asked. So a rule is read off what somebody has done: fed at 1.4, 3.2, 2.4, 1.6 and 3.4, and not at 5.2, 4.0 and 6.0.
+    each time that somebody did it on the page, a red one for each time that they did not, a dot where they could not have, and a triangle where they did it without being asked. The four lines show the same of every page that lies open, so a rule is read off them: where the red ones stand together at one end, a curtain goes over them.
   - *Three pages each.* The next one is turned for nothing if it goes by the cards, and takes 8 ennui if it does not, and 4 more each time. So it pays to think about which of three numbers it is before turning. For each evening on which it went dark next door one page is free, whatever is on it.
   - *They are people of the village,* each with the temper that they have there, and by name where somebody of that temper is alive. Seven of ten turn up in a life, the plain ones first:
 
@@ -865,8 +877,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     home, whoever fools them finds what is wrong with them, and what the neighbour then writes can hang at home.
   - *Habits* write what the pages say on the card over which they part, with the smallest, the largest or a middle one of the numbers that fit, turn the next page, and have somebody sit there. At night they get to the end of three pages, and who it was is told when somebody is back.
   - Each of them is two or three minutes of reading. Whoever reads every page and always takes the middle number pays 0 to 16 ennui for all eight, beside the 40.
-- **The evenings after that** want something else each time: that it goes out before somebody, a long darkness, one of two, somebody who sits there, or nothing, and every other time they are over here. Before, there were only the first two, and of 24 evenings on an old save five to seven
-  had a book of one page or none, since nothing new was found on the same five cards. What has been thought of counts as new again after eight evenings.
+- **The evenings after that** go round a dozen things, no two alike beside each other, and every third time they are over here. What they asked about there the last time they do not ask about again, and no card is tried a second time while there is another. What has been thought of counts as new again after eight evenings.
 - **What cannot be pressed** says why when it is: “They know that one: a card like it has fooled them here.”
 - **Whoever has been here before** finds that they know what everybody asks a card first, that they have hung up one of their own, and that people pass from the
   first evening on. It takes half as many evenings.
