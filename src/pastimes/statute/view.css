@@ -25,6 +25,22 @@
   [data-pastime='statute'] > .bar > .deed { flex: 0 1 auto; flex-direction: row; max-width: none; }
   [data-pastime='statute'] > .bar > .deed button { min-height: 48px; width: auto; min-width: 8rem; padding: 0.2em 0.8em; line-height: 1.15; }
 }
+/* A petition is read and answered beside the board. */
+#game[data-pastime='statute'] > .bar > .deed:has(> :is([data-key='hear'], [data-key='grant'], [data-key='refuse'])) { display: none; }
+/* The morning has one place, and nothing else ever comes there: whoever has let one day go after the other has a finger on it. On a phone all else stands on its left, and otherwise on its right. */
+@media (max-width: 40rem) {
+  #game[data-pastime='statute'] > .bar { grid: auto / repeat(4, minmax(0, 1fr)); grid-auto-flow: row; }
+  #game[data-pastime='statute'] > .bar button { grid-column: 1 / span 2; }
+  #game[data-pastime='statute'] > .bar [data-key='hire'] { grid-area: 1 / 1; }
+  #game[data-pastime='statute'] > .bar [data-key='send'] { grid-area: 1 / 2; }
+  #game[data-pastime='statute'] > .bar [data-key='morning'] { grid-area: 1 / 3 / auto / span 2; }
+}
+@media (min-width: 40.01rem) {
+  #game[data-pastime='statute'] > .bar { max-width: none; justify-content: flex-start; padding-left: calc(50% - 7rem); }
+  #game[data-pastime='statute'] > .bar > .deed { order: 1; }
+  #game[data-pastime='statute'] > .bar > .deed:has(> [data-key='morning']) { order: 0; flex: none; width: 14rem; }
+  #game[data-pastime='statute'] > .bar:not(:has([data-key='morning']))::before { content: ''; flex: none; width: 14rem; }
+}
 [data-pastime='statute'] > .bar small { font-size: 0.7rem; min-height: 0; }
 
 .slate .left { flex: 1 0 auto; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.07), transparent 55%), radial-gradient(ellipse at 80% 70%, rgb(255 255 255 / 0.05), transparent 50%), var(--slate); border: 7px solid #8b6239; border-radius: 4px; box-shadow: inset 0 0 0 1px #1a2421, 0 1px 0 #b98a58; }
@@ -33,7 +49,12 @@
 .slate .board { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 8px; display: flex; flex-direction: column; scroll-snap-type: y proximity; scroll-padding: 4px; scrollbar-width: none; }
 .slate .lines li { scroll-snap-align: start; }
 .slate { --ground: var(--slate); }
-.slate .goes-on > button { box-shadow: 0 0 8px 4px var(--slate); }
+/* What says that there is more has a row of its own under what goes on, and lies on no word. Both ways share it, so that nothing moves when one of them comes. */
+.slate .goes-on { display: grid; grid-template: minmax(0, 1fr) auto / 1fr auto; }
+.slate .goes-on > section { grid-column: 1 / -1; }
+#game .slate .goes-on > button { position: static; grid-row: 2; justify-self: end; margin: 1px 4px 2px; min-height: 24px; line-height: 24px; }
+#game .slate .goes-on > .over { grid-column: 1; }
+#game .slate .goes-on > .under { grid-column: 2; }
 .slate .lines { list-style: none; margin: auto 0; padding: 0; width: 100%; }
 .slate .lines li { font-size: 1.42rem; line-height: 1.75; text-align: center; }
 .slate .board:is([data-n='2'], [data-n='3']) li { font-size: 1.08rem; line-height: 2; text-align: left; }
@@ -204,6 +225,8 @@
 .slate .did b { font-weight: normal; }
 .slate .side-a b { color: var(--blue); }
 .slate .side-b b { color: var(--pink); }
+/* The answers come where this one is not. */
+.slate .apart { justify-content: flex-end; }
 .slate .costly { flex-direction: column; }
 .slate .acts button > small { display: block; font-size: 0.78rem; color: var(--dim); }
 
