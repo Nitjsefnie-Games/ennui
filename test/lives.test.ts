@@ -700,6 +700,11 @@ test('it can be told to write down only what goes wrong, or nothing, and a life 
   };
   expect(new Set(writes('bad'))).toEqual(new Set([true]));
   expect(writes('none')).toEqual([]);
+  // Nor does it think of anything while nobody is there, whoever would read it.
+  const none = whole.step(life, { do: 'deed', p: 'foretold', key: 'pencil', args: { how: 'none' } });
+  const ill: Habit = { ...none.habits[0]!, on: true, when: { p: 'foretold', key: 'ill' } };
+  const gone = whole.step({ ...none, habits: [ill] }, { do: 'pass', to: none.now + 20_000 });
+  expect(gone.pastimes.foretold!.next - gone.now).toBeGreaterThan(600);
 });
 
 /** A life under these rules in which nothing but these habits has been written, with room for them and every word on them known. */
