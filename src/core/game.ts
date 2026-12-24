@@ -698,7 +698,12 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
 
     /** Lets the rules of this life hear of what was done. */
     function did(what: Parameters<NonNullable<Twist['did']>>[1]) {
-      for (const x of rules.did) x.ask(mine(x.home), what, x.ctx);
+      // Written out, since it is done a hundred thousand times in a month.
+      for (let i = 0; i < rules.did.length; i++) {
+        const { home, ask, ctx } = rules.did[i]!;
+        if (!home.own) takeOver(home);
+        ask(home.place.s, what, ctx);
+      }
     }
 
     /** Returns the deeds that could be done, as `carryOut` does. One that is `asked` by a rule of this life does not get to say that it would rather not. */
