@@ -49,8 +49,10 @@ export class Worked {
 /** Whether these are one and the same. */
 export const isSame = (a: Pick<Tale, 'at' | 'p' | 'kind'>, b: Pick<Tale, 'at' | 'p' | 'kind'>): boolean => a.at === b.at && a.kind === b.kind && a.p === b.p;
 
+/** From these weights on a line is left standing for longer: one that somebody would be sorry to miss, and one that is grave. */
+const [GOOD, GRAVE] = [5, 12];
 /** Milliseconds for which a line is left standing. What somebody has worked for they read to its end, and have to look up first. */
-export const readingTime = (letters: number, earned: boolean, grave: boolean): number => (earned ? 5000 + letters * 60 : (grave ? 5000 : 1200) + letters * 35);
+export const readingTime = (letters: number, earned: boolean, w = 0): number => (earned ? 5000 + letters * 60 : (w >= GRAVE ? 5000 : w >= GOOD ? 3000 : 1200) + letters * 35);
 
 /** What is said next, by how much it matters to whoever is there: 0 is first, and what is not said yet has none. */
 export function turnOf({ large, earned, help, here, grave, silent }: Record<'large' | 'earned' | 'help' | 'here' | 'grave' | 'silent', boolean>): number {

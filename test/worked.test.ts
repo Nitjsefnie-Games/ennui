@@ -104,8 +104,10 @@ test('what somebody has worked for comes first and stands the longest, and troub
   expect(order).toEqual(order.toSorted((a, b) => a - b));
   expect(new Set(order).size).toBe(6);
   expect(turnOf(no)).toBe(Infinity);
-  expect(readingTime(100, true, false)).toBeGreaterThan(readingTime(100, false, true));
-  expect(readingTime(100, true, false)).toBeGreaterThan(10_000);
+  expect(readingTime(100, true)).toBeGreaterThan(readingTime(100, false, 12));
+  expect(readingTime(100, true)).toBeGreaterThan(10_000);
+  // What somebody would be sorry to miss stands for longer than talk, and what is grave for longer still.
+  expect([0, 4, 5, 11, 12].map((w) => readingTime(100, false, w)).toSorted((a, b) => a - b)).toEqual([4700, 4700, 6500, 6500, 8500]);
 });
 
 test('a line can be had back for a while, and having one back does not lose the other', () => {
