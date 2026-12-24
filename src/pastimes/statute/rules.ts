@@ -16,7 +16,7 @@ import { TRICKS } from './more.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
 import { speak, told as worded } from './tongue.ts';
 import { WANTS } from './wants.ts';
-import { EXCEPT, isCoined, keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, WHY, type Kind } from './words.ts';
+import { COINED, EXCEPT, isCoined, keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, WHY, type Kind } from './words.ts';
 
 /** Seconds without anybody there after which nobody thinks of anything new. */
 const ALONE = 30;
@@ -659,7 +659,8 @@ function dawn(s: Statute, ctx: Ctx) {
 function lets(s: Statute, law: Law) {
   for (const way of s.last.fest!.ways) for (const atom of way.split(' ').slice(1, 3)) {
     const word = law[kindOf(atom)];
-    if (word !== atom && meanings(s)(word, atom)) set(s, count(atom, word, false));
+    // A word that somebody has told you keeps what it has meant from the first day.
+    if (word !== atom && meanings(s)(word, atom) && !COINED[word]?.includes(atom)) set(s, count(atom, word, false));
   }
   law.used = s.day;
 }
@@ -1592,6 +1593,7 @@ export const statute: Pastime<Statute> = {
         unheard(s, ctx, 'granted');
         leaves(s, ctx);
         grant(s, ctx);
+        costs(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');
         speak(s, ctx, 'granted', 3, { who: by, what, ...yes({ habit: nameOf(ctx), yours: ctx.habit === 0, line: edit.do !== 'strike' }) });

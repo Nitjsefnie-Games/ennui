@@ -211,6 +211,7 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
   const least = Math.min(...right.map((y) => y.left.sooner.length));
   const found: Advice['wrong'] = [];
   const look = (moves: Move[]) => {
+    if (moves.some((m, i) => moves.slice(0, i).some((n) => unsays(n, m)))) return;
     const then = taken(s, moves, name);
     const left = then && missing(then, x);
     if (!left || tried.has(markOf(then)) || (first && !custom && !forbidder(boardOf(then), first))) return;

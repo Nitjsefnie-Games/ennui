@@ -53,10 +53,10 @@ export interface Dares {
   next: number;
   /** Who it was the last time. */
   was: string;
-  /** How the last one has ended, until a hand has let it be morning after that: who has won, which mornings were whose, and what has come of it. */
+  /** How the last one has ended, until a hand has let it be morning after that, or for some days where habits do: who has won, which mornings were whose, and what has come of it. */
   done: Ended | null;
 }
-export interface Ended { who: string; law: string; marks: string; won: boolean; came: 'favour' | 'large' | 'mends' | 'custom'; act: string; stake: number }
+export interface Ended { day: number; who: string; law: string; marks: string; won: boolean; came: 'favour' | 'large' | 'mends' | 'custom'; act: string; stake: number }
 export const noDares = (): Dares => ({ open: null, owes: [], large: [], minds: [], asks: 0, next: 0, was: '', done: null });
 
 /** Whoever has so many mornings first has it. */
@@ -171,6 +171,7 @@ export function challenges(s: Statute, ctx: Ctx, after: readonly string[], turnT
     if (!is) continue;
     if (want !== p.want) turnTo(p, want);
     p.dares = true;
+    s.dares.done = null;
     s.dares.open = { who: p.name, ...is, on: false, day: s.day, marks: '', said: 0, at: 0, more: 0, last: '', did: '' };
     ctx.first('rule', 'dare');
     speak(s, ctx, 'dares', 12, { who: p.name, law: sayLaw(s.laws.find((l) => l.id === is.line)!) });
@@ -244,6 +245,7 @@ export function repays(s: Statute, ctx: Ctx, seen: boolean, turnTo: (p: Person, 
 export const owed = (s: Statute): string | undefined => { const i = worst(s); return i >= 0 ? `p${i}` : undefined; };
 /** A day has been lived. `seen` says that somebody was there. Where nobody waits for a favour whoever has lost mends their ways, as they had staked: `mends` gives them something else to want. */
 export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean, mends: (p: Person) => void) {
+  if (s.dares.done && s.day - s.dares.done.day >= ASKED) s.dares.done = null;
   const d = s.dares.open;
   if (!d) return;
   const law = s.laws.find((l) => l.id === d.line);
@@ -276,7 +278,7 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
 function ends(s: Statute, ctx: Ctx, d: Dare, won: boolean, came: Ended['came']) {
   const line = s.laws.find((l) => l.id === d.line)!;
   over(s, REST);
-  s.dares.done = { who: d.who, law: sayLaw(line), marks: d.marks, won, came, act: d.last, stake: d.stake ?? 0 };
+  s.dares.done = { day: s.day, who: d.who, law: sayLaw(line), marks: d.marks, won, came, act: d.last, stake: d.stake ?? 0 };
   ctx.first('rule', won ? 'dare-won' : 'dare-lost');
 }
 function wins(s: Statute, ctx: Ctx, d: Dare, early: boolean, mends: (p: Person) => void) {

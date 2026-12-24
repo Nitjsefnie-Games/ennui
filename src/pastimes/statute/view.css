@@ -140,6 +140,7 @@
 .slate .panel .tabs2 [aria-pressed='true'] { border-color: var(--yellow); color: var(--yellow); }
 .slate .means { gap: 5px; }
 .slate .panel .means button { min-height: 38px; padding: 0 0.6em; font-size: 0.86rem; }
+.slate .panel :is(.means, .instead) button > small { display: block; font-size: 0.72rem; color: inherit; }
 .slate .means i { font-style: normal; margin-right: 0.35em; }
 .slate .means [aria-pressed='true'] { background: var(--chalk); color: var(--slate); opacity: 1; }
 .slate .means [aria-pressed='false'] { background: none; border: 1px dashed var(--edge); color: var(--dim); }
