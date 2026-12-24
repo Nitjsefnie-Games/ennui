@@ -263,7 +263,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed .row { margin: 8px 0 2px; }
 /* Whoever looks for one has only what they have found before them. */
 :has(> .finding) > :not(.finding) { display: none; }
-.find-one { margin-bottom: 10px; }
+/* The field stays under the finger that writes in it, however few there are. */
+.sheet:has(.finding) { height: 86dvh; }
+.find-one { margin: 4px 0 10px; }
 .find-one input { width: 100%; min-height: 44px; background: #0f0a06; border: 1px solid var(--edge); border-radius: 8px; padding: 0.4em 0.6em; }
 .find-one input::placeholder { color: var(--dim); opacity: 1; }
 .find-one > .note { margin: 6px 0; }

@@ -145,7 +145,7 @@
 /* The board hangs with its back to whoever wrote it, and everybody goes along with them for a day. */
 .slate[hidden] { display: none; }
 @media (max-width: 59.99rem) { .slate.words.invites .folk { display: none; } }
-.slate .beside { color: var(--pink); font-size: 0.72em; white-space: normal; }
+.slate .beside { color: var(--pink); font-size: 0.78em; white-space: normal; }
 .slate .lines .rests { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 1px; }
 .slate .rests .beside { display: inline-block; text-decoration: none; }
 .slate .panel .instead > .dim { flex: 1 0 100%; margin: 0; }
