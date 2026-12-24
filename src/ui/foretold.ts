@@ -21,7 +21,7 @@ export function withIt(session: Pick<Session, 'life'>, draft: HabitDraft): { x: 
 }
 /** What the list says of one, for whoever has still to say whether they want it: first what to do, so that it stands there also where the rest is cut off. Of one that does nothing only that is said, since what it has done before now is not known here. */
 export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit, v: Verdict, [yes, no]: Answers): string => v.idle && v.word === 'leave' ? `${v.asked ? 'It does nothing' : 'Nothing calls it'} on nights like this one.`
-  : `${numberOf(v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it\./, yes).replace(/^Let it rest\./, no).replace(/^It can stay\./, 'It makes little difference.')}`.trim();
+  : `${numberOf(v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it\./, yes).replace(/^Let it rest\./, no).replace(/^It can stay\./, 'It makes little difference.').replace(/^Nothing hangs on it\./, 'It makes no difference, with it or without it.')}`.trim();
 
 /** A line beside something that is offered, with the same number and the same words that it has in the list once it is there. Nothing where nobody can know. `work` finds out. */
 export function foretold(game: Game, session: Session, draft: HabitDraft, answers: Answers): { el: HTMLElement; work: Generator<void, void> } | undefined {
