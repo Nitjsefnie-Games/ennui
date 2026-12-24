@@ -19,9 +19,10 @@ const text = readFileSync(new URL('./saves/v22-pastime-2.json', import.meta.url)
 const saved = (): Life => read(text, game.pastimes).life;
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
+const [CANDLES, FEASTS, SONG] = [1, 8, 32];
 const of = (place: Place, n: number): Place[] => Array.from({ length: n }, () => place);
 
-/** Grown people in the middle of their lives, who know nothing and go home with nobody, on this day of the tenth year. */
+/** Grown people in the middle of their lives, who know a song for bad nights and nothing else, and go home with nobody, on this day of the tenth year. */
 function town(places: readonly Place[], on: number, over: Partial<Hamlet> = {}): Life {
   const life = structuredClone({ ...saved(), habits: [], taken: [], ennui: 0 });
   const s = village(life);
@@ -29,8 +30,9 @@ function town(places: readonly Place[], on: number, over: Partial<Hamlet> = {}):
   const today = YEAR * 9 + on;
   Object.assign(s, { day: today, grain: 800, fuel: 900, soil: 1000, open: ['field', 'wood', 'chandlery', 'hill', 'school', 'edge'], lost: [], gone: {}, near: {}, dead: [], losses: [], choice: '', waits: '', holder: 0, thing: false, cough: 9999, holy: '', customs: ['lantern'], years: 0, grace: 0, told: {}, laid: 1, undo: null, eyes: [], loans: [],
     without: { who: '', days: 0, hand: false, till: 0, by: 0, made: 0, ate: false }, word: { who: 0, given: false, till: 9999 }, hunger: { ...s.hunger, why: '', due: '', times: 0, sown: { from: 0, till: 0, of: 10 } }, bench: { made: 1, at: '' }, ...over });
-  s.bucket = { ...s.bucket, at: '' };
-  s.people = places.map((at, i): Person => ({ ...structuredClone(like), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: 'field', at, born: today - 9 - (i % 5), till: today + 40, since: today - 5, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, hurt: 0, ill: 0, had: today, sulks: false, asked: 0, moved: 0, kept: true, held: 0, by: 0 }));
+  // Nobody falls out with anybody, so nobody is hit.
+  s.bucket = { ...s.bucket, at: '', whose: 'nobody' };
+  s.people = places.map((at, i): Person => ({ ...structuredClone(like), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: at, at, born: today - 9 - (i % 5), till: today + 40, since: today - 5, parents: [], love: 0, hate: 0, knows: SONG, lesson: 0, hurt: 0, ill: 0, had: today, sulks: false, asked: 0, moved: 0, kept: true, held: 0, by: 0 }));
   s.next = 2000;
   return life;
 }
@@ -59,7 +61,7 @@ test('once things have been lost before it is said how far somebody had got with
   const moves = (hand: boolean, whom: string) => {
     const life = town([...of('chandlery', 2), ...of('field', 5)], 3, { gone: { feasts: 1 } });
     const [master] = village(life).people as [Person];
-    master.knows = 1;
+    master.knows |= CANDLES;
     const habit = fresh({ name: 'Clear the place', when: { p: 'hamlet', key: 'tired' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: whom, to: 'field' } }] }, 900, 0);
     let now: Life = { ...life, habits: [habit] };
     for (let i = 0; i < 4; i++) now = day(now);
@@ -84,12 +86,12 @@ test('once things have been lost before it is said how far somebody had got with
 
 test('whoever knew several things and had nobody to learn them is said to have, and six days beside somebody are enough', () => {
   const life = town([...of('chandlery', 1), ...of('field', 5)], 3, { gone: { feasts: 1 } });
-  Object.assign(village(life).people[0]!, { knows: 1 | 8, till: village(life).day + 1 });
-  expect(whyLost(village(day(life)), 'candles', [])).toContain('Nobody had got as far as that with N0, who knew two things');
+  Object.assign(village(life).people[0]!, { knows: CANDLES | FEASTS | SONG, till: village(life).day + 1 });
+  expect(whyLost(village(day(life)), 'candles', [])).toContain('Nobody had got as far as that with N0, who knew three things');
   let now = town([...of('chandlery', 2), ...of('field', 5)], 3);
-  village(now).people[0]!.knows = 1;
-  for (let i = 0; i < 6; i++) { expect(village(now).people[1]!.knows).toBe(0); now = day(now); }
-  expect(village(now).people[1]!.knows).toBe(1);
+  village(now).people[0]!.knows |= CANDLES;
+  for (let i = 0; i < 6; i++) { expect(village(now).people[1]!.knows).toBe(SONG); now = day(now); }
+  expect(village(now).people[1]!.knows).toBe(CANDLES | SONG);
 });
 
 test('whoever has only just set out is not said to be beyond recall, and where there is no room for more of them it is said', () => {
