@@ -65,6 +65,19 @@ test('after each step that is offered less is missing than before', () => {
   }
 });
 
+test('two lines with a word in common are widened by the same word, which is offered once', () => {
+  let shut = 0;
+  for (let n = 0; n < 20; n++) {
+    const { s, x } = board(n);
+    s.laws = s.laws.slice(0, 2).flatMap((l, i) => [l, { ...l, id: 9000 + i }]);
+    const { fresh, shuts } = advice(s, x);
+    const all = [...fresh, ...shuts].map((y) => JSON.stringify(y.moves));
+    expect(new Set(all).size, all.join('; ')).toBe(all.length);
+    shut += shuts.length;
+  }
+  expect(shut).toBeGreaterThan(0);
+});
+
 test('whoever goes by any of what leads there gets there, and never comes back to a board', () => {
   const N = 60;
   for (let n = 0; n < N; n++) {
