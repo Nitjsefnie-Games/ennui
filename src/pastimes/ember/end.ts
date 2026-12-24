@@ -156,9 +156,9 @@ export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   },
 };
 
-export const endTales: Readonly<Record<string, TaleSpec>> = {
-  end: { say: [() => 'Nobody has ever sat down to watch a candle burn to its end. There was always a hand, or a habit, or a draught, or something else to look at. You notice that you could not say how it goes, and that you have the time.'] },
-  'end-again': { say: [() => 'Nobody here has ever sat down to watch a candle burn to its end. You may have seen it yourself, in some other life. It is not the kind of thing that one could swear to.'] },
+export const endTales: Readonly<Record<string, TaleSpec<Ember>>> = {
+  end: { so: ending, say: [() => 'Nobody has ever sat down to watch a candle burn to its end. There was always a hand, or a habit, or a draught, or something else to look at. You notice that you could not say how it goes, and that you have the time.'] },
+  'end-again': { so: ending, say: [() => 'Nobody here has ever sat down to watch a candle burn to its end. You may have seen it yourself, in some other life. It is not the kind of thing that one could swear to.'] },
   scratched: { say: [() => 'You have scratched a mark into the candle, and said that from there on you will watch it. Your habits have looked at the mark, and then at each other.'] },
   rubbed: { say: [() => 'You have rubbed the mark out with your thumb. The candle has not said anything. It has been burning for longer than you have been putting it off.'] },
   'poured-two': { say: [() => 'You have poured one with two wicks. The flames lean away from each other, like two people on one bench. Each of them is sure that it is the candle.'] },

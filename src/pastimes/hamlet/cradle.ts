@@ -1,5 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
-import { spring, YEAR, type Hamlet } from './rules.ts';
+import { season, spring, YEAR, type Hamlet } from './rules.ts';
 import { from, has, is, when } from './tongue.ts';
 
 /**
@@ -21,7 +21,7 @@ export const CRADLE = '◡';
 const lately = (s: Hamlet, day: unknown): boolean => spring(s) && (day === undefined || s.day - Number(day) < YEAR / 4);
 
 export const cradleTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
-  'cradle-made': { say: [
+  'cradle-made': { so: (s) => season(s.day) === 3 && s.cradle.who === 0, say: [
     (d) => `Nothing grows, and ${d.who} has had time on their hands, and has made a cradle. There is one of it. They are all standing round it, and each of them is looking at somebody else.`,
   ] },
   cradle: { many: 'winters with a cradle in the house', say: [

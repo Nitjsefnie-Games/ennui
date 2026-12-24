@@ -187,6 +187,21 @@ test('it is still theirs when the page has been closed over it, and a save from 
   expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();
 });
 
+test('what waits on its page waits there still when the game has been closed, and in no other life; a save from before that has nothing waiting', () => {
+  const session = sits(roads);
+  expect(JSON.parse(session.text()).waits).toBeUndefined();
+  const [back, gone] = ['back', 'nobody has words for this'].map((kind): Tale => ({ at: 1, p: 'road', kind, d: {}, w: 16, h: 0, card: 0 })) as [Tale, Tale];
+  session.waits = [back, gone];
+  const text = session.text();
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem() {} });
+  const later = new Session(roads);
+  expect(later.waits).toEqual([back]);
+  later.bring(text);
+  expect(later.waits).toEqual([]);
+  const { waits: _, ...before } = JSON.parse(text);
+  expect(read(JSON.stringify(before), roads.pastimes).waits).toBeUndefined();
+});
+
 test('how it ended is theirs also where it ends with their own press, and what somebody else had set going in a life that is brought is not', () => {
   const life = structuredClone(read(text, all.pastimes).life);
   const s = life.pastimes.bazaar!.s as Bazaar;

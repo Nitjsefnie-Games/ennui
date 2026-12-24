@@ -326,7 +326,7 @@ test('whoever is named in a line is what it says for as long as it waits, and no
   expect(over(gone, named)).toBe(true);
   // One from before that was written down is said as it was.
   expect(over(gone, { ...named, d: { who: p.name } })).toBe(false);
-  // That somebody is dead is news for some days, and until somebody has been told about them.
+  // That somebody is dead is news until somebody has been told about them: it can wait on its page for whoever has gone to another one.
   let life: Life = { ...saved(), habits: [] };
   const old = village(life).people.find((x) => x.trait !== 'goat' && x.name !== village(life).soul && x.at !== 'edge')!;
   Object.assign(old, { till: village(life).day, kept: false, knows: 0 });
@@ -337,7 +337,7 @@ test('whoever is named in a line is what it says for as long as it waits, and no
   expect(over(life, { ...died, d: { ...died.d, whom: `-${old.id}` } })).toBe(false);
   const later = structuredClone(life);
   village(later).day += 13;
-  expect(over(later, died)).toBe(true);
+  expect(over(later, died)).toBe(false);
   // What went with them is asked about by itself, and is gone for as long as nobody knows it again.
   village(later).lost = ['letters'];
   expect(over(later, { ...died, kind: 'lost', d: { ...died.d, what: 'letters', whom: `-${old.id}` } })).toBe(false);

@@ -2,6 +2,7 @@ import type { TaleData, TaleSpec } from '../../core/types.ts';
 import { from, has } from '../tongue.ts';
 import { IDEAS } from './ideas.ts';
 import { MADE } from './made.ts';
+import type { Cipher } from './rules.ts';
 import { sayIt, sayOut, the, type Idea, type Made, type Thing, type Word } from './tongue.ts';
 
 /** What is told of the words that there were none for. */
@@ -131,7 +132,7 @@ const SEES: Readonly<Record<string, (w: string) => string>> = {
 
 const WORDS = 'words that there had been none for';
 const VISITS = 'times that whoever carves was up here';
-export const coinedTales: Readonly<Record<string, TaleSpec>> = {
+export const coinedTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
   true: { many: 'wishes that came true', say: [(d) => `${(d.one ? TRUE[String(d.d)] : undefined)?.(cap(the(d.w as Thing))) ?? `${sayOut({ w: d.w, d: d.d, o: d.o, ...(d.many && { many: true }), r: 'did' } as Parameters<typeof sayOut>[0])} That is what you had wished for, word for word.`}${d.by ? ` ${THINKS[String(d.by)] ?? ''}` : ''}`] },
   'wish-waits': { many: 'wishes that had to wait', say: [
     (d) => `It was what you had wished for, and ${the(d.w as Thing)} is not here. Down there they have heard that nobody came, and are cutting it once more, for later.`,
@@ -197,7 +198,7 @@ export const coinedTales: Readonly<Record<string, TaleSpec>> = {
   // How near a wrong one comes is said where the riddle stands. These are in the stories of older saves.
   ...Object.fromEntries(['head', 'tail', 'turned', 'near', 'other'].map((x): [string, TaleSpec] => [`coin-${x}`, { many: WORDS, say: [made] }])),
   want: { many: 'things that there was no word for', say: [(d) => asks[String(d.w)] ?? 'There is something down there that there is no word for.'] },
-  'want-name': { say: [() => 'There is a word for everything in the yard, and one for you, at the head of every stone. Down there somebody has gone through all of them twice, by the lamp. There is none for whoever carves.'] },
+  'want-name': { so: ({ coined }) => coined.want?.w === 'name', say: [() => 'There is a word for everything in the yard, and one for you, at the head of every stone. Down there somebody has gone through all of them twice, by the lamp. There is none for whoever carves.'] },
   'name-you': { many: 'names that would not do', say: [() => 'There is you in that one. They are touched, one can hear it, and have handed it back. It was not supposed to be yours.'] },
   named: { say: [(d) => `“${W(d)}.” It is said once, down there, very low, and then once more. Then one hears the chisel. It takes longer than for any stone so far.`] },
   waits: { say: [(d) => `The lamp has been moved to just below the crack. ${W(d)} is standing beside it, and has washed. Nobody has ever called them, and they do not know what one does then.`] },

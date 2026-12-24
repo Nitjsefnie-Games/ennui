@@ -6,7 +6,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { AT_ONCE, brief, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
+import { AT_ONCE, atMost, brief, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing, STORY } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -115,6 +115,44 @@ test('a large line that another one has taken the place of is there again after 
   expect(first.stands.rested).toBe(true);
   expect(lines.goes(72_000)).toBeUndefined();
   expect(lines.top).toBeUndefined();
+});
+
+test('what belongs to a page that somebody has left is taken off, and goes on there with the time that it has had', () => {
+  const [mine, theirs] = ['mine', 'theirs'].map((p) => ({ p, stands: new Standing(0, 10_000) })) as [{ p: string; stands: Standing }, { p: string; stands: Standing }];
+  const lines = new Stack<typeof mine>();
+  lines.puts(mine);
+  lines.puts(theirs);
+  expect(lines.takes((x) => x.p === 'theirs')).toEqual([theirs]);
+  expect([lines.top, lines.under]).toEqual([mine, undefined]);
+  lines.puts(theirs);
+  expect(lines.takes(() => true)).toEqual([mine, theirs]);
+  expect(lines.top).toBeUndefined();
+  // Six seconds there, a minute elsewhere, and six more.
+  const { stands } = theirs;
+  stands.passes(6000, true);
+  expect([stands.stirs(6000), stands.read]).toEqual([false, false]);
+  stands.passes(66_000, false);
+  stands.passes(72_000, true);
+  expect([stands.stirs(72_000), stands.read]).toEqual([true, true]);
+});
+
+test('no page opens on a queue: a few large things wait for whoever comes, and of what is only part of a story the latest', () => {
+  const kept = (t: Tale) => t.p !== 'ember';
+  const left = (...some: Tale[]) => kinds(atMost(some, kept, (t) => t.w));
+  expect(left(tale('boots', STORY), tale('home', STORY), tale('more boots', STORY))).toEqual(['more boots']);
+  expect(left(tale('one', LARGE), tale('boots', STORY), tale('two', LARGE), tale('three', LARGE), tale('end', 20))).toEqual(['two', 'three', 'end']);
+  // Each place has its own, and what is said here is none of that.
+  const here = Array.from({ length: 5 }, (_, i) => tale(`here${i}`, 3, 'ember'));
+  expect(left(tale('hamlet', STORY), tale('tide', STORY, 'tide'), ...here)).toEqual(['hamlet', 'tide', ...kinds(here)]);
+});
+
+test('nobody is called to a page for what they have read already', () => {
+  const heard = new Spoken();
+  const say = [() => 'It rains.', () => 'It rains again.'];
+  const text = (t: Tale) => say[t.way ?? 0]!();
+  const rain = { ...tale('rain', STORY), way: 0 };
+  heard.says(rain, text, 0);
+  expect([heard.knows(rain, { say }, text), heard.knows(rain, { say: [say[0]!] }, text)]).toEqual([false, true]);
 });
 
 test('nothing is said twice in the same words, and what has several is said in others', () => {

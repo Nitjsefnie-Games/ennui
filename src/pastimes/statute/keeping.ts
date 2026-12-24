@@ -360,9 +360,9 @@ export const keepDeeds: Readonly<Record<string, DeedSpec<Statute>>> = {
 
 const said = (text: string, again = text): TaleSpec => ({ say: [(d) => (d.again ? again : text)] });
 const laws = (n: unknown): string => (n === 1 ? 'one of your own laws' : `${['', '', 'two', 'three', 'four', 'five', 'six'][Number(n)]} of your own laws`);
-export const keepTales: Readonly<Record<string, TaleSpec>> = {
-  keeps: { say: [(d) => `${d.by} is seven, and has been reading the board. ${d.by} would like to know whether you keep them as well. It has gone very quiet. It turns out that all of them had wondered.`] },
-  'keeps-again': { say: [(d) => `${d.by} is seven, and wants to know whether you keep them as well. There is always somebody who is seven. It is never enough to say yes.`] },
+export const keepTales: Readonly<Record<string, TaleSpec<Statute>>> = {
+  keeps: { so: wondered, say: [(d) => `${d.by} is seven, and has been reading the board. ${d.by} would like to know whether you keep them as well. It has gone very quiet. It turns out that all of them had wondered.`] },
+  'keeps-again': { so: wondered, say: [(d) => `${d.by} is seven, and wants to know whether you keep them as well. There is always somebody who is seven. It is never enough to say yes.`] },
   vowed: { say: [(d) => (d.again ? `You have said that you will keep them for a day. ${d.by} asks whether you have ever done that. You say that you cannot remember, and that is written down.` : `You have said that you will keep them, every one, for a whole day. They have gone to look for a way to hang the board the other way round. ${d.by} has sharpened a pencil.`)] },
   unvowed: { say: [(d) => `You have said that it will be some other day. ${d.by} has made a mark on the back of the board. There is room for a good many.`] },
   'own-law': { bad: true, many: 'laws of your own that you broke', say: [(d) => `${d.what}. ${d.law}`] },
