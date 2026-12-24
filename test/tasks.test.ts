@@ -93,3 +93,9 @@ test('whoever would rather not is not asked again before they ask', () => {
   expect(tasksOf(shut)!.now).toBeNull();
   expect(tasksOf(deed(shut, 'open'))!.now).not.toBeNull();
 });
+
+test('a break of half an hour is no night, and neither brings one about nor counts as one that failed', () => {
+  const life = evening(careful);
+  const back = deed(game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 1800 }), { do: 'return' }), 'see');
+  expect(tasksOf(back)).toMatchObject({ now: { key: 'box', nights: 0 }, last: null, gifts: [] });
+});
