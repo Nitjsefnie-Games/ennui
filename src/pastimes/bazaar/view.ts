@@ -8,7 +8,7 @@ import { CARRIED, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, s
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { calling, complete, debtors, doubted, fits, justGot, PLACES, sayWish, spills, spokenFor, turns, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
-import { canReturn, isOpen } from './snatch.ts';
+import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
 import { costs, LOTS, sayRival, sayYou, type Sale } from './sale.ts';
 import { tales } from './tales.ts';
@@ -105,7 +105,7 @@ export const bazaarView: View = {
   left(life) {
     const { past, signs } = state(life);
     if (signs.wet) return 'There is wet paint over the table, and nobody has watched it dry.';
-    if (signs.aim !== '') return `“${sayLine(signs.aim)},” it says over the table, in pencil. It is not so yet.`;
+    if (signs.aim !== '') return `Over the table it says “${sayLine(signs.aim)}”, in pencil, and it is not so yet.`;
     if (signs.offer.length > 0) return 'Somebody with a pot of paint is waiting to hear what is to be true here.';
     if (isDone(life, 'bazaar')) return 'The road has nothing left to ask of you, and people stop here all the same.';
     return past.jar3 !== undefined ? 'Somebody has left wet footprints, and nobody has asked where they go.' : past.jar1 !== undefined ? 'Somebody pays far too much for muddy water, and you do not know what for.' : 'Not everybody who means to sit down at this table has been here yet.';
@@ -320,7 +320,7 @@ export const bazaarView: View = {
       mark(el, 'chosen', me);
       mark(el, 'dud', t.kind === s.dud);
       mark(el, 'mine', !!t.mine);
-      mark(el, 'instead', !chosen && isOpen(s) && s.snatch!.paid[0] === t.kind);
+      mark(el, 'instead', !chosen && isOpen(s) && s.snatch!.paid.includes(t.kind));
       put(el, 'aria-pressed', String(me));
       put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${t.mine ? 'Your habits keep off it. ' : ''}${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
       return el;
@@ -375,12 +375,9 @@ export const bazaarView: View = {
 
     /** A habit has given away what a hand had been after: whose it was to be, and what there is to be done about it. */
     function taken(s: Bazaar): (Node | string)[] {
-      const { kind, who, paid, why, sitter } = s.snatch!;
-      const { say, many } = GOODS[kind];
-      const then = turns(s, kind);
-      const so = { hand: 'You had only just got it.', step: `${then && s.known.includes(kind) ? `They come back with ${GOODS[then[0]].say}` : 'They come back with whatever comes of it'}, and that counts for what stands over the table.`,
-        like: 'It was one of those that were to make it true over the table.', sits: `${sitter ?? 'Whoever sits there'} had been waiting for that.` }[why];
-      return [h('p', {}, h('b', {}, `${capital(say)} is gone. `.replace(/^(\w+) is gone/, (all, x) => (many === say ? `${x} are gone` : all))), `A habit has given ${many === say ? 'them' : 'it'} to ${who.replace(/^The /, 'the ')}${paid.length > 0 ? `, for ${list(paid.map((k) => GOODS[k].say))}` : ''}. ${so} `, host.habits(kind, say) ?? ''),
+      const { kind } = s.snatch!;
+      const [gone, how] = sayTaken(s);
+      return [h('p', { role: 'status' }, h('b', {}, `${gone} `), `${how} `, host.habits(kind, GOODS[kind].say) ?? ''),
         h('div', { class: 'ways' }, ...(canReturn(s) ? [chip('Have it back', true, () => act('recall', { what: kind }))] : []), chip('Keep the next one', false, () => act('keepnext', { what: kind })), chip('Let them', false, () => act('letgo', { what: kind })))];
     }
 
@@ -436,6 +433,7 @@ export const bazaarView: View = {
       if (isOpen(s)) return taken(s);
       return [h('div', { class: 'chips' },
         s.past.book !== undefined && debtors(s).length > 0 && chip(`${debtors(s).length === 1 ? 'Somebody owes' : `${debtors(s).length} of them owe`} you something`, false, () => choose({ what: 'book' })),
+        s.spare !== '' && chip(`Your hand waits for ${GOODS[s.spare].say}`, true, () => act('letgo', { what: s.spare })),
         s.past.voice !== undefined && chip(s.cries > 0 ? `${s.how === 'bring' ? 'Calling for' : 'Offering'} ${QUALITY_SAY[s.cry as Quality]}${s.by > 0 ? ', out of habit' : ''}` : 'Call out what you need', false, () => choose({ what: 'cry' })),
         s.past.post !== undefined && chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}${s.post === s.shut ? ', once it is open' : ''}`, false, () => choose({ what: 'turn' })),
         s.known.length > 1 && chip('What people come back with', false, () => choose({ what: 'known' })))];
@@ -578,7 +576,7 @@ export const bazaarView: View = {
           }))] : []));
         if (open && (had || say.contains(focus))) book.querySelector('button')?.focus();
       }
-      const what = JSON.stringify([chosen, chosen?.what === 'signs' && [s.signs, gotTo(s), spoils(s), life.ennui < drying(s.signs)], s.gifts, s.table.includes(null), s.sale && [s.sale.round, s.sale.lot, life.ennui < costs(s.sale)], s.nail && hangs(s), s.nail?.lot, s.past.hold, chosen?.what === 'thing' && [s.table.map((t) => t?.mine), stays(s, chosen.id as Kind)], chosen?.what === 'cry' && s.cries, s.by > 0, chosen?.what === 'guest' && s.guests.some((g) => g.id === (chosen as { id: number }).id && spills(s, g)), s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, !chosen && isOpen(s) && [s.snatch, canReturn(s)], debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
+      const what = JSON.stringify([chosen, chosen?.what === 'signs' && [s.signs, gotTo(s), spoils(s), life.ennui < drying(s.signs)], s.gifts, s.table.includes(null), s.sale && [s.sale.round, s.sale.lot, life.ennui < costs(s.sale)], s.nail && hangs(s), s.nail?.lot, s.past.hold, chosen?.what === 'thing' && [s.table.map((t) => t?.mine), stays(s, chosen.id as Kind)], chosen?.what === 'cry' && s.cries, s.by > 0, chosen?.what === 'guest' && s.guests.some((g) => g.id === (chosen as { id: number }).id && spills(s, g)), s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, s.spare, !chosen && isOpen(s) && sayTaken(s), debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
         chosen?.what === 'sitter' && complete(s, s.sitters.find((x) => x.id === (chosen as { id: number }).id)!)]);
       if (what !== said) {
         said = what;
