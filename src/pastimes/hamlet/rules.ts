@@ -789,7 +789,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.asking = false;
   }
   if (p.trait === 'goat') tell(s, ctx, 'goatgone', 10);
-  else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) tell(s, ctx, s.memory.lives === 1 ? 'soul-1' : 'soul-2', LARGE, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
+  else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) tell(s, ctx, s.memory.lives === 1 ? 'soul-1' : 'soul-2', s.memory.lives === 1 ? LARGE : 14, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
   else if (owes) tell(s, ctx, owes.kind, 14, owes.d, about);
   // Whoever it has cost something hears of it, wherever they are.
   else if (how === 'died' && p.paid && ctx.now - ctx.here <= ALONE) tell(s, ctx, 'yours-told', 12, { who: p.name, of: p.paid, at: diedAt(s, p), ...(p.after === p.paid && { still: 1 }) }, about);

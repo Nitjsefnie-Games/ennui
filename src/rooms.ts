@@ -8,4 +8,4 @@ import { tasks } from './twists/tasks.ts';
 import { telling } from './twists/telling.ts';
 
 /** What belongs to no pastime and to no rule of a life. */
-export const rooms = [still, own, heart, tasks, right, telling, cat('rule:cipher.let-out')] as unknown as readonly Room[];
+export const rooms = [still, own, heart, tasks, right, cat('rule:cipher.let-out'), telling] as unknown as readonly Room[];
