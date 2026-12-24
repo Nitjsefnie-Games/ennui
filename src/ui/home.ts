@@ -25,7 +25,9 @@ export function* atHome(game: Game, session: Session, seconds: Tick, was: readon
   // What they want most themselves comes before what anybody would.
   const wished = wish && weigh(game, subjectOf(wish), nightsSoFar(seconds, a, b));
   const of = wish && `${wish.p}.${'part' in wish ? wish.part : wish.tale}`;
-  return { odds, lost: wished && wished.way < 0 ? [lost.find((x) => x.of === of) ?? { say: sayMuch(game, wished), good: false, of: of! }, ...lost.filter((x) => x.of !== of)] : lost };
+  if (!wished || wished.way > 0) return { odds, lost };
+  const first = lost.find((x) => x.of === of) ?? { say: sayMuch(game, wished), good: false, of: of! };
+  return { odds, lost: [first, ...lost.filter((x) => x !== first)] };
 }
 
 /** So much of it is named. */
@@ -33,7 +35,8 @@ const NAMED = 2;
 const count = (n: number): string => (n === 0 ? 'none' : String(n));
 /** It in one sentence. `other` is what the second number of each is of. */
 export function sayHome(game: Game, { odds, lost }: AtHome, other = 'without it'): string {
-  if (lost.length > 0) return `At home it costs this: ${lost.slice(0, NAMED).map(({ say, often }) => (often ? `${often.say}, ${count(often.now)}${often.there ? '' : ' a night'} and ${count(often.was)} ${other}` : say)).map((x) => x.replace(/^./, (y) => y.toLowerCase())).join('; ')}.`;
+  const each = ({ say, often }: Minded) => (often ? `${often.say}, ${count(often.now)}${often.there ? '' : ' a night'} and ${count(often.was)} ${other}` : say);
+  if (lost.length > 0) return `At home it costs this: ${lost.slice(0, NAMED).map((x) => each(x).replace(/^./, (y) => y.toLowerCase())).join('; ')}.`;
   if (odds.torn) return 'At home some nights are better for it, and some are worse.';
   if (odds.better === 0) return 'At home it costs nothing.';
   const [why] = sayFor(game, odds.changes, odds.better);

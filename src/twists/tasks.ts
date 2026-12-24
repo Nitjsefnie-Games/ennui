@@ -574,7 +574,7 @@ export const tasks: Room<Tasks> = {
       can: (s) => !!s.now && !s.slate.agreed,
       act(s, _, ctx) {
         s.slate = { ...s.slate, agreed: true };
-        ctx.tell('agreed', 12, { what: specOf(ctx.mind!.pastimes, s.now!)!.called(s.now!.d) });
+        ctx.tell('agreed', 16, { what: specOf(ctx.mind!.pastimes, s.now!)!.called(s.now!.d) });
         return true;
       },
     },
@@ -609,7 +609,8 @@ export const tasks: Room<Tasks> = {
   },
 
   tales: {
-    asks: { say: [(d) => `Somebody would like something of you, and it is nothing that a hand can do. They would like ${d.what}.`, (d) => `They have been talking it over, and one of them has been sent to ask. It is about ${d.what}.`] },
+    // Whoever has said that they will see to it has heard what they ask for.
+    asks: { so: (s) => !!s.now && !s.now.taken, say: [(d) => `Somebody would like something of you, and it is nothing that a hand can do. They would like ${d.what}.`, (d) => `They have been talking it over, and one of them has been sent to ask. It is about ${d.what}.`] },
     agreed: { say: [(d) => `They have heard, and are getting out their good shoes. Tonight it is to be ${d.what}.`] },
     had: { say: [(d) => `They have had ${d.what}. Nobody makes a speech.`] },
     chalk: { say: [() => 'They have left something for you by the door: a piece of chalk. There is already a mark on the door frame, for whoever does not know what it is for. It wipes off.'] },

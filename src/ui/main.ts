@@ -138,7 +138,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => { const did = session.send({ do: 'deed', p: TASKS, key, args }); if (did) isSaid(); return did; }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1145,8 +1145,6 @@ function letGo() {
 /** That a word is enough is no news to whoever has just said it, and what comes of that is to be seen. */
 function isSaid() {
   const { p, kind, d } = lines.top?.tale ?? {};
-  // Whoever has said that they will see to it has heard what they ask for.
-  if (p === TASKS && kind === 'asks' && tasksOf(session.life)?.now?.taken) letGo();
   if (p === HEART && kind === 'word' && linesOf(heartOf(session.life)).some(([, l]) => l.word === d?.word && l.said >= 0)) letGo();
 }
 /** It is of another day, or of another life. */

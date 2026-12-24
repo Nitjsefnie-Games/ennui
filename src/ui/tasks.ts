@@ -69,6 +69,8 @@ export interface Around {
   /** What a place looks like, in a sentence. */
   describe(p: string, life: Life): string;
   deed(key: string, args?: Record<string, string>): boolean;
+  /** Somebody says that it is to be so: the sheet is closed, and what comes of that is an answer to a press. */
+  agrees(): void;
   /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. It can be had for good as well (`real`), or a habit of one's own be changed from now on. */
   edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean; real?(draft: HabitDraft): boolean }): void;
   /** Something has been changed. */
@@ -588,7 +590,7 @@ export class Nights {
       h('button', { class: 'strike', 'aria-label': `Rub out ${name}`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'rub out')); });
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
-    const [will, tries, said] = [this.#will(back), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
+    const [will, tries, said] = [this.#will(), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
     will.el.hidden = !lent;
     tries.draw();
     const anew = lastSlate(tasksOf(life)!, life.habits);
@@ -630,32 +632,30 @@ export class Nights {
       tries.draw();
       const alive = () => will.el.isConnected;
       if (this.#isDone) will.el.hidden = false;
-      if (this.#isDone && !isBare(this.#slate)) inFrames(this.#findsHome(will.home), alive);
+      if (this.#isDone && !isBare(this.#slate)) inFrames(this.#findsHome(will), alive);
       inFrames(this.#finds(will.tonight, tries.draw, back), alive);
     });
   }
-  /** What is known after the four nights: whether tonight will do, with the way to work at the nights on which it would not, and then what those that have been tried come to on the nights that are tried by now. */
   /** What there is to read before somebody says that it is to be so: what the night will be, what it costs at home, and the key for it. */
-  #will(back: () => void): { el: HTMLElement; tonight: HTMLElement; home: HTMLElement } {
-    const { deed, close, done } = this.#to;
+  #will(): { el: HTMLElement; tonight: HTMLElement; home: HTMLElement; key: HTMLElement } {
     const [tonight, home] = [h('p', { class: 'not-known' }, 'And tonight? The page asks eight more nights.'), h('p', { class: 'not-known', hidden: isBare(this.#slate) }, 'And at home? The page asks a few nights.')];
-    const agrees = () => { if (!deed('agree')) return back(); close(); done(); };
-    return { tonight, home, el: h('div', { class: 'and-tonight', role: 'status' }, tonight, home,
-      this.#slate.agreed ? h('p', { class: 'note' }, 'It is agreed. They have their good shoes on.') : h('div', { class: 'row' }, h('button', { class: 'main', onclick: agrees }, 'So be it'))) };
+    const agrees = () => { this.#take(); this.#to.agrees(); };
+    // It is there once the price is, and nothing moves under a finger that is on its way to it.
+    const key = this.#slate.agreed ? h('p', { class: 'note' }, 'It is agreed. They have their good shoes on.') : h('div', { class: 'row', hidden: !isBare(this.#slate) }, h('button', { class: 'main', onclick: agrees }, 'So be it'));
+    return { tonight, home, key, el: h('div', { class: 'and-tonight', role: 'status' }, tonight, home, key) };
   }
   /** What tonight costs at home, by what is minded there, and which of the things on the slate that is owed to. */
-  *#findsHome(line: HTMLElement): Generator<void, void> {
+  *#findsHome({ home: line, key }: { home: HTMLElement; key: HTMLElement }): Generator<void, void> {
     const { game, session } = this.#to;
     const { life } = session;
     const slate = this.#slate;
     const [habits, seconds] = [withSlate(life.habits, slate, life.now), this.#seconds];
     const home = yield* atHome(game, session, seconds, life.habits, habits);
-    line.className = home.lost.length > 0 ? 'costs' : '';
-    line.textContent = quoted(sayHome(game, home));
     const it = yield* owedTo(game, session, seconds, slate, home);
-    if (!it) return;
-    const x = 'id' in it ? life.habits.find((y) => y.id === it.id) : habits.find((y) => y.id === SLATE + it.at);
-    if (x) line.textContent = quoted(`${sayHome(game, home)} ${sayOwed(`“${nameIn(game, 'id' in it ? life : among(life, habits), x)}”`, 'id' in it)}`);
+    const x = it && ('id' in it ? life.habits.find((y) => y.id === it.id) : habits.find((y) => y.id === SLATE + it.at));
+    line.className = home.lost.length > 0 ? 'costs' : '';
+    line.textContent = quoted([sayHome(game, home), ...(x ? [sayOwed(`“${nameIn(game, 'id' in it! ? life : among(life, habits), x)}”`, 'id' in it!)] : [])].join(' '));
+    key.hidden = false;
   }
   /** What was left for an earlier night, and lies there since, at the first one on which it could be of use. */
   #withGifts(here: (e: Event) => () => void): HTMLElement[] {
@@ -672,6 +672,7 @@ export class Nights {
       `“${nameIn(game, life, { ...x, id: SLATE })}”`, h('small', {}, capital([x.when, ...x.ifs].map((_, i) => sayCard(game, life, x, i)).join(', '))));
     return all.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `Take one up again (${all.length})`), ...all.map(row));
   }
+  /** What is known after the four nights: whether tonight will do, with the way to work at the nights on which it would not, and then what those that have been tried come to on the nights that are tried by now. */
   *#finds(will: HTMLElement, draw: () => void, back: () => void): Generator<void, void> {
     const { game, session } = this.#to;
     if (this.#isDone) {
