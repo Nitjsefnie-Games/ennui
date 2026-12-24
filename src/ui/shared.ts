@@ -22,8 +22,12 @@ export function othersOn(tried: readonly Pick<Tried, 'watched'>[], habits: reado
   const far = ({ x }: Other) => Number(!at.includes(placeOf(x)));
   return { some: all.flatMap((x) => x.by).sort((a, b) => far(b) - far(a) || b.n - a.n).map((x) => ({ ...x, n: Math.max(1, Math.round(x.n)) })), none: all.filter((x) => x.by.length === 0).map((x) => x.what) };
 }
-/** Of those things it is worth knowing as well that the slate has them to itself. */
-export const sayUnmoved = (game: Game, life: Life, none: readonly Word[]): string => `No other habit changes ${listed(none.map((x) => sayWord(game, 'senses', x, life) ?? 'that')).replace(/ and ([^ ]+(?: [^ ]+)*)$/, ' or $1')}.`;
+/** Of those things it is worth knowing as well that the slate has them to itself. What another habit does something about is none of them, although it may have made no difference on these few nights. */
+export function sayUnmoved(game: Game, life: Life, all: readonly Word[]): string {
+  const others = life.habits.filter((x) => x.on && x.id < SLATE).flatMap((x) => x.dos);
+  const none = all.filter(({ p, key }) => !others.some((d) => d.p === p && (game.pastimes.get(p)?.deeds[d.key]?.about ?? []).includes(key)));
+  return none.length === 0 ? '' : `No other habit changes ${listed(none.map((x) => sayWord(game, 'senses', x, life) ?? 'that')).replace(/ and ([^ ]+(?: [^ ]+)*)$/, ' or $1')}.`;
+}
 /** The same over the cards of one habit, about what stands on those, in one line. */
 export function sayAsWell(game: Game, life: Life, it: Habit | undefined, tried: readonly Pick<Tried, 'watched'>[], habits: readonly Habit[]): string {
   if (!it) return '';
