@@ -245,6 +245,8 @@
   .slate.reads .left { flex: 0 1000 auto; min-height: 12rem; }
   .slate.reads:not(.words) .left { min-height: 17rem; }
   .slate.reads .left > .goes-on, .slate.many.reads .left > .goes-on { flex: 0 1 auto; min-height: 4.6rem; }
+  /* What says that there is more takes its row out of this. */
+  .slate.reads .board { min-height: 0; }
   .slate.reads > .goes-on { flex: 1 1 var(--needs, auto); }
   /* While a word is open their names are enough, in one row, and whatever else there is to read in another. */
   .slate.words .folk[data-n] { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2px; }

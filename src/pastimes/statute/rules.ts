@@ -901,7 +901,7 @@ const HONEST_WHY = ['why:own', 'why:asked', 'why:ill'];
 /** Whoever is the worse for what became of somebody: they themselves, or the one whose things they were at. */
 export const sufferer = (p: Person, o: Outcome): string => (o.end === 'wrong' && !o.made ? p.of : p.name);
 /** Whether somebody asks for what they would be the worse for, or for what would keep them from the thing they are waiting for. */
-export function against(s: Statute, { by, edit }: Petition): boolean {
+export function against(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>): boolean {
   const q = s.sides.open;
   const x = q ? (['a', 'b'] as const).find((y) => q[y].who === by) : undefined;
   if (q && x) {
@@ -909,9 +909,29 @@ export function against(s: Statute, { by, edit }: Petition): boolean {
     const way = goal(s, x);
     if (way && !forbidder(s, way) && forbidder(with_(s, edit), way)) return true;
   }
+  return wouldBe(s, { by, edit }).for === 'worse';
+}
+/** What of yesterday would have been otherwise, and what whoever asks has of it. */
+export interface WouldBe {
+  /** Everything as it would have been. */
+  then: Outcome[];
+  /** Who would have been better off, by their names. */
+  better: string[];
+  /** Whose day would have become a matter for the law, and all whose day would have been another one, by their places in it. */
+  worse: number[];
+  other: number[];
+  /** They get what they are after, or are better off, or the worse for it as they were in any case or only then. Nothing where it is not about them. */
+  for: 'gets' | 'better' | 'same' | 'worse' | '';
+}
+export function wouldBe(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>): WouldBe {
+  const { cast } = s.last;
   const [was, then] = [retold(s), retold(s, with_(s, edit))];
-  const hurt = (all: Outcome[]) => all.filter((o, i) => bad(o) && sufferer(s.last.cast[i]!, o) === by).length;
-  return hurt(then) > hurt(was);
+  const { better, worse } = versus(was, then);
+  const other = cast.flatMap((_, i) => (JSON.stringify([was[i]!.end, was[i]!.way]) === JSON.stringify([then[i]!.end, then[i]!.way]) ? [] : [i]));
+  const hurt = (all: Outcome[]) => all.filter((o, i) => bad(o) && sufferer(cast[i]!, o) === by).length;
+  const [before, after] = [hurt(was), hurt(then)];
+  const gets = other.some((i) => cast[i]!.name === by && !then[i]!.made && (then[i]!.end === 'fine' || then[i]!.end === 'wrong'));
+  return { then, better: [...new Set(better.map((i) => sufferer(cast[i]!, was[i]!)))], worse, other, for: after > before ? 'worse' : gets ? 'gets' : after < before ? 'better' : other.some((i) => sufferer(cast[i]!, then[i]!) === by) ? 'same' : '' };
 }
 /** What has become of the thing that a petition asks for: it can still be done, the board says `so` already, or what it is about is `gone` from there. */
 export function standing(s: Statute, e: Edit): 'open' | 'so' | 'gone' {

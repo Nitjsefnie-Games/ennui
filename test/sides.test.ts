@@ -7,7 +7,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { done, loses } from '../src/pastimes/statute/head.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { countsAs, edited, meanings, outcome, waysOf, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
-import { against, free, retold, statute, undecided, type Statute } from '../src/pastimes/statute/rules.ts';
+import { against, free, retold, statute, undecided, wouldBe, type Statute } from '../src/pastimes/statute/rules.ts';
 import { between, goal, happens, minds, settling, STEPS, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { fits, STAYS, streetOf, thinkable } from '../src/pastimes/statute/street.ts';
@@ -316,7 +316,22 @@ test('nobody asks for what would keep them from the thing they wait for', () => 
   const q = s.sides.open!;
   const way = goal(s, 'a')!;
   const line = { must: false, who: 'who:grown', act: way.act, thing: way.thing, when: '', why: '' };
-  const asks = (by: string) => against(s, { by, edit: { do: 'law', law: line }, day: s.day });
+  const asks = (by: string) => against(s, { by, edit: { do: 'law', law: line } });
   expect(asks(q.a.who)).toBe(true);
   expect(asks('Nobody they know')).toBe(false);
+});
+
+test('whoever asks for something gets what they are after, and it is somebody else who is the worse for it', () => {
+  const s = structuredClone(of(begun));
+  const cast = [{ ...someone('secret'), name: 'Hob', of: 'Oda' }, { ...someone('nap'), name: 'Oda', of: 'Hob' }];
+  Object.assign(s, { how: '', laws: [law('move', 'fence')], amends: [{ word: 'act:move', atom: 'act:tell', on: true, at: 0 }, { word: 'thing:fence', atom: 'thing:secret', on: true, at: 0 }], customs: [], street: [], wish: [] });
+  Object.assign(s.sides, { open: null });
+  s.last = { ...day, cast: cast.map((p) => ({ ...p, wit: 0 })) };
+  const edit = { do: 'count', atom: 'act:tell', word: 'act:move', on: false } as const;
+  expect(wouldBe(s, { by: 'Hob', edit })).toMatchObject({ better: [], worse: [0], other: [0], for: 'gets', then: [{ end: 'wrong' }, { end: 'fine' }] });
+  // The one whose secret it is does not ask for that, and whoever has nothing to do with it might.
+  expect(wouldBe(s, { by: 'Oda', edit }).for).toBe('worse');
+  expect(against(s, { by: 'Oda', edit })).toBe(true);
+  expect(against(s, { by: 'Hob', edit })).toBe(false);
+  expect(wouldBe(s, { by: 'Kit', edit }).for).toBe('');
 });
