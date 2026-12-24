@@ -12,8 +12,9 @@ import { allFor, answerTo, beginning } from './habits.ts';
 import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
+import { sayHadIt } from './since.ts';
 import { spoilt } from './spoilt.ts';
-import { inFrames, isWorth, onLastEve } from './verdict.ts';
+import { inFrames, isDenied, isWorth, onLastEve } from './verdict.ts';
 import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 
@@ -37,6 +38,8 @@ export interface Helps {
   wish?: Wished | undefined;
   /** What helps is done in the place that it comes from. Nobody is told what that is, so `draft` is the plainest habit and this the one that was tried. */
   there?: HabitDraft;
+  /** Where it is what somebody had until the evening before the last night: that it is, and what has changed since. */
+  had?: string;
 }
 /** One thing that nobody sees to. */
 export interface Weak {
@@ -125,7 +128,9 @@ export function* findHelp(game: Game, session: Session, plain: HabitDraft): Gene
   const [found, all] = [knownOf(tonight(game, session)), `${livedWith(session.life.habits)} ${keyOfWish(session.wish)}`];
   const old = found.get(keyOf(plain));
   if (old?.with === all) return old.helps;
-  const helps = yield* search(game, session, plain, old?.helps?.there ?? old?.helps?.draft);
+  const one = yield* search(game, session, plain, old?.helps?.there ?? old?.helps?.draft);
+  const had = one && !one.there && (yield* sayHadIt(game, session, one.draft));
+  const helps = had ? { ...one, had } : one;
   found.set(keyOf(plain), { with: all, helps });
   return helps;
 }
@@ -157,8 +162,8 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
     return { draft, odds, purpose, wish, now, much: way > 0 ? Math.abs(purpose!.was - purpose!.now) / Math.max(purpose!.was, purpose!.now) : 0 };
   };
   const goesOn = function* ({ now, purpose, odds, wish }: Helps & { now: Eve }): Generator<void, boolean> {
-    // For that as many nights have been asked already.
-    if (wish) return true;
+    // For that as many nights have been asked already, but none of the evening before.
+    if (wish) return !(yield* isDenied(game, session, was.habits, now.habits, wish));
     yield* liveOthers(game, seconds, [was, now], SURE);
     const more = nightsSoFar(seconds, was, now, SURE).slice(OTHERS);
     const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
@@ -245,15 +250,15 @@ export function sayHelp(game: Game, life: Life, { of, helps: it, cause }: Weak):
 /** The habit that rests and is what has been found: see `Helps.draft`. */
 const restingIn = ({ habits }: Pick<Life, 'habits'>, { id }: Pick<HabitDraft, 'id'>): Habit | undefined => habits.find((x) => x.id === id && !x.on);
 /** The same of something that has been found: with `of` it has been said already what is counted. Nobody has it yet, and so it is called a suggestion. */
-export function sayFound(game: Game, life: Life, { draft, odds, purpose, wish, there }: Helps, of?: Subject): string {
+export function sayFound(game: Game, life: Life, { draft, odds, purpose, wish, there, had = '' }: Helps, of?: Subject): string {
   // What there is to find out is not given away.
   const twin = restingIn(life, draft);
   const name = twin ? `“${nameIn(game, life, twin)}” awake, which rests now` : there ? `something that can be done ${of ? 'there' : `in the ${game.pastimes.get(placeOf(there))!.name}`}` : `a suggestion, “${nameOf(game.pastimes, draft, life)}”`;
-  if (wish) return `${sayMuch(game, wish).replace(/^./, (x) => x.toUpperCase())}, with ${name}.${odds.better === 0 ? '' : ` All in all most nights go ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}.`}`;
+  if (wish) return `${sayMuch(game, wish).replace(/^./, (x) => x.toUpperCase())}, with ${name}.${odds.better === 0 ? '' : ` All in all most nights go ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}.`} ${had}`.trim();
   const less = purpose && helps(game, purpose) > 0 ? `${of ? '' : `${nameSubject(game, life, purpose)}: `}${times(purpose.now)}, and not ${times(purpose.was)}, with ${name}.` : '';
   const more = `ost nights go better by about ${points(odds.by)}${less ? ' for it' : ` with ${name}`}.`;
   const better = odds.better <= 0 ? '' : of && !less ? `That stays much as it is, but m${more}` : `M${more}`;
-  return `${less.replace(/^./, (x) => x.toUpperCase())} ${better}`.trim();
+  return `${less.replace(/^./, (x) => x.toUpperCase())} ${better} ${had}`.replace(/ {2,}/g, ' ').trim();
 }
 
 /** So many wordings have to come to nothing in an evening before somebody is led to what is the matter. */

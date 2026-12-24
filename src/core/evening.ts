@@ -29,6 +29,15 @@ export interface Said {
   say?: string;
   /** What was clearly another for it and had a number, whatever nights were better or worse by: “none, and not 93”. The night answers that with a number of its own. */
   clear?: Clearly;
+  /** It was asked of the night with what somebody has lent for it: what is lent after that makes another night of it. */
+  lent?: true;
+}
+/** What the page had last said of a habit on the evening before a night, as it was written then. */
+export interface Told {
+  /** It was to be kept (1) or to be laid to rest (-1), or neither. */
+  side: -1 | 0 | 1;
+  /** What it is for, where that was clearly another with it than without it. */
+  clear?: Clearly;
 }
 /** Something that is counted in a night, by its tales or by the part of a place that counts it, as `pastime.key`: how often it was to be without a change, and with it. */
 export interface Clearly {

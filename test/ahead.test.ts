@@ -69,6 +69,9 @@ test('a word is held against the one that somebody had, by what most nights say 
   expect(sayBefore(change(20), '+4', -1)).toBe('It comes to the same as you had it (+4).');
   expect(sayBefore(change(20), '+15', 0)).toBe('It comes to the same as you had it (+15).');
   expect(sayBefore(change(20), '+3', 2)).toBe('Most nights are better like that than as you had it (+3).');
+  // Whoever reads two numbers for the same thing is told whether one of them is the better one.
+  expect(sayBefore(change(0), '+7', 2, ['+9', '+7'])).toBe('It comes to the same as you had it: +9, and not +7, is no more than chance.');
+  expect(sayBefore(change(20), '+3', 2, ['+5', '+3'])).toBe('Most nights are better like that than as you had it (+3).');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {

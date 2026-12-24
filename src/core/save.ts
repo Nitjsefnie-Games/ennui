@@ -1,5 +1,5 @@
 import type { Arranged, Stood } from './byhand.ts';
-import { actedBy, lastEvening, lastNight, type Evening, type Said } from './evening.ts';
+import { actedBy, lastEvening, lastNight, type Evening, type Said, type Told } from './evening.ts';
 import { VERSION } from './game.ts';
 import type { Life, Pastime, Tale, Tick } from './types.ts';
 
@@ -31,6 +31,8 @@ export interface Save {
   /** What was said to be expected of all that together, by the time of the last change in it and by the time of the last night. `null` where nobody had said, and nothing in a save from before anybody took note. */
   promise?: Said | null;
   promised?: Said | null;
+  /** What had been said of each habit on the evening before the last night, by its number, where that was anything: whoever is told something else is told why. */
+  foretold?: Readonly<Record<string, Told>>;
   /** What a hand has arranged since the last night, and what it had arranged before it that stood until then. */
   arranged?: Arranged;
   stood?: Stood;
@@ -79,7 +81,7 @@ export interface Sent {
   /** What came of it, for as long as nobody has read that. */
   told?: Tale;
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'foretold' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -163,6 +165,7 @@ interface Raw {
   tried?: unknown;
   promise?: unknown;
   promised?: unknown;
+  foretold?: unknown;
   arranged?: unknown;
   acted?: unknown;
   stood?: unknown;
@@ -182,13 +185,18 @@ export function read(text: string, pastimes: Known): Save {
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
   const isSaid = (x: unknown): x is Said | null => x === null || (isRecord(x) && typeof x.by === 'number' && typeof x.to === 'number');
+  const isTold = (x: unknown): x is Told => {
+    if (!isRecord(x) || typeof x.side !== 'number') return false;
+    const clear = x.clear as Partial<NonNullable<Told['clear']>> | undefined;
+    return clear === undefined || (isRecord(clear) && typeof clear.say === 'string' && Array.isArray(clear.of) && [clear.was, clear.now].every((n) => typeof n === 'number'));
+  };
   /** One of which nobody has any words any more is wanted by nobody. */
   const isWish = (x: unknown): x is Wish => {
     const spec = isRecord(x) ? pastimes.get(x.p ?? '') : undefined;
     return isRecord(x) && !!spec && (typeof x.part === 'string' ? !!spec.fares?.words[x.part] : typeof x.tale === 'string' && !!spec.tales[x.tale]?.many);
   };
   const isTale = (x: Partial<Tale> | null): x is Tale => typeof x?.at === 'number' && isRecord(x.d) && !!pastimes.get(x.p ?? '')?.tales[x.kind ?? ''];
-  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, sent, wish, wished }: Raw): Ended => {
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, foretold, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, sent, wish, wished }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
@@ -198,7 +206,7 @@ export function read(text: string, pastimes: Known): Save {
     // A save from before anybody counted knows it as long as that night was the last time that somebody was gone.
     const did = isRecord(acted) ? acted : last && lastNight(now)?.from === last.now ? actedBy(last) : undefined;
     return {
-      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isSaid(promise) && { promise }), ...(isSaid(promised) && { promised }), ...(isRecord(lacked) && { lacked }),
+      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isSaid(promise) && { promise }), ...(isSaid(promised) && { promised }), ...(isRecord(foretold) && { foretold: Object.fromEntries(Object.entries(foretold as Record<string, unknown>).filter((x): x is [string, Told] => isTold(x[1]))) }), ...(isRecord(lacked) && { lacked }),
       // A save from before anybody took note of that knows nothing of it, and has nothing to say.
       ...(isRecord(arranged) && { arranged }), ...(isRecord(stood) && { stood }), ...(isRecord(stayed) && { stayed }), ...(typeof stayedAt === 'string' && { stayedAt }), ...(did && { acted: did }), ...(isWish(wish) && { wish }), ...(isWish(wished) && { wished }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null).map(wentOf) }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),

@@ -1,5 +1,5 @@
 import type { Night } from '../core/again.ts';
-import { thisEvening } from '../core/evening.ts';
+import { thisEvening, type Clearly } from '../core/evening.ts';
 import { standsOut } from '../core/odds.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, WhenCard } from '../core/types.ts';
@@ -80,6 +80,8 @@ export function purposeOf(game: Pick<Game, 'pastimes'>, habit: Pick<Habit, 'when
 /** What is counted, by its name: “Coughs passed on”, or in quotes what it waits for. */
 export const nameSubject = (game: Pick<Game, 'pastimes'>, life: Life | undefined, { of, shows, part }: Subject): string =>
   (shows ? capital(game.pastimes.get(of.p)!.tales[shows[0]!]!.many!) : part !== undefined ? capital(game.pastimes.get(of.p)!.fares!.counted![part]!.many) : `“${capital(sayWord(game, 'signals', of, life) ?? 'something')}”`);
+/** The same with its numbers, as an evening keeps it for the morning to answer. */
+export const asClearly = (game: Pick<Game, 'pastimes'>, x: Purpose): Clearly => ({ say: nameSubject(game, undefined, x), of: countedBy(x), was: x.was, now: x.now, ...(x.part !== undefined && { there: true as const }) });
 const often = (n: number): string => (n === 0 ? 'none' : String(n));
 /** What happens does so in a night, and what is there is there. */
 const each = ({ part }: Subject): string => (part === undefined ? ' a night' : '');

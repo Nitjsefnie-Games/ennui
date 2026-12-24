@@ -11,11 +11,14 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { loanOf, TASKS } from '../src/twists/tasks.ts';
+import { loanOf, TASKS, tasksOf, withSlate } from '../src/twists/tasks.ts';
 import { points } from '../src/ui/again.ts';
-import { cameTo, extremes, namesOf, sayDeeds, sayMine, sayName, sayPaid, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
+import { cameTo, extremes, namesOf, sayChange, sayDeeds, sayLast, sayMine, sayName, sayPaid, sayRule, sayWorth, tidings, worthOfChange } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { askAnew, foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { SURE } from '../src/core/odds.ts';
+import { sayHadIt, sayTurnedOver } from '../src/ui/since.ts';
+import { keyOf } from '../src/ui/verdict.ts';
 import { isStill } from '../src/ui/justnow.ts';
 import { isKept, promisedIn, sayKept, sayMissed, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
@@ -564,4 +567,101 @@ test('the number of an evening is kept with its promise, and a save from before 
     sleep(later);
     expect(page(later.text()).promised).toEqual(said);
   }
+});
+
+const whole = <T>(all: Generator<unknown, T>): T => { for (;;) { const { done, value } = all.next(); if (done) return value as T; } };
+const candle = (when: string, key: string): HabitDraft => ({ name: `${when} ${key}`, when: { p: 'ember', key: when }, ifs: [], dos: [{ p: 'ember', key, args: {} }] });
+
+test('the evening promises the night that comes, with what is lent for it, and says anew what it comes to once something is lent', () => {
+  const session = page();
+  const light = session.life.habits.find((x) => x.on && x.when.key === 'dark' && x.dos[0]!.key === 'light')!;
+  session.send({ do: 'rest', id: light.id, on: false });
+  const alone = whole(tryAll(game, session));
+  expect(session.promise!.lent).toBeUndefined();
+  // Somebody lends a match for the dark: then it makes less of a difference that one's own rests.
+  const place = session.life.pastimes[TASKS] ?? { v: 3, opened: 0, folded: false, next: 1e9 };
+  const s = { tries: [], dropped: [], done: {}, shut: false, wait: 0, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '', at: 0, loan: [], ...(tasksOf(session.life) ?? {}) };
+  const slate = { drafts: [candle('dark', 'light')], struck: [], lent: true as const };
+  session.life = { ...session.life, pastimes: { ...session.life.pastimes, [TASKS]: { ...place, s: { ...s, now: { p: 'ember', key: 'box', d: { n: 12 }, at: session.life.now, nights: 0 }, slate } } } } as Life;
+  const lent = whole(tryAll(game, session));
+  expect(session.promise!.lent).toBe(true);
+  expect(Math.abs(lent.better * lent.by)).toBeLessThan(Math.abs(alone.by) / 2);
+  const [life, seconds] = [tonight(game, session), nightAhead(session)];
+  const eve = (all: readonly Habit[]) => ({ life, habits: withSlate(all, slate, session.life.now) });
+  expect(lent.by).toBe(whole(oddsBetween(game, seconds, eve(undoAll(session.life.habits, session.evening)), eve(session.life.habits))).by);
+  // Whoever had been told before that reads why the night was another one.
+  const said = { by: 1055, to: 0, on: 'most' } as const;
+  expect(sayKept(14, said, { by: 628 }, false, true)).toBe('Your 14 changes: better by 63, and you had been told 106. That was said before something was lent to you for the night.');
+  expect(sayKept(14, { ...said, lent: true }, { by: 628 }, false, true)).toBe('Your 14 changes: better by 63, and you had been told 106.');
+});
+
+test('a number that one night can take back altogether says on how many nights it is so, and not how far off it can be', () => {
+  const odds = { better: 1, by: 70, nights: 8 } as const;
+  expect(sayPromiseShort(2, { ...odds, apart: 70, agree: 7 })).toBe('Your 2 changes: better by 7, on 7 of 8 nights.');
+  expect(sayPromiseShort(2, { ...odds, by: 700, apart: 70, agree: 8 })).toBe('Your 2 changes: better by 70, give or take 7.');
+  expect(sayPromiseShort(2, { ...odds, better: 0, by: 0, apart: 70, agree: 0 })).toBe('Your 2 changes: much the same, give or take 7.');
+});
+
+test('a habit that was rewritten is told by what the change came to, also where it does nothing at all any more', () => {
+  const session = page();
+  const light = session.life.habits.find((x) => x.on && x.when.key === 'dark' && x.dos[0]!.key === 'light')!;
+  // As it was it put the candle out in the dark; it waits for what never comes now, and that is the good of it.
+  const bad = fresh({ ...draftOf(light), id: undefined, name: 'bad', when: { p: 'ember', key: 'draught' }, dos: [{ p: 'ember', key: 'trim', args: {} }] } as never, session.life.nextHabit, session.life.now);
+  session.send({ do: 'write', habit: { name: bad.name, when: bad.when, ifs: [], dos: bad.dos } });
+  const mine = session.life.habits.at(-1)!;
+  sleep(session);
+  session.send({ do: 'write', habit: { ...draftOf(mine), ifs: [{ p: 'ember', key: 'force', op: 'atLeast', v: 9 }] } as never });
+  const now = session.life.habits.find((x) => x.id === mine.id)!;
+  sleep(session);
+  const seconds = session.night()!.to - session.night()!.from;
+  const x = session.left!.habits.find((y) => y.id === mine.id)!;
+  expect(changed(session.left!.habits, session.tried!)).toEqual([{ id: mine.id, how: 'rewritten' }]);
+  const v = whole(worthOfChange(game, session, x, seconds));
+  const own = whole(oddsBetween(game, seconds, { life: session.left!, habits: session.left!.habits.filter((y) => y !== x) }, { life: session.left!, habits: session.left!.habits }, SURE));
+  expect([now.ifs.length, v.odds.better, own.better]).toEqual([1, 1, 0]);
+  expect(sayChange({ v, than: 'as you had it' })).toBe(`Nights that begin as that one did are better like that than as you had it, by about ${points(v.odds.by)}.`);
+});
+
+test('what the evening had said of the one that was changed last stands beside what came of it', () => {
+  const clear = { say: 'Days on which work was left undone', of: ['hamlet.undone'], was: 297, now: 95 };
+  expect(sayLast('“X”', clear, { by: 9, has: 160, without: 304 })).toBe('“X”, changed last: 144 fewer days on which work was left undone, and you had been told 202. 160 with it, and 304 without.');
+  expect(sayLast('“X”', clear, { by: 9, has: 6, without: 4 }, true)).toBe('“X”, changed last: 2 more days on which work was left undone, and you had been told 202 fewer. 6 with it, and 4 without. That was said without what was lent to you.');
+  expect(sayLast('“X”', clear)).toBe('“X”, changed last: the page goes through the night without it.');
+});
+
+test('what was said of a habit in the evening is known in the morning, and whoever is told the opposite is told what is another by then', () => {
+  const session = page();
+  const [x, y] = session.life.habits.filter((h) => h.on) as [Habit, Habit];
+  const purpose = { of: x.when, shows: ['blown'], was: 9, now: 2, differs: true, steady: true, never: false };
+  const worth = { odds: { better: 1, by: 40, nights: 4, changes: [] }, minded: [], idle: false };
+  session.judged = { at: session.life.now, worth: [[keyOf(x), { ...worth, purpose: { ...purpose, of: { p: 'ember', key: 'draught' } } }], [keyOf(y), { ...worth, odds: { ...worth.odds, better: -1, by: -40 } }]], words: [[keyOf(y), { word: 'rest' }]], tried: '' };
+  expect(session.foretold).toBeUndefined();
+  sleep(session);
+  expect(session.foretold).toEqual({ [x.id]: { side: 1, clear: { say: 'Times that a draught put it out', of: ['ember.blown'], was: 9, now: 2 } }, [y.id]: { side: -1 } });
+  const [mine, other] = [x, y].map(({ id }) => session.life.habits.find((h) => h.id === id)!) as [Habit, Habit];
+  expect(whole(sayTurnedOver(game, session, mine, -1))).toMatch(/^Last evening it was to be kept: .+\.$/);
+  expect(whole(sayTurnedOver(game, session, other, 1))).toMatch(/^Last evening it was to rest: .+\.$/);
+  // Who is told the same, or has written it anew since, is told nothing.
+  expect(whole(sayTurnedOver(game, session, mine, 1))).toBe('');
+  expect(whole(sayTurnedOver(game, session, { ...mine, made: session.life.now }, -1))).toBe('');
+  // It is there when the page is opened again, and not in a save from before that, nor in one that somebody else has brought.
+  expect(page(session.text()).foretold).toEqual(session.foretold);
+  const broken = JSON.parse(session.text()) as { foretold: Record<string, unknown> };
+  expect(page(JSON.stringify({ ...broken, foretold: { ...broken.foretold, 7: 'nothing', 8: { side: 1, clear: {} } } })).foretold).toEqual(session.foretold);
+  const { foretold: _, ...before } = JSON.parse(session.text()) as Record<string, unknown>;
+  const old = page(JSON.stringify(before));
+  expect([old.foretold, whole(sayTurnedOver(game, old, old.life.habits.find((h) => h.id === x.id)!, -1))]).toEqual([undefined, '']);
+  const third = page();
+  third.bring(session.text());
+  expect(third.foretold).toBeUndefined();
+});
+
+test('a suggestion that is what somebody had until last evening says so, with what they were told as they changed it', () => {
+  const session = page();
+  const x = session.life.habits.find((h) => h.on)!;
+  session.send({ do: 'rest', id: x.id, on: false });
+  sleep(session);
+  session.tried = { [x.id]: { ...session.tried![x.id]!, said: { by: 86, to: 0, on: 'most' } } };
+  expect(whole(sayHadIt(game, session, draftOf(x)))).toMatch(/^You had it like that until last evening, and were told that nights would be better otherwise, by 9: .+\.$/);
+  expect(whole(sayHadIt(game, session, candle('dark', 'feed')))).toBe('');
 });

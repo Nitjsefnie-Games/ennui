@@ -1,6 +1,6 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
-import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
+import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said, type Told } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went, type Wish } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { canPromise, promisedBy, type Vow } from './inname.ts';
@@ -8,6 +8,7 @@ import { rightOf } from '../twists/right.ts';
 import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
 import { Theirs } from './theirs.ts';
+import { foretoldIn } from './verdict.ts';
 import { Reasons } from './why.ts';
 import { EARNED, isSame, REMEMBERED, Worked } from './worked.ts';
 
@@ -26,7 +27,7 @@ const DAYS = 3 * 86_400;
 /** More often than anything is said. */
 export const KNOWN = 99;
 
-type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'acted' | 'earned'>;
+type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'foretold' | 'acted' | 'earned'>;
 
 /** Several habits, by their ids in a row. */
 const key = (some: readonly Pick<Habit, 'id'>[]): string => some.map((x) => x.id).join();
@@ -66,6 +67,8 @@ export class Session {
   /** What has been said to come of all of that together, as it is now, and what had been said of what was changed before the last night: `null` where nobody has, and nothing where nobody could. */
   #promise: Said | null | undefined;
   promised: Said | null | undefined;
+  /** What had been said of each habit before it. */
+  foretold: Readonly<Record<string, Told>> | undefined;
   /** What the player's own hands have arranged since then, and what they had arranged before it that still stood when they left. */
   #arranged: Arranged = {};
   stood: Stood = {};
@@ -156,8 +159,8 @@ export class Session {
     [this.#evening, this.#promise, this.#arranged, this.#stayed, this.#acted] = [{}, undefined, {}, {}, actedBy(this.life)];
   }
   /** What there is to know of an evening beside its habits. */
-  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, acted, earned = [] }: Known) {
-    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.#acted, this.earned] = [arranged, stood, stayed, stayedAt, promise, promised, acted, earned];
+  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, foretold, acted, earned = [] }: Known) {
+    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.foretold, this.#acted, this.earned] = [arranged, stood, stayed, stayedAt, promise, promised, foretold, acted, earned];
     this.worked = new Worked();
   }
   #remembered(): Known {
@@ -166,6 +169,7 @@ export class Session {
       ...(some(this.#arranged) && { arranged: this.#arranged }), ...(some(this.stood) && { stood: this.stood }),
       ...(some(this.#stayed) && { stayed: this.#stayed }), ...(this.stayedAt !== undefined && { stayedAt: this.stayedAt }),
       ...(this.#promise !== undefined && { promise: this.#promise }), ...(this.promised !== undefined && { promised: this.promised }),
+      ...(this.foretold && { foretold: this.foretold }),
       ...(this.#acted && { acted: this.#acted }), ...(this.earned.length > 0 && { earned: this.earned }),
     };
   }
@@ -405,6 +409,7 @@ export class Session {
       const [most] = Object.entries(this.#stayed).sort((a, b) => b[1] - a[1]);
       this.stayedAt = night ? most?.[0] : undefined;
       this.promised = night ? this.#promise : undefined;
+      this.foretold = night ? foretoldIn(this.#game, this) : undefined;
       this.wished = night ? this.wish : undefined;
       if (night) this.#anew();
     }
@@ -522,7 +527,7 @@ export class Session {
   bring(text: string): void {
     const save = read(text, this.#game.pastimes);
     // What was done in it this evening somebody else may have done, or the same one elsewhere: here nobody has changed anything yet.
-    for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'stood', 'wished'] as const) delete save[key];
+    for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'foretold', 'stood', 'wished'] as const) delete save[key];
     // Nor has a hand here set anything going, whatever came of it.
     delete save.sent;
     // Nor has whoever brings it been told what ennui is.
