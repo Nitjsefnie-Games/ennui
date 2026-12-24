@@ -76,9 +76,9 @@ test('of an offer everything is said that there is room for, and no word is ever
 
 test('what is left out of an offer is as little as can be, and it is not how it ends', () => {
   const o = { say: 'Leave digging to habit', note: 'for 3 ennui: “Dig, when the tide is out and nobody looks”' };
-  expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, … tide is out and nobody looks”' });
+  expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, … is out and nobody looks”' });
   expect(fitted(o, (_, note) => note.length < 14)).toEqual({ say: o.say, note: 'for 3 ennui…' });
-  expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave … to habit', note: '' });
+  expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave … habit', note: '' });
 });
 
 test('where there is no room for it the shorter way to say it is taken, before anything is left out', () => {
@@ -94,6 +94,8 @@ test('a sentence that is too long keeps its last part and what it costs, and nev
   expect(short('for an afternoon and 14 ennui, and it stands wherever you say', 44)).toBe('for an afternoon and 14 ennui, and it…');
   expect(short('“Put the oldest at the Field” would take no room: for 5 ennui', 50)).toBe('“Put … the Field” would take no room: for 5 ennui');
   expect(short('“Let the cat in”, “Put the oldest at the Field”. One leaves in a minute', 40)).toBe('“Let …” One leaves in a minute');
+  // A habit may have a name with another in it.
+  expect(short('in the way of “Say “wind come”, when it is dark”', 40)).toBe('in the way of “Say … when it is dark”');
 });
 
 test('a deed that nothing ever called for becomes a habit once somebody says when', () => {
