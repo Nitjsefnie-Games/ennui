@@ -428,7 +428,8 @@ function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
 }
 
 const eldest = (name: string) => (name.endsWith(HEIR) ? name : name + HEIR);
-const outsider = (name: string) => Object.values(NAMES).some((all) => all.includes(name));
+const OUTSIDERS: ReadonlySet<string> = new Set(Object.values(NAMES).flat());
+const outsider = (name: string) => OUTSIDERS.has(name);
 /** Whether somebody is still about, as far as is known here: of the village it is known who lives there, and of the others who has left an heir. */
 export const lives = (s: Bazaar, ctx: Ctx, name: string): boolean => !s.late.includes(name) && (outsider(name) || name.endsWith(HEIR) || ctx.world('people', [] as readonly { name: string }[]).some((p) => p.name === name));
 /** Nobody stands at the table who has just been buried: whoever comes after them takes their place in the queue. */
