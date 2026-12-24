@@ -726,9 +726,9 @@ function tellPlace(s: Hamlet, ctx: Ctx) {
   const died = s.just.day === s.day - 1 ? s.just.died.find((d) => d.place) : undefined;
   if (!died) return;
   const d = { who: died.who, at: PLACE_SAY[died.place!], ...(s.people.some((p) => p.at === died.place) && { others: 1 }) };
-  tell(s, ctx, `yours-${LEFT_EMPTY}`, 12, d);
+  const as = tell(s, ctx, `yours-${LEFT_EMPTY}`, 12, d);
   // Whoever it is about is not there any more to be known by.
-  if (ctx.now - ctx.here <= ALONE) keepTold(s, { at: ctx.now, kind: `yours-${LEFT_EMPTY}`, d });
+  if (ctx.now - ctx.here <= ALONE) keepTold(s, { at: ctx.now, kind: `yours-${LEFT_EMPTY}`, ...as });
 }
 /** What there is to say of somebody at the moment at which they die, while everybody is still where they were. */
 function occasion(s: Hamlet, p: Person): TaleData {
@@ -2006,7 +2006,10 @@ function heeding(s: Hamlet, ctx: Ctx): Ctx {
   if (theirs.size === 0) return ctx;
   const heed: Ctx['tell'] = (kind, w, d = {}, about, how) => {
     ctx.tell(kind, w, d, about, how);
-    if (!TALK.test(kind) && ['who', 'a', 'b', 'pupil', 'from'].some((x) => theirs.has(d[x]!))) keepTold(s, { at: ctx.now, kind, d, ...(how && { way: how.way }) });
+    if (TALK.test(kind) || !['who', 'a', 'b', 'pupil', 'from'].some((x) => theirs.has(d[x]!))) return;
+    keepTold(s, { at: ctx.now, kind, d, ...(how && { way: how.way }) });
+    // It can be read in the Chronicle, also where nobody has said it aloud, so it has been heard.
+    if (how) s.told[kind]![how.way + 2] = s.company;
   };
   return Object.create(ctx, { tell: { value: heed } }) as Ctx;
 }
