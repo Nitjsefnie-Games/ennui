@@ -22,7 +22,7 @@
 [data-pastime='understudy'] .sheet { --paper: #f1e6d2; --dim: #b3a48f; --light: #ffb45e; --edge: #4a3b52; }
 [data-pastime='understudy'] .sheet button { border-radius: 3px; }
 /* Whoever is writing a card needs the room, and nothing moves under their hands. */
-[data-pastime='understudy']:has(.nextdoor[data-is='writing'], .nextdoor[data-is='home'], .nextdoor[data-is^='pages']) > :is(.voice, .offers, .bar) { display: none; }
+[data-pastime='understudy']:has(.nextdoor[data-is='writing'], .nextdoor[data-is='looking'], .nextdoor[data-is='sure'], .nextdoor[data-is='home'], .nextdoor[data-is^='pages']) > :is(.voice, .offers, .bar) { display: none; }
 
 .nextdoor { height: 100%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
 .nextdoor p { margin: 0; }
@@ -53,6 +53,7 @@
 .nextdoor .eve { flex: 1 1 0; min-height: 0; max-height: 104px; display: flex; flex-direction: column; position: relative; }
 .nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--guest); }
 .nextdoor .eve b { color: var(--plum); }
+.nextdoor .eve em { font-style: normal; font-weight: 700; color: var(--red); }
 .nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--plum); }
 .nextdoor .eve.tonight canvas, .nextdoor .eve.mine canvas { box-shadow: 0 0 0 2px var(--plum); }
 .nextdoor[data-is='over'] .eves { flex: 1 1 0; min-height: 92px; max-height: 220px; }
@@ -78,25 +79,38 @@
 .nextdoor .pinned.new { outline: 2px dashed var(--theirs); outline-offset: 3px; }
 .nextdoor .pinned small { font-size: 0.7rem; font-style: normal; color: var(--dim); }
 .nextdoor .pinned.open { font-size: 0.92rem; line-height: 1.22; transform: none; min-height: 0; padding: 9px 10px 6px; }
+.nextdoor .pinned.open:has(p) { display: flex; gap: 4px; align-items: center; min-height: 50px; padding: 6px 6px 4px 10px; }
+.nextdoor .pinned.open p { flex: 1; }
+/* What can do nothing tonight hangs further back. */
+.nextdoor .pinned.far { background: var(--bare); color: var(--dim); box-shadow: none; }
 .nextdoor .pinned.open mark { background: linear-gradient(transparent 55%, #ffd98a 55%); color: var(--red); }
 .nextdoor .pinned.bare { background: var(--bare); box-shadow: inset 0 0 6px rgb(255 255 255 / 0.8); color: var(--dim); }
 .nextdoor .none { min-height: 46px; font-size: 0.86rem; }
 .nextdoor .patch { min-height: 48px; background: var(--motif), var(--bare); box-shadow: inset 0 0 6px rgb(255 255 255 / 0.8); }
 
-.nextdoor .askers, .nextdoor .answers { display: flex; gap: 4px; min-height: 44px; }
-.nextdoor .askers button, .nextdoor .answers button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 0.86rem; }
-.nextdoor .askers .changed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
-.nextdoor .askers small { display: block; font-size: 0.7rem; line-height: 1.1; }
-.nextdoor .askers small:nth-of-type(1) { font-size: 0.74rem; font-weight: 700; }
-.nextdoor .answers.whens button { font-size: 0.75rem; line-height: 1.05; }
-.nextdoor .answers .step { flex: 0 0 48px; font-size: 1.3rem; }
-.nextdoor .answers output { flex: 0 0 5.4em; align-self: center; text-align: center; font-size: 0.88rem; font-weight: 700; }
+/* All that a card could ask, one line for each thing, with a curtain to be drawn in from either side. */
+.nextdoor .lines { flex: none; display: flex; flex-direction: column; gap: 3px; user-select: none; -webkit-user-select: none; }
+.nextdoor .lines[hidden], .nextdoor .whens[hidden] { display: none; }
+.nextdoor .line { display: flex; gap: 4px; height: 38px; }
+.nextdoor .line .named { flex: 0 0 66px; min-height: 0; padding: 0 2px; font-size: 0.82rem; line-height: 1.1; }
+.nextdoor .line .named small { display: block; font-size: 0.75rem; font-weight: 700; }
+.nextdoor .line .named small:empty { display: none; }
+.nextdoor .line.changed .named { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
+.nextdoor .line.pale .named, .nextdoor .whens .pale { color: var(--dim); background: var(--bare); border-style: dashed; }
+.nextdoor .drawn { position: relative; flex: 1; min-width: 0; touch-action: pan-y; cursor: ew-resize; box-shadow: 0 0 0 1px var(--plum); }
+.nextdoor .line.pale .drawn { box-shadow: 0 0 0 1px var(--edge); }
+.nextdoor .drawn canvas { position: static; display: block; width: 100%; height: 100%; }
+.nextdoor .hem { position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; }
+.nextdoor .hem:focus-visible { outline: 3px solid var(--plum); outline-offset: -1px; }
+.nextdoor .whens { flex: none; display: flex; gap: 4px; min-height: 40px; }
+.nextdoor .whens button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 0.75rem; line-height: 1.05; }
+.nextdoor .step { flex: 0 0 40px; min-height: 40px; font-size: 1.2rem; }
 .nextdoor [aria-pressed='true'] { background: var(--plum); color: var(--cream); }
 
 .nextdoor .after { flex: 0 1 auto; min-height: 0; overflow: hidden auto; font-size: 0.94rem; line-height: 1.3; }
-.nextdoor[data-is='before'] .after, .nextdoor[data-is='writing'] .after, .nextdoor[data-is='waiting'] .after, .nextdoor .after:empty { display: none; }
+.nextdoor[data-is='before'] .after, .nextdoor:is([data-is='writing'], [data-is='looking'], [data-is='sure']) .after, .nextdoor[data-is='waiting'] .after, .nextdoor .after:empty { display: none; }
 .nextdoor .after p { margin: 0 0 5px; }
-.nextdoor[data-is='before'] .acts, .nextdoor[data-is='waiting'] .acts { display: none; }
+.nextdoor[data-is='before'] .acts:not(:has(.go:not([hidden]))), .nextdoor[data-is='waiting'] .acts { display: none; }
 .nextdoor .acts { flex: none; display: flex; gap: 6px; margin-top: auto; }
 .nextdoor .acts button { flex: 1; min-height: 46px; font-size: 0.96rem; }
 .nextdoor .acts .go:not([aria-disabled='true']) { background: var(--red); border-color: var(--red); color: var(--cream); font-weight: 700; }
@@ -107,8 +121,20 @@
   .nextdoor[data-is='over'] .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
   [data-pastime='understudy']:has(.nextdoor[data-is='before'], .nextdoor[data-is='over']) > :is(.offers, .bar) { display: none; }
   .nextdoor[data-is='before'] .eve.tonight { flex-grow: 1.6; }
+  /* Whoever draws has the picture before them, and all four lines. */
+  .nextdoor:is([data-is='writing'], [data-is='pages writing']) { gap: 4px; }
+  .nextdoor:is([data-is='writing'], [data-is='pages writing']) .wish { padding: 2px 8px; font-size: 0.8rem; }
+  .nextdoor:is([data-is='writing'], [data-is='pages writing']) .eves { gap: 2px; }
+  .nextdoor[data-is='writing'] .eve.mine, .nextdoor[data-is='writing'] .eve.tonight:not(:has(+ .mine)) { flex-grow: 1.35; }
+  .nextdoor[data-is='writing'] .acts button { min-height: 44px; padding: 0; line-height: 1.1; }
+  .nextdoor[data-is='writing'] .acts small { line-height: 1; }
+  .nextdoor .line { height: 33px; }
+  .nextdoor .whens { min-height: 34px; }
+  .nextdoor .whens button { min-height: 34px; }
+  .nextdoor .pinned.open:has(p) { min-height: 46px; padding: 5px 4px 3px 8px; font-size: 0.84rem; line-height: 1.16; }
+  .nextdoor .step { min-height: 38px; }
   /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
-  .nextdoor[data-is='writing'] .eve.tonight:has(+ .mine) { display: none; }
+  .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
 }
 @media (min-width: 40.01rem) {
   .nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered { grid-template-columns: repeat(3, 1fr); }

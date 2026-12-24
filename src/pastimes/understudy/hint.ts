@@ -9,6 +9,7 @@ export const hint: Hint<Understudy> = {
     if (s.slipped) return s.slipped.end === 'caught' && s.backs < backsOf(s) ? { key: 'leave' } : { key: 'on' };
     if (!s.tonight) return undefined;
     const [a] = s.open;
+    if (s.tonight.goal.kind === 'whose') return { key: 'point', args: { card: String(a!.id) } };
     return s.none || s.hole || !a ? { key: 'leave' } : { key: 'slip', args: { habit: String(a.id), way: a.key } };
   },
 };

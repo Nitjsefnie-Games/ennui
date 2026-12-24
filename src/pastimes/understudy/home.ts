@@ -67,7 +67,8 @@ export function asks(beside: Beside, tonight: Evening, past: readonly Evening[],
   const before = past.map((e) => live(beside, e, wall));
   const kinds = wall.flatMap((h) => {
     const ways = waysOf(beside, tonight, wall, h).flatMap((w) => {
-      if (!w.kind.includes('.') || !learnt.includes(w.kind)) return [];
+      // What they asked for the last time they do not ask for again.
+      if (!w.kind.includes('.') || !learnt.includes(w.kind) || tries.slice(0, 2).includes(w.kind)) return [];
       const dark = longest(effect(was, glance(beside, tonight, wall, withWay(wall, h.id, w.draft))));
       return dark < DARK ? [] : [{ w, dark }];
     });
@@ -108,10 +109,13 @@ export function asks(beside: Beside, tonight: Evening, past: readonly Evening[],
   };
 }
 
-/** They try whatever the evening that was kept lets through, and what the fewest would show up first. */
-export function tried({ cards }: Home, kept: number): NonNullable<Home['done']> {
+/** What a card of theirs is remembered by. */
+export const asTried = ({ kind, key }: Home['cards'][number]): string => `${kind} ${key.split('.').at(-1)}`;
+/** They try whatever the evening that was kept lets through, one that they have not tried lately, and what the fewest would show up first. */
+export function tried({ cards }: Home, kept: number, lately: readonly string[] = []): NonNullable<Home['done']> {
   const through = cards.filter((c) => !c.no.includes(kept));
-  const best = (through.length > 0 ? through : cards).toSorted((a, b) => a.no.length - b.no.length || b.dark - a.dark)[0]!;
+  const old = (c: Home['cards'][number]) => lately.indexOf(asTried(c)) + 1;
+  const best = (through.length > 0 ? through : cards).toSorted((a, b) => old(a) - old(b) || a.no.length - b.no.length || b.dark - a.dark)[0]!;
   return { kept, card: cards.indexOf(best), held: through.length === 0 };
 }
 
