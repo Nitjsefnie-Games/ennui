@@ -7,10 +7,12 @@ import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, offi
 import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, floor, goesAlong, isWornOut, listens, mayBeAbout, noBelow, PLACES, wished, type Below, type Order } from './below.ts';
 import type { Carved } from './carved.ts';
 import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, tellsOf, them, untold, used, type Coined } from './coined.ts';
+import { found, hears, lastWord, type Heard } from './heard.ts';
 import { IDEAS } from './ideas.ts';
 import { begs, latchDeeds, latchTales, mews, noLatch, reserved, type Latch } from './latch.ts';
 import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { lineOf, tales } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { coinedTales } from './words.ts';
 import { speak, worded } from './voice.ts';
 import { apply, bareYard, beside, isBody, lit, present, stands, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
@@ -193,6 +195,8 @@ export interface Cipher {
   below: Below;
   /** The words that there were none for. */
   coined: Coined;
+  /** The last of them that were heard, the newest first. */
+  heard: Heard[];
   /** What has been told, and in which words, and when a hand last did anything. */
   voice: Voice;
   hand: number;
@@ -389,6 +393,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
   if (isIdea(c.d)) {
     // Whatever has only a little fire in it does not put it out.
     const so = IDEAS[c.d]!.does.filter((x) => !(x.w === 'fire' && x.d === 'shrink' && s.yard.fire.big === 0)).map((x) => happen(s, ctx, x, 'idea', depth + 1, yard)).filter((x) => x.r === 'did');
+    hears(s, ctx, c.d);
     follow(s, ctx, c, depth, yard);
     return { ...out('did'), so };
   }
@@ -396,6 +401,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
   if (isMade(c.d)) {
     const came = partsOf(c.d).map((d) => happen(s, ctx, { ...c, d }, by, depth, yard).r);
     if (!came.includes('did')) return out(came[0]!);
+    hears(s, ctx, c.d);
     follow(s, ctx, c, depth, yard);
     return out('did');
   }
@@ -1199,8 +1205,8 @@ export const cipher: Pastime<Cipher> = {
   id: 'cipher',
   no: 7,
   name: 'Cipher',
-  v: 8,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }), 7: (old) => withSentences(old as Cipher) },
+  v: 9,
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }), 7: (old) => withSentences(old as Cipher), 8: (old) => ({ ...(old as Cipher), heard: [] }) },
   later: true,
 
   begin(ctx) {
@@ -1210,7 +1216,7 @@ export const cipher: Pastime<Cipher> = {
     const s: Cipher = {
       tongue, gloss: {}, first: 'doer', signs: [], seen: ['fire'], words: [], yard, still: 0, bed: null, lying: 0, ready: false, rang: -1, unseen: false, shelf: [], due: 1, book: [], nails: [], sayings: [],
       uses: {}, deaf: -1, wall: inscribe(tongue, ctx.before), lines: [], lineAt: 0, hinted: 0, moonlit: false, read: false, door: false, step: 0, time: 0, news: 0, odd: '', oddAt: 0, odds: [], lapse: 0, gone: false, naps: 0, dark: 0, night: [], tally: { falls: 0, worn: 0, back: 0, beats: 0 }, there: [],
-      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null, latch: noLatch(), below: noBelow(), coined: noCoined(), voice: newVoice(), hand: -99,
+      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null, latch: noLatch(), below: noBelow(), coined: noCoined(), heard: [], voice: newVoice(), hand: -99,
     };
     ctx.first('place', 'fire');
     ctx.first('sense', 'fire');
@@ -1314,6 +1320,7 @@ export const cipher: Pastime<Cipher> = {
     hard: { say: 'how deep it is cut', read: (s) => s.bed?.hard ?? 0, steps: [1, 2, 3], show: (v) => ['lightly', 'deep', 'deeper', 'right through'][Number(v)] ?? '' },
     ...Object.fromEntries(YARD.map((w) => [w, bodySense(w)])),
     ...belowSenses(sayWord, things),
+    word: lastWord,
     office: { say: 'whoever sees to your line on the wall', read: (s, ctx) => (s.own ? office(s, here(ctx), ctx.now) : 'gone'), show: (v) => OFFICE.find((o) => o.value === v)?.say ?? 'not there', options: () => OFFICE },
   },
 
@@ -1513,7 +1520,7 @@ export const cipher: Pastime<Cipher> = {
     lay: {
       say: 'lay one sign on the other: {who}', chore: 'laying the same signs on one another',
       // A hand lays any two, and a habit those that a hand has laid.
-      slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? s.coined.tried.map((w) => option(`=${partsOf(w).map((x) => signOf(s.tongue, x)).join(' ')}`, `“${sayIt(w)}”`)) : SAID[0]!.options(s, false)) }], called: ({ who = '' }) => sayingOf({ who }).replace(/^Say/, 'Lay on one another'),
+      slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? found(s).map((w) => option(`=${partsOf(w).map((x) => signOf(s.tongue, x)).join(' ')}`, `“${sayIt(w)}”`)) : SAID[0]!.options(s, false)) }], called: ({ who = '' }) => sayingOf({ who }).replace(/^Say/, 'Lay on one another'),
       needs: canLay,
       can: (s, args, ctx) => canLay(s) && !s.below.down && laidOn(s, rowOf(s, args, ctx) ?? []) !== undefined,
       because: (s) => (s.below.down ? 'you were down there yourself' : canLay(s) ? 'those were not two signs' : 'nobody had thought of that yet'),
@@ -1552,6 +1559,7 @@ export const cipher: Pastime<Cipher> = {
     },
   }),
 
+  tasks,
   tales: worded({ ...tales, ...cutTales, ...latchTales, ...belowTales, ...coinedTales }),
 
   stands: {

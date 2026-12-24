@@ -315,6 +315,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     when((d) => d.who === 'moon' && !!d.up, () => 'The moon has gone down without having been told to. It had its eye shut, and has missed the step.'),
   ] },
   // It is seen in the yard, and only counted.
+  heard: { say: [() => 'They have heard it once more, to the end.'] },
   hollow: { better: 'fewer', many: 'empty places in the yard', say: [() => 'There is a hollow in the stone, where somebody used to be.'] },
   tired: { many: 'who dozed off', say: [
     (d) => `The ${d.who} has dozed off. Nobody had said anything to it for a while.`,

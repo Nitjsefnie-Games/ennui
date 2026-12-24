@@ -1,5 +1,6 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { byHand, HOUR, yes } from '../tongue.ts';
+import { wordsFor } from './heard.ts';
 import type { Cipher } from './rules.ts';
 import {
   clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, readAs, sayIt, saySentence, shapeOf, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
@@ -292,23 +293,30 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number, ready: boolean):
     if (since >= WAITS && ctx.first('rule', 'waits')) ctx.tell('waits', 14, { w: coined.name });
     return undefined;
   }
-  if (coined.want || coined.step < 2 || since < SOON) return undefined;
-  const next = nextWant(s);
-  if (since < PAUSE && coined.found > 0 && coined.nights <= coined.night && !next?.leads) return undefined;
-  if (deep && !coined.name && coined.found >= ENOUGH) {
-    if (coined.nights === coined.night && since < LONG) return undefined;
+  if (coined.step < 2 || (!coined.want && since < SOON)) return undefined;
+  // They look for a word for themselves on another day, or after a good while.
+  const nameless = deep && !coined.name && coined.found >= ENOUGH;
+  if (!coined.want && nameless && (coined.nights !== coined.night || since >= LONG)) {
     coined.want = { w: 'name', tries: [] };
     ctx.first('rule', 'want-name');
     ctx.tell('want-name', 16);
-    return undefined;
   }
+  // What somebody has named for a night goes before any other riddle, and the one that there was until then comes round again.
+  const lacks = coined.want?.w === 'name' ? undefined : wordsFor(ctx).find((w) => !coined.tried.includes(w));
+  if (lacks && coined.want?.w !== lacks) return asks(s, ctx, lacks);
+  if (coined.want || nameless) return undefined;
+  const next = nextWant(s);
+  if (since < PAUSE && coined.found > 0 && coined.nights <= coined.night && !next?.leads) return undefined;
   if (!next) return undefined;
-  const { w } = next;
-  coined.asked.push(w);
+  return asks(s, ctx, next.w);
+}
+/** For that there is no word, and they would like one. */
+function asks(s: Cipher, ctx: Ctx, w: Coin): undefined {
+  const { coined } = s;
+  coined.asked = [...coined.asked.filter((x) => x !== w && x !== coined.want?.w), w];
   coined.want = { w, tries: [] };
   ctx.first('rule', coined.asked.length === 1 ? 'want' : `want-${coined.asked.length}`);
   speak(s, ctx, 'want', 13, { w });
-  return undefined;
 }
 /** What there is no word for next, and whether it comes of the last one that was found. */
 function nextWant(s: Cipher): { w: Coin; leads: boolean } | undefined {

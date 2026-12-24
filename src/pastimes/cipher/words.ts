@@ -93,6 +93,11 @@ export const WANTS: readonly (readonly [w: Made | Idea, asks: string, right: (d:
   ['door*many', 'You have said yes, they say, but there were two questions. There is no word for “choice”.', idea, 'not*not'],
   ['me*fall', 'Two of them have not asked what anything is called for some days, and have not finished a stone either. Somebody small says that there must be a word for that. “Love.”', idea, 'shrink+sleep'],
   ['me*moon', 'One of them has begun to look up while they carve, and what they carve has begun to rhyme. There is no word for “poet”.', idea, 'me*fall'],
+  ['fire*moon', 'It is light out there for half of the time, and they had always put that down to you. It is too large for a candle, they say. There is no word for “sun”.', idea],
+  ['wind*tree', 'Something has come in through the slot, quite flat, and nobody had sent it. There is no word for “leaf”.', idea],
+  ['stone*water', 'They have left a bucket standing overnight, and in the morning one could knock on it. There is no word for “ice”.', idea],
+  ['water*cat', 'The cat has got wet, and has looked at them, and that look had something to say. There is no word for “insult”.', idea],
+  ['water*not', 'Somebody small stands there and drips, and everybody looks round for something, and nobody can say for what. There is no word for “towel”.', idea],
 ];
 const asks = Object.fromEntries(WANTS.map(([w, x]) => [w, x]));
 const rights = Object.fromEntries(WANTS.map(([w, , x]) => [w, x]));
