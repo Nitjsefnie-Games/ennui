@@ -9,8 +9,8 @@ export const RIGHT = 'right';
 export const PAYS = 5;
 /** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
 export const EAGER = 3;
-/** That is so once in so many seconds, wherever it is: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
-export const SOON = 60;
+/** That is so for so many new things in a row, wherever they are, and after that once in so many seconds: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
+export const [ROW, SOON] = [3, 60] as const;
 /** That somebody only fidgets is said once in so many seconds. */
 const FIDGETS = 300;
 /** What comes of a deed comes within so many seconds. */
@@ -53,7 +53,7 @@ export interface Right {
   night: Deed[];
   /** The last time that there was any ennui in it: for which habits, and what they did. `away` where that was in an absence that ended then, and `tale` is the one that showed it, if one did. */
   last: { at: Tick; all: { id: number; say: string }[]; away?: true; tale?: string } | null;
-  /** When something new was last in the way of something that is wanted. */
+  /** When all that has been had of what was new will have been forgotten, `SOON` seconds for each. It lay in the past in older saves, and that is as good. */
   eager?: Tick;
   /** When it was last said that there is no more in spoiling something for a habit to put right. */
   fidget?: Tick;
@@ -63,6 +63,9 @@ export interface Right {
 /** What tells a tale from the others of its moment. */
 export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string => JSON.stringify([p, kind, d]);
 export const rightOf = (life: Pick<Life, 'pastimes'>): Right | undefined => life.pastimes[RIGHT]?.s as Right | undefined;
+
+/** Whether something new would count just now for whoever has not enough yet for what they have put by. */
+export const counts = (s: Pick<Right, 'eager'> | undefined, now: Tick): boolean => (s?.eager ?? 0) - now <= (ROW - 1) * SOON;
 
 /** Whether nobody has thought of the like before. */
 const isNew = (h: Habit, { had }: Right): boolean => { const words = wordsOn(h); return !had.some((x) => isAgain(words, x)); };
@@ -94,12 +97,12 @@ function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; ta
 function hurries(s: Right, ctx: Ctx, cards: readonly DoCard[]) {
   const { life } = ctx.mind!;
   const lacks = putByElsewhere(ctx) - life.ennui;
-  if (lacks <= 0 || ctx.now - (s.eager ?? -SOON) < SOON) return;
+  if (lacks <= 0 || !counts(s, ctx.now)) return;
   // That it has been done is written down only after this.
   let news = cards.some(({ p, key }) => { const id = `deed:${p}.${key}`; return !(id in life.firsts || id in life.known); });
   if (!news) for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
   if (!news) return;
-  s.eager = ctx.now;
+  s.eager = Math.max(s.eager ?? 0, ctx.now) + SOON;
   life.ennui += Math.min(EAGER, lacks);
   if (ctx.first('rule', 'eager')) ctx.tell('eager', 12);
 }

@@ -42,6 +42,8 @@ header .cat { min-width: 34px; padding: 0 4px; display: grid; place-items: cente
 header .cat[hidden] { display: none; }
 header .cat svg { width: 22px; height: 22px; fill: currentColor; }
 header .cat.lies { color: var(--light); }
+/* What is new brings some just now. */
+header .counts::before { content: ''; position: absolute; top: calc(50% - 3px); left: -4px; width: 6px; height: 6px; border-radius: 50%; border: 1px solid; }
 header .fresh { position: relative; color: var(--light); }
 header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
 .tabs { margin-right: auto; display: flex; }
