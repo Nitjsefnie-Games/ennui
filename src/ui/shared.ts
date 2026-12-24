@@ -1,0 +1,40 @@
+import type { Game } from '../core/game.ts';
+import { placeOf } from '../core/habits.ts';
+import type { Habit, Life } from '../core/types.ts';
+import { SLATE } from '../twists/tasks.ts';
+import type { Tried } from './trial.ts';
+import { capital, listed, nameIn, sayWord } from './words.ts';
+
+/** Who else changes what the cards on a slate go by, on whichever page: found out from what habits did on the nights that were tried. */
+
+type Word = { p: string; key: string };
+const wordOf = (name: string): Word => ({ p: name.slice(0, name.indexOf('.')), key: name.slice(name.indexOf('.') + 1) });
+export interface Other {
+  x: Habit;
+  what: Word;
+  /** How often in a night. */
+  n: number;
+}
+/** All that is not on the slate itself, those of other pages than `at` first, and of the rest whoever does it most. `none` is what nobody else changes. */
+export function othersOn(tried: readonly Pick<Tried, 'watched'>[], habits: readonly Habit[], at: readonly string[]): { some: Other[]; none: Word[] } {
+  const names = [...new Set(tried.flatMap((x) => [...x.watched.changes.keys()]))];
+  const all = names.map((name) => ({ what: wordOf(name), by: habits.filter((x) => x.on && x.id < SLATE).map((x) => ({ x, what: wordOf(name), n: tried.reduce((n, y) => n + (y.watched.changes.get(name)?.get(x.id) ?? 0), 0) / Math.max(1, tried.length) })).filter((x) => x.n > 0) }));
+  const far = ({ x }: Other) => Number(!at.includes(placeOf(x)));
+  return { some: all.flatMap((x) => x.by).sort((a, b) => far(b) - far(a) || b.n - a.n).map((x) => ({ ...x, n: Math.max(1, Math.round(x.n)) })), none: all.filter((x) => x.by.length === 0).map((x) => x.what) };
+}
+/** Of those things it is worth knowing as well that the slate has them to itself. */
+export const sayUnmoved = (game: Game, life: Life, none: readonly Word[]): string => `No other habit changes ${listed(none.map((x) => sayWord(game, 'senses', x, life) ?? 'that')).replace(/ and ([^ ]+(?: [^ ]+)*)$/, ' or $1')}.`;
+/** The same over the cards of one habit, about what stands on those, in one line. */
+export function sayAsWell(game: Game, life: Life, it: Habit | undefined, tried: readonly Pick<Tried, 'watched'>[], habits: readonly Habit[]): string {
+  if (!it) return '';
+  const mine = new Set([...it.ifs, ...it.dos.filter((d) => (game.pastimes.get(d.p)?.no ?? 0) < 0)].map((c) => ('args' in c ? c.p : `${c.p}.${c.key}`)));
+  return sayOthers(game, life, othersOn(tried, habits, [placeOf(it)]).some.filter(({ x, what }) => x.id !== it.id && (mine.has(what.p) || mine.has(`${what.p}.${what.key}`))));
+}
+/** What the first of these change, and who does so: nobody thinks of looking for that on another page. */
+export function sayOthers(game: Game, life: Life, some: readonly Other[]): string {
+  const [first] = some;
+  if (!first) return '';
+  const those = some.filter((x) => x.what.key === first.what.key && x.what.p === first.what.p);
+  return `${capital(sayWord(game, 'senses', first.what, life) ?? 'that')}: ${listed(those.slice(0, NAMED).map(({ x, n }) => `“${nameIn(game, life, x)}” (${n} a night)`))}${those.length > NAMED ? ` and ${those.length - NAMED} more` : ''} ${those.length > 1 ? 'change' : 'changes'} that as well.`;
+}
+const NAMED = 2;

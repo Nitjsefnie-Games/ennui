@@ -87,6 +87,8 @@ export class Session {
   judged: Judged | undefined;
   /** What comes of having these habits instead of those, where somebody has tried that. The page knows. */
   foresee: (before: readonly Habit[], after: readonly Habit[]) => Said | undefined = () => undefined;
+  /** What becomes with these habits of the night that somebody has asked for and the player works at, in a sentence, where that is worse than with those there are. The page knows. */
+  spoils: (habits: readonly Habit[], ways?: readonly [now: string, was: string]) => Generator<void, string> = function* () { return ''; };
   /** The page that is on the screen. */
   page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */

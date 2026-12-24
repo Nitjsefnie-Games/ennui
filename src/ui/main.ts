@@ -129,6 +129,7 @@ const mine = new Mine({
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
 const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -1461,6 +1462,8 @@ function asleep(x: Habit, back: () => void): HTMLElement {
   cures.push(cure);
   return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), h('p', { class: 'in-your-name' }, sayGivers(game, session.life, giversIn(game, session.life, [x]))), tried.el);
 }
+/** Milliseconds of each frame for what is read beside something else. */
+const SPARE = 3;
 /** Offers to write a habit, or says why there cannot be one now. The game has thought of it, so it says as well what comes of it, or that nobody knows. */
 function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const { life } = session;
@@ -1471,7 +1474,14 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   // It is looked at and tried for nothing, and what it takes is said by the button that keeps it.
   const key = h('button', { onclick: () => edit(mine, -1, back, leave, matter) }, 'See to it');
   const tried = lateFold(`A suggestion, ${called(draft)}. Nobody has tried yet what comes of it.`, 'cure two');
-  const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
+  const spoilt = h('p', { class: 'spoils', role: 'status' });
+  /** Nobody is led to what spoils a night that they are working at without hearing of it. */
+  const warn = () => inFrames((function* (): Generator<void, void> {
+    const it = mine;
+    const say = it === own ? '' : yield* session.spoils(withDraft(session.life, it));
+    if (it === mine) spoilt.textContent = say;
+  })(), () => key.isConnected, SPARE);
+  const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; warn(); };
   let did = 'did nothing';
   const cure: Offered = { draft, tell(odds, what, idle, against) {
     if (!isAgainst(odds) && !idle) cure.helps = { draft, by: odds.better * odds.by, wish: odds.wish };
@@ -1485,7 +1495,8 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
     offer(found?.there ? own : found?.draft ?? own, found && !found.there ? 'See to it' : 'Write one yourself');
   } };
   cures.push(cure);
-  return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
+  warn();
+  return h('div', {}, tried.el, spoilt, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
 }
 /** Tries all that is offered, and then looks for something better than what did no good. */
 function* cured(all: readonly Offered[]): Generator<void, void> {

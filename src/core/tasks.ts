@@ -90,16 +90,21 @@ export function judgeNight(needs: readonly Need[], { counts }: Pick<Story, 'coun
     }
   });
 }
+/** By how much all of the needs together were missed on a night, each as a share of what was asked for: 1 is as far again as the limit itself, or a plain no. */
+export const shortBy = (needs: readonly Need[], came: readonly Came[]): number => needs.reduce((sum, need, i) => sum + missedBy(need, came[i]), 0);
+function missedBy(need: Need, x: Came | undefined): number {
+  if (x?.ok) return 0;
+  if (!x || !('least' in need || 'most' in need)) return 1;
+  const { least = 0, most = Infinity } = need as { least?: number; most?: number };
+  return x.n < least ? (least - x.n) / least : (x.n - most) / Math.max(1, most);
+}
 /** How far a night was from what had been asked for: 0 where it was that, 1 and more where it was not, and less than 2 however bad it was. */
 export function howFar(needs: readonly Need[], came: readonly Came[]): number {
   if (isMet(came)) return 0;
   const short = needs.reduce((sum, need, i) => {
-    const x = came[i];
-    if (x?.ok) return sum;
-    if (!x || !('least' in need || 'most' in need)) return sum + 1;
-    const { least = 0, most = Infinity } = need as { least?: number; most?: number };
-    const by = x.n < least ? (least - x.n) / least : (x.n - most) / Math.max(1, most);
-    return sum + by / (1 + by);
+    const by = missedBy(need, came[i]);
+    // A plain no is worse than any number.
+    return sum + (came[i] && ('least' in need || 'most' in need) ? by / (1 + by) : by);
   }, 0);
   return 1 + short / (needs.length + 1);
 }

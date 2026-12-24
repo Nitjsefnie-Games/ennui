@@ -13,6 +13,9 @@ export interface Asked {
   taken?: true;
   /** How many nights have gone by without it. */
   nights: number;
+  /** What the first nights that were tried for it came to, and how many of the large steps from there somebody has been told of. */
+  began?: readonly (readonly Came[])[];
+  step?: number;
 }
 /** What became of one in the last night. */
 export interface Outcome {
@@ -161,7 +164,8 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   const same = s.tally?.n.length === needs.length;
   if (s.tally && !same) {
     const { lent: _, ...slate } = s.slate;
-    Object.assign(s, { slate, tries: [] });
+    const { began: _began, step: _step, ...now } = s.now;
+    Object.assign(s, { slate, tries: [], now });
   }
   if (same && s.tally!.from === from) return s.tally!;
   s.was = s.tally;
@@ -188,7 +192,8 @@ function wants(s: Tasks, task: Asked) {
   if (!old) return;
   s.dropped = s.dropped.filter((x) => x !== old);
   // Asked for once more it is about something else.
-  if (JSON.stringify(old.now.d) === JSON.stringify(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries });
+  const { began, step } = old.now;
+  if (JSON.stringify(old.now.d) === JSON.stringify(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }) } });
 }
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
@@ -319,10 +324,18 @@ export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined
 const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { tries: [], dropped: [], now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
-  id: TASKS, no: -96, name: 'Asked for', v: 2, always: true, found: () => true,
+  id: TASKS, no: -96, name: 'Asked for', v: 3, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
-  migrations: { 1: (old) => ({ ...(old as Tasks), tries: [], dropped: [] }) },
+  migrations: {
+    1: (old) => ({ ...(old as Tasks), tries: [], dropped: [] }),
+    // Of what has been tried before anybody took note of how it began the first is still there, unless a dozen have come after it.
+    2: (old) => {
+      const s = old as Tasks;
+      const from = (now: Asked, tries: readonly Try[]): Asked => { const first = tries.find((x) => x.came.length > 0); return first ? { ...now, began: first.came } : now; };
+      return { ...s, now: s.now && from(s.now, s.tries), dropped: s.dropped.map((x) => ({ ...x, now: from(x.now, x.tries) })) };
+    },
+  },
   begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
   /** What has been left goes along, and who has had what. */
   goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, loan: [], slate: CLEAN(), at: 0 }),
@@ -458,9 +471,16 @@ export const tasks: Room<Tasks> = {
       act(s, { slate, came, say = '' }, ctx) {
         const [{ drafts, struck }, nights] = [read<Slate>(slate)!, read<Try['came']>(came)!];
         const old = s.tries.find((x) => isSlate(x, { drafts, struck }));
+        s.now!.began ??= nights;
         remember(s, { drafts, struck, say: old?.say ?? say, came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isSlate(s.slate, { drafts, struck }))) && { ok: true as const }) }, ctx);
         return true;
       },
+    },
+    /** Somebody has been told that it is so many large steps nearer than it was at first. */
+    nearer: {
+      say: 'take note of how far it has come', handOnly: true, light: true,
+      can: (s, { n = '' }) => !!s.now && Number(n) > (s.now.step ?? 0),
+      act: (s, { n }) => (s.now!.step = Number(n), true),
     },
     /** It is on the slate again as it was. What did it this evening is lent at once, and what stood there and has not been tried to the end is not lost for that. */
     back: {

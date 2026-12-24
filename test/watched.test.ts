@@ -1,0 +1,165 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createGame, fresh } from '../src/core/game.ts';
+import { withChances } from '../src/core/odds.ts';
+import { read } from '../src/core/save.ts';
+import { shortBy } from '../src/core/tasks.ts';
+import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { needsOf, SLATE, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
+import { twists } from '../src/twists/index.ts';
+import { leaving } from '../src/ui/odds.ts';
+import type { Session } from '../src/ui/session.ts';
+import { othersOn, sayAsWell, sayOthers } from '../src/ui/shared.ts';
+import { Nights } from '../src/ui/tasks.ts';
+import { sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
+import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
+
+/** What the page knows of a night that is tried, and does not keep to itself: who else changes what the cards go by, what decided it, how trouble got past a habit, and what has become of a promise. */
+
+afterEach(() => { vi.unstubAllGlobals(); });
+const game = createGame(pastimes, twists, rooms);
+const load = (name: string): Life => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
+const whole = <T>(all: Generator<unknown, T>): T => { for (;;) { const { done, value } = all.next(); if (done) return value as T; } };
+const card = (p: string, when: string, dos: readonly string[], ...ifs: IfCard[]): HabitDraft => ({ name: `${when} ${dos.join(' and ')}`, when: { p, key: when }, ifs, dos: dos.map((x) => { const [at, key, long] = x.split('.') as [string, string, string?]; const args: Record<string, string> = long ? { long } : {}; return { p: at, key, args }; }) });
+const candle = (when: string, key: string, ...ifs: IfCard[]) => card('ember', when, [`ember.${key}`], ...ifs);
+const everybody = [candle('dark', 'light'), candle('smoke', 'trim'), candle('low', 'feed'), candle('draught', 'shield'), candle('door', 'shield')];
+const as = (all: readonly HabitDraft[], from = 900): Habit[] => all.map((x, i) => fresh(x, from + i, 0));
+const NIGHT = 8 * 3600;
+const base = load('v19-pastime-2');
+const TWELVE = { p: 'ember', key: 'box', d: { n: 12 } };
+const STARS = { p: 'hamlet', key: 'stars', d: { n: 0 } };
+function evening(habits: readonly Habit[], task: typeof TWELVE = TWELVE): Life {
+  const life = game.step({ ...base, habits: [...habits] }, { do: 'pass', to: base.now + 60, here: true, at: 'ember' });
+  return { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { ...task, at: life.now, nights: 0, taken: true }, gifts: ['chalk', 'egg'], tally: null, was: null } } } };
+}
+/** Two nights with these habits, and what there is to say of the `i`th thing that was asked for. */
+function nights(habits: readonly Habit[], task: typeof TWELVE = TWELVE): { life: Life; tried: Tried[]; say(i: number, of?: readonly Tried[]): ReturnType<typeof whatDecided> } {
+  const life = leaving(game, evening(habits, task), 'ember');
+  const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), habits, NIGHT)));
+  const names = { ...life, habits: [...habits] };
+  return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, habits, i, (k, n) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n)) };
+}
+
+const marks = (op: 'atLeast' | 'under', v: number): IfCard => ({ p: TASKS, key: 'marks', op, v });
+test('the slate names every habit that changes what its cards go by, wherever that one is, and finds it by what it did', () => {
+  const slate = as([card('ember', 'dark', [`${TASKS}.turn.10800`, `${TASKS}.mark`], marks('under', 1)), candle('dark', 'light', { p: TASKS, key: 'egg', op: 'is', v: 'still' })], SLATE);
+  const wipes = fresh(card('hamlet', 'snow', [`${TASKS}.wipe`]), 40, 0);
+  const own = [...as(everybody.slice(1)), wipes];
+  const { life, tried } = nights([...own, ...slate], STARS);
+  const { some, none } = othersOn(tried, life.habits, ['ember']);
+  expect(some.map((x) => [x.x.id, x.what.key])).toEqual([[40, 'marks']]);
+  expect(none.map((x) => x.key)).toEqual(['egg']);
+  expect(sayOthers(game, life, some)).toMatch(/^The number of marks on the door frame: “.+” \(\d+ a night\) changes that as well\.$/);
+  // Over the cards of one that has nothing to do with the marks nobody is told of them.
+  expect(sayAsWell(game, life, slate[0], tried, life.habits)).toContain('marks');
+  expect(sayAsWell(game, life, slate[1], tried, life.habits)).toBe('');
+  expect(othersOn(nights([...own.map((x) => ({ ...x, on: x !== wipes })), ...slate], STARS).tried, life.habits, ['ember']).some).toEqual([]);
+});
+test('whoever turns an egg timer that is running changes it, although it runs before and after that', () => {
+  const slate = as([candle('dark', 'light', { p: TASKS, key: 'egg', op: 'is', v: 'still' }), card('ember', 'dark', [`${TASKS}.turn.3600`], { p: TASKS, key: 'egg', op: 'is', v: 'still' })], SLATE);
+  const again = fresh(card('ember', 'smoke', [`${TASKS}.turn.10800`]), 41, 0);
+  const { tried, life } = nights([...as(everybody.slice(1)), again, ...slate], STARS);
+  expect(othersOn(tried, life.habits, ['ember']).some.map((x) => x.x.id)).toEqual([41]);
+});
+
+const calm: IfCard = { p: 'ember', key: 'force', op: 'under', v: 2 };
+test('that it was dark in the morning is told by what put it out last, and by what held back whoever would have lit it', () => {
+  const { tried, say } = nights(as([candle('dark', 'light', calm), ...everybody.slice(1, 3)]));
+  const dark = tried.filter((x) => !x.came[1]!.ok);
+  expect(dark.length).toBeGreaterThan(0);
+  const said = say(1, [dark[0]!])!.say;
+  expect(said).toMatch(/^A light when you are back: it was so until .+ before the end\. Then .+\./);
+  const last = dark[0]!.watched.gaps[1]!.at(-1)!;
+  expect(last).toMatchObject({ last: true });
+  if (last.asked.get(900)) expect(said).toContain('“if the draught is under a gust” held it back');
+  else expect(said).toMatch(/Nothing has called “.+” since\./);
+});
+test('what never began is not said to have come to an end', () => {
+  const { say } = nights(as(everybody.slice(1)), STARS);
+  expect(say(1)!.say).not.toContain('came to an end');
+});
+
+test('trouble that a habit is there for says how it got past: a card, or something that nobody waits for', () => {
+  const stale: IfCard = { p: 'ember', key: 'stale', op: 'atLeast', v: 10 };
+  const held = nights(as(everybody.with(3, candle('draught', 'shield', stale)).slice(0, 4))).say(0)!;
+  expect(held.say).toContain('Times that a draught put it out');
+  expect(held.past).toMatchObject({ h: 903 });
+  expect(held.past!.say).toContain('“if the air in your hand is at least 10 breaths old” held it back');
+  const other = nights(as(everybody.toSpliced(3, 1))).say(0)!;
+  expect(other.past!.say).toMatch(/is there for that, and waits for “a slow draught is at the door”\. .+ it was “a draught is coming”, and nobody waits for that\./);
+  expect(nights(as(everybody.slice(0, 3))).say(0)!.past!.say).toMatch(/^Nobody is there for that\. It comes with “.+”\.$/);
+});
+test('whoever is called last and does something elsewhere is not blamed for what a hand has done', () => {
+  const elsewhere = card('ember', 'draught', ['hamlet.put']);
+  elsewhere.dos = [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: 'wood' } }];
+  const { say } = nights(as([...everybody, elsewhere]));
+  const { say: said, past } = say(0)!;
+  expect(said).toContain('Times that a hand was too careful');
+  expect(past!.h).toBe(903);
+});
+test('two habits that do the same are both named, with how often each does it', () => {
+  const { say } = nights(as([candle('dark', 'light', calm), ...everybody.slice(1, 3), card('hamlet', 'dark', ['ember.light'])]));
+  expect(say(0)!.say).toMatch(/Matches: \d+ a night by “.+”, \d+ by “.+”/);
+});
+
+const needs = needsOf(game.pastimes, { ...TWELVE, at: 0, nights: 0 });
+const night = (n: number, lit = 1) => [{ n, ok: n <= 12 }, { n: lit, ok: lit === 1 }];
+const row = (...n: number[]) => n.map((x) => night(x));
+test('what has been gained is noticed at each large step, and not where there was next to nothing to gain', () => {
+  const began = row(75, 54, 73, 75);
+  expect(shortBy(needs, night(24, 0))).toBe(2);
+  expect([row(70, 60, 75, 74), row(34, 30, 41, 36), row(18, 21, 21, 26), row(14, 14, 11, 14), row(12, 11, 11, 10)].map((x) => stepsFrom(began, x, needs))).toEqual([0, 1, 2, 3, 0]);
+  expect(stepsFrom(row(14, 13, 13, 12), row(13, 12, 12, 12), needs)).toBe(0);
+  expect(sayNearer(2, began, row(18, 21, 21, 26), needs)).toMatch(/ Matches: 18, 21, 21 and 26, and 75, 54, 73 and 75 at first\.$/);
+});
+
+test('a save from before anybody took note of how it began knows it by the first that was tried', () => {
+  const life = load('v21-asked-for-and-tried');
+  const { now, tries } = tasksOf(life)!;
+  expect(now!.began).toEqual(tries.find((x) => x.came.length > 0)!.came);
+  expect(now!.step).toBeUndefined();
+  const told = game.step(life, { do: 'deed', p: TASKS, key: 'nearer', args: { n: '2' } });
+  expect(tasksOf(told)!.now!.step).toBe(2);
+  // Each step is told of once.
+  expect(game.step(told, { do: 'deed', p: TASKS, key: 'nearer', args: { n: '1' } })).toBe(told);
+  // Whoever asks for something else and comes back has not begun anew.
+  const back = game.step(game.step(told, { do: 'deed', p: TASKS, key: 'give', args: {} }), { do: 'deed', p: TASKS, key: 'resume', args: { at: '0' } });
+  expect(tasksOf(back)!.now).toMatchObject({ step: 2, began: now!.began });
+});
+
+const pageOf = (life: Life) => ({ life, evening: {}, wish: undefined, page: 'ember', night: () => undefined }) as unknown as Session;
+test('whoever suggests a habit that spoils the night somebody works at says so, and says nothing of any other', () => {
+  const careful = as(everybody.with(3, candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })));
+  const life = evening(careful);
+  const page_ = new Nights({ game, session: pageOf(life) } as unknown as ConstructorParameters<typeof Nights>[0]);
+  expect(whole(page_.spoils([...careful, fresh(candle('draught', 'shield'), 950, 0)]))).toMatch(/^It is bad for a night on twelve matches, which you are working at\. Matches, twelve at most: \d+, \d+, \d+ and \d+ with it, and \d+, \d+, \d+ and \d+ without it\.$/);
+  expect(whole(page_.spoils([...careful, fresh(candle('dark', 'light'), 951, 0)]))).toBe('');
+  expect(whole(page_.spoils(careful))).toBe('');
+});
+test('what somebody was told of tonight is taken back once a habit is another one, on the same nights and with the reason', () => {
+  const all = (...good: boolean[]) => good.map((ok) => ({ came: night(ok ? 9 : 14) }) as unknown as Tried);
+  expect(sayTakenBack('a night on twelve matches', needs, all(true, true, true, true), all(true, false, false, true), '“Strike a match” rests since'))
+    .toBe('A night on twelve matches: that was to be four of four nights. “Strike a match” rests since, and it is two of the same four now. Matches, twelve at most: 14.');
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const habits = as(everybody.with(3, candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })));
+  const life = evening(habits);
+  const page = pageOf(life);
+  page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, slate: { drafts: [habits[3]!], struck: [903], lent: true } } } } };
+  const page_ = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); };
+  look();
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });
+  look();
+  expect(page_.news).toMatch(/and tonight\?/);
+  page_.told();
+  page.life = { ...page.life, habits: page.life.habits.map((x) => (x.id === 902 ? { ...x, on: false } : x)) };
+  look();
+  expect(page_.news).toMatch(/They are not any more|that was to be/);
+  expect(page_.news).toContain('rests since');
+  page_.told();
+  look();
+  expect(page_.news).toBe('');
+});
