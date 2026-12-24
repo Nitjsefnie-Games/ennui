@@ -12,7 +12,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { doesElsewhere, sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayTogether, spared } from '../src/ui/together.ts';
+import { sayAwake, sayTogether, sayTurned, spared } from '../src/ui/together.ts';
 import { sayChoice } from '../src/ui/words.ts';
 import { introduced, lostCards, Reasons, sayIdle } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
@@ -51,6 +51,33 @@ test('of several left out together it is said what most nights are without them,
   expect(sayTogether(game, odds(60), [{ say: 'births, 8 a night and 1 without it', good: true }], [30, 30])).toMatch(/^Births, 8 a night and 1 without them\. Without them most nights are better, by 6/);
   expect(sayTogether(game, odds(60), [{ say: 'more places in use', good: true }], [60])).toMatch(/^More places in use with it\. /);
   expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Without them some nights are better, and some worse.');
+});
+
+test('of several that rest nobody is told that they can, and then that most nights would be better with them awake', () => {
+  const split = (better: number, worse: number): Odds => ({ better: 0, by: 0, torn: true, nights: 7, changes: [], split: { better: { n: better, by: 70, changes: [] }, worse: { n: worse, by: -40, changes: [] } } });
+  expect(sayAwake(game, split(5, 2))).toBe('It might do some good to wake them, and that is not certain: 5 of 7 nights are better with them awake, by 7. 2 are worse, by 4.');
+  expect(sayAwake(game, split(2, 5))).toBe('They can rest on, though that is not certain: 5 of 7 nights are worse with them awake, by 4. 2 are better, by 7.');
+  // What was said on another evening is told where it was the opposite, and nowhere else.
+  expect(sayTurned({ better: 1 }, { by: -100, to: 0 })).toBe(' On the evening on which you laid them to rest it was the other way round, worse by about 10. That was asked of other nights, and things have changed since.');
+  expect([sayTurned({ better: 1 }, { by: 100, to: 0 }), sayTurned({ better: 0 }, { by: -100, to: 0 }), sayTurned({ better: 1 }, { by: 0, to: 0 })]).toEqual(['', '', '']);
+});
+
+test('what was said to come of waking several is known the next morning, and a save from before anybody noted that has none', () => {
+  const { open, kept } = morning();
+  const session = open();
+  session.lay(spared(session).slice(0, 3).map((h) => h.id));
+  session.keep();
+  expect(JSON.parse(kept.get('ennui')!)).not.toHaveProperty('awake');
+  const [lot] = session.asleep();
+  expect(session.wakes(lot!, { by: -100, to: 0 })).toEqual({ by: -100, to: 0 });
+  session.keep();
+  const later = open();
+  expect(later.wakes(later.asleep()[0]!, { by: 140, to: 9 })).toEqual({ by: -100, to: 0 });
+  // Once they are awake it is forgotten, and whoever lays them to rest again hears of that evening.
+  later.wake(later.asleep()[0]!);
+  later.lay(spared(later).slice(0, 2).map((h) => h.id));
+  later.wakes(later.asleep()[0]!, { by: 5, to: 9 });
+  expect(Object.values((JSON.parse(later.text()) as { awake: object }).awake)).toEqual([{ by: 5, to: 9 }]);
 });
 
 test('what was laid to rest together can be woken together, also after the page was closed', () => {
