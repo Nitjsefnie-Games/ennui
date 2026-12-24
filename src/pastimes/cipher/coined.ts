@@ -2,7 +2,7 @@ import type { Ctx, TaleData } from '../../core/types.ts';
 import { byHand, HOUR, yes } from '../tongue.ts';
 import type { Cipher } from './rules.ts';
 import {
-  clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, sayIt, saySentence, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
+  clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, readAs, sayIt, saySentence, shapeOf, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
 } from './tongue.ts';
 import { speak } from './voice.ts';
 import { WANTS } from './words.ts';
@@ -145,10 +145,11 @@ const early = (s: Cipher): TaleData => yes({ early: s.below.been === 0 });
 export function tellsOf(s: Cipher, ctx: Ctx, w: Coin, weight: number, d: TaleData, known: boolean, right = false) {
   const { said } = s.coined;
   const now = s.voice.company;
-  const fresh = right || !known || (byHand(s, ctx) && now - (said[w] ?? -HOUR) >= HOUR);
+  const hand = byHand(s, ctx);
+  const fresh = right || !known || (hand && now - (said[w] ?? -HOUR) >= HOUR);
   if (fresh) s.coined.said = { ...Object.fromEntries(Object.entries(said).filter(([, at]) => now - at < HOUR)), [w]: now };
   const of = isIdea(w) ? 'idea' : 'coin';
-  speak(s, ctx, right ? 'coin-right' : fresh ? of : `${of}-known`, weight, d);
+  speak(s, ctx, right ? 'coin-right' : fresh ? of : `${of}-known`, weight, { ...d, ...yes({ hand, tried: hand && s.coined.want?.tries.includes(w) }) });
 }
 /** Two signs have gone down through the crack, one on top of the other. */
 export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
@@ -162,7 +163,7 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   keeps(s, ctx, w, right || !want);
   ctx.first('rule', `word-${w}`);
   // What somebody has found is worth more than that it was not what was wanted: the page says that where the riddle stands.
-  tellsOf(s, ctx, w, right ? 14 : 12, { w, by: by ?? '', ...early(s), ...yes({ tried: want?.tries.includes(w) }) }, known, right);
+  tellsOf(s, ctx, w, right ? 14 : 12, { w, by: by ?? '', ...early(s) }, known, right);
   if (right) {
     Object.assign(coined, { want: null, found: coined.found + 1, at: coined.time, night: coined.nights });
     coined.vogue = { d: w, left: VOGUE };
@@ -325,19 +326,21 @@ export function sayWant({ coined: { want } }: Cipher): string {
   if (want.w === 'name') return 'There is no word for whoever carves. Two things out of the yard, one on top of the other.';
   return `Which two signs make “${sayIt(want.w)}”?`;
 }
+/** Whether this was the last guess at it. */
+export const isGuess = ({ coined: { want }, tongue }: Cipher, row: readonly Sign[]): boolean => { const last = want?.tries.at(-1); return !!last && row.includes(signOf(tongue, last)); };
 /** What came of the last guess at it. */
 export function sayGuess({ coined: { want } }: Cipher): string {
   if (!want || want.w === 'name') return '';
   const last = want.tries.at(-1);
   return last ? `Not “${sayIt(last)}”: ${HOW[nearness(last, want.w)]}` : 'Any two will do for a guess.';
 }
-/** What was found last, for as long as nothing else has been. */
-export function sayFound(s: Cipher): string {
+/** What was found last, for as long as that is the last thing that has come of what somebody has laid out: this `row`. The two go by the slips under them. */
+export function sayFound(s: Cipher, row: readonly Sign[] = []): string {
   const { want, asked, tried, found } = s.coined;
   const last = asked.at(-1);
-  if (want || found === 0 || !last || tried.at(-1) !== last) return '';
-  const [a, b] = partsOf(last);
-  return `“${cap(sayIt(a))}” on “${sayIt(b)}” is “${sayIt(last)}”. That was it${nextWant(s) ? ', and they are looking for the next one' : ''}.`;
+  if (want || found === 0 || !last || tried.at(-1) !== last || !row.includes(signOf(s.tongue, last))) return '';
+  const [a, b] = partsOf(last).map((x) => { const sign = signOf(s.tongue, x); const as = readAs(s.gloss, sign); return as === 'then' ? as : as ? sayIt(as) : shapeOf(sign); }) as [string, string];
+  return `“${cap(a)}” on “${b}” is “${sayIt(last)}”. That was it${nextWant(s) ? ', and they are looking for the next one' : ''}.`;
 }
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What two signs would be if one lay on top of the other, for whoever has laid them out: only what has been tried is known. */

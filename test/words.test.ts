@@ -104,8 +104,10 @@ test('what is wanted is for a word of either kind, and the page says how near a 
   expect(of(life).coined.want).toBeNull();
   // It is said what it was for as long as nothing else has been found.
   life = altered(life, (s) => { s.coined.asked.push('fire*water'); });
-  expect(sayFound(of(life))).toContain('“Fire” on “water” is “steam”.');
-  expect(sayFound(of(lay(life, 'cat', 'me')))).toBe('');
+  const found = (l: Life) => sayFound(of(l), of(l).book[0]!.row);
+  expect(found(life)).toContain('“Fire” on “water” is “steam”.');
+  expect(found(altered(life, (s) => { s.gloss[s.tongue.signs.fire] = 'moon'; }))).toContain('“Moon” on “water” is “steam”.');
+  expect(found(lay(life, 'cat', 'me'))).toBe('');
 });
 
 test('one riddle leads to another, soon after it and never before it', () => {

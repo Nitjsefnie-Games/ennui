@@ -39,7 +39,7 @@ go+fall|{By} goes down behind the wall, and makes a good deal more of it than wa
 go+sing|{By} has left for good. It is only that one still hears it on the stairs.
 sleep+come|{By} has walked round the whole yard with its eyes shut, and has missed everything that it always bumps into.
 sleep+go|{By} was good until yesterday. It says so underneath.
-sleep+sleep|{By} would like to be woken in spring, and not on the first nice day, it says, but when it is meant.
+sleep+sleep|{By} would like to be woken in spring, and not on the first nice day, it says, but once it is certain.
 sleep+grow|{By} has lain on the windowsill for a week, and by now one may press it a little with a thumb.
 sleep+shrink|{By} hangs over the edge. It was given water, it says, but nobody has talked to it.
 sleep+rise|{By} is asleep, and is in a house that it knows, only that it was another house.
