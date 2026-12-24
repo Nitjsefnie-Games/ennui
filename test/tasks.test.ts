@@ -300,7 +300,7 @@ test('the best of what was tried comes first and is never forgotten, and the las
   expect([of(best!), last.map(of), others.length]).toEqual([1, [16, 15, 14], TRIES - 4]);
   // More nights that were what is wanted come before fewer, and what came nearer before what did not.
   const as = (...n: number[]): Try => ({ drafts: [], struck: [], say: n.join(), came: JSON.parse(came(...n)) });
-  expect(byWorth([as(80, 80, 80, 80), as(13, 40, 40, 40), as(12, 12, 90, 90), as(13, 13, 13, 13), { ...as(99, 99, 99, 99), ok: true }], needs).map((x) => x.say)).toEqual(['99,99,99,99', '12,12,90,90', '13,13,13,13', '13,40,40,40', '80,80,80,80']);
+  expect(byWorth([{ ...as(1, 2, 3, 4), ok: true }, as(80, 80, 80, 80), as(13, 40, 40, 40), as(12, 12, 90, 90), as(13, 13, 13, 13), { ...as(99, 99, 99, 99), ok: true }], needs).map((x) => x.say)).toEqual(['1,2,3,4', '99,99,99,99', '12,12,90,90', '13,13,13,13', '13,40,40,40', '80,80,80,80']);
 });
 
 test('what was tried is called by what was done to the slate that is most like it', () => {

@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
-import { byWorth, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
+import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { sayCame } from './trial.ts';
@@ -64,7 +64,7 @@ export function triesList(tries: readonly Try[], needs: readonly Need[], now: So
       h('span', { class: 'what' }, name && h('b', {}, `${name} `), x.say, on && h('small', {}, ' on the slate now')),
       h('span', { class: 'numbers' }, ...lines.flatMap((i) => x.came.map((came) => h('i', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(needs[i]!, came[i]!))))));
   };
-  return h('div', { class: 'tries' }, best && row(best, best.ok ? 'It did:' : 'Best:'), ...last.map((x) => row(x)),
+  return h('div', { class: 'tries' }, best && row(best, doesIt(best) ? 'It did:' : best.ok ? 'It did on other nights:' : 'Best:'), ...last.map((x) => row(x)),
     others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x))));
 }
 /** The slate on which a habit stands in these words, in the place of the one that it has there or of one's own. */

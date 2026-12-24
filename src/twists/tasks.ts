@@ -273,9 +273,11 @@ export const isSlate = (a: Pick<Slate, 'drafts' | 'struck'>, b: Pick<Slate, 'dra
 };
 /** A night is over, and what did it on that evening has to be tried again for another. */
 const notYet = ({ ok: _, ...x }: Try): Try => x;
-/** All of it by how good it was, the best first: what did it this evening, and then whatever came nearest. Of two that came as near the later one. */
+/** Whether all of the nights that it was tried on last were what is wanted. */
+export const doesIt = ({ came }: Pick<Try, 'came'>): boolean => came.length > 0 && came.every(isMet);
+/** All of it by how good it was, the best first: what does it on the nights that it was tried on last, then what did it this evening on others, and then whatever came nearest. Of two that came as near the later one. */
 export const byWorth = (tries: readonly Try[], needs: readonly Need[]): Try[] =>
-  tries.map((x, i) => ({ x, i, far: x.came.length === 0 ? Infinity : x.came.reduce((sum, came) => sum + howFar(needs, came), 0) })).sort((a, b) => Number(!!b.x.ok) - Number(!!a.x.ok) || (a.far === b.far ? b.i - a.i : a.far - b.far)).map(({ x }) => x);
+  tries.map((x, i) => ({ x, i, far: x.came.length === 0 ? Infinity : x.came.reduce((sum, came) => sum + howFar(needs, came), 0) })).sort((a, b) => Number(doesIt(b.x)) - Number(doesIt(a.x)) || Number(!!b.x.ok) - Number(!!a.x.ok) || (a.far === b.far ? b.i - a.i : a.far - b.far)).map(({ x }) => x);
 /** Whether there is nothing on it. */
 export const isBare = ({ drafts, struck }: Pick<Slate, 'drafts' | 'struck'>): boolean => drafts.length + struck.length === 0;
 const isSameNight = (a: Pick<Asked, 'p' | 'key'>, b: Pick<Asked, 'p' | 'key'>): boolean => a.p === b.p && a.key === b.key;
