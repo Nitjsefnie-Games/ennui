@@ -1101,3 +1101,15 @@ test('what goes on at the table with nobody there is said of the habits that wer
   expect(at(minute).missed).toMatchObject({ on: false });
   expect(at(minute).missed.by).toEqual(by);
 });
+
+test('whoever it was about and stands there no more has been served already, and it is said by whom, or has got nothing here', () => {
+  const life = table(['grain'], stands('wool', 'food'));
+  const why = (now: Life) => bazaar.deeds.swap!.because!(at(now), { give: 'grain', who: '@it' }, Object.create(game.look(now, 'bazaar'), { habit: { value: 7 }, subject: { value: 'g90' } }) as Ctx);
+  const served = does(life, 'swap', { give: 'grain', who: 'g90' });
+  expect(at(served).guests.some((g) => g.id === 90)).toBe(false);
+  // Somebody else stands there by now, or it would be that nobody does.
+  const other = (from: Life, change: (s: Bazaar) => void = () => {}) => { const now = structuredClone(from); at(now).guests = [{ ...at(life).guests.find((g) => g.id === 90)!, id: 91 }]; change(at(now)); return now; };
+  expect(why(other(served))).toBe('you had served them already');
+  expect(why(other(served, (s) => { s.deals.at(-1)!.habit = true; }))).toBe('one of your habits had served them already');
+  expect(why(other(life))).toBe('they had gone, and nobody here had given them anything');
+});
