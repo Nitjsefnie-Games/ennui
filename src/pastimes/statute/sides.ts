@@ -7,7 +7,7 @@ import { boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tel
 import { overhears } from './dare.ts';
 import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
-import { fits, streetOf, thinkable } from './street.ts';
+import { fits, STAYS, streetOf, thinkable } from './street.ts';
 import { roomFor } from './head.ts';
 import { speak } from './tongue.ts';
 import { WANTS } from './wants.ts';
@@ -48,7 +48,7 @@ export interface Sides {
   open: Quarrel | null;
   /** How each has ended, and how often. `both` is for good. */
   ends: Record<string, { how: Which | 'both'; a: string; b: string; n: number }>;
-  /** At which second of company each was last over, however it went: nobody begins with it again within the hour. */
+  /** At which second of company each was last over, however it went: nobody begins with it again for a while. */
   over: Record<string, number>;
   /** The day on which there can be another one. */
   next: number;
@@ -60,6 +60,8 @@ const BOTH = ['a', 'b'] as const;
 export const other = (x: Which): Which => (x === 'a' ? 'b' : 'a');
 /** Days without a quarrel, and how many people there have to be for one. */
 const REST = 7;
+/** Seconds of company before what one of them has is asked for back. What came to nothing rests for an hour. */
+const BACK = 600;
 /** Days without either of them getting any nearer after which they let it rest. */
 const SEASON = 40;
 const FOLK = 5;
@@ -226,7 +228,7 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const { sides } = s;
   if (sides.open || s.day < sides.next || s.cast.length < FOLK) return false;
   // What one of them has can be asked for back, but not what both have.
-  const keys = Object.keys(QUARRELS).filter((k) => sides.ends[k]?.how !== 'both' && s.voice.company - (sides.over[k] ?? -HOUR) >= HOUR);
+  const keys = Object.keys(QUARRELS).filter((k) => sides.ends[k]?.how !== 'both' && s.voice.company - (sides.over[k] ?? -HOUR) >= (sides.ends[k] ? BACK : HOUR));
   const fresh = keys.filter((k) => !sides.ends[k]);
   const key = fresh.length > 0 ? fresh[ctx.roll(500, fresh.length)] : keys.sort((a, b) => sides.ends[a]!.n - sides.ends[b]!.n)[0];
   if (!key) return false;
@@ -248,7 +250,7 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   minds(s);
   ctx.first('rule', 'sides');
   ctx.first('place', `sides-${key}`);
-  ctx.tell(`sides-${key}`, 12, was ? { again: 1, p: was.how === 'a' ? b : a, q: was.how === 'a' ? a : b } : { a, b });
+  ctx.tell(`sides-${key}`, 12, was ? { again: was.n, p: was.how === 'a' ? b : a, q: was.how === 'a' ? a : b } : { a, b });
   ctx.signal('sides');
   return true;
 }
@@ -267,9 +269,11 @@ function over(s: Statute) {
 function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
   const { sides } = s;
   const q = sides.open!;
+  const kept = sides.ends[q.key]?.how === how;
   sides.ends[q.key] = { how, a: q.a.who, b: q.b.who, n: (sides.ends[q.key]?.n ?? 0) + 1 };
   over(s);
   ctx.first('rule', `stays-${q.key}-${how}`);
+  if (kept && how !== 'both') { speak(s, ctx, 'got-still', 16, { w: q[how].who, o: q[other(how)].who, s: STAYS[`${q.key}.${how}`]!.say }); return; }
   ctx.tell(`got-${q.key}-${how}`, 16, how === 'both' ? { a: q.a.who, b: q.b.who, ...(sat && { sat: 1 }) } : { w: q[how].who, o: q[other(how)].who });
 }
 /** Whoever has nothing to do with it, and would do somebody a favour. */
@@ -299,7 +303,7 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
     if (x === q.mine) q.tried = [];
     if (q[x].step === STEPS) continue;
     ctx.first('rule', `nearer-${q.key}-${x}`);
-    ctx.tell(`nearer-${q.key}-${x}`, 10, { w: q[x].who, n: q[x].step });
+    ctx.tell(`nearer-${q.key}-${x}`, 10, { w: q[x].who, o: q[other(x)].who, n: q[x].step, ...yes({ next: q.round % 2 }) });
   }
   const there = BOTH.filter((x) => q[x].step >= STEPS);
   if (there.length > 0) return ends(s, ctx, there.length > 1 ? 'both' : there[0]!);

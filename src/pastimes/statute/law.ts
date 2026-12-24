@@ -54,6 +54,8 @@ export interface Person {
   of: string;
   /** Which of two people, who want something of each other, waits for something that only they would do. */
   for?: 'a' | 'b';
+  /** They have said that they will get past a line, and whoever has said so does not ask first. */
+  dares?: true;
 }
 export interface Day {
   n: number;
@@ -299,11 +301,11 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   let done: Way | undefined;
   let first: { way: Way; law: number } | undefined;
   let honest: { way: Way; law: number } | undefined;
-  for (const way of waysOf(person.want, person.trait, street.asks && !person.for)) {
+  for (const way of waysOf(person.want, person.trait, street.asks && !person.for && !person.dares)) {
     if (way.cost > wit) break;
     if (!thinkable(street, way, spec)) continue;
     // Nobody thinks of asking before somebody has.
-    if (way.why === 'why:asked' && !met[ASKED]) continue;
+    if (way.why === 'why:asked' && (!met[ASKED] || person.dares)) continue;
     if (day.shy && way.cost > 0 && !way.at!.every((n) => met[n])) continue;
     const law = day.dark && way.when === 'when:night' ? undefined : laws.find((l) => forbids(l, way))?.law;
     if (!law) {
