@@ -1,5 +1,5 @@
 import { NOBODY_NOW } from '../core/habits.ts';
-import type { HabitDraft, Option } from '../core/types.ts';
+import type { HabitDraft, Option, Pastime } from '../core/types.ts';
 
 /** A choice in a list: its value, as `pastime.key`, and what it says. */
 export type Choice = readonly [value: string, say: string];
@@ -15,6 +15,8 @@ export interface Bearing {
   about(value: string): boolean;
   /** Whether it was met since the lists were last looked through. */
   fresh(value: string): boolean;
+  /** Whether it can be so of nobody who is there. */
+  nobody?(value: string): boolean;
 }
 
 const placeIn = (value: string) => value.slice(0, value.indexOf('.'));
@@ -23,13 +25,13 @@ const lookedUp = (say: string) => say.replace(/^(the|an?) /i, '');
 
 /**
  * A long list as somebody goes through it who looks for a word: what this habit is about, the rest of its place, what is new elsewhere, and
- * the other places from the top of the page. Within each it goes by the alphabet.
+ * the other places from the top of the page, and at the end what can be so of nobody just now. Within each it goes by the alphabet.
  */
 export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): { label: string; of: T[] }[] {
   const rank = (p: string) => (to.places.includes(p) ? to.places.indexOf(p) : to.places.length);
   const places = [...new Set(all.map(([v]) => placeIn(v)))].filter((p) => p !== to.own).sort((a, b) => rank(a) - rank(b));
-  const groupOf = ([v]: T) => (to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : to.fresh(v) ? 'fresh' : placeIn(v));
-  return ([['about', 'What this is about'], [to.own, to.name(to.own)], ['fresh', 'New elsewhere'], ...places.map((p) => [p, to.name(p)] as const)] as const)
+  const groupOf = ([v]: T) => (to.nobody?.(v) ? 'nobody' : to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : to.fresh(v) ? 'fresh' : placeIn(v));
+  return ([['about', 'What this is about'], [to.own, to.name(to.own)], ['fresh', 'New elsewhere'], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
     .map(([key, label]) => ({ label, of: all.filter((x) => groupOf(x) === key).sort((a, b) => lookedUp(a[1]).localeCompare(lookedUp(b[1]), 'en')) }))
     .filter((g) => g.of.length > 0);
 }
@@ -37,6 +39,14 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): { lab
 /** Ways of finding somebody that are a word on cards as well (`@is-sings`, `is-sings`) are offered once that word has been met: nobody is heard of here before they are there. What the card says stays. */
 export const metOnly = (all: readonly Option[], words: Readonly<Record<string, unknown>>, met: (key: string) => boolean, now = ''): Option[] =>
   all.filter(({ value }) => value === now || !value.startsWith('@') || !(value.slice(1) in words) || met(value.slice(1)));
+
+/** The senses that say of nobody who is there that it is so, since the word that is on a card for the same (`@is-sings`) finds nobody. The first deed that has such a word goes by those who are there, a later one maybe by the dead. */
+export function nobodyIs({ deeds, senses }: Pick<Pastime, 'deeds' | 'senses'>, s: unknown): Set<string> {
+  const met = new Map<string, boolean>();
+  for (const { options } of Object.values(deeds).flatMap((d) => d.slots ?? []))
+    for (const { value, sort } of options(s, true)) if (value.startsWith('@') && value.slice(1) in senses && !met.has(value)) met.set(value, sort === NOBODY_NOW);
+  return new Set([...met].flatMap(([value, none]) => (none ? [value.slice(1)] : [])));
+}
 
 /** The last word of a name such as “@from-field”, “at-field” or “field”. */
 const lastWord = (value: string) => value.slice(value.lastIndexOf('-') + 1);

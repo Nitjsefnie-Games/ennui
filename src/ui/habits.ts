@@ -17,7 +17,7 @@ import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
-import { inOrder, inSorts, metOnly, namedOn } from './lists.ts';
+import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import { nobodySees, oneNight } from './nobody.ts';
@@ -987,15 +987,26 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     how();
     if (plain) draft.name = nameOf(game.pastimes, draft);
   };
+  const bearing = (kind: Word): Bearing => {
+    const nobody = new Map(kind === 'sense' ? Object.keys(session.life.pastimes).map((p) => [p, nobodyIs(game.pastimes.get(p)!, session.life.pastimes[p]!.s)]) : []);
+    return {
+      own: own(), places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)), fresh: (v) => isNew(session, kind, split(v)),
+      nobody: (v) => !!nobody.get(split(v).p)?.has(split(v).key),
+    };
+  };
+  /** What another card begins with: the first thing in the list that no card asks about yet. */
+  const another = (): IfCard => {
+    const all = sensible(game, session.life, own()).map((s) => [name(s), sayWord(game, 'senses', s, session.life)!] as [string, string]);
+    const sorted = inOrder(all, bearing('sense')).flatMap((g) => g.of);
+    return firstIf(game, session.life, split((sorted.find(([v]) => !draft.ifs.some((c) => name(c) === v)) ?? sorted[0]!)[0]));
+  };
   /** `at` finds the same choice again once the cards have been laid out anew. */
   const choose = (at: string, label: string, value: string, given: [string, string][], set: (v: string) => void, kind?: Word, said = value, sorts?: { label: string; of: readonly Offered[] }[]) => {
     // What the card says is always among them, also when this life has not come across it.
     const options = given.some(([v]) => v === value) ? given : [[value, said] as [string, string], ...given];
     // The new ones are marked where they stand.
     const option = ([v, say]: [string, string]) => h('option', { value: v, selected: v === value }, kind && v !== value && isNew(session, kind, split(v)) ? `${say} (new)` : say);
-    const groups = kind ? inOrder(options, {
-      own: own(), places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)), fresh: (v) => isNew(session, kind, split(v)),
-    }) : sorts && given === options ? sorts.map(({ label: of, of: all }) => ({ label: of, of: all.map((o) => [o.value, o.say] as [string, string]) })) : [{ label: '', of: options }];
+    const groups = kind ? inOrder(options, bearing(kind)) : sorts && given === options ? sorts.map(({ label: of, of: all }) => ({ label: of, of: all.map((o) => [o.value, o.say] as [string, string]) })) : [{ label: '', of: options }];
     const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
       ...(groups.length > 1
         ? groups.map((g) => h('optgroup', { label: g.label }, ...g.of.map(option)))
@@ -1110,7 +1121,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
-        h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(put(firstIf(game, life, sensible(game, life, own())[0]!))); draw(); } }, '+ if'),
+        h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(put(another())); draw(); } }, '+ if'),
         h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(put(firstDo(game, life, handless(game, life, own())[0]!, draft.when))); draw(); } }, '+ then')),
       hint(-1) || '',
       h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ` It is not yours yet, and trying it out is free.${isDear(cost, life.ennui) ? ` ${sayLeft(cost, life.ennui)}` : ''}` : ''}`}${or ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
