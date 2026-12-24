@@ -42,7 +42,7 @@ export function befriended(s: Tide, ctx: Ctx, n: number): void {
   const { friend } = s;
   if (!friend || friend.told || n - friend.since < LATER || !s.folk[friend.kind]) return;
   friend.told = true;
-  ctx.tell(`friend-${friend.kind}`, 14, { who: s.folk[friend.kind]!.name });
+  ctx.tell(`friend-${friend.kind}`, 16, { who: s.folk[friend.kind]!.name });
 }
 
 export const friendDeeds = (goes: (s: Tide, ctx: Ctx, kind: Kind) => void): Readonly<Record<string, DeedSpec<Tide>>> => ({

@@ -29,6 +29,17 @@ const STILL = 8640;
 /** What the letter says, a word on each moth. */
 const LETTER = ['I', 'have', 'only', 'gone', 'to', 'get', 'matches'] as const;
 
+/** How each of them comes. */
+const WINGS: readonly ((word: string) => string)[] = [
+  (x) => `A moth has come to the light, and there is writing on its wing. It says “${x}”. You know that hand. It is not yours.`,
+  (x) => `The next moth. “${x}”, says the wing. The ink has not run in all that time.`,
+  (x) => `There was a word on that one as well: “${x}”. You have begun to put them in a row.`,
+  (x) => `“${x}”. It was on the left wing, and on the right one there was the rest of the g.`,
+  (x) => `A small moth, with a small word: “${x}”. It has flown round the flame twice, as if there were more to it.`,
+  (x) => `“${x}”, says the next one, and sits still for it to be read. There cannot be many more.`,
+  (x) => `A large one, singed at the edge. “${x}”. After that there is a full stop, or a speck of soot.`,
+];
+
 export const burning = ({ burnt }: Box): number => FIRST + MORE * burnt.length;
 /** What can be burnt just now. */
 export const keeps = ({ box, said }: Ember): Kept[] => (box.open < 0 || (box.burnt.length > 0 && said.company - box.at < REST) ? NONE : ALL.filter((x) => !box.burnt.includes(x)));
@@ -52,14 +63,14 @@ export function strays(s: Ember, ctx: Ctx, kind: 'lost-tallow' | 'lost-breath'):
 /** Whether the season stays what it is for one beat more. */
 export function standsStill(s: Ember, ctx: Ctx): boolean {
   if (s.box.still === 0) return false;
-  if (--s.box.still === 0) ctx.tell('new-almanac', 14);
+  if (--s.box.still === 0) ctx.tell('new-almanac', 16);
   return true;
 }
 /** Whether the next to come to the light is a moth with a word on it. */
 export const hasWords = (s: Ember, ctx: Ctx): boolean => has(s, 'letter') && s.box.words < LETTER.length && ctx.looked && hears(ctx);
 export function brings(s: Ember, ctx: Ctx): void {
-  const word = LETTER[s.box.words++]!;
-  ctx.tell('word', 8, { word }, undefined, { way: (s.box.words - 1) % 3 });
+  // Each is told by itself: of several of a kind the later ones would be worth less, and be left out.
+  ctx.tell(`word-${++s.box.words}`, 12);
   if (s.box.words === LETTER.length) ctx.tell('letter-read', 16, { all: `${LETTER.join(' ')}.` });
 }
 
@@ -78,7 +89,7 @@ export const boxDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
     costs: (s) => `${burning(s.box)} ennui`,
     can: (s, { what }, ctx) => ctx.ennui >= burning(s.box) && keeps(s).includes(what as Kept),
     because: (s) => `it takes ${burning(s.box)} ennui to part with it, and there was less than that`,
-    comes: ({ what }) => (what === 'map' ? ['lost-tallow', 'lost-breath'] : what === 'almanac' ? ['new-almanac'] : ['word']),
+    comes: ({ what }) => (what === 'map' ? ['lost-tallow', 'lost-breath'] : what === 'almanac' ? ['new-almanac'] : ['letter-read']),
     act(s, { what }, ctx) {
       const it = what as Kept;
       ctx.spend(burning(s.box), `to part with ${IN_IT[it].say}`);
@@ -102,10 +113,6 @@ export const boxTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'lost-tallow': { many: 'people with tallow who did not find the way', say: [() => 'Somebody has been going up and down the stairs with a spoonful of tallow, and has asked at every door. They have gone home, and it has not. It is on the stairs.'] },
   'lost-breath': { many: 'people who blew out some other candle', say: [() => 'Somebody has come all this way to blow out a candle, and has blown out a different one. There were words. It was not you who lives there, and that is all that anybody could agree on.'] },
   'new-almanac': { stays: () => true, say: [() => 'Those on the wall have written a new almanac, from memory. It has five seasons, and one of them is a Thursday. The draughts have read it, and go on.'] },
-  word: { say: [
-    (d) => `A moth has come to the light, and there is writing on its wing. It says “${d.word}”.`,
-    (d) => `The next moth. “${d.word}”, says the wing. It is the same hand.`,
-    (d) => `There was a word on that one as well: “${d.word}”.`,
-  ] },
-  'letter-read': { say: [(d) => `That was the last of them. You have put the words in a row, as they came: “${d.all}” There was no name under it. It has been some three hundred years, and you have always had matches here.`] },
+  ...Object.fromEntries(LETTER.map((word, i) => [`word-${i + 1}`, { say: [() => WINGS[i]!(word)] }])),
+  'letter-read': { stays: (s) => s.box.words === LETTER.length, say: [(d) => `That was the last of them. You have put the words in a row, as they came: “${d.all}” There was no name under it. It has been some three hundred years, and you have always had matches here.`] },
 };

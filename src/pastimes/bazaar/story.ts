@@ -67,11 +67,11 @@ export function goesRound(s: Bazaar, ctx: Ctx, seconds: number, there: boolean):
     const others = s.met.filter((k) => k !== fame.kind && !TOO_MUCH.includes(k) && !GOODS[k].is.includes(fame.as));
     fame.also = others[ctx.roll(120, Math.max(1, others.length))] ?? '';
     s.asked = '';
-    if (fame.also) tell(s, ctx, 'story-round', 14, { what: GOODS[fame.kind].say, also: GOODS[fame.also].say, is: like(fame.as) });
+    if (fame.also) tell(s, ctx, 'story-round', 16, { what: GOODS[fame.kind].say, also: GOODS[fame.also].say, is: like(fame.as) });
   } else if (fame.step === 1 && fame.age >= COMES && s.fads === 0) {
     fame.step = 2;
     [s.fad, s.fads] = [fame.kind, PILGRIMS];
-    tell(s, ctx, 'story-comes', 14, { what: GOODS[fame.kind].say });
+    tell(s, ctx, 'story-comes', 16, { what: GOODS[fame.kind].say });
   }
 }
 
@@ -93,7 +93,8 @@ export const storyDeeds = (again: (s: Bazaar, ctx: Ctx) => void): Readonly<Recor
     because: (s, { what = '', as = '' }, ctx) => (!ready(s) ? 'nobody would have listened yet' : !s.table.some((t) => t?.kind === what) ? `you did not have ${GOODS[what as Kind]?.say ?? 'that'} on the table`
       : !tellable(s, what, as) ? 'everybody took it for that already' : ctx.ennui < TALE ? `it takes ${TALE} ennui to tell it to its end, and there was less than that` : 'what there was had been put by'),
     touches: (_, { what = '', as = '' }) => [{ what, say: `told everybody that it was ${like(as as Quality)}` }],
-    comes: () => ['story-round', 'story-comes'],
+    // That it is told wrong is large. What it comes to in the end is what they wait for.
+    comes: () => ['story-comes'],
     act(s, { what, as }, ctx) {
       s.fame = { kind: what as Kind, as: as as Quality, also: '', age: 0, step: 0 };
       ctx.spend(TALE, `to tell a story in which ${GOODS[what as Kind].say} is ${like(as as Quality)}`);
