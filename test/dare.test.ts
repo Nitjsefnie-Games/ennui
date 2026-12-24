@@ -143,3 +143,13 @@ test('what has been answered is not asked again while the answer stands, nor is 
   expect(what.length).toBeGreaterThan(3);
   expect(days / what.length).toBeGreaterThan(7);
 });
+
+test('what a habit writes on the board is told with its name', () => {
+  const start = staged((s) => { s.sides.open = null; s.sides.next = 99999; s.dares.next = 99999; s.laws = [{ ...law(70, 'take', 'goose') }]; s.amends = []; });
+  const life = game.step({ ...start, ennui: 900, wonder: 2000 }, { do: 'write', habit: { name: 'Tidy', when: { p: 'statute', key: 'round' }, ifs: [], dos: [{ p: 'statute', key: 'count', args: { what: '@it', as: '@word' } }] } });
+  let next = life;
+  for (let i = 0; i < 8 && !next.lately.some((t) => t.kind === 'clerk'); i++) next = pass(deed(staged(() => {}, next), 'morning'), 25);
+  const told = next.lately.filter((t) => t.kind === 'clerk');
+  expect(told.length).toBeGreaterThan(0);
+  for (const t of told) for (const say of statute.tales.clerk!.say) expect(say({ ...t.d, nth: 20 })).toContain('Tidy');
+});

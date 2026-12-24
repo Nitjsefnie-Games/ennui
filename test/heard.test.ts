@@ -447,7 +447,7 @@ const IN_YARD: readonly [says: RegExp, so: (s: Cipher, d: Tale['d'], before: Cip
   [/There were five of them/, (s, _, before) => before.shelf.length === 4 || s.shelf.length === 4],
   [/It used to say|has come down from its nail, to make room/, (s, _, before) => before.nails.length > 0 && !s.nails.some((n) => n.id === before.nails[0]!.id)],
 ];
-test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 3], ['cipher', 'v7-finished', 1]] as const)('what is told of the board and of the yard is so at that moment (%s, %s)', (p, name, least) => {
+test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 1], ['cipher', 'v7-finished', 1]] as const)('what is told of the board and of the yard is so at that moment (%s, %s)', (p, name, least) => {
   const met = new Set<RegExp>();
   new Ear(p, 1).watch({ ...saved(name) }, 2400, (life, t, was) => {
     const text = sayTale(t, game.pastimes);

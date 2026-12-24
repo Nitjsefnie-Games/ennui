@@ -3,6 +3,7 @@ import { advice, deedOf, steps, type Move as Change } from './near.ts';
 import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
 import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
+import { guesses } from './dare.ts';
 import { edited, forbidder, wayOf, type Board } from './law.ts';
 import { between, brink, goal, settling, STEPS, type Which } from './sides.ts';
 import { WANTS } from './wants.ts';
@@ -62,9 +63,13 @@ export const hint: Hint<Statute> = {
     if (waiting === 'petition') return { key: 'hear' };
     if (s.petition && (!call || call.key === 'petition')) {
       const { better, worse } = effect(s, s.petition.edit);
-      return { key: better.length > worse.length ? 'grant' : 'refuse' };
+      return { key: better.length > 0 && better.length >= worse.length ? 'grant' : 'refuse' };
     }
     if (s.told > 0) return undefined;
+    const dare = call ? undefined : s.dares.open;
+    if (dare && !dare.on) return { key: 'dare', args: { what: 'yes' } };
+    // One word a morning, and it is a guess.
+    if (dare && dare.said === 0) { const all = guesses(s); const word = all[ctx.roll(403, Math.max(1, all.length))]; if (word) return { key: word.on ? 'count' : 'uncount', args: { what: word.atom, as: word.word } }; }
     if (done(s).length > 0 && !call) return { key: 'custom', args: { what: done(s)[0]! } };
     const took = call && call.key !== 'over' && call.key !== 'sides' && call.key !== 'astray' && call.key !== 'brink' ? undefined : sided(s, ctx.ennui);
     if (took) return took;
