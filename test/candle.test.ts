@@ -45,13 +45,13 @@ test('a save from before it goes on as it was, and it is thought of there once n
   candle(busy).end.sat = 3900;
   Object.assign((busy.pastimes.hamlet!.s as Hamlet).bucket, { whose: '' });
   expect(ending(candle(watch(busy, 900)))).toBe(false);
-  // Somebody who has given their word saves for that and for nothing else, however long it takes.
+  // Somebody who has given their word saves for that, and has something to choose from all the same.
   const given = structuredClone(life);
   const s = given.pastimes.hamlet!.s as Hamlet;
   candle(given).end.sat = 9000;
   s.dead = [{ id: 1, name: 'Ulf', at: 'field', trait: 'why', days: 20 }];
   s.word = { who: 1, given: true, till: 9999 };
-  expect(ending(candle(watch(given, 900)))).toBe(false);
+  expect(ending(candle(watch(given, 900)))).toBe(true);
   // Nobody is told of it who is not there.
   expect(ending(candle(game.step(life, { do: 'pass', to: life.now + 40_000 })))).toBe(false);
 });
@@ -77,6 +77,8 @@ test('it takes as much ennui as there is candle, and up to the scratch no more t
 
 test('no habit spends what is put by for it', () => {
   const life = settled('v6-last-night', 70);
+  // They have been there for a while: just after a night no habit uses any.
+  life.past = [];
   candle(life).end.open = life.now;
   Object.assign(life.pastimes.bazaar!.s as Bazaar, { waits: '', sitters: [], nap: { id: 900, name: 'Runa', road: 'hills', nights: 42, put: false, told: [], over: '', at: 0, soon: null, bench: '' } });
   (life.pastimes.bazaar!.s as Bazaar).past.asleep = 1;
@@ -125,7 +127,8 @@ test('other things that take as much wait for it, and not for ever where nobody 
   candle(long).end.rest = 1500;
   expect(bucket(asked())).toBe(false);
   expect(bucket(long)).toBe(true);
-  expect(bucket(does(long, 'scratch', 'end'))).toBe(false);
+  // Once they have said so there is no need to wait: there can be two to choose from.
+  expect(bucket(does(asked(), 'scratch', 'end'))).toBe(true);
   // And so does whoever cannot sleep.
   const road = settled('v6-last-night');
   Object.assign(road.pastimes.bazaar!.s as Bazaar, { waits: '', sitters: [], nap: null, seen: 9999 });

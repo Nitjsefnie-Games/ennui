@@ -1950,7 +1950,7 @@ export const bazaar: Pastime<Bazaar> = {
 
   gives: {
     saving,
-    wakeful: (s) => awake(s) !== undefined,
+    wakeful: (s) => awake(s)?.put === false,
     wanted: (s) => (s.cries > 0 && s.how === 'want' && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
     goat: (s) => has(s, 'goat') || s.under?.kind === 'goat' || s.guests.some((g) => g.has === 'goat'),

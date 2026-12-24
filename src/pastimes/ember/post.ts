@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, Life, SignalSpec, TaleSpec, Tick } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { isLost } from './box.ts';
 import type { Ember } from './rules.ts';
 import { tell } from './tongue.ts';
@@ -50,7 +50,7 @@ export const driesIn = (s: Ember): number => Math.max(0, s.post.open + DRIES - s
 export const isWet = (s: Ember): boolean => driesIn(s) > 0;
 /** Whether one waits for an answer. */
 export const answerable = ({ post }: Ember): boolean => post.read && post.open >= 0 && post.asked === '';
-export const pushes = (s: Ember): boolean => sealed(s) && (s.post.put || s.said.company - s.post.open < POLITE);
+export const pushes = (s: Ember): boolean => sealed(s) && !s.post.put && s.said.company - s.post.open < POLITE;
 /** What no habit touches. */
 export const stamped = (s: Ember): number => (sealed(s) && s.post.put ? OPENS : 0);
 /** Whether there will be one, for all that is known. */
@@ -86,9 +86,8 @@ export function delivers(s: Ember, ctx: Ctx, ticks: number): void {
   }
   // The other letter lies in the box, or everybody knows by now what it said.
   if (post.open >= 0 || s.kind === '' || s.end.sat < FROM || s.box.open < 0 || isLost(s)) return;
-  const saves = putByElsewhere(ctx, 'kept') > 0;
-  post.rest = saves || busyElsewhere(ctx, 'ending') ? 0 : post.rest + ticks;
-  if (saves || post.rest < PAUSE) return;
+  post.rest = busyElsewhere(ctx, 'ending') ? 0 : post.rest + ticks;
+  if (savesForTwo(ctx, 'kept') || post.rest < PAUSE) return;
   post.open = s.said.company;
   ctx.tell('letter-comes', 14, s.box.burnt.includes('letter') ? { burnt: 1 } : {});
 }

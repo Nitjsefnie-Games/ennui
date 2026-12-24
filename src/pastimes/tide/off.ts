@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, SenseSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { HELD, type Kind, type Tide } from './rules.ts';
 import { run, SEA, TIDE, W } from './water.ts';
 
@@ -107,7 +107,7 @@ export const lateOff = (moments: number): Off => noOff(Math.min(moments, TIRED[2
 
 /** Whether the sea has asked, and has not been told yet how it is to be. */
 export const wants = (s: Tide): boolean => s.off.open > 0 && s.off.how === '';
-export const asks = (s: Tide): boolean => wants(s) && (s.off.put || s.off.begun || s.off.rest < POLITE);
+export const asks = (s: Tide): boolean => wants(s) && (s.off.begun || (!s.off.put && s.off.rest < POLITE));
 /** All that it takes: more, the more of them there are to look after. */
 export const whole = (s: Tide): number => (s.off.put ? s.off.takes : Math.min(MOST, LEAST + EACH * Object.keys(s.folk).length));
 export const promised = (s: Tide): number => (wants(s) && s.off.put && !s.off.begun ? s.off.takes : 0);
@@ -140,8 +140,7 @@ export function tires(s: Tide, ctx: Ctx, free: boolean) {
     ctx.tell(`tired-${off.hints}`, 12);
     return;
   }
-  const busy = busyElsewhere(ctx, 'drying') || putByElsewhere(ctx, 'ebbed') > 0;
-  if (busy) off.rest = 0;
+  if (busyElsewhere(ctx, 'drying') || savesForTwo(ctx, 'ebbed')) off.rest = 0;
   if (!due || !free || off.rest < PAUSE) return;
   Object.assign(off, { open: ctx.now, rest: 0 });
   ctx.first('rule', 'day-off');

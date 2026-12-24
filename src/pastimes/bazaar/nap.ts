@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, keptElsewhere } from '../gifts.ts';
+import { busyElsewhere, keptElsewhere, savesForTwo } from '../gifts.ts';
 import { GOODS, ROAD_SAY, sayWant, errand, type Road, type Want } from './goods.ts';
 import type { Bazaar, Guest } from './rules.ts';
 import { tell } from './tongue.ts';
@@ -28,7 +28,7 @@ export interface Nap {
 }
 export type Dream = 'stopped' | 'sat';
 
-const FEWEST = 40;
+export const FEWEST = 40;
 export const MOST_NIGHTS = 60;
 /** Beats in which it becomes one night more, with somebody there. */
 const NIGHT = 30;
@@ -90,6 +90,7 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
   // Nor in the very moment in which that was settled.
   if (!there || s.seen < FROM * 15 || s.n % PAUSE !== 0) return;
   s.past.yawn ??= s.n;
+  if (savesForTwo(ctx, 'saving')) return;
   if (busyElsewhere(ctx, 'wakeful') && s.n - s.past.yawn < POLITE) return;
   s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };
   ctx.tell(ctx.again > 0 ? 'nap-again' : 'nap', 14, { who: s.nap.name });

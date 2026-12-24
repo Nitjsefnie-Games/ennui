@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec, Tick } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
 
 /**
@@ -26,7 +26,7 @@ const HINGES = 600;
 /** Seconds until they are cut. */
 export const hingesIn = ({ latch }: Cipher, now: Tick): number => Math.max(0, latch.open + HINGES - now);
 export const scratches = ({ latch }: Cipher): boolean => latch.open >= 0 && !latch.out;
-export const begs = (s: Cipher): boolean => scratches(s) && (s.latch.put || !s.latch.hinged);
+export const begs = (s: Cipher): boolean => scratches(s) && !s.latch.put && !s.latch.hinged;
 /** What no habit touches. */
 export const reserved = (s: Cipher): number => (scratches(s) && s.latch.put ? HOLDS : 0);
 /** One more beat with somebody there. `done`: they have been through all that the wall has to say. */
@@ -36,9 +36,8 @@ export function mews(s: Cipher, ctx: Ctx, ticks: number, done: boolean): void {
   if (latch.open >= 0 || latch.out || !done || !s.own) return;
   // In another life somebody may have held it for it already.
   if (ctx.world('loose', false)) return void (latch.out = true);
-  const saves = putByElsewhere(ctx, 'chalked') > 0;
-  latch.rest = saves || busyElsewhere(ctx, 'carving') ? 0 : latch.rest + ticks;
-  if (saves || latch.rest < PAUSE || s.yard.cat.n === 0) return;
+  latch.rest = busyElsewhere(ctx, 'carving') ? 0 : latch.rest + ticks;
+  if (savesForTwo(ctx, 'chalked') || latch.rest < PAUSE || s.yard.cat.n === 0) return;
   latch.open = ctx.now;
   ctx.tell('scratches', 14);
 }

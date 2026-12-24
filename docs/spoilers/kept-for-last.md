@@ -44,6 +44,13 @@
   - **It notices,** a dozen times in all, each once: that it was asked, that there is another, that it is to be brief, that it has to compare, that nothing is left for it to say.
   - **In the next life** it is told as it was told to. A card about a habit that is not there any more finds nobody.
   - A draft for more: a habit could wait for something to be said first, which would be a *when* across all places.
+- **Something large to want** (`src/pastimes/wants.ts`). Each place has one or two things that take 36 to 120 ennui, and whoever has 25 or more should have one of them before them, or two that cannot both be paid for.
+  - *Two at a time.* Nobody asks for one while another has only just been asked for. Once that is put by a second can come, after the four or five minutes that each of them waits, and with two that are put by nobody asks for a third. As long as anything that was put by kept all others away, a word to somebody
+    who was alive did so for a whole evening: in one save of a second life the next thing came after 45 minutes, and now it does after 15.
+  - *What is still to come* stands on the sheet behind the number, right below what is open, with where it is, about what it takes, and something to be curious about: “Bazaar: somebody who will want nothing that lies on your table.” It is there where fewer than two such things are open, and it is the one that takes the least. Over the lives of
+    a player who looks in twice a day that came after 22 minutes of company, half of the times, and the one of the oldest place after 43.
+  - *What somebody saves for stays in front* until it is had: first on the sheet, and on its page before every habit that is on offer. So does what they have not spoken of, once there is enough for it.
+  - *Counted* over the simulated players, from the second morning on: two that cannot both be paid for are open for 54 to 85 of 100 minutes of company, whoever plays, and something large is open or still to come for all of them.
 - **The still room** is built, in `src/still/`. A chair, and a door that is shut, with light under it.
   - **It is come upon** by touching nothing for three minutes with the page open, once five habits have each done something: before that next to nobody
     could come in. There is then one more name among the places, and nobody says so. It can be found in any life, and nothing waits for it.

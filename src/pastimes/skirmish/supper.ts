@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Act, Check, Order } from './fight.ts';
 import { against, clanOf, clothFor, midway, open, tellAgain, type Clan, type Past, type Person, type Skirmish, type Spot } from './rules.ts';
 import { ACT_SAY, CHECK_SAY, THING_SAY, THINGS, isBand, type Banner } from './words.ts';
@@ -65,7 +65,7 @@ export const lateSupper = (time: number): Supper => noSupper(Math.min(time, FROM
 
 const known = (s: Skirmish): Clan[] => s.clans.filter((c) => isBand(c.banner) && c.past);
 export const thought = (s: Skirmish): boolean => s.supper.open > 0 && s.supper.friend === '';
-export const asks = (s: Skirmish): boolean => thought(s) && (s.supper.put || s.supper.rest < POLITE);
+export const asks = (s: Skirmish): boolean => thought(s) && (laid(s) || (!s.supper.put && s.supper.rest < POLITE));
 /** They are sitting there, or on their way in. */
 export const laid = (s: Skirmish): boolean => s.supper.guests.length > 0;
 export const whole = (s: Skirmish): number => (s.supper.put ? s.supper.takes : Math.min(DEAREST, LEAST + EACH * invited(s).length));
@@ -94,7 +94,7 @@ export function invites(s: Skirmish, ctx: Ctx, free: boolean) {
     ctx.tell(`table-${x.hints}`, 12);
     return;
   }
-  if (busyElsewhere(ctx, 'laying') || putByElsewhere(ctx, 'served') > 0) x.rest = 0;
+  if (busyElsewhere(ctx, 'laying') || savesForTwo(ctx, 'served')) x.rest = 0;
   if (!due || !free || x.rest < PAUSE) return;
   Object.assign(x, { open: ctx.now, rest: 0 });
   ctx.first('rule', 'supper');

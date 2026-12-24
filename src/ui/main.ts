@@ -25,7 +25,7 @@ import { nightOf, panel, points, sayChanges } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
 import { sayAge } from './ahead.ts';
-import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
+import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
@@ -727,7 +727,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])
-    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, go: () => decide(shown, x) });
+    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), go: () => decide(shown, x) });
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });

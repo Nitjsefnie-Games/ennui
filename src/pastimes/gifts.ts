@@ -17,7 +17,7 @@ export interface Gifts {
   cold: number;
   /** 0 … 1050: how much tallow lies in the dish of pastime 1. */
   wax: number;
-  /** Whether there is something there that takes a great deal of ennui and is not settled yet, for a while or for as long as it is put by: nobody else asks for such a thing meanwhile. */
+  /** Whether there is something there that takes a great deal of ennui and has had no answer yet, for a while: nobody else asks for such a thing meanwhile. */
   ending: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   kept: number;
@@ -29,7 +29,7 @@ export interface Gifts {
   deaths: number;
   /** Whether it is winter there. */
   winter: boolean;
-  /** Whether somebody there waits for an answer of the player’s that takes ennui, or something that takes a great deal is not settled yet: nobody else asks for such a thing meanwhile. */
+  /** Whether somebody there waits for an answer of the player’s that takes ennui, or something that takes a great deal has had no answer yet: nobody else asks for such a thing meanwhile. */
   asking: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   owed: number;
@@ -51,7 +51,7 @@ export interface Gifts {
   pressure: number;
   /** 0 … 1000: how many of those who live by the laws of pastime 6 get what they want without anybody being the worse for it. */
   order: number;
-  /** Whether somebody there has asked for something that takes a great deal and is not settled yet: nobody else asks for such a thing meanwhile. */
+  /** Whether somebody there has asked for something that takes a great deal and has had no answer yet: nobody else asks for such a thing meanwhile. */
   wondering: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   pledged: number;
@@ -69,10 +69,14 @@ export interface Gifts {
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }
 
-/** What there is in each pastime that takes a great deal of ennui, for as long as it is not settled, and what is put by for it. */
+/** What takes a great deal of ennui in each pastime and has had no answer yet, for a while or until it is over, and in the same order what is put by there. */
 const OPEN = ['asking', 'ending', 'wakeful', 'wondering', 'carving', 'drying', 'laying'] as const;
 const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked', 'ebbed', 'served'] as const;
-/** Whether another pastime has something open that takes a great deal. `mine` is what this one gives itself. */
+/** So many such things somebody can save for before nobody asks for another, a word that they have given among them: with one there would be nothing to choose. */
+const TWO = 2;
+/** Whether they save for as many as that, and are asked for no other however long they take. `mine` is what this pastime gives itself, and `own` whether something is put by there as well. */
+export const savesForTwo = (ctx: Pick<Ctx, 'world'>, mine: (typeof PUT_BY)[number], own = false): boolean => PUT_BY.filter((x) => x !== mine && ctx.world(x, 0) > 0).length + Number(own) >= TWO;
+/** Whether another pastime asks for something that takes a great deal, and has had no answer. */
 export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[number]): boolean => OPEN.some((x) => x !== mine && ctx.world(x, false));
 /** How much ennui is put by in other pastimes. No habit spends it: see `keptElsewhere`. */
 export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
