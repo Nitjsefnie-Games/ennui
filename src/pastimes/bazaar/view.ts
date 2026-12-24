@@ -431,7 +431,10 @@ export const bazaarView: View = {
     function taken(s: Bazaar): (Node | string)[] {
       const { kind } = s.snatch!;
       const [gone, how, then] = sayTaken(s);
-      return [h('p', { role: 'status' }, h('b', {}, `${gone} `), host.habits(kind, GOODS[kind].say) ?? how, ` ${then}`),
+      // Somebody else may have done something to another one of these since.
+      const by = host.habits(kind, GOODS[kind].say);
+      const isIt = by?.textContent?.includes(how.replace(/^A habit has given (it|them) to (.*?)(, for .*)?\.$/, 'gave it to $2'));
+      return [h('p', { role: 'status' }, h('b', {}, `${gone} `), ...(isIt ? [by!] : [how, ' ', by ?? '']), ` ${then}`),
         h('div', { class: 'ways' }, ...(canReturn(s) ? [chip('Have it back', true, () => act('recall', { what: kind }))] : []), chip('Keep the next one', false, () => act('keepnext', { what: kind })), chip('Let them', false, () => act('letgo', { what: kind })))];
     }
 

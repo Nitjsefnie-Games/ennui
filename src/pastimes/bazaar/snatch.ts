@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { has } from '../tongue.ts';
 import { GOODS, type Kind, type Quality } from './goods.ts';
 import { turns, type Bazaar, type Sitter, type Thing } from './rules.ts';
-import { isLike, pathOf, sortOf, steps } from './signs.ts';
+import { check, isLike, pathOf, sortOf, steps } from './signs.ts';
 import { ASKED, tell } from './tongue.ts';
 
 /**
@@ -30,15 +30,18 @@ const STANDS = 10;
 const LATELY = 45;
 const AGAIN = 300;
 
+/** Whether giving this away ends the row of people that the sentence in pencil has counted. Whoever has hardly begun has lost nothing. */
+const endsRow = (s: Bazaar, kind: Kind): boolean => { const { aim, wet, got } = s.signs; return !wet && sortOf(aim) === 'for' && got > 1 && !isLike(s, kind, aim.split('-')[1] as Quality); };
+/** Whether what is gone has ended one, and the same sentence stands there still. */
+const hasEnded = ({ snatch, signs }: Bazaar): boolean => sortOf(signs.aim) === 'for' && snatch!.said[signs.aim] === snatch!.at;
 /** What a hand was after with that thing, as the table was a moment ago. */
 function after(s: Bazaar, { kind, gift, since }: Thing, loser: Sitter | undefined): { why: Snatch['why']; key: string } | undefined {
-  const { aim, wet, got } = s.signs;
+  const { aim, wet } = s.signs;
   if (gift && s.n - since < LATELY) return { why: 'hand', key: 'hand' };
   if (loser) return { why: 'sits', key: 'sits' };
   if (aim === '' || wet) return undefined;
   if (sortOf(aim) === 'is') return isLike(s, kind, aim.split('-')[1] as Quality) ? { why: 'like', key: aim } : undefined;
-  // Whoever has hardly begun has lost nothing.
-  if (sortOf(aim) === 'for') return got > 1 && !isLike(s, kind, aim.split('-')[1] as Quality) ? { why: 'row', key: aim } : undefined;
+  if (sortOf(aim) === 'for') return endsRow(s, kind) ? { why: 'row', key: aim } : undefined;
   if (sortOf(aim) !== 'becomes') return undefined;
   const at = pathOf(aim).indexOf(kind);
   return at >= 0 && steps(s)[at] === false ? { why: 'step', key: aim } : undefined;
@@ -49,7 +52,7 @@ export function snatched(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'wh
   const said = Object.fromEntries(Object.entries(s.snatch?.said ?? {}).filter(([, at]) => s.n - at < AGAIN));
   // A row that is gone is said each time: it takes a while until there is one again.
   if (!it || isOpen(s) || (it.why !== 'row' && it.key in said)) return;
-  s.snatch = { kind: thing.kind, ...by, why: it.why, ...(it.why === 'sits' && { sitter: loser!.name }), got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n }, open: true };
+  s.snatch = { kind: thing.kind, ...by, why: it.why, ...(it.why === 'sits' && { sitter: loser!.name }), got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n, ...(endsRow(s, thing.kind) && { [s.signs.aim]: s.n }) }, open: true };
   const on = onTheRoad(s);
   if (on) on.at = Math.max(on.at, s.n + STANDS);
   // By now it has occurred to anybody that a hand can be laid on things.
@@ -81,9 +84,10 @@ export function sayTaken(s: Bazaar): [gone: string, how: string, then: string] {
   const back = canReturn(s);
   const so = { hand: `You had only just got ${it}.`, like: 'It was to help make it true over the table.', sits: `${sitter} had been waiting for that.`,
     step: on?.because === kind ? `They will be back with ${then ? GOODS[then[0]].say : 'whatever comes of it'}, and that counts for what stands over the table.` : 'It was the next step for what stands over the table.',
-    row: back ? 'If you have it back the painter will not have seen it.' : 'The painter has seen it.' }[why];
+    row: '' }[why];
+  const row = !hasEnded(s) ? '' : back ? 'If you have it back the painter will not have seen it.' : 'The painter has seen it.';
   const wait = back ? 'For half a minute they wait at the bend, to see whether that was all right.' : 'There is no having it back, and for half a minute you can say that the next one is yours.';
-  return [`${say.replace(/^./, (c) => c.toUpperCase())} ${is} gone.`, `A habit has given ${it} to ${who.replace(/^The /, 'the ')}${paid.length > 0 ? `, for ${paid.map((k) => GOODS[k].say).join(' and ')}` : ''}.`, `${so} ${wait}`];
+  return [`${say.replace(/^./, (c) => c.toUpperCase())} ${is} gone.`, `A habit has given ${it} to ${who.replace(/^The /, 'the ')}${paid.length > 0 ? `, for ${paid.map((k) => GOODS[k].say).join(' and ')}` : ''}.`, [so, row, wait].filter(Boolean).join(' ')];
 }
 const slot = (open: (s: Bazaar) => boolean) => [{ name: 'what', options: (s: Bazaar) => (open(s) ? [{ value: s.snatch!.kind, say: GOODS[s.snatch!.kind].say }] : []) }];
 /** `ready` tells whoever sits there that something has changed. */
@@ -93,7 +97,8 @@ export const snatchDeeds = (ready: (s: Bazaar, ctx: Ctx) => void): Readonly<Reco
     can: (s, { what }) => canReturn(s) && s.snatch!.kind === what,
     because: () => 'they were too far away with it by then',
     act(s, _, ctx) {
-      const { id, paid, kind, who, why, got, said, at } = s.snatch!;
+      const { id, paid, kind, who, got } = s.snatch!;
+      const ended = hasEnded(s);
       s.snatch!.open = false;
       s.due = s.due.filter((d) => d.id !== id);
       let place = s.table.indexOf(null);
@@ -101,11 +106,12 @@ export const snatchDeeds = (ready: (s: Bazaar, ctx: Ctx) => void): Readonly<Reco
       // A hand is on it from now on, or the next habit would have it.
       s.table[place] = { kind, since: s.n, mine: true };
       // Whoever has given it back has not been given anything.
-      if (s.signs.got === s.snatch!.got + 1 && ['leaves', 'for'].includes(sortOf(s.signs.aim))) s.signs.got -= 1;
+      if (!ended && s.signs.got === got + 1 && ['leaves', 'for'].includes(sortOf(s.signs.aim))) s.signs.got -= 1;
       // Those that were counted before it are counted again, with whoever has come since.
-      if (why === 'row' && said[s.signs.aim] === at) s.signs.got += got;
+      if (ended) s.signs.got += got;
       s.asked = '';
       tell(s, ctx, 'recalled', ASKED, { who, what: GOODS[kind].say, ...(paid.length > 0 && { paid: GOODS[paid[0]!].say }) });
+      if (ended) check(s, ctx);
       ready(s, ctx);
       return true;
     },
