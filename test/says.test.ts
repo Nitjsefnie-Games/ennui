@@ -17,6 +17,7 @@ import { outweighs, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } 
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, sayWithout } from '../src/ui/together.ts';
 import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { withName } from '../src/ui/words.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -197,4 +198,10 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
 test('where one thing has become worse by a word and nights have not, it is said what makes up for it', () => {
   expect(sayEven('+34', ['more light in the Ember'], false)).toBe('All in all it comes to much the same as you had it (+34): more light in the Ember makes up for that.');
   expect(sayEven('', ['less light in the Ember'], true)).toBe('All in all it comes to much the same as you had it: less light in the Ember takes that back.');
+});
+
+test('a sentence that says that a habit has done something can have its name there', () => {
+  expect(withName('Kit stood there, so a habit has moved them to the Wood.', '“X”')).toBe('Kit stood there, so “X” has moved them to the Wood.');
+  expect(withName('One of your habits has reached for the egg.', '“X”')).toBe('“X” has reached for the egg.');
+  expect(withName('There is no word for a habit.', '“X”')).toBe('There is no word for a habit.');
 });

@@ -11,7 +11,7 @@ import { quoteLot, theFew } from '../src/ui/many.ts';
 import { sayCure, sayWaking } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
-import { allJudged, doesHarm, isBad, judgeAll, numberOf, sayAll, sayVerdict, side, toDo, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { allJudged, doesHarm, isAgainstIt, isBad, judgeAll, numberOf, sayAll, sayVerdict, side, toDo, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 import { isAgainst, inTheirWay, keyOfWish, sayMuch, sayWanted, sayWantedLast, sayWished, subjectOf, weigh, wishes, type Wished } from '../src/ui/wish.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -114,6 +114,11 @@ test('what helps a wish and costs something elsewhere is said with both, and wha
   // Of what nobody can count it is said by how much.
   const light: Wished = { ...subjectOf({ p: 'ember', part: 'light' }), was: 40, now: 49, differs: true, steady: true, never: false, way: 1, by: 9 };
   expect([numberOf(game, verdict(90, light)), sayWished(game, life, light)]).toEqual(['+9', 'Without it: less light, by 9.']);
+});
+
+test('what costs much elsewhere is done for a wish only where the evening before says the same, and what costs little where it does not say the opposite', () => {
+  expect([1, undefined, -1].map((then) => isAgainstIt(1, then, 150))).toEqual([false, true, true]);
+  expect([1, undefined, -1].map((then) => isAgainstIt(1, then, 0))).toEqual([false, false, true]);
 });
 
 test('whatever is in the way of a wish comes before what is in the way of anything else, the worst first', () => {

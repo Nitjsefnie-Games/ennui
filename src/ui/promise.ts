@@ -1,6 +1,6 @@
 import { changed, isForetold, lastNight, undoAll, type Clearly, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { MOVED, onAverage } from '../core/again.ts';
+import { MOVED } from '../core/again.ts';
 import { OTHERS, SURE, type Odds } from '../core/odds.ts';
 import type { Life } from '../core/types.ts';
 import { points, sayChangesShort } from './again.ts';
@@ -84,9 +84,8 @@ export const promisedIn = (minded: readonly Minded[], more?: Often, first?: Ofte
 export function* tryAll(game: Game, session: Session): Generator<void, Odds & Evenings> {
   const [seconds, pair] = [nightAhead(session), both(game, session)];
   const { torn, split, unsure, ...odds } = asTold(session.life, yield* oddsBetween(game, seconds, ...pair, changed(session.life.habits, session.evening).length > 1 ? SURE : OTHERS));
-  const all = gainsOf(seconds, ...pair, odds.nights);
   session.promises(saidOfOdds(lastNight(session.life)?.to ?? 0, odds));
-  return { ...odds, apart: Math.max(...all.map((by) => Math.abs(by - onAverage(all)))) };
+  return { ...odds, apart: Math.max(...gainsOf(seconds, ...pair, odds.nights).map((by) => Math.abs(by - odds.by))) };
 }
 /** What comes of the evening for what is wanted, or that it is not clear that anything does. Nothing where nothing in particular is wanted. */
 export const sayAim = (game: Game, { wish }: Pick<Session, 'wish'>, x: Wished | undefined): string => {

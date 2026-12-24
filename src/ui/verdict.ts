@@ -73,6 +73,7 @@ export interface Verdict extends Worth, Clash {
   by?: number;
   gains?: Wished | undefined;
   /** As in `Found`. */
+  costs?: number;
   over?: true;
   turned?: Turned;
   /** What there is against one that is to be redone. */
@@ -184,6 +185,8 @@ export const isWorth = (now: number, then: number | undefined): boolean => (then
 export function* isAdvised(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[], by: number): Generator<void, boolean> {
   return isWorth(by, yield* onLastEve(game, session, was, now));
 }
+/** Whether an evening that went `then` for a wish speaks against what goes this `way` for it on another, and `costs` so much all in all. */
+export const isAgainstIt = (way: number, then: number | undefined, costs: number): boolean => (costs >= ACT ? then !== way : then === -way);
 /** Whether the evening before the last night says the opposite of what something does for what is wanted, or, where that costs more than it is worth doing something about all in all, does not say the same: a habit that is to be kept on one evening is not in the way on the next. */
 function* isDenied(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[], { way }: Wished): Generator<void, boolean> {
   const life = lastEve(session);
@@ -192,8 +195,7 @@ function* isDenied(game: Game, session: Session, was: readonly Habit[], now: rea
   yield* liveOthers(game, seconds, both);
   const then = weigh(game, subjectOf(session.wish), nightsSoFar(seconds, ...both))?.way;
   const eve = tonight(game, session);
-  const costs = onAverage(gainsOf(seconds, { life: eve, habits: was }, { life: eve, habits: now })) <= -ACT;
-  return costs ? then !== way : then === -way;
+  return isAgainstIt(way, then, -onAverage(gainsOf(seconds, { life: eve, habits: was }, { life: eve, habits: now })));
 }
 /** Whether these nights go better by enough for having the one set of habits in the place of the other, on twice as many of them, and nothing is lost by it that somebody minds, or wants. */
 function* isSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, Odds | undefined> {
@@ -262,6 +264,8 @@ export interface Found {
   /** By how much nights are better like that, of 1000. */
   by?: number;
   gains?: Wished | undefined;
+  /** How much worse nights are for it all in all, where it is done for what is wanted. */
+  costs?: number;
   /** It was in the way of what is wanted, and is not any more beside what there is now. */
   over?: true;
   odds?: Odds;
@@ -277,7 +281,8 @@ export function* wordFor(game: Game, session: Session, habits: readonly Habit[],
   if (worth.wish && worth.wish.way < 0) {
     const [gone, other] = [yield* wishBetween(game, session, { life: tonight(game, session), habits: left }, { life: tonight(game, session), habits: without(left, x.id) }), yield* betterWay(game, session, habits, x, ways, true)];
     const rest = gone && gone.way > 0 && !(yield* isDenied(game, session, left, without(left, x.id), gone)) ? gone : undefined;
-    return other && other.by >= (rest?.by ?? 0) ? { word: 'change', ...other } : rest ? { word: 'rest', by: rest.by, gains: rest } : { word: 'leave', over: true };
+    const costsOf = (was: readonly Habit[], now: readonly Habit[]) => -onAverage(gainsOf(nightAhead(session), { life: tonight(game, session), habits: was }, { life: tonight(game, session), habits: now }));
+    return other && other.by >= (rest?.by ?? 0) ? { word: 'change', ...other, costs: costsOf(habits, withDraft({ ...life, habits: [...habits] }, other.way.draft)) } : rest ? { word: 'rest', by: rest.by, gains: rest, costs: costsOf(left, without(left, x.id)) } : { word: 'leave', over: true };
   }
   const rests = doesHarm(worth) ? yield* isSure(game, session, left, without(left, x.id)) : undefined;
   const better = yield* betterWay(game, session, habits, x, ways);

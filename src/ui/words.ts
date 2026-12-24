@@ -50,3 +50,5 @@ export function cut(text: string, fits: (text: string) => boolean): string {
   }
   return some > 0 ? begun(words, some) : '';
 }
+/** A sentence that says that a habit has done something, with its `name` in the place of that. */
+export const withName = (text: string, name: string): string => text.replace(/\b(a habit of yours|one of your habits|a habit)(?= has\b)/i, () => name);

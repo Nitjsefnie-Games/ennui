@@ -7,7 +7,7 @@ import { variants } from '../core/vary.ts';
 import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
-import { isMostlyIdle, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
+import { isMostlyIdle, mindedOf, nightAhead, nightsSoFar, liveOthers, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
 import { giversIn, sayGivers } from './inname.ts';
 import { changedAt } from './moment.ts';
 import type { Session } from './session.ts';
@@ -48,7 +48,8 @@ export interface Answer {
 const often = (kinds: readonly string[], { counts }: Pick<NonNullable<Book['was']>, 'counts'>): number => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
 
 /** Whether there is less of it on nights to come as well: what one night had less of is luck as often as not, and nobody is told to do something against a trouble that makes more of it. */
-function isLess(kinds: readonly string[], seconds: number, both: readonly [Eve, Eve]): boolean {
+function* isLess(game: Game, kinds: readonly string[], seconds: number, both: readonly [Eve, Eve]): Generator<void, boolean> {
+  yield* liveOthers(game, seconds, both);
   const sum = (k: 0 | 1) => nightsSoFar(seconds, ...both).reduce((n, pair) => n + often(kinds, pair[k]), 0);
   return sum(1) < sum(0);
 }
@@ -79,8 +80,8 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
   for (const { x, way, by, then } of good.sort((a, b) => b.by - a.by).slice(0, HELPED)) {
     const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: way ? withDraft(life, way.draft) : life.habits.filter((y) => y !== x) }];
     const [odds, wish] = [yield* oddsBetween(game, seconds, ...both), yield* wishBetween(game, session, ...both)];
-    if (isAgainst({ ...odds, wish }) || (was > 0 && !isLess(kinds, seconds, both))) continue;
-    const it: Answer = { worth, wish, word: way ? 'change' : 'rest', ...(way && { way }), of: x, by: odds.by, was, then };
+    if (isAgainst({ ...odds, wish }) || (was > 0 && !(yield* isLess(game, kinds, seconds, both)))) continue;
+    const it: Answer = { worth, wish, word: way ? 'change' : 'rest', ...(way && { way }), of: x, by: odds.by, ...(wish && odds.better < 0 && { costs: -odds.by }), was, then };
     if (wish) return { found: it, numbers: 0, out: 0 };
     if (odds.better > 0) {
       // What is better at a price that somebody minds, or for doing nothing, is no way to help.
@@ -116,17 +117,17 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     const { night, worth: { odds } } = yield* other(child.ifs, child.dos);
     if (odds!.better > 0 && odds!.by >= ACT && (yield* isAdvised(game, session, habits, withDraft(session.life, { id: h.id, name: h.name, when: h.when, ifs: child.ifs, dos: child.dos }), odds!.by)) && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
-  const { word, way, gains, turned } = yield* wordFor(game, session, habits, h, worth);
+  const { word, way, gains, turned, costs } = yield* wordFor(game, session, habits, h, worth);
   // The way of its child is the child's to take, and may have been named by now.
   if (word === 'change' && way!.child) {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
     if (all.length === 0 && child) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'change') {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
-    all.push({ worth, word, way, turned, wish: gains, by: odds!.by, ...(gains && odds!.better < 0 && { costs: -odds!.by }), was, then: often(kinds, night) });
+    all.push({ worth, word, way, turned, wish: gains, by: odds!.by, ...(gains && { costs: costs ?? 0 }), was, then: often(kinds, night) });
   } else if (word === 'rest') {
     const [night] = yield* nightsOf(game, session.left!, book.was!.to, [book.habits.filter((x) => x.id !== h.id)], book.was);
-    all.push({ worth, word, wish: gains, by: -worth.odds.by, ...(gains && worth.odds.better > 0 && { costs: worth.odds.by }), was, then: often(kinds, night!) });
+    all.push({ worth, word, wish: gains, by: -worth.odds.by, ...(gains && { costs: costs ?? 0 }), was, then: often(kinds, night!) });
   }
   // What was in its way may have named the very thing.
   const would = card === undefined ? undefined : book.why.would(h.id, card)?.would;
@@ -148,7 +149,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   for (const x of all) {
     const draft = x.way?.draft ?? (x.child && { id: h.id, name: x.child.name, when: h.when, ifs: x.child.ifs, dos: x.child.dos });
     const eve = tonight(game, session);
-    if (was > 0 && (x.then >= was || !isLess(kinds, nightAhead(session), [{ life: eve, habits }, { life: eve, habits: draft ? withDraft(session.life, draft) : habits.filter((y) => y.id !== h.id) }]))) continue;
+    if (was > 0 && (x.then >= was || !(yield* isLess(game, kinds, nightAhead(session), [{ life: eve, habits }, { life: eve, habits: draft ? withDraft(session.life, draft) : habits.filter((y) => y.id !== h.id) }])))) continue;
     const wish = x.wish ?? (yield* forWish(game, session, h, x));
     if (!wish || wish.way > 0) those.push({ ...x, wish });
   }
@@ -187,6 +188,13 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}${known}`;
 }
 
+/** Of a habit whose rest something comes of: whether there is less of that with it awake on nights to come, and none of them worse for it. By how much they are better, of 1000. */
+export function* ifWoken(game: Game, session: Session, { id }: Pick<Habit, 'id'>, kinds: readonly string[]): Generator<void, number | undefined> {
+  const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
+  const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: habits.map((x) => (x.id === id ? { ...x, on: true } : x)) }];
+  const [odds, wish] = [yield* oddsBetween(game, seconds, ...both), yield* wishBetween(game, session, ...both)];
+  return odds.better < 0 || isAgainst({ ...odds, wish }) || !(yield* isLess(game, kinds, seconds, both)) ? undefined : odds.by;
+}
 /** Something to write or to wake that has been tried on other nights, and how much better those are for it. */
 export interface Tried {
   draft: HabitDraft;
@@ -207,7 +215,7 @@ export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;
     if (v.way?.child) return `${v.gains ? `On most nights ${sayMuch(game, v.gains)}` : `Better by about ${points(v.by!)} most nights`}: let the child of “${nameIn(game, life, x)}” have its way.`;
-    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, turned: v.turned, of: x, by: v.by ?? 0, wish: v.gains, ...(v.gains && v.word === 'rest' && v.odds.better > 0 && { costs: v.odds.by }), was: 0, then: 0 });
+    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, turned: v.turned, of: x, by: v.by ?? 0, wish: v.gains, ...(v.gains && { costs: v.costs ?? 0 }), was: 0, then: 0 });
   }
   const { draft, there, by, wish } = most;
   const wakes = most.wakes ?? life.habits.some((x) => x.id === draft.id && !x.on);

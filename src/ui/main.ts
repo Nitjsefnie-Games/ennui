@@ -4,6 +4,7 @@ import { changes as changesOf, gain, judge, withDraft } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, mind, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight, undoAll } from '../core/evening.ts';
+import { ACT } from '../core/odds.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -43,7 +44,7 @@ import { Offers, type Offer } from './offers.ts';
 import { enough, LARGE, nextOf, Standing } from './large.ts';
 import { lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
-import { bestFor, byTurn, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
+import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
@@ -63,7 +64,7 @@ import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
-import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
+import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
@@ -906,7 +907,7 @@ function ofHabit({ h: id }: Tale, text: string): (() => void) | undefined {
 /** The same line with the name of the habit, where it says that one has done something: a pastime knows none by name. */
 function byName({ h: id }: Tale, text: string): string {
   const x = id > 0 && session.life.habits.find((y) => y.id === id);
-  return x ? text.replace(/\b(a habit of yours|one of your habits|a habit)(?= has\b)/i, () => `“${nameIn(game, session.life, x)}”`) : text;
+  return x ? withName(text, `“${nameIn(game, session.life, x)}”`) : text;
 }
 /** A habit of theirs has done for the first time what they have written it for. The line leads to it. */
 function tellFirst() {
@@ -1371,7 +1372,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
       refresh();
       const stop = (x: Habit) => night.calls.findLast((c) => c.h === x.id && c.card > 0)?.card;
       cures = [];
-      left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back, why: (x, card, tell) => tell(why?.mostly(x.id, card) ?? FORGOTTEN) }));
+      left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back, why: (x, card, tell) => tell((undone ? bookOf(session)?.why : why)?.mostly(x.id, card) ?? FORGOTTEN) }));
     },
     last: () => slowly((function* (): Generator<void, void> { if (kept) yield* kept.ready; yield* cured(cures); })(), () => left.isConnected, () => false, () => {}),
   });
@@ -1584,7 +1585,7 @@ function oneThing(): { el: HTMLElement; tell(ways: readonly string[], does: stri
   } };
 }
 /** Whose doing the worst of it was, and what there is to do about it, which takes a moment to find: `ask` is given the habit, and says whether what it hears is told on the key for the one thing, or whether something else might help more. */
-function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, back: () => void): { who: (string | HTMLElement)[]; els: HTMLElement[]; wait?: { h: Habit; card: number; tell(say: string): void } | undefined; prove?: { habits: readonly Habit[]; cleared: boolean; by?: Habit; found(proof: Proof): boolean }; ask?: { h: Habit; shared: boolean; found(doer: Doer | undefined): void; tell(answer: Answer, last?: boolean): boolean; over(by: Habit): void } } {
+function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, back: () => void): { who: (string | HTMLElement)[]; els: HTMLElement[]; wait?: { h: Habit; card: number; tell(say: string): void } | undefined; prove?: { habits: readonly Habit[]; cleared: boolean; by?: Habit; known?: { rests?: Habit }; found(proof: Proof): boolean }; ask?: { h: Habit; shared: boolean; found(doer: Doer | undefined): void; tell(answer: Answer, last?: boolean): boolean; over(by: Habit): void } } {
   const { life } = session;
   const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
   const x = life.habits.find((y) => y.id === id);
@@ -1618,6 +1619,8 @@ function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, ba
     list.replaceChildren(...(c ? [h('p', {}, c.does, ...(there && c.at ? [' ', wayIn('Look at it.', () => leaveFor(m.p, c.at))] : []))] : [h('ul', {}, h('li', {}, by && proof.how ? now ? wayIn(quoted(sayName(game, life, by)), () => edit(now, -1, back, back)) : quoted(sayName(game, life, by)) : wayIn(name, () => edit(x, card, back, back))))]));
     // What is to be done is to be done about that one.
     if (proof.how && now?.on && !now.nature) prove!.by = now;
+    // What it comes of is no habit that is in force.
+    else if (proof.how || proof.all) prove!.known = { ...(proof.how === 'rest' && now && !now.on && { rests: now }) };
     if (!c) return false;
     if (there && c.at) thing.tell([`${capital(c.say)}: ${c.does}`, `It is ${c.say}.`], 'look at it', () => leaveFor(m.p, c.at));
     else thing.none(there ? c.does : 'It is not there any more.');
@@ -1771,10 +1774,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     const room = (x: Tried) => { const old = x.wakes && life.habits.find((y) => y.id === x.draft.id); return !old || old.nature || cardsHeld(life) + roomFor(life, old) <= mind(life); };
     const most = mostHelpful(life.habits, (x) => verdictOf(game, session, x), offered.flatMap((x) => (x.helps && room(x.helps) ? [x.helps] : [])));
     // Of one that is not to blame nobody is told that this is the price of it.
-    if (!most) return void (blame?.ask && answer && !blame.prove?.cleared ? blame.ask.tell(answer, true) : thing.none('Nothing that the page tried makes most nights better.'));
+    if (!most) return void (blame?.ask && answer && !blame.prove?.cleared && !blame.prove?.known ? blame.ask.tell(answer, true) : thing.none('Nothing that the page tried makes most nights better.'));
     // What is named above as the worst is not named again.
     const say = 'x' in most && most.v.word === 'rest' && most.x.id === (mine && mine.worst()) ? 'The worst of what you changed, above, had better rest.' : sayMost(game, life, most);
-    const ways = blame?.ask ? [`Nothing helped against that. ${say}`, `Not for that: ${say.charAt(0).toLowerCase()}${say.slice(1)}`] : [say];
+    const ways = blame?.prove?.known ? [`Not for that: ${say.charAt(0).toLowerCase()}${say.slice(1)}`] : blame?.ask ? [`Nothing helped against that. ${say}`, `Not for that: ${say.charAt(0).toLowerCase()}${say.slice(1)}`] : [say];
     const sends = (input: Input) => () => { session.send(input); refresh(); back(); };
     if (!('x' in most)) return most.wakes ? thing.tell(ways, 'wake it', sends({ do: 'rest', id: most.draft.id!, on: true })) : thing.tell(ways, most.there ? 'write it yourself' : 'see to it', () => edit(most.draft, -1, back, back));
     const { x, v } = most;
@@ -1796,8 +1799,14 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     const how = heads && between(game, heads, book);
     if (how) { meanwhile.textContent = how; count!.opens(true); }
     const chosen = !!blame?.prove && blame.prove.found(yield* proofOf(game, session, book, worst!, blame.prove.habits));
+    const { rests } = blame?.prove?.known ?? {};
+    const woken = rests && (rests.nature || cardsHeld(session.life) + roomFor(session.life, rests) <= mind(session.life)) ? yield* ifWoken(game, session, rests, worst!.kinds) : undefined;
+    // Where it is known what it comes of, and that is no habit in force, what there is to do is to be found among all the rest.
     if (chosen) settled = true;
-    else if (blame?.ask) {
+    else if (woken !== undefined) {
+      settled = true;
+      thing.tell([`There is less of it with ${sayName(game, session.life, rests!)} awake${woken >= ACT ? `, and most nights are better, by ${points(woken)}` : ''}.`], 'wake it', () => { session.send({ do: 'rest', id: rests!.id, on: true }); refresh(); back(); });
+    } else if (blame?.ask && !blame.prove?.known) {
       if (blame.prove?.by) blame.ask.h = blame.prove.by;
       const doer = blame.ask.shared ? yield* doerOf(game, session, book, worst!) : undefined;
       if (blame.ask.shared) blame.ask.found(doer);
