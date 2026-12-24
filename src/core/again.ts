@@ -264,7 +264,10 @@ export interface Change {
   /** In the morning there is nothing of that to be seen any more. */
   gone: boolean;
 }
-const mean = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0) / Math.max(1, x.length);
+const sumUp = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0);
+const mean = (x: readonly number[]) => sumUp(x) / Math.max(1, x.length);
+/** Whether the part without a name has done nothing but add to the others all night, and has not made up for what they lacked either. */
+const addsTo = ({ fared, parts }: Fare, p: string): boolean => !!parts[p]?.['']?.every((n, i) => n >= 0 && fared[p]![i]! >= n);
 /** What the second of two nights is better and worse in in one place, by its parts. */
 function partsOf(a: Fare, b: Fare, p: string): (Change & { key: string })[] {
   const [mine, theirs] = [a.parts[p] ?? {}, b.parts[p] ?? {}];
@@ -276,7 +279,15 @@ function partsOf(a: Fare, b: Fare, p: string): (Change & { key: string })[] {
   const parts = all.filter((x) => x.key !== '');
   // What a limit takes is taken from what would have been better by it, so that nothing is called better that came to nothing, and any more of it is worse by what is worse.
   let limit = all.find((x) => x.key === '')?.by ?? 0;
-  for (const way of [-Math.sign(limit), Math.sign(limit)]) {
+  // What is no limit, and only adds to whatever there is, belongs to all of them alike, and hides nothing.
+  const adds = addsTo(a, p) && addsTo(b, p);
+  if (adds) {
+    const rest = sumUp([...(mine[''] ?? []), ...(theirs[''] ?? [])]);
+    const lift = rest / Math.max(1, sumUp([...a.fared[p]!, ...b.fared[p]!]) - rest);
+    limit -= lift * parts.reduce((n, x) => n + x.by, 0);
+    for (const x of parts) x.by *= 1 + lift;
+  }
+  for (const way of adds ? [Math.sign(limit), -Math.sign(limit)] : [-Math.sign(limit), Math.sign(limit)]) {
     const those = parts.filter((x) => x.by * way > 0);
     const sum = those.reduce((n, x) => n + x.by, 0);
     if (sum === 0) continue;

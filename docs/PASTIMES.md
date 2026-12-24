@@ -147,7 +147,7 @@ smallest complete example.
   that a night called worse says why. It gives the number as its `parts`, each of them something to be seen there, and the core adds them up. `words` says
   each part in two ways, for a night that had more of it and for one that had less: “more light”, “less light”. The first is also what a player can say they want most, after “You want”, once there is some of it. Each has to be true whenever the part is
   larger or smaller, whatever else has changed: “grain for more of them”, where it is counted by the head. So a part depends on no other, and what a limit
-  takes from all of them together (a barn that runs low, however many there are) is a part without a key, which is never named. It goes by what somebody sees who looks at the place at that moment, never by
+  takes from all of them together (a barn that runs low, however many there are) is a part without a key, which is never named. So is what is added to all of them alike, as long as it is never less than nothing: each of them then counts for as much more. It goes by what somebody sees who looks at the place at that moment, never by
   what comes back by itself alone, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which
   the tales do not: going dark once and staying dark is worse than going dark ten times. What cannot go on for long, an empty barn, counts as
   well. A night is told by its average and, where its last moment gets another sentence, by that one too: each has to be true of every state that

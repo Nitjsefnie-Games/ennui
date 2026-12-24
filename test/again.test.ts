@@ -3,7 +3,10 @@ import { expect, test, vi } from 'vitest';
 import { again, changes, firstWrong, gain, judge, morning, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
 import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, Life, Pastime } from '../src/core/types.ts';
+import type { Habit, Life, Part, Pastime } from '../src/core/types.ts';
+import { cipher, type Cipher } from '../src/pastimes/cipher/rules.ts';
+import type { Word } from '../src/pastimes/cipher/tongue.ts';
+import { bareYard, type Yard } from '../src/pastimes/cipher/yard.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -241,6 +244,24 @@ test('what was better and what was worse adds up to the number, and what came to
   expect(said(full, more)).toEqual([]);
   expect(changes(full, more, 'hamlet')).toEqual([{ p: 'hamlet', key: 'people', by: 50, gone: false }, { p: 'hamlet', key: 'grain', by: -50, gone: false }]);
   expect(said(night({ people: [700], grain: [200], '': [0] }), night({ people: [700], grain: [180], '': [-41] }))).toEqual([['grain', -61]]);
+});
+
+test('what is worse in a yard of which not everybody has been heard of is named beside what is better', () => {
+  const at = (words: Word[]) => {
+    const y = bareYard();
+    for (const w of ['fire', 'tree', 'bird', 'water', 'cat', 'moon'] as const) Object.assign(y[w], { n: 1, awake: true });
+    return (more: (y: Yard) => void) => { more(y); return cipher.fares!.parts({ yard: y, words, kept: [1] } as unknown as Cipher); };
+  };
+  const night = (all: readonly Part[]): Night => ({ ...was, fared: { cipher: [all.reduce((n, x) => n + x.n, 0)] }, parts: { cipher: Object.fromEntries(all.map(({ key = '', n }) => [key, [n]])) }, wrongs: [] });
+  // The fire burns on the second, and the bird has gone.
+  for (const words of [['fire', 'tree', 'bird'], ['fire', 'tree', 'bird', 'water', 'wind', 'cat', 'door', 'moon']] as Word[][]) {
+    const [a, b] = [night(at(words)((y) => { y.fire.awake = false; })), night(at(words)((y) => { y.bird.awake = false; }))];
+    const said = changes(a, b, 'cipher', 0);
+    expect(said.map(({ key, by }) => [key, Math.sign(by)])).toEqual([['fire', 1], ['awake', -1]]);
+    expect(said.reduce((n, x) => n + x.by, 0)).toBeCloseTo(gain(a, b));
+    // The one is as many times the other as the yard has it.
+    expect(said[0]!.by / -said[1]!.by).toBeCloseTo(30 / 4, 0);
+  }
 });
 
 test('whatever a habit made of a real night adds up as well', () => {
