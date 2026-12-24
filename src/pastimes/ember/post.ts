@@ -137,7 +137,7 @@ export const postDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   },
   write: {
     say: 'write back: {what}', answers: 'letter', light: true, needs: (s) => s.post.read,
-    chore: 'writing back', called: ({ what }) => `write back: ${ERRANDS[what as Errand]?.say.toLowerCase() ?? '…'}`,
+    chore: 'writing back', called: ({ what }) => { const it = ERRANDS[what as Errand]; return `write back${it ? `: ${it.say.toLowerCase()}` : ''}`; },
     slots: [{ name: 'what', options: (s, forHabit) => (forHabit || answerable(s) ? ALL.map((value) => ({ value, say: ERRANDS[value].say.toLowerCase() })) : []) }],
     fits: (_, { what }) => [`what=${what}`],
     can: (s, { what }) => answerable(s) && what! in ERRANDS,
