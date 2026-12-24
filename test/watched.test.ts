@@ -12,7 +12,7 @@ import { twists } from '../src/twists/index.ts';
 import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
-import { othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
+import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
 import { Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
@@ -57,6 +57,19 @@ test('the slate names every habit that changes what its cards go by, wherever th
   expect(sayAsWell(game, life, slate[0], tried, life.habits)).toContain('marks');
   expect(sayAsWell(game, life, slate[1], tried, life.habits)).toBe('');
   expect(othersOn(nights([...own.map((x) => ({ ...x, on: x !== wipes })), ...slate], STARS).tried, life.habits, ['ember']).some).toEqual([]);
+});
+
+test('where the trouble of a night comes from another place, whoever brings it about there is named, and nobody else', () => {
+  const life = load('v20-asked-for-and-lent');
+  const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), life.habits, NIGHT)));
+  const [only, ...more] = fromElsewhere(game, tried, life.habits);
+  expect([only!.p, only!.say, more]).toEqual(['hamlet', 'It is made at the Chandlery, by whoever stands there.', []]);
+  // The one that did the most of it stands first, and has nothing to do with the candle by its cards.
+  const [first, second] = only!.all;
+  expect(first!.x.dos).toMatchObject([{ p: 'hamlet', key: 'put' }]);
+  expect(first!.n).toBeGreaterThan(second!.n);
+  // Where no trouble came with it nobody has a hand in any.
+  expect(fromElsewhere(game, tried.map(({ watched }) => ({ watched: { ...watched, came: new Set<string>() } })), life.habits)).toEqual([]);
 });
 test('that no other habit changes something is not said of what another one is there to do something about, whatever came of it on these few nights', () => {
   const [stale, egg] = [{ p: 'ember', key: 'stale' }, { p: TASKS, key: 'egg' }];

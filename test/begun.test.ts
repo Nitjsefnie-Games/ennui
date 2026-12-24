@@ -6,7 +6,7 @@ import type { HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { blank } from '../src/ui/habits.ts';
+import { blank, isChanged, placesOn } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -46,6 +46,24 @@ test('other words on a habit take the place of those that were begun on it befor
   expect(session.begun.map((x) => x.draft.name)).toEqual(['two']);
   session.send({ do: 'forget', id });
   expect(session.begun).toEqual([]);
+});
+
+test('what is known of a card goes with that card when somebody goes on with a draft, and not with the place where it stood', () => {
+  const [low, high] = [{ p: 'ember', key: 'wax', op: 'under', v: 300 }, { p: 'ember', key: 'force', op: 'atLeast', v: 3 }] as const;
+  const from: HabitDraft = { ...half('dark'), ifs: [low, high], dos: [{ p: 'ember', key: 'light', args: {} }] };
+  expect(placesOn(from, from)).toEqual([0, 1, 2, 3]);
+  expect(placesOn(from, { ...from, ifs: [high] })).toEqual([0, 2, 3]);
+  expect(placesOn(from, { ...from, ifs: [{ ...low, v: 500 }, high] })).toEqual([0, -1, 2, 3]);
+  // The same card twice is two cards.
+  expect(placesOn({ ...from, ifs: [low, low] }, { ...from, ifs: [low, low, low] })).toEqual([0, 1, 2, -1, 3]);
+});
+
+test('another name is something to come back to as well, and what has been put back as it was is not', () => {
+  const from: HabitDraft = { ...half('dark'), name: 'Strike a match', dos: [{ p: 'ember', key: 'light', args: {} }] };
+  expect(isChanged(game, from, structuredClone(from))).toBe(false);
+  expect(isChanged(game, from, { ...from, name: 'Not again' })).toBe(true);
+  expect(isChanged(game, from, { ...from, ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 300 }] })).toBe(true);
+  expect(isChanged(game, half('dark'), { ...half('dark'), name: 'Mine' })).toBe(true);
 });
 
 test('no more than the last few are kept, they go with the life and come back with it', () => {

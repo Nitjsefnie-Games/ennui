@@ -211,7 +211,7 @@ function* whoseDoing(game: Game, session: Session, { of, cause }: Weak): Generat
   const those = session.life.habits.filter((x) => x.on && [of.of.p, cause?.p].includes(placeOf(x))).sort((a, b) => b.done - a.done).slice(0, DOERS);
   const { h: x, without } = yield* mostTowards(game, session, those, (night) => timesOf(game, of, night),
     // A candle that nobody lights is not blown out. That is no fault of whoever lights it.
-    (nights) => !nights.every(([a, b]) => gain(a, b) <= -MOVED));
+    (nights) => nights.filter(([a, b]) => gain(a, b) <= -MOVED).length * 2 <= nights.length);
   return x && { h: x, without };
 }
 
@@ -270,10 +270,10 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
   const what = sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => x.toUpperCase());
   return `“${what}.”${of ? ` ${nameSubject(game, life, of)}: ${n} a night.` : ''}`;
 }
-/** What is said of it unasked: where it comes from, whose doing it is, and how far the page has got with it. How is for whoever asks, and the number is one to beat. */
-export function sayHelp(game: Game, life: Life, { helps: it, cause, whose }: Weak): string {
+/** What is said of it unasked: where it comes from, whose doing it is, and how far the page has got with it. How is for whoever asks, and the number is one to beat: once they have `asked` it stands there with that. */
+export function sayHelp(game: Game, life: Life, { helps: it, cause, whose }: Weak, asked = false): string {
   return [cause && sayCause(game, cause), whose?.h && `“${nameIn(game, life, whose.h)}” does most towards it: ${times(whose.without)} a night without that.`,
-    it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
+    it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : !asked && `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
 }
 function sayPar(game: Game, { odds, purpose, wish }: Helps): string {
   if (wish) return sayMuch(game, wish);
@@ -352,8 +352,8 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
   const draw = (row: Row) => {
     const { of: x } = row;
     row.say.textContent = quoted(sayWeak(game, life, x));
-    row.does.textContent = quoted(sayHelp(game, life, x));
     const known = isAsked(game, session, x.when);
+    row.does.textContent = quoted(sayHelp(game, life, x, known));
     row.ask.hidden = !x.helps || known;
     row.how.hidden = !x.helps || !known;
     if (!x.helps || !known) return;
