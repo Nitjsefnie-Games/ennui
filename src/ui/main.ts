@@ -46,13 +46,15 @@ import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts'
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/telling.ts';
+import { foretoldOf, type How } from '../twists/foretold.ts';
 import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { sayFirst, sayFor } from './theirs.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
+import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
-import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
+import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
@@ -72,7 +74,10 @@ const bar = h('div', { class: 'bar', role: 'group', 'aria-label': 'What you can 
 const tabs = h('nav', { class: 'tabs', 'aria-label': 'Pastimes' });
 const mood = h('button', { class: 'mood', 'aria-haspopup': 'dialog', onclick: () => showEnnui() }, '', h('small', { class: 'gain', hidden: true }));
 const habitsButton = h('button', { onclick: () => { foldUp(); showHabits(); } }, 'Habits');
-const top = h('header', {}, tabs, mood,
+/** Whoever waits for an answer on another page, with how long yet. It has its place beside the number on every page, and leads there. */
+const calling = h('button', { class: 'awaits', hidden: true, onclick: () => { const x = caller; if (x) { if (x.want === undefined) goTo(x.p, x.at); else leadTo(x.p, x.want); } } });
+const callsAloud = h('p', { class: 'unseen', role: 'status' });
+const top = h('header', {}, tabs, calling, callsAloud, mood,
   habitsButton,
   h('button', { onclick: () => showStory() }, 'Chronicle'),
   speaker.button,
@@ -230,6 +235,30 @@ function tellKeeping() {
   aloud(text, 5000 + text.length * 35, false, showEnd);
 }
 
+const others = new Elsewhere(game);
+/** The one of them that is named, and as it was last drawn. */
+let caller: Waits | undefined;
+let callsOut = '';
+function tellWaits(open: readonly string[]) {
+  const was = caller?.key;
+  [caller] = others.all(session.life, shown, open);
+  const print = caller ? JSON.stringify([caller.p, caller.say, caller.left, shown, innerWidth, mood.textContent, habitsButton.textContent]) : '';
+  if (print === callsOut) return;
+  callsOut = print;
+  calling.hidden = !caller;
+  if (!caller) return;
+  const { p, left } = caller;
+  const say = `${game.pastimes.get(p)!.name}: ${sayWaits(caller)}`;
+  calling.setAttribute('aria-label', say);
+  calling.title = say;
+  // Where there is too little room it is what they want that is cut short, and never for how long they wait.
+  const fits = (some: string) => { calling.textContent = sayWaits({ say: some, ...(left !== undefined && { left }) }); return calling.scrollHeight <= calling.clientHeight + 1 && calling.scrollWidth <= calling.clientWidth + 1; };
+  calling.classList.remove('close');
+  calling.classList.toggle('close', !fits(caller.say));
+  if (!cutTo(caller.say, fits)) fits(caller.say.split(' ')[0]!);
+  if (caller.key !== was) callsAloud.textContent = `${say}.`;
+}
+
 const nothing = new Nothing();
 /** Whether the last press has done something, or what was in the way. */
 let did = false;
@@ -337,6 +366,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (session.held && !sheet.open) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: shown, still: 0 });
   takeIn();
   const { ennui } = session.life;
+  const paidLast = session.life.spent.at(-1);
   const about = session.touches({ do: 'deed', p, key, args }).map((x) => x.say).join(' ');
   did = session.send({ do: 'deed', p, key, args });
   if (did) pressing = false;
@@ -344,6 +374,11 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
   // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
+  if (did) acted = performance.now();
+  // Nor is it news that somebody has died, to whoever has just told somebody else about them.
+  const spent = session.life.spent.at(-1);
+  const [, whom = ''] = (spent !== paidLast && spent?.by === 0 && / about (.+)$/.exec(spent.what)) || [];
+  if (whom) waiting.splice(0, waiting.length, ...waiting.filter((t) => t.p !== p || typeof t.d.who !== 'string' || !whom.includes(t.d.who) || session.theirs.of(t)?.out));
   if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));
   // What a hand does is answered at once, but only an answer cuts another line short.
   const said = takeIn().filter((t) => t.p === p);
@@ -420,6 +455,8 @@ const isDue = (t: Tale): boolean => t.w >= GRAVE || earned.has(t) || stays(t);
 /** Where on its page something can still be done about it, for what is told as trouble. What only goes on, and is told again in passing, is none. */
 const helpOf = (t: Tale) => (t.w >= GRAVE ? game.pastimes.get(t.p)!.tales[t.kind]?.help : undefined);
 const helpAt = (t: Tale): string | undefined => helpOf(t)?.(session.life.pastimes[t.p]?.s, t.d);
+/** What could be helped when it was told: it is not said any more once it cannot, or has been. */
+const helpable = new WeakSet<Tale>();
 /** The same of whatever was last told of another page. */
 const helpIn = (p: string): string | undefined => troubles.flatMap((t) => (t.p === p ? helpAt(t) ?? [] : [])).at(-1);
 /** To another page, and to where something can be done there, if that is why. */
@@ -500,8 +537,9 @@ function refresh() {
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
+  tellWaits(doors);
   const more = affordable(life, game.pastimes).some((x) => !wanted.includes(x));
-  const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), caller?.p, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return fold.tell();
   drawn = print;
   picture.textContent = look;
@@ -511,7 +549,7 @@ function refresh() {
   mood.hidden = life.ennui === 0 && life.habits.length === 0;
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
-  habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
+  habitsButton.replaceChildren('Habits', h('span', { class: 'held' }, ` ${cardsHeld(life)}/${mind(life)}`), fresh ? h('span', { class: 'unseen' }, ', new words') : '');
   if (tabs.dataset.open !== doors.join(' ')) {
     tabs.dataset.open = doors.join(' ');
     tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else if (id === shown) askName(id); else goTo(id); } }, game.pastimes.get(id)!.name, h('span', { class: 'unseen' }))) : []));
@@ -520,7 +558,7 @@ function refresh() {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     tab.classList.toggle('leans', mine.leans(tab.dataset.p!));
-    const calls = helpIn(tab.dataset.p!) !== undefined;
+    const calls = helpIn(tab.dataset.p!) !== undefined || tab.dataset.p === caller?.p;
     tab.classList.toggle('calls', calls);
     const answers = tab.dataset.p === shown && !!pages[shown]!.left && knowsNames(session.said);
     tab.classList.toggle('unfinished', answers && !isDone(life, shown));
@@ -726,6 +764,7 @@ function takeIn(): Tale[] {
   if (news.length > 0) troubles = [...troubles, ...news.filter((t) => t.p !== shown)].filter((t) => helpAt(t) !== undefined);
   spoken = session.life.lately.at(-1) ?? spoken;
   const all = news.flatMap(hear);
+  for (const t of all) if (helpAt(t) !== undefined) helpable.add(t);
   waiting.push(...all);
   return all;
 }
@@ -734,12 +773,30 @@ function isPast({ p, kind }: Tale): boolean {
   const place = session.life.pastimes[p];
   return !!place && game.pastimes.get(p)?.tales[kind]?.stays?.(place.s) === false;
 }
+/** Whether what the lines on the page say is so still, for those of which that can change, and until when each has had the time that it takes to read. */
+const truths = new WeakMap<Element, { so(): boolean; until: number }>();
+/** When a hand has last done something: what it has seen to is gone at once. */
+let acted = -Infinity;
+/** What has been done is not said to be still open, nor what is over to go on. */
+function takesBack() {
+  const now = performance.now();
+  for (const el of [...voice.children] as HTMLElement[]) {
+    const truth = truths.get(el);
+    if (!truth || (now < truth.until && now - acted > 1000) || truth.so()) continue;
+    if (el === voice.lastElementChild) quiet = Math.min(quiet, now);
+    if (large?.el === el) large = undefined;
+    if (brief?.text === el.dataset.text) brief = undefined;
+    el.remove();
+    fitVoice();
+  }
+}
 function speak() {
   takeIn();
+  takesBack();
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
   // What is not so any more is not said, and what nobody can do anything about any more is no news on another page.
-  const isOld = (t: Tale) => isPast(t) || (!isDue(t) && session.life.now - t.at > STALE) || (!here(t) && !!helpOf(t) && helpAt(t) === undefined);
+  const isOld = (t: Tale) => isPast(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => !isOld(t)));
   // With too much to say, it leaves out what matters least, and what is not on screen first.
   const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0) + (stays(t) ? 4 * GRAVE : 0);
@@ -769,13 +826,20 @@ function speak() {
   const [mine, leads] = [earned.has(tale), !here(tale) && helpOf(tale)];
   const [long, of] = [readingTime(text.length, mine, tale.w >= GRAVE), no > 0 && h('small', { 'data-of': tale.p }, `${name}: `)];
   const ask = theirs?.want !== undefined ? () => leadTo(tale.p, theirs.want!) : by ? () => edit(by, -1, () => sheet.close())
-    : leads ? () => goTo(tale.p, helpAt(tale)) : matterFor(session, tale) && (() => askAbout(tale));
+    : leads ? () => goTo(tale.p, helpAt(tale)) : tale.p === 'foretold' ? () => showForetold() : matterFor(session, tale) ? () => askAbout(tale) : ofHabit(tale, told);
   if (stays(tale)) stand(text, of, ask || undefined, tale);
   else aloud(text, long, of, ask || undefined, mine, !answers.has(tale) && tale.w >= EARNED);
+  const want = theirs?.want;
+  truths.set(voice.lastElementChild!, { until: performance.now() + long, so: () => !isPast(tale) && !(helpable.has(tale) && helpAt(tale) === undefined) && (want === undefined || wantsOf(tale.p, session.life.pastimes[tale.p]?.s).all.some((x) => x.key === want)) });
   // It takes the place of the next thing that would have been said of another page, or there would be more to read.
   if (leads) lastSaid += SILENT;
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
+}
+/** A line that speaks of a habit, and does not say which, leads to it. */
+function ofHabit({ h: id }: Tale, text: string): (() => void) | undefined {
+  const x = id > 0 && /\bhabits?\b/.test(text) && session.life.habits.find((y) => y.id === id);
+  return x ? () => edit(x, -1, () => sheet.close()) : undefined;
 }
 /** A habit of theirs has done for the first time what they have written it for. The line leads to it. */
 function tellFirst() {
@@ -1617,11 +1681,31 @@ function tellKept(): HTMLElement | false {
     h('ul', {}, ...all.map((t) => h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - t.at)} ago. `), t.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(t.p)!.name}: `), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes)))));
 }
 
+/** What each of these is called on the page of what is written beforehand. */
+const HOWS: readonly [How, string][] = [['all', 'Everything'], ['bad', 'Only what goes wrong'], ['none', 'Nothing']];
+/** Who crosses out what the Chronicle has written, and what can be done about it. */
+function showForetold() {
+  session.catchUp();
+  const { life } = session;
+  const s = foretoldOf(life);
+  if (!s) return;
+  const ill = 'signal:foretold.ill' in life.firsts || 'signal:foretold.ill' in life.known;
+  open('Written before it happens', h('div', {},
+    h('p', {}, 'In this life the Chronicle writes down what it will have to tell within the next minute, if nobody does anything. Mostly it is right.'),
+    h('p', {}, 'Whatever you do in the meantime can keep that from happening. Then it is crossed out. Nobody but you ever does that.'),
+    h('p', { class: 'note' }, s.written.length > 0 ? 'What is written at this moment:' : 'Nothing is written at this moment.'),
+    ...s.written.map((w) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(w.p)!.name}: `), quoted(`“${w.text}”`))),
+    h('p', { class: 'note' }, 'So much of it is written beforehand:'),
+    h('div', { class: 'row' }, ...HOWS.map(([how, say]) => h('button', { 'aria-pressed': String(s.how === how), class: s.how === how && 'main', onclick: () => { doDeed('foretold', 'pencil', { how }); showForetold(); } }, say))),
+    ill && life.habits.length > 0 && h('p', { class: 'note' }, 'A habit can read it as well, and do something before it happens. ', h('button', { class: 'who-did', onclick: () => edit(blank(game, session.life, shown, { p: 'foretold', key: 'ill' }), -1, () => sheet.close()) }, 'Write one'))));
+}
+
 function showStory() {
   cures = [];
   const { life } = session;
   const now = tellJustNow();
   open('Chronicle', h('div', {},
+    !!foretoldOf(life) && h('p', { class: 'note' }, 'It is written before it happens. ', h('button', { class: 'who-did', onclick: () => showForetold() }, 'Who crosses things out?')),
     ...(now.length > 0 ? [h('h3', {}, 'Just now'), ...now.map((x) => x.el)] : []),
     h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory, now.flatMap((x) => x.tale ?? [])), tellKept(),
     ...life.past.filter((s) => s.best.length > 0).slice(-8).reverse().flatMap((s) => [
@@ -1636,6 +1720,8 @@ function welcomeBack() {
   // After a break what was large is there still. After a night there is the story of it, and what was before it is in the Chronicle.
   waiting.splice(0, waiting.length, ...waiting.filter((t) => stays(t) && away < 3600));
   if (away >= 3600) forgets();
+  // What came meanwhile of something that they had set going they hear of in any case.
+  waiting.push(...session.life.lately.filter((t) => t.at > (session.left?.now ?? 0) && session.theirs.of(t)?.out).flatMap(hear));
   const { unbored } = session;
   if (unbored) session.told();
   const ready = readyFor(session.life, session.night()!, session.said);
