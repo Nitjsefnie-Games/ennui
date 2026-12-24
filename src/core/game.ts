@@ -606,7 +606,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         life.hands.since = life.now;
         if (life.hands.all.length > 0) life.hands.all = [];
       }
-      const owes = !!doing.actor?.owed?.own;
+      const owes = rules.did.length > 0 && !!doing.actor?.owed?.own;
       const touches = doing.actor && (lacks || there || owes || witness?.touched) && deed.touches?.(place.s, args, ctx);
       if (owes && touches) traces.push(...touches);
       const good = deed.act(mine(home), args, ctx);
@@ -707,7 +707,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (h.owed?.own) traces = [];
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
-      if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed?.own ? traces : NONE });
+      if (cards.length > 0 && rules.did.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed?.own ? traces : NONE });
       return cards;
     }
 

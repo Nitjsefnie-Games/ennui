@@ -148,3 +148,14 @@ test('where there is ennui to be had just now is said by the page and the deed, 
   // Once there is nothing left in it nobody is sent there.
   expect(atHand(game, now).find((x) => x.p === most!.p)?.n ?? 0).toBeLessThan(most!.n);
 });
+
+test('what a habit does is not looked at any longer once it has been right, also for as long as nobody is there to be paid', () => {
+  let asked = 0;
+  const { ring, ...deeds } = bell.deeds;
+  const eyes = createGame([{ ...bell, deeds: { ...deeds, ring: { ...ring!, touches: () => (asked += 1, []) } } } as unknown as Pastime], [], [right as never]);
+  const life = eyes.step({ ...pass(eyes.begin(1), 1, eyes), ennui: 100, wonder: 1000 }, { do: 'write', habit: habit('quiet', 'ring') });
+  const gone = eyes.step(eyes.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 7200 });
+  // For a minute after they were last there somebody may have seen it.
+  expect([gone.habits[0]!.done > 700, asked < 10]).toEqual([true, true]);
+  expect(eyes.step(gone, { do: 'return' }).ennui - life.ennui).toBe(PAYS);
+});
