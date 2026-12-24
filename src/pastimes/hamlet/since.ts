@@ -80,14 +80,14 @@ export function shrunk({ day, most: { day: then, since: x } }: Hamlet, known: (h
 /** How often that was so, of all these days, and what was so then. */
 const often = (n: number, days: number, what: string): string => (n * 100 >= days * 85 ? `on nearly every day ${what}` : n * 100 >= days * 55 ? `on most days ${what}` : `on every other day ${what}`);
 /** Why they are fewer than they were: what took those who are gone, and why hardly anybody has come after them. Where that was the player's own answer it is said to be. */
-export function because({ day, most: { day: then, since: x } }: Hamlet): string {
+export function because({ day, people, most: { day: then, since: x } }: Hamlet): string {
   const died = x.old + x.hungry + x.dark + x.taken;
   if (died === 0) return '';
   const days = Math.max(1, day - then);
   // Everybody dies of old age in the end. It is something else that is news.
   const [n, what] = ([[x.hungry, 'Hunger'], [x.dark, 'The dark'], [x.taken, 'Whoever is out there']] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
   const took = n * 3 >= died ? `${what} took ${n === died ? (n === 1 ? 'the one who is gone' : 'all who are gone') : `${spelt(n)} of the ${spelt(died)} who are gone`}` : 'They died of old age';
-  const none = x.hushed > x.lean && x.hushed * 3 >= days ? 'nobody had a child, since you had said that there were too many of them' : x.lean * 3 >= days ? often(x.lean, days, 'there was no bread for a child') : 'fewer were born';
+  const none = x.hushed > x.lean && x.hushed * 3 >= days ? 'nobody had a child, since you had said that there were too many of them' : x.lean * 3 >= days ? often(x.lean, days, 'there was no bread for a child') : people.some((p) => p.love !== 0) ? 'fewer were born' : 'no two of them go home together';
   return `${took}, and ${none}.`;
 }
 

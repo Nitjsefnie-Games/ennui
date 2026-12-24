@@ -850,10 +850,11 @@ export const hamletView: View = {
 
     /** How wide something is in the size of its letters. */
     const widths = new Map<string, number>();
-    function wide(text: string, how: 'bold' | 'italic'): number {
+    function wide(text: string, how: 'bold' | 'italic' | 'italic bold'): number {
       const key = `${how} ${text}`;
       let n = widths.get(key);
       if (n === undefined) {
+        // What is lacking stands there in bold, and nothing moves for it.
         g.font = `${how} 100px ${getComputedStyle(places).fontFamily}`;
         widths.set(key, (n = g.measureText(text).width / 100));
       }
@@ -885,7 +886,7 @@ export const hamletView: View = {
       if (now === arranged || across <= 0) return false;
       arranged = now;
       const rooms = shown.map((at, i) => ({
-        site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, 'italic') * 11) + 4), ...(at === 'edge' && { alone: true as const }),
+        site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, at === 'field' || at === 'wood' ? 'italic bold' : 'italic') * 11) + 4), ...(at === 'edge' && { alone: true as const }),
       }));
       const told = graves || bowls ? STONES : TOLD;
       const { cells, tall, height } = lay(rooms, across, room - told - ABOVE, HIGH);

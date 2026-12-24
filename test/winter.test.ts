@@ -117,7 +117,8 @@ test('while they grow fewer the page says what of, and the answer of the player 
   expect(because(since({ old: 6, lean: 11 }))).toBe('They died of old age, and on nearly every day there was no bread for a child.');
   expect(because(since({ old: 2, hungry: 4, lean: 7 }))).toBe('Hunger took four of the six who are gone, and on most days there was no bread for a child.');
   expect(because(since({ old: 6, lean: 1, hushed: 9 }))).toContain('you had said that there were too many of them');
-  expect(because(since({ old: 5, born: 2 }))).toBe('They died of old age, and fewer were born.');
+  expect(because(since({ old: 5, born: 2 }))).toBe('They died of old age, and no two of them go home together.');
+  expect(because({ ...since({ old: 5, born: 2 }), people: s.people.map((p, i) => ({ ...p, love: i < 2 ? 1001 - i : 0 })) })).toBe('They died of old age, and fewer were born.');
   expect(sayWanes(since({ old: 6, lean: 11 }), 700)).toMatch(/^Nine of them, and there were fifteen\. They died of old age, .* more in the Field would help most\.$/);
 });
 
