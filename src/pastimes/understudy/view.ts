@@ -26,7 +26,7 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 /** A strip that is lower than so many pixels says nothing any more. */
 const LOW = 24;
 /** What an evening is called where its name has to do in the place of its picture. */
-const shortly = (name: string) => name.replace(/, .*| of theirs$/, '').replace(/^(\d+) evenings ago$/, '$1 ago').replace(/^(An evening|Another one|A third one) from before$/, (_, x: string) => ({ 'An evening': 'Before', 'Another one': 'Before 2', 'A third one': 'Before 3' })[x]!).replace(/^In your own book: /, '').replace(/^From behind the clock$/, 'The clock').replace(/^The same evening by your cards$/, 'Yours');
+const shortly = (name: string) => name.replace(/^In your own book: (.)/, (_, x: string) => x.toUpperCase()).replace(/, .*| of theirs$/, '').replace(/^(\d+) evenings ago$/, '$1 ago').replace(/^(An evening|Another one|A third one) from before$/, (_, x: string) => ({ 'An evening': 'Before', 'Another one': 'Before 2', 'A third one': 'Before 3' })[x]!).replace(/^(An|Another|A third) old page$/, (_, x: string) => ({ An: 'An old page', Another: 'Old page 2', 'A third': 'Old page 3' })[x]!).replace(/^From behind the clock$/, 'The clock').replace(/^The same evening by your cards$/, 'Yours');
 type Sense = (typeof READ)[number];
 type Part = Sense | 'when';
 /** What is changed about a card, part by part. Nobody does it at all where the *when* is `none`. */
@@ -172,7 +172,12 @@ export const understudyView: View = {
       one.setAttribute('aria-disabled', String(!!why));
       one.onclick = () => { [refused, gone] = [why || '', '']; if (!why) act(); again(); };
     };
-    const ago = (s: Understudy, e: Evening) => { if (e.n === UNREAD) return 'From behind the clock'; if (e.n < 0 && s.folk.by) return 'An old page'; const n = s.evenings - e.n; return n === 0 ? 'Tonight' : n === 1 ? 'Yesterday' : `${n} evenings ago`; };
+    /** Of several that are only old each has a name of its own. */
+    const nth = (all: readonly Evening[], e: Evening, say: string) => `${['An', 'Another', 'A third'][all.indexOf(e)] ?? 'An'} ${say}`;
+    const FROM_BEFORE = ['An evening from before', 'Another one from before', 'A third one from before'];
+    /** The same of the player's own book, in which what was before anybody came has no date. */
+    const inBook = (s: Understudy, book: readonly Evening[], e: Evening) => (e.n < BEFORE ? FROM_BEFORE[book.filter((y) => y.n < BEFORE).indexOf(e)] ?? FROM_BEFORE[0]! : ago(s, e));
+    const ago = (s: Understudy, e: Evening) => { if (e.n === UNREAD) return 'From behind the clock'; if (e.n < 0 && s.folk.by) return nth(s.book.filter((x) => x.n < 0 && x.n !== UNREAD), e, 'old page'); const n = s.evenings - e.n; return n === 0 ? 'Tonight' : n === 1 ? 'Yesterday' : `${n} evenings ago`; };
     const lower = (x: string) => x[0]!.toLowerCase() + x.slice(1);
     const refuses = (c: Card, saw: object) => c.ifs.some((x) => !passes(x, (saw as Record<string, number>)[x.key]!));
     const who = (e: Evening) => e.sent.map((v) => `${CAME[v.what]} at ${clock(v.at)}`).join(', ');
@@ -602,7 +607,7 @@ export const understudyView: View = {
       const door = doorOf(s);
       const n = s.here.held;
       wish.textContent = door === 'shut' ? 'Nobody has been at your wall since.' : 'The door is open.';
-      now.textContent = refused || lay(s, s.mine.toReversed().map((e, i): Strip => ({ id: `kept${i}`, name: `In your own book: ${lower(e.n < BEFORE ? 'an evening from before' : ago(s, e))}`, e, wall: s.wall })), () => undefined, undefined, () => false)
+      now.textContent = refused || lay(s, s.mine.toReversed().map((e, i): Strip => ({ id: `kept${i}`, name: `In your own book: ${lower(inBook(s, s.mine, e))}`, e, wall: s.wall })), () => undefined, undefined, () => false)
         || (door === 'shut' ? 'Leave the door open, and they come over as soon as they have thought of something for one of your cards.'
           : door === 'stuck' ? 'They can think of nothing for your cards as they are. They try again tomorrow evening.' : 'They have your cards before them, and are thinking. That takes some minutes, and goes on while you play next door. Once they have been here a red sheet says so.');
       said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in with “In their hand”: they hang it up without trying it on their book, the first time. After that they look twice, until some evenings have gone by.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
@@ -621,7 +626,7 @@ export const understudyView: View = {
       const { spans, outs: out } = effect(was, night);
       const [a, b] = spans.toSorted((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [0, 0];
       const dark = b - a >= LONG * STEP ? `was dark from ${clock(a)} to ${clock(b)}` : `went out at ${clock(out[0]!)}`;
-      const when = (x: Evening) => (x.n < BEFORE ? ['An evening from before', 'Another one from before', 'A third one from before'][own.book.filter((y) => y.n < BEFORE).indexOf(x)] ?? 'An evening from before' : ago(s, x));
+      const when = (x: Evening) => inBook(s, own.book, x);
       const thatOne = e.n < BEFORE ? 'That evening' : ago(s, e);
       const away = () => set(leave, '‹ Next door', () => { reset(); mine = false; });
       if (own.done) {

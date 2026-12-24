@@ -114,11 +114,13 @@ function knowing(s: Hamlet, p: Person): string {
   return `Knows ${NUMBER[all.length]} things${alone.length === 0 ? ', and somebody else knows each of them' : alone.length === all.length ? ', and nobody else knows any of them' : `. Nobody else knows ${some(alone)}`}.`;
 }
 
-/** The amount as a habit counts it, and what it means to so many people: from autumn on whether it lasts until the snow goes, and what is missing for that (`lasts`). */
-function enough(amount: number, unit: string, days: number, lasts: ReturnType<typeof lasting>, brief = false): string {
-  const winter = !lasts ? '' : lasts.short > 0 ? `${lasts.short} short${brief ? '' : ' of the winter'}` : `${lasts.just ? 'just ' : ''}lasts${brief ? '' : ' the winter'}`;
-  if (days < 1) return `no ${unit}${lasts?.short ? `, ${winter}` : ''}`;
-  return `${Math.floor(amount / 10)}${brief ? '' : ` ${unit}`}, ${winter || (days < 4 ? 'a few days' : days < 12 ? 'about a week' : 'plenty')}`;
+/** The amount as a habit counts it, and what it means to so many people: from autumn on whether it lasts until the snow goes, and what is missing for that (`lasts`). Where there is little room (`brief`) it is only what it means, in words that can stand alone. */
+function enough(amount: number, what: 'grain' | 'wood', days: number, lasts: ReturnType<typeof lasting>, brief = false): string {
+  const unit = what === 'grain' ? 'sacks' : 'armfuls';
+  const winter = !lasts ? '' : lasts.short > 0 ? `${lasts.short} ${brief ? `${unit} short` : 'short of the winter'}` : `${lasts.just ? 'just ' : ''}lasts the winter`;
+  if (days < 1) return `no ${brief ? what : unit}${lasts?.short ? `, ${winter}` : ''}`;
+  if (brief) return winter || (days < 12 ? `${what} for ${days < 4 ? 'a few days' : 'about a week'}` : `plenty of ${what}`);
+  return `${Math.floor(amount / 10)} ${unit}, ${winter || (days < 4 ? 'a few days' : days < 12 ? 'about a week' : 'plenty')}`;
 }
 
 /** Whether what a place is for is forgotten. There is always something to read on the Hill. */
@@ -178,12 +180,12 @@ function lately(s: Hamlet, folded: boolean): string {
 /** `brief` where two places share a row. */
 function caption(s: Hamlet, at: Place, bleak: number, brief = false): string {
   const n = Math.max(1, s.people.length);
-  if (at === 'field') return `${enough(s.grain, 'sacks', s.grain / (n * 10), lasting(s, 'grain', bleak), brief)}; ${soilSay(s.soil)}${brief ? '' : ' soil'}`;
-  if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7), lasting(s, 'fuel', bleak), brief);
+  if (at === 'field') return `${enough(s.grain, 'grain', s.grain / (n * 10), lasting(s, 'grain', bleak), brief)}; ${soilSay(s.soil)} soil`;
+  if (at === 'wood') return enough(s.fuel, 'wood', s.fuel / (n * 7), lasting(s, 'fuel', bleak), brief);
   if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'nobody else can be spared') : BEYOND[s.way]!;
   if (at === 'hill' && s.lost.length > 0) return `${brief ? 'keeps' : 'remembers'} ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
   if (lostAt(s, at)) return brief ? 'forgotten' : 'nobody knows how';
-  return s.holy !== at ? '' : brief ? 'holy' : 'holy, some days';
+  return s.holy !== at ? '' : 'holy, some days';
 }
 
 /** What is on the stones: the last few who were put there, and how many there were before them. */

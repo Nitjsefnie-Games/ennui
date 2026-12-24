@@ -70,11 +70,16 @@
 .nextdoor > .goes-on { flex: none; --ground: var(--cream); }
 .nextdoor.scant > .goes-on { flex: 0 1 auto; min-height: 96px; }
 .nextdoor.scant .eves:not(:empty) { flex: 1 0 64px; }
+/* The one card that is written on is as high as it is. What is said of it gives way last of all, or the keys below would be off the screen. */
+.nextdoor.scant[data-is$='writing'] > .goes-on { flex: none; min-height: 0; }
+.nextdoor.scant[data-is$='writing'] .told { flex: 0 1 auto; min-height: 44px; }
+.nextdoor.scant[data-is$='writing'] .told .reads { overflow: hidden auto; }
+.nextdoor.scant[data-is$='writing'] .line.line { height: 38px; }
 .nextdoor.scant .papered { flex: 0 1 auto; min-height: 0; overflow: hidden auto; padding: 3px 5px; scrollbar-width: none; }
 #game .nextdoor > .goes-on > :is(.over, .under) { position: static; flex: none; align-self: end; margin: 2px 4px 0; min-height: 26px; }
 .nextdoor.folded-eves .eve { max-height: none; }
 .nextdoor.folded-eves .eve:not(.turned) { display: none; }
-.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--guest); }
+.nextdoor .eve span { flex: none; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--guest); }
 /* Of what is over all is said, and there is room for it. */
 .nextdoor[data-is='over'] .eve span { white-space: normal; }
 .nextdoor .eve b { color: var(--plum); }
@@ -107,7 +112,9 @@
 .nextdoor .meant dt { flex: none; height: 18px; background: #fdf3d6; box-shadow: 0 0 0 1px var(--edge); }
 .nextdoor .meant dt svg { display: block; }
 .nextdoor .meant dd { margin: 0; font-size: 0.8rem; line-height: 1.18; }
-.nextdoor .meant button { width: 100%; min-height: 44px; margin-top: 8px; }
+/* The way back is in sight however much there is to read. */
+.nextdoor .meant button { position: sticky; bottom: 0; width: 100%; min-height: 44px; margin-top: 8px; }
+.nextdoor .meant { padding-bottom: 0; }
 .nextdoor .pinned .asks { display: inline; padding: 0; border: 0; background: none; line-height: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 .nextdoor .pinned .asks s { color: var(--red); }
 
@@ -180,6 +187,9 @@
   .nextdoor[data-is='writing'] .acts small { line-height: 1; }
   .nextdoor[data-is='mine writing'] .noted { display: none; }
   .nextdoor .line { height: 44px; }
+  /* What the marks mean can be read at once. */
+  .nextdoor.asking .noted { display: none; }
+  .nextdoor.asking .eves { min-height: 104px; flex-shrink: 1; }
   .nextdoor .pinned.open:has(p) { min-height: 46px; padding: 5px 4px 3px 8px; font-size: 0.84rem; line-height: 1.16; }
   /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
   .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
