@@ -8,7 +8,7 @@ import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
 import { listeners, telling } from './bore.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { arranged, BUSY, cards, clanOf, goesOn, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { arranged, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { asked, unless, would } from './reckon.ts';
 import { foes, laid, thought, whole } from './supper.ts';
 import { overnight, owing, table } from './table.ts';
@@ -31,7 +31,7 @@ const standing = (a: readonly Spot[], b: readonly Spot[]) => JSON.stringify(a.fi
   && a.every((p, i) => p.on === (b[i]?.on ?? false));
 
 /** All of a state that the cloth and what is beside it are drawn from. */
-const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready, s.plan, s.noticed, s.mine?.of, s.supper.open, s.supper.friend, s.supper.put, s.supper.chairs, s.supper.course]);
+const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready, s.plan, s.noticed, s.mine && Object.keys(s.mine), s.supper.open, s.supper.friend, s.supper.put, s.supper.chairs, s.supper.course]);
 
 /** One of ours. Those who have stayed look as they always have. */
 const figureOf = (s: Skirmish, trait: string, seat: number): SVGElement => (trait === 'guest' ? stranger(s.supper.friend as Banner, []) : person(trait, wool(seat)));
@@ -99,7 +99,7 @@ const didWhat = (t: Turn, name: (i: number) => string, foe: boolean, friend: boo
 };
 
 /** What is said of it where nothing waits here any more. */
-const OVER = 'You have seen what each of them can do, and they will come all the same.';
+const OVER = 'Nothing here waits for you, and they will come all the same.';
 
 export const skirmishView: View = {
   describe(life) {
@@ -146,7 +146,7 @@ export const skirmishView: View = {
     const s = state(life);
     if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
     if (s.supper.hints > 0 && s.supper.friend === '' && !isDone(life, 'skirmish')) return 'One of them has counted your chairs.';
-    if (isDone(life, 'skirmish') && !goesOn(s)) return OVER;
+    if (isDone(life, 'skirmish')) return OVER;
     return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
 

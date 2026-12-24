@@ -829,7 +829,7 @@ test('what a hand has worked out stands for the visit that it was worked out for
       const past = lastOf(of(l))!;
       expect([past.banner, past.result.held], `${banner} ${JSON.stringify(cards)}`).toEqual([banner, true]);
       expect(past.ours).toEqual(mine);
-      expect(of(l).mine!.of).not.toContain(banner);
+      expect(of(l).mine).not.toHaveProperty(banner);
     }
     const without = visit(but(life, (s) => { delete s.mine; }));
     undone += Number(!lastOf(of(without))!.result.held);
@@ -845,8 +845,7 @@ test('what a hand has worked out is not lost because somebody comes up to help',
   const life = deed(start, 'tell', { who: 's0', what: 'do:shove' });
   const later = deed(life, 'call');
   expect(of(later).people).toHaveLength(2);
-  expect(of(later).mine!.line).toHaveLength(2);
-  expect(of(later).mine!.line).toEqual(of(later).line);
+  expect(of(later).mine!.onion).toEqual(of(later).line);
 });
 
 test('of a night without anybody it is the habits that tell, and a save that knows nothing of a hand goes on', () => {

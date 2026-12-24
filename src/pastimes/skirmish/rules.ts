@@ -191,8 +191,8 @@ export interface Skirmish {
   plan?: Banner;
   /** How everybody stood when a hand last changed it, so that no habit can lose what was being worked out. */
   draft: Spot[] | null;
-  /** How a hand last had everybody stand, a night that it called included, and the bands that have not come since. Where it keeps one of those out it stands for that visit, whatever a habit says. */
-  mine?: { line: Spot[]; of: Banner[] };
+  /** How a hand last had everybody stand for each band that has not come since, a night that it called included. Where that keeps them out it stands for their next visit, whatever a habit says. */
+  mine?: Partial<Record<Banner, Spot[]>>;
   /** How often each card of a habit has stood everybody somewhere, by the night it calls, or has changed something about how they stood, by `+` and what it does. */
   uses: Record<string, Use>;
   /** A habit has seen to it, and they are about to come. Or they have come, and how it ends was known before. */
@@ -358,10 +358,10 @@ export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): b
 
 /** How a hand has worked out that everybody is to stand when this band comes, unless that is no answer to it. */
 export function worked(s: Skirmish, banner: Banner): readonly Spot[] | undefined {
-  const { mine } = s;
-  if (!mine?.of.includes(banner) || mine.line.length !== s.line.length) return undefined;
+  const line = s.mine?.[banner];
+  if (line?.length !== s.line.length) return undefined;
   const past = clanOf(s, banner)?.past;
-  return !past || against(s, past, mine.line) ? mine.line : undefined;
+  return !past || against(s, past, line) ? line : undefined;
 }
 /** How it would end if they came now. */
 function trial(s: Skirmish, line = s.line): Result {
@@ -394,7 +394,7 @@ function choose(s: Skirmish, ctx: Ctx, best: readonly string[]): Person {
 function join(s: Skirmish, who: Person) {
   s.people.push(who);
   // They come up to stand with the others, also where a hand has worked that out for the next visit.
-  for (const line of s.mine ? [s.line, s.mine.line] : [s.line]) {
+  for (const line of [s.line, ...Object.values(s.mine ?? {})]) {
     const [x, y] = free(line);
     line.push({ on: true, x, y, order: order('before', 'wait', 'wait') });
   }
@@ -528,7 +528,7 @@ function mirror(s: Skirmish, ctx: Ctx): Clan {
 }
 
 /** Whether there is any more of the story, for whoever comes back to it. */
-export const goesOn = (s: Skirmish): boolean => s.step < STORY.indexOf('light');
+const goesOn = (s: Skirmish): boolean => s.step < STORY.indexOf('light');
 /** Goes on with the story, if there is somebody to tell it to. Returns who comes because of it. */
 function goOn(s: Skirmish, ctx: Ctx): Clan | undefined {
   const step = STORY[s.step];
@@ -718,7 +718,7 @@ function come(s: Skirmish, ctx: Ctx) {
     taken: { ...s.taken }, far: isFar(s), ...(copies(s) && { now: s.twin!.part }), result: trial(s),
   };
   clan.past = past;
-  if (s.mine) s.mine.of = s.mine.of.filter((b) => b !== s.banner);
+  delete s.mine?.[s.banner];
   s.latest = s.banner;
   // What is happening comes before what has been.
   close(s, ctx);
@@ -1065,7 +1065,10 @@ function think(s: Skirmish, ctx: Ctx, was?: readonly Spot[]) {
   const turned = old && s.clans.length > 1 && foes(s).find(({ past: p }) => p && !p.far && against(s, p, old) !== against(s, p));
   if (turned && ctx.first('rule', 'hem')) ctx.tell(against(s, turned.past!) ? 'hem-green' : 'hem-red', 9, { banner: BANNER_SAY[turned.banner] });
   if (!was) s.draft = clone(s.line);
-  s.mine = { line: clone(s.line), of: foes(s).filter((c) => (c.past ? !c.past.far : s.phase === 'edge' && c.banner === s.banner)).map((c) => c.banner) };
+  // It is for whoever is being gone through, or is there, or got in the last time. With none of those it is for whoever comes.
+  const last = lastOf(s);
+  const [one] = [s.plan, s.phase === 'edge' ? s.banner : undefined, last && !last.result.held ? last.banner : undefined].filter((b) => b !== undefined);
+  for (const { banner, past } of foes(s)) if (one ? banner === one && !past?.far : past && !past.far) (s.mine ??= {})[banner] = clone(s.line);
 }
 /** Every band that has been here would have gone home, as they stand now. */
 function sound(s: Skirmish, ctx: Ctx) {
