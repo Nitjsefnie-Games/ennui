@@ -61,6 +61,8 @@ export interface Gifts {
   ebbed: number;
   laying: boolean;
   served: number;
+  /** Whether the cat has been let out, in this life or in one before. */
+  loose: boolean;
   /** The dead language of pastime 7 in this life: which sign is which word, and the slips the player has hung under them. */
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }

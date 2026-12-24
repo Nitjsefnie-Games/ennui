@@ -18,6 +18,7 @@ import { loanOf, staysIn, TASKS, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
+import { catKey, catSheet } from './cat.ts';
 import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges } from './again.ts';
@@ -86,8 +87,10 @@ const mood = h('button', { class: 'mood', 'aria-haspopup': 'dialog', onclick: ()
 const habitsButton = h('button', { onclick: () => { foldUp(); showHabits(); } }, 'Habits');
 /** Whoever waits for an answer on another page, with how long yet. It has its place beside the number on every page, and leads there. */
 const calling = h('button', { class: 'awaits', hidden: true, onclick: () => { const x = caller; if (x) { if (x.want === undefined) goTo(x.p, x.at); else leadTo(x.p, x.want); } } });
+/** The cat, for whoever has let it out. */
+const cat = catKey(() => open('The cat', catSheet(game, session.life, shown, (input) => { session.catchUp(); session.send(input); sheet.close(); refresh(); })));
 const callsAloud = h('p', { class: 'unseen', role: 'status' });
-const top = h('header', {}, tabs, calling, callsAloud, mood,
+const top = h('header', {}, tabs, cat.el, calling, callsAloud, mood,
   habitsButton,
   h('button', { onclick: () => showStory() }, 'Chronicle'),
   speaker.button,
@@ -578,6 +581,7 @@ function refresh() {
     fold.tell();
   };
   const look = pages[shown]!.describe(life);
+  cat.draw(game, life);
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   tellWaits(doors);

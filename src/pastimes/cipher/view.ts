@@ -1,3 +1,4 @@
+import { isHinged, scratches } from './latch.ts';
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
@@ -64,6 +65,16 @@ export const cipherView: View = {
     const asleep = there.filter((w) => !s.yard[w].awake && w !== 'door').map((w) => `the ${w}`);
     return `${!lit(s.yard) ? 'It is too dark to read.' : s.bed ? 'A stone lies in front of you.' : 'There is light to read by.'} ${there.length === 0 ? 'Nobody is left in the yard' : asleep.length === 0 ? 'Everybody in the yard is awake'
       : asleep.length > 3 ? 'Most of the yard is asleep' : `${cap(list(asleep))} ${asleep.length === 1 ? 'is' : 'are'} asleep`}.`;
+  },
+  decides(life) {
+    const s = state(life);
+    const waits = !isHinged(s);
+    return !scratches(s) ? [] : [{
+      want: 'cat', deed: 'hold', say: 'Hold the door for the cat', note: waits ? 'it would like to go out, and there are no hinges yet' : 'it would like to go out',
+      lead: `A cat does not go through a door that is open. It sits in it. Somebody has to hold it until the cat has made up its mind, and that is not before it is light. After that it is out, in this life and in every other, and goes wherever it likes, and lies down on whatever is warm. That is mostly one of your habits, and nobody gets up who has a cat on them.${waits ? ' Whoever carves is still cutting the hinges. That takes some minutes.' : ''}`,
+      choices: [{ args: { what: 'door' }, say: 'Hold it', note: 'It is a heavy door, and there is a draught.' }],
+      put: s.latch.put ? { deed: 'wont', args: { what: 'door' }, say: 'Tell it that it has to wait' } : { deed: 'will', args: { what: 'door' }, say: 'Tell it that you will' },
+    }];
   },
   nothing: [
     'Nothing moves in the yard.',

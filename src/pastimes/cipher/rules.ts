@@ -8,6 +8,7 @@ import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, fl
 import type { Carved } from './carved.ts';
 import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, them, untold, used, type Coined } from './coined.ts';
 import { IDEAS } from './ideas.ts';
+import { begs, latchDeeds, latchTales, mews, noLatch, reserved, type Latch } from './latch.ts';
 import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { lineOf, tales } from './tales.ts';
 import { coinedTales } from './words.ts';
@@ -186,6 +187,8 @@ export interface Cipher {
   /** The line that the player cuts into the wall, and what it is once it is there. */
   cut: Cut;
   own: Own | null;
+  /** Whether the cat would like to go out, or has. */
+  latch: Latch;
   /** What there is below the floor, and how far the player has got there. */
   below: Below;
   /** The words that there were none for. */
@@ -1190,8 +1193,8 @@ export const cipher: Pastime<Cipher> = {
   id: 'cipher',
   no: 7,
   name: 'Cipher',
-  v: 6,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }) },
+  v: 7,
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }) },
   later: true,
 
   begin(ctx) {
@@ -1201,7 +1204,7 @@ export const cipher: Pastime<Cipher> = {
     const s: Cipher = {
       tongue, gloss: {}, first: 'doer', signs: [], seen: ['fire'], words: [], yard, still: 0, bed: null, lying: 0, ready: false, rang: -1, unseen: false, shelf: [], due: 1, book: [], nails: [], sayings: [],
       uses: {}, deaf: -1, wall: inscribe(tongue, ctx.before), lines: [], lineAt: 0, hinted: 0, moonlit: false, read: false, door: false, step: 0, time: 0, news: 0, odd: '', oddAt: 0, odds: [], lapse: 0, gone: false, naps: 0, dark: 0, night: [], tally: { falls: 0, worn: 0, back: 0, beats: 0 }, there: [],
-      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null, below: noBelow(), coined: noCoined(), voice: newVoice(), hand: -99,
+      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null, latch: noLatch(), below: noBelow(), coined: noCoined(), voice: newVoice(), hand: -99,
     };
     ctx.first('place', 'fire');
     ctx.first('sense', 'fire');
@@ -1264,6 +1267,7 @@ export const cipher: Pastime<Cipher> = {
     if (s.pair.length > 0 && ctx.now >= s.pairTill) mixUp(s, ctx);
     readWall(s, ctx);
     if (here(ctx)) sharpens(s, ctx, BEAT, s.words.includes('then') && s.words.includes('not'));
+    if (here(ctx)) mews(s, ctx, BEAT, s.read);
     // Whoever is too important for it goes on being that until somebody says something.
     if (s.own && (alone(ctx) || Math.floor(ctx.now / BEAT) % GRAND === 0) && office(s, true) === 'large') ctx.signal('grand', s.own.keeper);
     if (alone(ctx)) overnight(s, ctx);
@@ -1523,6 +1527,7 @@ export const cipher: Pastime<Cipher> = {
     },
     ...belowDeeds,
     ...cutDeeds,
+    ...latchDeeds,
     obey: {
       say: 'read the wall aloud, to the end', handOnly: true, light: true,
       can: (s) => s.read && !s.door,
@@ -1541,7 +1546,7 @@ export const cipher: Pastime<Cipher> = {
     },
   }),
 
-  tales: worded({ ...tales, ...cutTales, ...belowTales, ...coinedTales }),
+  tales: worded({ ...tales, ...cutTales, ...latchTales, ...belowTales, ...coinedTales }),
 
   stands: {
     by: ['say', 'speak', 'off', 'gloss'],
@@ -1580,7 +1585,7 @@ export const cipher: Pastime<Cipher> = {
     return line || way ? { ...then, ...(line && { own: { ...now.own!, n: 0, till: 0 }, cut: now.cut }), ...(way && { below: { ...then.below, ear, crack, by, lamp, been } }) } : undefined;
   },
 
-  gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }), carving: carves, chalked },
+  gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }), carving: (s) => carves(s) || begs(s), chalked: (s) => chalked(s) + reserved(s) },
 
   fares: {
     parts,
