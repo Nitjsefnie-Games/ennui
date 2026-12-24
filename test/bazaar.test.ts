@@ -991,25 +991,32 @@ describe('what was left here until it is fetched', () => {
     expect(give(two, '@spare')).toEqual(['wool']);
   });
   test('is another thing each time until there has been one of each, the last of them for the player, and then they want two things', () => {
-    let life = table(['egg', 'wool'], (s) => { s.seen = 9999; s.past['cow-sits'] = 0; });
-    const keys: string[] = [];
-    for (let i = 0; i < PARCEL_KEYS.length + 4; i++) {
-      life = structuredClone(life);
-      Object.assign(at(life), { sitters: [], waits: '', nap: null });
-      at(life).parcels.rest = 0;
-      for (let k = 0; k < 10 && !at(life).parcels.now; k++) life = looks(life, 4);
-      const { key, also } = at(life).parcels.now!;
-      keys.push(key);
-      expect(also !== '').toBe(i >= PARCEL_KEYS.length);
-      // It never wants something and none of the same.
-      const needs = needsOf({ key, also }).map((x) => x.split('-')[1]);
-      expect(new Set(needs).size).toBe(needs.length);
-      life = structuredClone(life);
-      at(life).parcels = { ...at(life).parcels, now: null, kept: { ...at(life).parcels.kept, [key]: (at(life).parcels.kept[key] ?? 0) + 1 } };
-    }
-    expect(new Set(keys.slice(0, PARCEL_KEYS.length))).toEqual(new Set(PARCEL_KEYS));
-    expect(keys[PARCEL_KEYS.length - 1]).toBe('yours');
-    expect(keys.slice(PARCEL_KEYS.length)).not.toContain('yours');
+    const run = (again: number, n: number) => {
+      let life = table(['egg', 'wool'], (s) => { s.seen = 9999; s.past['cow-sits'] = 0; });
+      life.finished = again > 0 ? { bazaar: again } : {};
+      return Array.from({ length: n }, () => {
+        life = structuredClone(life);
+        Object.assign(at(life), { sitters: [], waits: '', nap: null });
+        at(life).parcels.rest = 0;
+        for (let k = 0; k < 10 && !at(life).parcels.now; k++) life = looks(life, 4);
+        const { key, also } = at(life).parcels.now!;
+        // It never wants something and none of the same.
+        const needs = needsOf({ key, also }).map((x) => x.split('-')[1]);
+        expect(new Set(needs).size).toBe(needs.length);
+        life = structuredClone(life);
+        at(life).parcels = { ...at(life).parcels, now: null, kept: { ...at(life).parcels.kept, [key]: (at(life).parcels.kept[key] ?? 0) + 1 } };
+        return { key, also };
+      });
+    };
+    const { first, later } = PARCEL_KEYS;
+    const one = run(0, first.length + 4);
+    expect(new Set(one.slice(0, first.length).map((x) => x.key))).toEqual(new Set(first));
+    expect(one[first.length]!.key).toBe('yours');
+    expect(one.map((x) => x.also !== '')).toEqual(one.map((_, i) => i > first.length));
+    // Whoever has kept a table before gets to see what they have not seen, and that before the rest.
+    const two = run(1, first.length + later.length + 1).map((x) => x.key);
+    expect(new Set(two.slice(0, later.length))).toEqual(new Set(later));
+    expect(two.at(-1)).toBe('yours');
   });
   test('goes by what a thing is where it cannot bear it, whatever a sign says, so that no sign keeps it there for ever', () => {
     const painted = (key: string, kinds: Kind[], line: string) => at(looks(kept(key, kinds, (s) => { s.signs.up = [line]; }), 80)).parcels.now;
