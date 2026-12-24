@@ -8,7 +8,8 @@ import * as so from './occasion.ts';
 import { CONTENT, disturbedBy, leansOn, metNeeds, minds, noParcels, parcelTales, readWrong, sayWrong, type Parcels } from './parcel.ts';
 import { closes, hung, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
 import { believed, type Fame, famous, goesRound, storyDeeds, storyTales } from './story.ts';
-import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatch.ts';
+import { gives, isHeldUp, lostTales, pledged, returnable, seesAgain, type Lost } from './lost.ts';
+import { snatchDeeds, snatched, snatchTales, spared, STANDS, type Snatch } from './snatch.ts';
 import { became, comeFor, gave, helps, inRow, newSigns, painted, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import type { Gifts } from '../gifts.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
@@ -264,6 +265,8 @@ export interface Bazaar {
   /** What a habit has last given away that a hand was after, and what is to be kept for the hand as soon as there is one. */
   snatch: Snatch | null;
   spare: Kind | '';
+  /** The last things that habits have given away and a hand had got, the oldest first. */
+  lost: Lost[];
 }
 const unspoken = (): Pick<Bazaar, 'voice' | 'hand' | 'by' | 'before'> => ({ voice: newVoice(), hand: -99, by: 0, before: {} });
 /** Beats between two deals that habits make before somebody’s eyes. */
@@ -699,7 +702,7 @@ function shows(s: Bazaar, ctx: Ctx, { name: who, because, sought }: Due): unknow
 
 /** Whether it is time for somebody who deals with nobody but a hand. Where habits serve everybody in the moment they come, that is who is left to decide about. */
 const asksYou = (s: Bazaar, ctx: Ctx): boolean => ctx.looked && (ctx.folded || done(s, 'hold')) && !s.guests.some((g) => g.yours) && s.n - (s.sought ?? -SOUGHT) >= SOUGHT;
-const tellable = (s: Bazaar, d: Due, ctx: Ctx): boolean => (d.because === '' && d.found === '') || (d.because !== '' && s.known.includes(d.because)) || ctx.folded || watched(ctx);
+const tellable = (s: Bazaar, d: Due, ctx: Ctx): boolean => !isHeldUp(s, d.id, ctx.now) && ((d.because === '' && d.found === '') || (d.because !== '' && s.known.includes(d.because)) || ctx.folded || watched(ctx));
 /** Says who has come, or 0. */
 function arrivals(s: Bazaar, ctx: Ctx): number {
   const seeker = s.due.find((d) => d.sought && d.at <= s.n);
@@ -1263,7 +1266,7 @@ function held(s: Bazaar, ctx: Ctx): number[] {
 const heldBack = (s: Bazaar, ctx: Ctx): number[] => (ctx.habit === 0 ? [] : aside(s));
 function aside(s: Bazaar): number[] {
   const who = s.guests.find((g) => g.yours);
-  const gifts = s.table.flatMap((t, i) => (t && (t.mine || justGot(s, t)) ? [i] : []));
+  const gifts = [...s.table.flatMap((t, i) => (t && (t.mine || justGot(s, t)) ? [i] : [])), ...pledged(s)];
   const fit = who ? s.table.flatMap((t, i) => (t && (isWay(who.yours) ? fits(s, t.kind, who.want) : leads(t.kind, who.yours!, lotOf(s), s.signs.up)) ? [i] : [])) : [];
   return fit.length === 1 ? [...gifts, ...fit] : gifts;
 }
@@ -1301,6 +1304,11 @@ const notThere = (s: Bazaar, who: string, ctx: Ctx): string => (who === '@it' &&
 /** Whoever it was about does not stand there any more. Whether somebody has served them already or nobody has is what there is to know for another card. */
 const gone = (s: Bazaar, who: string): string => { const d = s.deals.findLast((x) => x.guest === said(who, 'g')); return !d ? 'they had gone, and nobody here had given them anything' : d.habit ? 'one of your habits had served them already' : 'you had served them already'; };
 const lacks = (what: string): string => `you did not have ${GOODS[what as Kind]?.say ?? 'that'} on the table`;
+/** The same of a table on which one thing has taken nearly all the places, so that nothing else can come. */
+function crowdedOut(s: Bazaar): string {
+  const most = lying(s).find((k) => count(s, k) > PLACES / 2);
+  return most && free(s) === 0 ? `, and ${['three', 'four', 'all'][count(s, most) - 3]} of its five places were taken by ${GOODS[most].many}` : '';
+}
 /** Why nobody gets anything, as `match` goes about it. */
 function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
   const [give, who] = [args.give ?? '', whom(args)];
@@ -1309,7 +1317,7 @@ function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
   if (there.length === 0) return notThere(s, who, ctx);
   if (ctx.habit !== 0 && there.every((g) => unwelcome(s, g))) return 'what was left here could not have borne what they had brought';
   const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i, ctx) : t.kind === give) ? [t.kind] : []));
-  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give);
+  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give) + crowdedOut(s);
   // Somebody would have taken it, had it not gone out of fashion.
   if (s.dud !== '' && things.includes(s.dud) && there.some((g) => GOODS[s.dud as Kind].is.includes(g.want as Quality))) return `nobody wanted ${GOODS[s.dud].say} any more`;
   const no = held(s, ctx).find((i) => (GIVES[give] ? GIVES[give].ok(s, i, ctx) : s.table[i]!.kind === give) && there.some((g) => fits(s, s.table[i]!.kind, g.want)));
@@ -1359,7 +1367,7 @@ export const bazaar: Pastime<Bazaar> = {
   id: 'bazaar',
   no: 3,
   name: 'Bazaar',
-  v: 9,
+  v: 10,
   migrations: {
     1: (s) => ({ ...(s as object), over: null }),
     2: (s) => ({ ...(s as object), nap: null }),
@@ -1371,13 +1379,14 @@ export const bazaar: Pastime<Bazaar> = {
     6: (s) => ({ ...(s as object), snatch: null, spare: '' }),
     7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) }),
     8: (s) => ({ ...(s as object), fame: null }),
+    9: (s) => ({ ...(s as object), lost: [] }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: UNHEARD, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), fame: null, gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: noMissed(ctx.now),
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), fame: null, gifts: [], snatch: null, spare: '', lost: [], parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: noMissed(ctx.now),
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1398,6 +1407,7 @@ export const bazaar: Pastime<Bazaar> = {
     attend(s.voice, ctx, seconds);
     const came = ctx.looked && !s.eyes;
     s.eyes = ctx.looked;
+    if (s.eyes) seesAgain(s, STANDS);
     // What is kept from habits is another matter from now on.
     if (came) s.asked = '';
     s.n += 1;
@@ -1640,7 +1650,11 @@ export const bazaar: Pastime<Bazaar> = {
           loser.lost = { kind, to: g.name, n: (lost?.n ?? 0) + 1 };
           tell(s, ctx, 'wasted', 6, { who: g.name, what: GOODS[kind].say, for: g.has === '' ? 'nothing' : GOODS[g.has].say, sitter: loser.name }, undefined, () => so.loses(loser, kind, lost, errand(loser.key).pays.length > 0));
         }
-        if (ctx.habit !== 0 && s.eyes) snatched(s, ctx, thing, { who: g.name, id: g.id, paid: [g.has, two ? g.more : ''].filter((k) => k !== '') });
+        if (ctx.habit !== 0) {
+          const by = { who: g.name, id: g.id, paid: [g.has, two ? g.more : ''].filter((k) => k !== '') };
+          if (s.eyes) snatched(s, ctx, thing, by);
+          gives(s, ctx, thing, by);
+        }
         ready(s, ctx);
         gave(s, ctx, kind);
         return !loser && !trick;
@@ -1863,7 +1877,10 @@ export const bazaar: Pastime<Bazaar> = {
         return what !== '@card' ? lacks(what) : takes === 'any' ? 'there was nothing on the table to spare for it' : `their card asked for ${GOODS[takes].say}, and there was none on the table`;
       },
       act(s, args, ctx) {
-        const good = carry(s, ctx, carries(s, args.what ?? '', (i) => kept(s, i)), lacking(s, s.over!.card.gives));
+        const place = carries(s, args.what ?? '', (i) => kept(s, i));
+        const thing = s.table[place]!;
+        const good = carry(s, ctx, place, lacking(s, s.over!.card.gives));
+        if (ctx.habit !== 0 && good) gives(s, ctx, thing, { who: 'the table across the road', id: -1, paid: [s.over!.card.gives] });
         ready(s, ctx);
         return good;
       },
@@ -1920,6 +1937,8 @@ export const bazaar: Pastime<Bazaar> = {
     });
     const free = s.sale && closes(s.sale, ctx.now - (s.last ?? ctx.now));
     if (free) all.push({ key: `sale${s.sales.held}`, say: 'Three stools', ...free, want: 'stool' });
+    const back = returnable(s, ctx.now);
+    if (back !== undefined) all.push({ key: `lost${s.snatch!.when}`, say: `Somebody has ${GOODS[s.snatch!.kind].say} of yours`, left: minutes(back), within: back });
     if (s.signs.aim === '' && s.signs.offer.length > 0) all.push({ key: `sign${s.signs.held}`, say: 'The painter waits for a word', at: 'signs' });
     return all;
   },
@@ -1958,5 +1977,5 @@ export const bazaar: Pastime<Bazaar> = {
       : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },
 
-  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales, ...snatchTales, ...parcelTales, ...storyTales, ...yoursTales }),
+  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales, ...snatchTales, ...lostTales, ...parcelTales, ...storyTales, ...yoursTales }),
 };

@@ -130,6 +130,9 @@
 [data-pastime='bazaar'] .crowded .both .painted { display: none; }
 /* Somebody has a present, and no place to put it. */
 [data-pastime='bazaar'] .stage button.holds { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 4px; min-height: 44px; padding: 0 8px; background: #fff4da; color: #2c1b3d; border: 2px dashed #a8301f; border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 0.84rem; line-height: 1.15; text-align: left; }
+[data-pastime='bazaar'] .holds b { flex: none; padding: 5px 8px; background: #a8301f; color: #fff4da; border-radius: 3px; font-weight: 600; }
+/* Whoever has been told to go on holding it stands aside, beside what is under the table. */
+[data-pastime='bazaar'] .stage .under-it button.put-off { width: 50px; margin: 0; padding: 0; border-top: 0; border-radius: 0 0 4px 4px; }
 [data-pastime='bazaar'] .stage button.holds[hidden] { display: none; }
 /* On cloth, as whatever lies on the table: a goose is as white as paper. */
 [data-pastime='bazaar'] .holds svg { flex: none; width: 34px; height: 34px; background: #a8301f; border-radius: 4px; }
