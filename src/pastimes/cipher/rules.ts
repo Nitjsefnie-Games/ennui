@@ -590,7 +590,7 @@ function note(s: Cipher, e: Entry) {
 
 // ---- Whoever is behind the wall.
 
-function signsOf({ tongue }: Cipher, all: readonly Clause[]): Sign[] {
+export function signsOf({ tongue }: Cipher, all: readonly Clause[]): Sign[] {
   const row: Sign[] = [];
   for (const c of all) for (const w of wordsOf(c, tongue)) row.push(signOf(tongue, w));
   return row;

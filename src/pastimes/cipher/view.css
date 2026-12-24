@@ -201,6 +201,9 @@
 [data-pastime='cipher'] .slab .foot { position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--rock); border-top: 1px solid var(--edge); border-bottom: 0; }
 [data-pastime='cipher'] .slab .foot .main { flex: 1; min-height: 46px; }
 [data-pastime='cipher'] .slab .ways { flex: none; display: grid; gap: 4px; padding: 3px 0; }
+[data-pastime='cipher'] .slab .floor { padding: 6px 0; border-bottom: 1px solid var(--edge); }
+[data-pastime='cipher'] .slab .floor .ways { grid-template-columns: 1fr 1fr; }
+[data-pastime='cipher'] .slab .floor .ways button { min-height: 44px; padding: 0 8px; font-size: 0.86rem; border: 1px solid var(--edge); border-radius: 3px; }
 [data-pastime='cipher'] .slab .ways .main { min-height: 44px; padding: 0 10px; font-size: 0.94rem; }
 [data-pastime='cipher'] .slab .laid .main[aria-disabled='true'] { border-color: var(--edge); color: var(--dim); }
 
