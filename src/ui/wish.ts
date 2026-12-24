@@ -166,14 +166,32 @@ export function* inTheirWay(game: Game, session: Session): Generator<void, { all
   return found.sort((a, b) => b.wish.by - a.wish.by);
 }
 
+/** Those that somebody finds at once: what a place minds more than any number, or where it minds nothing what it fares by, and what has been chosen. Of fifty a player would want ten. */
+export function atOnce(game: Pick<Game, 'pastimes'>, { p, all }: { p: string; all: readonly Wish[] }, wish?: Wish): Wish[] {
+  const { dear = [], words } = game.pastimes.get(p)!.fares!;
+  const mine = new Set((dear.length > 0 ? dear.map((x): Wish => ('part' in x ? { p, part: x.part } : { p, tale: x.tale })) : Object.keys(words).slice(0, 1).map((part): Wish => ({ p, part }))).map(keyOfWish));
+  return all.filter((x) => mine.has(keyOfWish(x)) || keyOfWish(x) === keyOfWish(wish));
+}
+const MORE = 'more';
 /** Where somebody says what they want most. It is there once there is more than one place, and says nothing of itself. */
 export function wishing(game: Pick<Game, 'pastimes'>, session: Session, redraw: () => void): HTMLElement | false {
   const all = wishes(game, session);
   if (all.length < 2 && !session.wish) return false;
   const now = keyOfWish(session.wish);
   const flat = all.flatMap((x) => x.all);
-  const el = h('select', { onchange: () => { session.wants(flat.find((x) => keyOfWish(x) === el.value)); redraw(); } },
-    h('option', { value: '', selected: now === '' }, 'nothing in particular'),
-    ...all.map((x) => h('optgroup', { label: game.pastimes.get(x.p)!.name }, ...x.all.map((y) => h('option', { value: keyOfWish(y), selected: keyOfWish(y) === now }, sayWanted(game, subjectOf(y)))))));
+  const few = all.map((x) => ({ p: x.p, all: atOnce(game, x, session.wish) }));
+  const listed = (some: readonly { p: string; all: readonly Wish[] }[]) => [h('option', { value: '', selected: now === '' }, 'nothing in particular'),
+    ...some.filter((x) => x.all.length > 0).map((x) => h('optgroup', { label: game.pastimes.get(x.p)!.name }, ...x.all.map((y) => h('option', { value: keyOfWish(y), selected: keyOfWish(y) === now }, sayWanted(game, subjectOf(y))))))];
+  const isAll = few.every((x, i) => x.all.length === all[i]!.all.length);
+  const el = h('select', { onchange: () => {
+    if (el.value === MORE) {
+      // The whole list takes the place of the short one, with what was chosen before still chosen.
+      el.replaceChildren(...listed(all));
+      return void el.dispatchEvent(new Event('change'));
+    }
+    if (el.value === now) return;
+    session.wants(flat.find((x) => keyOfWish(x) === el.value));
+    redraw();
+  } }, ...listed(few), !isAll && h('option', { value: MORE }, 'something else: show all of it'));
   return h('label', { class: 'wanted' }, 'What you want most: ', whole(el));
 }
