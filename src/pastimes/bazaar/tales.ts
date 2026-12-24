@@ -16,6 +16,8 @@ const lastly = (how: 'got' | 'gone', say: (d: TaleData) => string) => when((d) =
 const second = from(2, (d) => `${d.who} has written a second part, in which everyone who died in the first comes back with something. They still have the notes: a drum, something old, a coat.`);
 const couple = from(2, (d) => `It was a good funeral, and two people have met at it. ${d.who} is thinking of doing weddings, and has sent you the coat.`);
 
+/** Whether they sit there still, and have not been given what they came for. */
+const sits = (key: string) => (s: Bazaar): boolean => s.sitters.some((x) => x.key === key);
 /** What the narrator makes of it. */
 export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   kept: { say: [(d) => `There is something else on the table, and you know it. It is ${d.what}. Nobody saw who put it there.`] },
@@ -336,18 +338,18 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'after-funeral': { say: [() => 'The will has been read. It said, to each of them, something old. It did not say what, or whose.'] },
   'after-wedding': { say: [() => 'The goose from the wedding has been seen at several windows. It does nothing. It looks in. People are asking for something sharp.'] },
   'after-king': { say: [() => 'The king has made everyone he met today a minister. They would like something bright, to be it with.'] },
-  'sits-cow': { say: [(d) => `${d.who} has sat down opposite, with a cow. They mean to ask somebody something tonight, and they have the cow, and they have the words. What they have not got is a ring.`] },
+  'sits-cow': { so: sits('cow'), say: [(d) => `${d.who} has sat down opposite, with a cow. They mean to ask somebody something tonight, and they have the cow, and they have the words. What they have not got is a ring.`] },
   'gets-cow': { say: [(d) => `A button became a cow. ${d.who} has run off with the ring, practising. The cow is on the table. There was nowhere else to put it.`] },
-  'sits-home': { say: [(d) => `${d.who} climbs out from under your table, where it seems they have been living. They are ready to move out. They need a blanket, and something to keep things in.`] },
+  'sits-home': { so: sits('home'), say: [(d) => `${d.who} climbs out from under your table, where it seems they have been living. They are ready to move out. They need a blanket, and something to keep things in.`] },
   'gets-home': { say: [(d) => `${d.who} has moved out from under the table and into a hedge. It has a better view. So there is a place under the table now, where nobody sees what you have.`] },
-  'sits-voice': { say: [(d) => `${d.who} sits down and mouths something. They have been shouting for a living, and their voice is worn to a thread. Something sweet would help.`] },
+  'sits-voice': { so: sits('voice'), say: [(d) => `${d.who} sits down and mouths something. They have been shouting for a living, and their voice is worn to a thread. Something sweet would help.`] },
   'gets-voice': { say: [(d) => `${d.who} swallows, clears their throat, and finds that they like it quiet. You can have the voice. They were only using it to shout with.`] },
   'voice-left': { say: [(d) => `${d.who} has gone home to lie down, and has left their voice behind on the bench. It still works. You may as well call people over with it.`] },
-  'sits-book': { say: [(d) => `${d.who} keeps the book of who owes what to whom, and has come to a page about you. They want a letter to copy the hand from, and something sharp to cut the pages.`] },
-  'sits-book-again': { say: [(d) => `${d.who} has the book now, the one with who owes what to whom. It was handed over in a hurry, and your page is marked in it. A letter, please, to copy the hand from, and something sharp for the pages.`] },
+  'sits-book': { so: sits('book'), say: [(d) => `${d.who} keeps the book of who owes what to whom, and has come to a page about you. They want a letter to copy the hand from, and something sharp to cut the pages.`] },
+  'sits-book-again': { so: sits('book'), say: [(d) => `${d.who} has the book now, the one with who owes what to whom. It was handed over in a hurry, and your page is marked in it. A letter, please, to copy the hand from, and something sharp for the pages.`] },
   'gets-book': { say: [(d) => `${d.who} has torn out your page and given it to you. It says who owes you, and for what. Those who are reminded pay sooner. Those who are not pay more.`] },
-  'sits-post': { say: [(d) => `${d.who} is mending the signpost, and has been for years. They want something sharp, something old, and something to keep the screws in.`] },
-  'sits-post-again': { say: [(d) => `${d.who} has taken over the signpost from somebody who does not wish to speak about you. It is still not mended. Something sharp, something old, something to keep the screws in.`] },
+  'sits-post': { so: sits('post'), say: [(d) => `${d.who} is mending the signpost, and has been for years. They want something sharp, something old, and something to keep the screws in.`] },
+  'sits-post-again': { so: sits('post'), say: [(d) => `${d.who} has taken over the signpost from somebody who does not wish to speak about you. It is still not mended. Something sharp, something old, something to keep the screws in.`] },
   'gets-post': { say: [(d) => `The post turns now. It was only ever pointing the way it had rusted. ${d.who} asks you not to tell anyone how much of the world comes down to that.`] },
   'for-you': { say: [(d) => `${d.who} has walked past everything that you have arranged, and is looking at you. They would like to come back with something in particular, and do not know what one has to be given for that. You might.`] },
   'sought-yes': { many: 'people who came back with what they had wanted', say: [
@@ -637,11 +639,11 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'bust-none': { many: 'ends of money, watched from outside', say: [(d) => (d.n === 'one' ? 'Somebody asked what the coins were for, and there was no answer, and that was the end of money. You have one. It is a small, round, flat thing now, and nobody looks at it.' : 'Somebody asked what the coins were for, and there was no answer, and that was the end of money. You did not have any. You are looked at as if you had known.')] },
 
   // The one with wet shoes.
-  'sits-jar1': { say: [() => 'Somebody with wet shoes has sat down. They want a jar of muddy water. They say it again, slowly, so that you need not ask. A jar. Of muddy water.'] },
+  'sits-jar1': { so: sits('jar1'), say: [() => 'Somebody with wet shoes has sat down. They want a jar of muddy water. They say it again, slowly, so that you need not ask. A jar. Of muddy water.'] },
   'gets-jar1': { say: [() => 'They held the jar up to the light and looked into it for some time. Then they paid far too much, and wrote something down.'] },
-  'sits-jar2': { say: [() => 'The wet shoes again. A full one and an empty one, this time. “Nobody needs it,” they agree. “That is why nobody has looked.”'] },
+  'sits-jar2': { so: sits('jar2'), say: [() => 'The wet shoes again. A full one and an empty one, this time. “Nobody needs it,” they agree. “That is why nobody has looked.”'] },
   'gets-jar2': { say: [() => 'They poured the one into the other, and waited, and turned the jar a very little. Whatever they were waiting for, it came. They have paid, and forgotten to stop smiling.'] },
-  'sits-jar3': { say: [() => 'Two jars of mud, please. They have not slept. The water is up to their ankles, and there is no water here.'] },
+  'sits-jar3': { so: sits('jar3'), say: [() => 'Two jars of mud, please. They have not slept. The water is up to their ankles, and there is no water here.'] },
   'gets-jar3': { say: [() => 'The two jars stand side by side. In each the mud goes down and settles, and in each it settles into the same thin crooked line. They look at you to see whether you saw. Then they go, and do not pay, and leave wet footprints all the way down to where the sea road ends.'] },
   followed: { say: [() => 'You get up from the table. People will see to it. They always thought it was theirs. The footprints get wetter as they go, and then they are only water, and it is moving.'] },
 

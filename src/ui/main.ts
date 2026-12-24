@@ -46,7 +46,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { asksItself } from '../pastimes/tongue.ts';
-import { AT_ONCE, atMost, enough, isLate, isOver as isNoMore, isStale, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
+import { AT_ONCE, atMost, enough, isLate, isOver as isNoMore, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
 import { isOfMorning, lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
@@ -499,7 +499,7 @@ function hear(t: Tale): Tale[] {
   return all;
 }
 /** What has waited for somebody on the page of its place: however little it weighs, it stands there now. */
-const kept = new WeakSet<Tale>();
+const kept = new Kept();
 /** Whether it stands there until somebody has read it: what is large, what is their own concern, and what has waited for them. */
 const stays = (t: Tale): boolean => t.w >= LARGE || !!session.theirs.of(t) || kept.has(t);
 /**
@@ -514,8 +514,6 @@ function isElsewhere(t: Tale): boolean {
 const unsaid = () => waiting.filter((t) => !isElsewhere(t));
 /** Whether something waits there to be read. */
 const waitsAt = (p: string): boolean => waiting.some((t) => t.p === p && isElsewhere(t));
-/** Lines that had begun to stand on their page when somebody left it: they go on there. */
-const begun = new WeakMap<Tale, { text: string; stands: Standing }>();
 /** Whether it is said in any case, however long that takes. */
 const isDue = (t: Tale): boolean => t.w >= GRAVE || earned.has(t) || stays(t);
 /** Where on its page something can still be done about it, for what is told as trouble. What only goes on, and is told again in passing, is none. */
@@ -878,7 +876,8 @@ const heardOf = new Spoken();
 const inWords = (t: Tale) => sayTale(t, game.pastimes);
 /** Takes in what has been told since, and gives back what there is to say of it. */
 function takeIn(): Tale[] {
-  const news = since(spoken);
+  // What was told last before the game was closed may wait already.
+  const news = since(spoken).filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t)));
   if (news.length > 0) troubles = [...troubles, ...news.filter((t) => t.p !== shown)].filter((t) => helpAt(t) !== undefined);
   spoken = session.life.lately.at(-1) ?? spoken;
   const all = news.flatMap(hear);
@@ -912,12 +911,13 @@ function arrives() {
       session.theirs.reads(tale!);
       continue;
     }
-    begun.set(tale!, { text, stands });
+    kept.keeps(tale!, { text, stands });
     waiting.push(tale!);
   }
   if (gone.length > 0) lines.top?.stands.passes(now, false);
   // The same goes for a line that they have not had the time to read.
   if (brief && now < brief.until && isElsewhere(brief.tale)) {
+    kept.keeps(brief.tale, { text: brief.text, stands: new Standing(now, readingTime(brief.text.length, true), seen.ms) });
     waiting.push(brief.tale);
     brief = undefined;
     quiet = 0;
@@ -959,12 +959,9 @@ function speak() {
   takesBack();
   // Of an absence the morning tells.
   if (session.away === 0) for (const t of [...waiting]) {
-    if (!isElsewhere(t) || kept.has(t)) continue;
-    // Nobody is called to a page for what they have read already.
-    if (heardOf.knows(t, game.pastimes.get(t.p)!.tales[t.kind]!, inWords)) {
-      waiting.splice(waiting.indexOf(t), 1);
-      session.theirs.reads(t);
-    } else kept.add(t);
+    if (!isElsewhere(t) || kept.takes(t, () => heardOf.knows(t, game.pastimes.get(t.p)!.tales[t.kind]!, inWords))) continue;
+    waiting.splice(waiting.indexOf(t), 1);
+    session.theirs.reads(t);
   }
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
@@ -979,7 +976,7 @@ function speak() {
   // With too much to say, it leaves out what matters least, and what is not on screen first.
   const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
   leaves(atMost(enough(waiting, (t) => stays(t) || isElsewhere(t), worth), isElsewhere, (t) => t.w + (session.theirs.of(t) ? GRAVE : 0)));
-  session.waits = [...[lines.under, lines.top].flatMap((x) => x?.tale ?? []), ...waiting.filter(stays)];
+  session.waits = [...[lines.under, lines.top].flatMap((x) => x?.tale ?? []), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
   inSight();
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
@@ -1003,7 +1000,7 @@ function speak() {
   const spec = game.pastimes.get(tale.p)!.tales[tale.kind]!;
   const written = heardOf.comes(tale, spec, inWords);
   // It has been heard only as far as they had read it.
-  const was = begun.get(tale);
+  const was = kept.begun(tale);
   const as = was ? tale : written !== undefined ? (tale.w >= GRAVE || answers.has(tale) ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? (answers.has(tale) && tale.p !== 'foretold' ? tale : undefined);
   // Whoever has heard that in these words this evening knows it. Only a press has an answer each time, and what is crossed out is none that has to be said.
   if (!as) return session.theirs.reads(tale);
@@ -2170,6 +2167,7 @@ function welcomeBack() {
   // After a break what was large is there still. After a night there is the story of it, and what was before it is in the Chronicle.
   leaves(waiting.filter((t) => stays(t) && away < 3600));
   if (away >= 3600) {
+    misses(...[lines.under, lines.top].flatMap((x) => (x?.tale && x.tale.at <= session.life.now - away ? [x.tale] : [])));
     forgets();
     heardOf.forget();
   }
@@ -2243,6 +2241,8 @@ function showLife() {
     onclick: () => {
       if (end.dataset.sure) {
         session.restart();
+        waiting.length = 0;
+        forgets();
         location.reload();
       }
       end.dataset.sure = 'yes';
@@ -2266,6 +2266,8 @@ function showLife() {
       onclick: () => {
         try {
           session.bring(decodeURIComponent(escape(atob(text.value.trim()))));
+          waiting.length = 0;
+          forgets();
           location.reload();
         } catch {
           status.textContent = 'That is nobody’s life. Nothing was changed.';
@@ -2311,7 +2313,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => session.keep());
 
 // What nobody had read when the page was closed waits there still.
-for (const t of session.waits) kept.add(t);
+for (const t of session.waits) kept.keeps(t);
 waiting.push(...session.waits);
 function tick() {
   holds();
