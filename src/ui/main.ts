@@ -118,7 +118,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key) => session.send({ do: 'deed', p: TASKS, key }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate, then: back }), done: () => refresh() });
+const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate, then: back }), done: () => refresh() });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -1197,7 +1197,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else back();
     refresh();
   }, matter, (other, of) => edit(other, -1, back, leave, of), price, as));
-  const asked = nights.over();
+  const asked = nights.over(habit.id);
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);
@@ -1648,7 +1648,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   const page = h('div', { class: 'first-things' },
     // First whom the player had to do with, then what they had been asked for and what they have changed, and then one thing to do.
-    ...sayBecame(paid), story === night && nights.morning(story.to),
+    ...sayBecame(paid), story === night && nights.morning(story.to, back),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), mine.deeds && numbers()),
     wanted?.el, most, !most && keyed && h('section', { class: 'foremost' }, thing.el),
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),
@@ -1752,8 +1752,6 @@ function welcomeBack() {
   const ready = readyFor(session.life, session.night()!, session.said);
   if (ready) session.saying(ready.what);
   const lacks = session.lacks();
-  // What a night came to for whoever had asked for one is known before anybody reads of it.
-  session.send({ do: 'deed', p: TASKS, key: 'see' });
   /** It stands there until somebody has done it, whatever else of the sheet is gone into. */
   const hint = () => {
     if (ready?.what === 'again' && !canLookBack(session)) {

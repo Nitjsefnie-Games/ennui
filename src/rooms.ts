@@ -6,4 +6,4 @@ import { tasks } from './twists/tasks.ts';
 import { telling } from './twists/telling.ts';
 
 /** What belongs to no pastime and to no rule of a life. */
-export const rooms = [still, own, heart, telling, tasks] as unknown as readonly Room[];
+export const rooms = [still, own, heart, tasks, telling] as unknown as readonly Room[];

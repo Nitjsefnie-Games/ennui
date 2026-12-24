@@ -9,6 +9,7 @@ import { CONTENT, leansOn, metNeeds, minds, noParcels, parcelTales, readWrong, s
 import { closes, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
 import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatch.ts';
 import { became, comeFor, gave, newSigns, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
+import type { Gifts } from '../gifts.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { tales } from './tales.ts';
 import { tasks } from './tasks.ts';
@@ -1169,13 +1170,17 @@ function lookUp(s: Bazaar, ctx: Ctx) {
 }
 
 /** What a habit means by a thing it has not named, and since when it can be said. */
-const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: number): boolean }> = {
+const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: number, ctx: Ctx): boolean }> = {
   '@fit': { say: 'whatever they will take', from: 'cow-sits', ok: () => true },
   '@spare': { say: 'something nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
   '@keep': { say: 'what the next one will not need', from: 'asleep', ok: (s, i) => covered(s, foreseen(s), i) === covered(s, foreseen(s)) },
   '@old': { say: 'whatever has lain there longest', from: 'voice-sits', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
+  '@rest': { say: 'something that no card of yours names', from: 'wedding', ok: (s, i, ctx) => !isNamed(s.table[i]!.kind, ctx) },
 };
+/** Whether a card of any habit in force says its name, whatever that card is about. */
+const isNamed = (kind: string, ctx: Ctx): boolean => ctx.habits.some((h) => h.on && (h.ifs.some((c) => c.p === 'bazaar' && (c.key === `n-${kind}` || c.v === kind))
+  || h.dos.some((d) => d.p === 'bazaar' && Object.values(d.args).some((x) => x === kind || x === `@has-${kind}`))));
 /** What a habit can pin up without naming it. */
 const PINS: Readonly<Record<string, string>> = { '@last': 'what was last swapped here', '@old': 'the card that was up longest ago' };
 const said = (id: string, kind: string) => (id.startsWith(kind) ? Number(id.slice(1)) : 0);
@@ -1229,7 +1234,7 @@ function match(s: Bazaar, args: Args, ctx: Ctx): { guest: Guest; place: number }
     if (!reaches(who, guest, ctx)) continue;
     for (let place = 0; place < PLACES; place++) {
       const t = s.table[place];
-      if (t && !no.includes(place) && (means || t.kind === give) && fits(s, t.kind, guest.want) && (!means || means.ok(s, place))) return { guest, place };
+      if (t && !no.includes(place) && (means || t.kind === give) && fits(s, t.kind, guest.want) && (!means || means.ok(s, place, ctx))) return { guest, place };
     }
   }
   return undefined;
@@ -1249,11 +1254,11 @@ function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {
   if (busy(s, ctx)) return BUSY;
   const there = s.guests.filter((g) => reaches(who, g, ctx));
   if (there.length === 0) return notThere(s, who, ctx);
-  const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i) : t.kind === give) ? [t.kind] : []));
-  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give);
+  const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i, ctx) : t.kind === give) ? [t.kind] : []));
+  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give);
   // Somebody would have taken it, had it not gone out of fashion.
   if (s.dud !== '' && things.includes(s.dud) && there.some((g) => GOODS[s.dud as Kind].is.includes(g.want as Quality))) return `nobody wanted ${GOODS[s.dud].say} any more`;
-  const no = held(s, ctx).find((i) => (GIVES[give] ? GIVES[give].ok(s, i) : s.table[i]!.kind === give) && there.some((g) => fits(s, s.table[i]!.kind, g.want)));
+  const no = held(s, ctx).find((i) => (GIVES[give] ? GIVES[give].ok(s, i, ctx) : s.table[i]!.kind === give) && there.some((g) => fits(s, s.table[i]!.kind, g.want)));
   if (no !== undefined) return upTo(s, no);
   const [one, more] = there;
   return `${more ? 'none of them wanted' : `${midway(one!.name)} wanted ${sayWant(one!.want)}, and not`} ${GIVES[give] ? 'any of that' : GOODS[give as Kind].say}`;
@@ -1340,6 +1345,11 @@ export const bazaar: Pastime<Bazaar> = {
     s.n += 1;
     bury(s, ctx);
     forget(s, ctx);
+    // Whoever has had the first wedding there has looked long enough at what nobody had asked for.
+    if (!done(s, 'wedding') && ctx.now - ctx.here <= 60 && (ctx.world<Gifts['had']>('had', {})['bazaar.wedding'] ?? 0) > 0) {
+      s.past.wedding = s.seen;
+      tell(s, ctx, 'rest', 12);
+    }
     if (!ctx.folded) ahead(s, ctx);
     if (away && s.alone === NIGHT && s.traded > 2) tell(s, ctx, 'traded', 15, { n: roughly(s.traded), first: GOODS[s.began as Kind].say, last: GOODS[s.deals.findLast((d) => d.got.length > 0)?.got[0] ?? 'button'].say });
     if (away && ++s.alone === CARAVAN && s.caravan.length === 0 && done(s, 'cow')) caravan(s, ctx);
@@ -1506,7 +1516,7 @@ export const bazaar: Pastime<Bazaar> = {
         if (!m) return [];
         return [
           `give=${args.give}`,
-          ...Object.keys(GIVES).filter((k) => done(s, GIVES[k]!.from) && GIVES[k]!.ok(s, m.place)).map((k) => `give=${k}`),
+          ...Object.keys(GIVES).filter((k) => done(s, GIVES[k]!.from) && GIVES[k]!.ok(s, m.place, ctx)).map((k) => `give=${k}`),
           ...(m.guest.id === said(ctx.subject, 'g') ? ['who=@it'] : []), 'who=@any', `who=@has-${m.guest.has}`,
         ];
       },

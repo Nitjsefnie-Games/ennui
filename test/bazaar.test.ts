@@ -147,6 +147,17 @@ test('the caravan comes only when nobody is there, and one thing of three may be
   expect(at(kept).caravan).toEqual([]);
 });
 
+test('what a card of any habit in force names is not given away as something that none names', () => {
+  const life = table(['ring'], stands('egg', 'bright'));
+  at(life).past.wedding = 0;
+  // Only a habit says it like that: a hand points at the thing.
+  const can = (of: Life) => bazaar.deeds.swap!.can(at(of), { give: '@rest', who: '@any' }, game.look(of, 'bazaar'));
+  expect(can(life)).toBe(true);
+  const keeper = fresh({ name: '', when: { p: 'bazaar', key: 'comes' }, ifs: [{ p: 'bazaar', key: 'n-ring', op: 'atLeast', v: 2 }], dos: [{ p: 'bazaar', key: 'wave', args: { who: '@it' } }] }, 1, 0);
+  expect(can({ ...life, habits: [keeper] })).toBe(false);
+  expect(can({ ...life, habits: [{ ...keeper, on: false }] })).toBe(true);
+});
+
 test('what has gone out of fashion is no longer taken, so its habit has had its day', () => {
   const life = table(['wool'], stands('hen', 'warm'));
   const swap = { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'wool', who: '@any' } } as const;
