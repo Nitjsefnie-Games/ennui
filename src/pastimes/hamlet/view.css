@@ -274,6 +274,13 @@
   /* Nothing of what else there is to do has to do with the evening, and it is all there again after it. */
   [data-pastime='hamlet']:has(.late) > :is(.bar, .offers) { display: none; }
   [data-pastime='hamlet'] .evening { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  /* Eight are one row, and so is what can be done with a word that was given. What is said goes on below only where those behind the light can give no more. */
+  [data-pastime='hamlet'] .round:has(.one:nth-child(8)) .one { flex-basis: min(45px, 12.4%); }
+  [data-pastime='hamlet'] .gone { flex-shrink: 400; }
+  [data-pastime='hamlet'] .evening .spoken { flex-shrink: 1; overflow: hidden auto; scrollbar-width: none; }
+  [data-pastime='hamlet'] .choice.word { flex-wrap: nowrap; gap: 5px; }
+  [data-pastime='hamlet'] .choice.word > button { flex: 1 1 0; min-width: 0; padding: 0 0.4em; font-size: 0.92rem; }
+  [data-pastime='hamlet'] .choice.word > .telling { flex: 1.5 1 0; }
   /* In three rows they are lower, and all of them are whole. */
   [data-pastime='hamlet'] .round:has(.one:nth-child(17)) .one { height: 48px; }
   [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 5px; padding-inline: 4px; }
@@ -314,17 +321,10 @@
   [data-pastime='hamlet'] .situp::after { content: ''; position: absolute; inset: -2px 0 -7px; }
   [data-pastime='hamlet'] .evening { gap: 0; }
   [data-pastime='hamlet'] .evening .hour { font-size: 0.78rem; line-height: 1.2; }
-  /* What is said goes on below only where those behind the light can give no more. */
-  [data-pastime='hamlet'] .gone { min-height: 60px; flex-shrink: 400; }
+  [data-pastime='hamlet'] .gone { min-height: 60px; }
   [data-pastime='hamlet'] .gone .one > small { margin-top: -3px; }
   [data-pastime='hamlet'] .flame { height: 16px; margin: -2px 0 -4px; }
   [data-pastime='hamlet'] .round .one { height: 54px; }
-  /* Eight are one row, and so is what can be done, or the last of it would be below the edge. */
-  [data-pastime='hamlet'] .round:has(.one:nth-child(8)) .one { flex-basis: min(45px, 12.4%); }
-  [data-pastime='hamlet'] .evening .spoken { flex-shrink: 1; overflow: hidden auto; scrollbar-width: none; }
-  [data-pastime='hamlet'] .choice.word { flex-wrap: nowrap; gap: 5px; }
-  [data-pastime='hamlet'] .choice.word > button { flex: 1 1 0; min-width: 0; padding: 0 0.4em; font-size: 0.92rem; }
-  [data-pastime='hamlet'] .choice.word > .telling { flex: 1.5 1 0; }
   [data-pastime='hamlet'] .round:has(.one:nth-child(17)) { padding: 7px 0 1px; }
   [data-pastime='hamlet'] .round:has(.one:nth-child(17)) .one { height: 46px; }
   [data-pastime='hamlet'] .spoken { min-height: 7.4em; margin: 2px 0; font-size: 0.86rem; line-height: 1.22; }
