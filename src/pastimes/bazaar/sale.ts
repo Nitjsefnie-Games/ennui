@@ -34,8 +34,11 @@ export interface Sale {
   /** The habits have heard of it. */
   asked: boolean;
 }
-/** For how long the third stool stays free yet. */
-export const closes = ({ at }: Sale): Required<Pick<Waiting, 'left' | 'within'>> => { const within = Math.max(1, WAITS - at); return { left: minutes(within), within }; };
+/** For how long the third stool stays free yet, so many seconds after that was last counted. Nothing once that time is up: whoever comes all the same finds it for a while. */
+export function closes({ at, round }: Sale, since: number): Required<Pick<Waiting, 'left' | 'within'>> | undefined {
+  const within = WAITS - at - since;
+  return round > 0 || within <= 0 ? undefined : { left: minutes(within), within };
+}
 export const minutes = (seconds: number): string => (seconds < 90 ? 'a minute' : `${Math.round(seconds / 60)} minutes`);
 /** What is remembered from one sale to the next. */
 export interface Sales {
@@ -71,6 +74,8 @@ const LATER: readonly Lot[] = ['barrow', 'list', 'hat'];
 /** Seconds of company between two of them, for which one waits for the player, before the habits hear of it while somebody looks, and for which it hangs there. */
 const GAP = 480;
 const WAITS = 300;
+/** Whoever comes to look has so many seconds in any case. */
+const COMES = 60;
 const HEAR = 45;
 const HANGS = 2700;
 /** Minutes of the road before the first. */
@@ -155,8 +160,8 @@ function begins(s: Bazaar, ctx: Ctx, somebody: (road: Road, salt: number) => { n
   else tell(s, ctx, 'sale', 8, { lot: LOTS[lot].say, ...(back && { back }) });
 }
 
-/** So many seconds have gone by, with somebody there or not. */
-export function sells(s: Bazaar, ctx: Ctx, seconds: number, there: boolean, somebody: (road: Road, salt: number) => { name: string; trait: string }) {
+/** So many seconds have gone by, with somebody there or not. `came` says that they have only just turned to the page. */
+export function sells(s: Bazaar, ctx: Ctx, seconds: number, there: boolean, came: boolean, somebody: (road: Road, salt: number) => { name: string; trait: string }) {
   if (s.nail && s.voice.company >= s.nail.till) {
     tell(s, ctx, 'nail-bare', 7, { lot: LOTS[s.nail.lot].say, is: s.nail.lot });
     s.nail = null;
@@ -172,6 +177,7 @@ export function sells(s: Bazaar, ctx: Ctx, seconds: number, there: boolean, some
   // Whoever has sat down has a place there until they get up.
   if (sale.round > 0) return;
   sale.at += seconds;
+  if (came) sale.at = Math.min(sale.at, WAITS - COMES);
   if (!sale.asked && (!ctx.looked || sale.at >= HEAR)) {
     sale.asked = true;
     ctx.signal('sale');
