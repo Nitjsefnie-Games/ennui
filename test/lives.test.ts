@@ -16,7 +16,7 @@ import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { bare, heartOf, nameOf, sayMoment, toLearn } from '../src/twists/heart.ts';
 import { twists } from '../src/twists/index.ts';
-import type { Nudge } from '../src/twists/nudge.ts';
+import { nextTo, type Nudge } from '../src/twists/nudge.ts';
 import { callers, crowd, sayLeaves, type Past } from '../src/twists/past.ts';
 import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
 import type { Turns } from '../src/twists/turns.ts';
@@ -740,6 +740,20 @@ test('a habit that has done something nudges the one below it, which looks at it
   expect(done(begun(writes('nudge', [drafts[0]!, drafts[2]!, drafts[1]!, past]))).slice(0, 3)).toEqual([1, 0, 0]);
   const known = { ...writes('nudge', [drafts[0]!, drafts[2]!, drafts[1]!, past]) };
   expect(done(begun({ ...known, firsts: { ...known.firsts, 'rule:nudge.nudged': 0 } })).slice(0, 3)).toEqual([1, 0, 1]);
+});
+
+test('whom a habit nudges goes by how the habits are at that moment, and by the cards it has just then', () => {
+  const { habits, ...rest } = writes('nudge', [does('light', 'dark'), does('shield', 'draught')]);
+  const life = { ...rest, habits: habits.map((h) => ({ ...h })) };
+  const [first, second] = life.habits as [Habit, Habit];
+  expect(nextTo(life, first)).toBe(second);
+  expect(nextTo(life, { ...first, dos: [...first.dos, { p: 'nudge', key: 'stay', args: {} }] })).toBeUndefined();
+  expect(nextTo(life, first)).toBe(second);
+  second.on = false;
+  expect(nextTo(life, first)).toBeUndefined();
+  const third = { ...second, id: second.id + 1, on: true };
+  life.habits.push(third);
+  expect(nextTo(life, first)).toBe(third);
 });
 
 test('whoever comes back to habits that nudged each other into something can have them stop it for a while', () => {

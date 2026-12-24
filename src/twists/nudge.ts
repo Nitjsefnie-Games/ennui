@@ -68,16 +68,25 @@ export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
   for (const c of dos) if (c.key === 'stay' && c.p === 'nudge') return true;
   return false;
 }
+/** Where a habit belongs, and those after it that belong there as well, awake or not. */
+interface Row { h: Readonly<Habit>; p: string; after: readonly Habit[] }
+/** That of each habit by its number, for the list that was last asked about: it is asked a hundred thousand times in a month, and what a habit does never changes. Whoever changes which habits there are puts another list there or makes it longer. */
+let rows: { habits: readonly Habit[]; among: number; of: (Row | undefined)[] } = { habits: [], among: 0, of: [] };
+function rowOf({ habits }: Life, h: Readonly<Habit>): Row {
+  if (rows.habits !== habits || rows.among !== habits.length) rows = { habits, among: habits.length, of: [] };
+  const known = rows.of[h.id];
+  return known?.h === h ? known : (rows.of[h.id] = rowIn(habits, h));
+}
+function rowIn(habits: readonly Habit[], h: Readonly<Habit>): Row {
+  const p = placeOf(h);
+  const at = habits.findIndex((x) => x.id === h.id);
+  return { h, p, after: at < 0 || keeps(h) || leaves(h) ? [] : habits.slice(at + 1).filter((x) => placeOf(x) === p) };
+}
 /** Whom a habit nudges when it has done something. Whoever leaves something be has settled it, and has nothing to pass on. */
-export const nextTo = (life: Life, h: Readonly<Habit>, p = placeOf(h)): Habit | undefined => {
-  if (keeps(h) || leaves(h)) return undefined;
-  if (!life.pastimes[p]) return undefined;
-  // It is asked a hundred thousand times in a month.
-  let after = false;
-  for (const x of life.habits) {
-    if (after && stands(life, x, p)) return x;
-    after ||= x.id === h.id;
-  }
+export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
+  const { p, after } = rowOf(life, h);
+  if (after.length === 0 || !life.pastimes[p]) return undefined;
+  for (const x of after) if (x.on && (x.when.p === p || life.pastimes[x.when.p])) return x;
   return undefined;
 };
 
@@ -118,7 +127,7 @@ export const nudge: Twist<Nudge> = {
     today(s, ctx);
     // Of an empty list nothing is asked: whatever is not there takes many times longer to look for.
     const by = s.row.length > 0 ? s.row[s.row.length - 1] : undefined;
-    const p = placeOf(h);
+    const { p } = rowOf(life, h);
     if (by !== undefined) {
       s.fell = withOne(s.fell, meOf(h.id, ctx.subject));
       ctx.first('deed', 'stay');
@@ -131,7 +140,7 @@ export const nudge: Twist<Nudge> = {
     }
     if (by === undefined) s.end = 0;
     s.row = withOne(s.row, h.id);
-    const next = nextTo(life, h, p);
+    const next = nextTo(life, h);
     if (next && !has(s.row, next.id) && !sits(s, p, ctx)) push(s, next, ctx.subject, ctx);
     if (by !== undefined) return;
     const n = s.row.length;
