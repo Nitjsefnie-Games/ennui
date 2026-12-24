@@ -387,7 +387,7 @@ test('between too few and too many nobody is told that it was just what was want
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
   const spec = specOf(game.pastimes, { p: 'ember', key: 'thirteen' })!;
   const none = { wrongs: new Map(), by: new Map(), alone: [], each: [], looks: 0 };
-  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), habits: [], from: 0, last: life, watched: { changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map() } }));
+  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), habits: [], from: 0, last: life, watched: { moved: [], changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map() } }));
   const { say } = inTheWay(game, life, spec.needs({ n: 13 }), tried, (i, n) => spec.amiss[i]!({ n: 13 }, n))!;
   expect(say).toMatch(/^It has struck (?:twelve|14)\./);
 });
@@ -407,6 +407,16 @@ test('of what is wanted every second winter the candle is missing, and never the
   for (const habits of [everybody, never]) expect(wayOf(life, 'hamlet', 'turns', habits)).toContain('the candle is out');
   // Where it is about the candle alone nobody is told how often any dark at all came to an end.
   expect(wayOf(life, 'ember', 'knock', [no, ...careful.slice(1)])).not.toContain('came to an end');
+});
+
+test('where something is wanted in a season, what is said to be missing is the thing and not the season, and nobody is blamed who has not touched it', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const fed = [...everybody, card('hamlet.grown', [], 'hamlet.put who=@it to=@missed')];
+  const to = (place: string, when: string, ...ifs: string[]) => card(when, ifs, `hamlet.carry to=${place}`);
+  // It stands at the Field as somebody leaves, goes to the Wood in the first summer, and is never brought back.
+  const said = wayOf(life, 'hamlet', 'year', [...fed, to('wood', 'hamlet.died', 'hamlet.season is summer'), to('chandlery', 'hamlet.frost'), to('watch', 'hamlet.snow')]);
+  expect(said).toMatch(/^At the Field in spring.*place of your bucket is the Field.*None of your habits/);
+  expect(said).not.toContain('came to an end');
 });
 
 test('the goat at the Watch is nobody who has sat there for too long', () => {
