@@ -125,7 +125,7 @@ export function why(game: Game, life: Life, habit: Habit, reason: (at: number) =
     if (!check) {
       const why = reason(at) ?? (lostCards(game, life, habit).includes(card) ? 'What that is about is not there now.' : undefined);
       // Nobody was there to see what was in its way: what is in it now is all that can be said of that.
-      return why ? `It tried to ${sayCard(game, life, habit, card)}. ${why}` : `It tried to ${sayCard(game, life, habit, card)}, and nothing came of it. ${sayNow(game, life, habit, habit.dos[card - habit.ifs.length - 1]!)}`;
+      return why ? `It tried to ${sayCard(game, life, habit, card)}. ${why}` : `It tried to ${sayCard(game, life, habit, card)}, and nothing came of it. ${sayNow(game, life, habit, habit.dos[card - habit.ifs.length - 1]!)}`.trimEnd();
     }
     if (saw === undefined) return 'It let that pass.';
     const text = `${sayWord(game, 'senses', check, life) ?? 'something'} was ${saySeen(game, { ...check, v: saw })}. It let that pass.`;
@@ -1244,7 +1244,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
           onclick: (e: Event) => { if (isSure(e, cost) && take(draft)) done(true); },
         }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
         !!or && h('button', { disabled: isOpen() || notReal !== '', onclick: (e: Event) => { if (isSure(e, real) && or.take(draft)) done(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
-        h('button', { onclick: () => done(false) }, roomless ? 'Leave the slate as it was' : from.id === undefined ? 'Never mind' : 'Leave it as it was')));
+        h('button', { onclick: () => done(false) }, roomless ? 'Leave the slate' : from.id === undefined ? 'Never mind' : 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();
     else requestAnimationFrame(grow);

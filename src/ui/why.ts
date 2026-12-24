@@ -212,7 +212,8 @@ export function sayLost(game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'ifs'
 /** Whether a deed of a habit could be done at this moment, and what is in its way: that is still to be known once nobody knows any more what was. */
 export function sayNow(game: Game, life: Life, { id }: Pick<Habit, 'id'>, card: DoCard): string {
   const [s, deed] = [life.pastimes[card.p]?.s, game.pastimes.get(card.p)?.deeds[card.key]];
-  if (isLeave(card) || !deed || s === undefined) return '';
+  // Whom it is about, and whom it would find, is known only once it is called.
+  if (isLeave(card) || !deed || s === undefined || !Object.values(card.args).every(plain)) return '';
   const ctx = but(game.look(life, card.p), { habit: id });
   return deed.can(s, card.args, ctx) ? 'At this moment it could be done.' : `At this moment it could not be done${because(game, card, s, ctx) || ' either'}.`;
 }
