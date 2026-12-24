@@ -30,7 +30,7 @@ test('what a night took is one line, whatever is known of it', () => {
 });
 
 test('that nothing waits any more is said once for all places of which it is so', () => {
-  expect(sayOver('Nobody is here.', 5, false, true)).toBe('Nobody is here. So it is on 5 other pages as well.');
+  expect(sayOver('Nobody is here.', 5, false, true)).toBe('Nobody is here. Nothing waits to be found here, nor on 5 other pages.');
   expect(sayOver('Nobody is here.', 0, false, false)).toBe('Nobody is here.');
   expect(sayOver('Nobody is here.', 5, true, false)).toBe('Nobody waits here, either.');
   // What a night has left there is told by itself then.
