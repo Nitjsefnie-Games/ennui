@@ -1,5 +1,5 @@
 import { passes } from './habits.ts';
-import type { Ctx, IfCard, Life, Need, Pastime, Story, Tick } from './types.ts';
+import type { Ctx, IfCard, Life, Need, Pastime, Story, Tick, Told } from './types.ts';
 
 /** What is counted of a night while it goes on. What was told in it stands in its story. */
 export interface Tally {
@@ -71,6 +71,8 @@ export function countDeed(tally: Tally, needs: readonly Need[], name: string, by
   });
 }
 
+/** How often each thing was told in this night. */
+export const toldIn = (story: Pick<Story, 'counts'> | undefined): Told => (tale) => story?.counts[tale] ?? 0;
 /** What one need came to: a number of times, so many of a thousand, or 1 for yes. */
 export interface Came {
   n: number;

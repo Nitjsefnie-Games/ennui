@@ -40,7 +40,7 @@ function nights(habits: readonly Habit[], task: typeof TWELVE = TWELVE): { life:
   const life = leaving(game, evening(habits, task), 'ember');
   const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), habits, NIGHT)));
   const names = { ...life, habits: [...habits] };
-  return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, i, (k, n) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n)) };
+  return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, i, (k, n, told) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n, told)) };
 }
 
 const marks = (op: 'atLeast' | 'under', v: number): IfCard => ({ p: TASKS, key: 'marks', op, v });

@@ -344,14 +344,16 @@ export interface TaskSpec<S = unknown> {
   needs(d: TaleData): readonly Need[];
   /** Told in the morning after it was so. */
   well(d: TaleData): string;
-  /** Told in the morning after it was not, by the first of its needs that was not met, one for each: how it went, as something to laugh at or to learn from. `n` is the number that it came to. */
-  amiss: readonly ((d: TaleData, n: number) => string)[];
+  /** Told in the morning after it was not, by the first of its needs that was not met, one for each: how it went, as something to laugh at or to learn from. `n` is the number that it came to, and `told` says how often anything was told that night, by `pastime.tale`: the same number can come about in more than one way. */
+  amiss: readonly ((d: TaleData, n: number, told: Told) => string)[];
   /**
    * What there is of it from then on, in this life and those after it, for whoever has had it so often: something small that nobody can do anything with. It is said in the morning after it, and by
    * the name of the place it is in when that is pressed.
    */
   stays?(times: number): Stay;
 }
+/** How often something was told in a night, by `pastime.tale`. */
+export type Told = (tale: string) => number;
 /** What a night that somebody had asked for has left in a place. `say` is a sentence or two in the voice of that place, true on any day. */
 export interface Stay {
   p: string;

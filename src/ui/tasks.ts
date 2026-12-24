@@ -3,7 +3,7 @@ import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { cardsIn, livedWith, placeOf, priceOf, refusal } from '../core/habits.ts';
 import { OTHERS, SURE, withChances, type Odds } from '../core/odds.ts';
-import { isMet, placesIn, shortBy, soThat } from '../core/tasks.ts';
+import { isMet, placesIn, shortBy, soThat, toldIn } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
 import { GIFTS, isBare, isFor, isSlate, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, triedOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
@@ -17,7 +17,7 @@ import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
-import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { NIGHTS, times } from './decided.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
 import { sayNearer, sayTry, slateWith, stepsFrom, triesList } from './tries.ts';
@@ -248,7 +248,7 @@ export class Nights {
         was?.forEach(({ came }, k) => came.forEach((x, i) => { const { was: small } = cells[i]![k]!; small.dataset.n = sayCame(needs[i]!, x); }));
         const all = yield* tries;
         const good = all.filter((x) => isMet(x.came)).length;
-        const amiss = (i: number, n: number) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n);
+        const amiss: Amiss = (i, n, told) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n, told);
         const names = among(life, habits);
         const way = inTheWay(game, names, needs, all, amiss);
         const worst = mostMissed(needs, all);
@@ -710,7 +710,7 @@ export class Nights {
     const line = (need: Need, i: number) => h('li', { class: came[i]!.ok ? 'met' : 'missed' }, `${need.say}: `, h('b', {}, sayCame(need, came[i]!)));
     const [gone, why] = [this.#withoutLoan(), ok ? undefined : this.#whyNot(last.task)];
     const works = [why?.work, gone?.work].filter((x) => !!x);
-    const said = ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n);
+    const said = ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n, toldIn(session.life.past.find((x) => x.to === to)));
     const cost = ok ? sayCost(took, ennui) : '';
     // It is said again at the name of its place, so one line of it is enough beside all else that a morning has to say.
     const stays = stay && lateFold('', 'stays');

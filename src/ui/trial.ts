@@ -1,8 +1,8 @@
 import { LOOKS, setBack } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { isMet, type Came } from '../core/tasks.ts';
-import type { Call, Habit, Life, Need, Tick } from '../core/types.ts';
+import { isMet, toldIn, type Came } from '../core/tasks.ts';
+import type { Call, Habit, Life, Need, Tick, Told } from '../core/types.ts';
 import { SLATE, TASKS, withSlate, type Slate } from '../twists/tasks.ts';
 import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type Gapped } from './decided.ts';
 import { liveOne } from './frames.ts';
@@ -49,12 +49,14 @@ export function mostMissed(needs: readonly Need[], tried: readonly Tried[]): num
 /** What stood there on a morning on which it was not so, in the first sentence of its page: that it was not says nothing of what was there in its place. */
 export const sayStood = (need: Need, { came, last }: Pick<Tried, 'came' | 'last'>, i: number, when: string, describe: (p: string, life: Life) => string): string =>
   (need.of === 'morning' && !came[i]!.ok ? ` How it stood ${when}: “${/^.*?\.(?= |$)/.exec(describe(need.so.p, last))?.[0] ?? ''}”` : '');
+/** What the place itself says of a night that was none, by the number that this need came to, and by what else was told in that night. */
+export type Amiss = (need: number, n: number, told: Told) => string;
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
-export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: (need: number, n: number) => string): Way | undefined {
+export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: Amiss): Way | undefined {
   return whatDecided(game, life, needs, tried, mostMissed(needs, tried), amiss);
 }
 /** The same of the `i`th need, whatever became of the others. */
-export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: (need: number, n: number) => string): Way | undefined {
+export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: Amiss): Way | undefined {
   const [need, nights] = [needs[i]!, tried.filter((x) => !x.came[i]!.ok)];
   if (nights.length === 0) return undefined;
   // They are the habits that were there on those nights, by the names that they have among each other.
@@ -63,6 +65,8 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
   const behind = nights.map((x) => x.behind[i]!);
   const [wrongs, by] = [sumOf(behind.map((x) => x.wrongs)), sumOf(behind.map((x) => x.by))];
   const perNight = (n: number) => Math.max(1, Math.round(n / nights.length));
+  // It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
+  const inMiddle = () => { const n = middle(nights.map((x) => x.came[i]!.n)); return { n, say: amiss?.(i, n, toldIn(nights.find((x) => x.came[i]!.n === n)!.last.story)) }; };
   const pastOf = (name: string) => sayPast(to, name.slice(0, name.indexOf('.')), name.slice(name.indexOf('.') + 1), nights);
   switch (need.of) {
     case 'evening': return { say: 'It is so already, before you have gone.' };
@@ -87,7 +91,7 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
         // It ends every time, and not only when it counts: how it went the place itself knows best, and who had put an end to it is known here.
         if (need.every && amiss) {
           const who = most(sumOf(nights.map((x) => x.watched.moved[i]![0]!.off)));
-          return { say: `${amiss(i, middle(nights.map((x) => x.came[i]!.n)))}${who ? ` Whenever it was over, it was mostly the doing of ${habitOf(to, who[0])}.` : ''}`, by: who?.[0] };
+          return { say: `${inMiddle().say}${who ? ` Whenever it was over, it was mostly the doing of ${habitOf(to, who[0])}.` : ''}`, by: who?.[0] };
         }
       }
       const { tale, ...said } = sayGaps(to, need as Gapped, i, tried, nights, it);
@@ -97,8 +101,8 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
     default: {
       const tooFew = nights.some((x) => x.came[i]!.n < (need.least ?? 0));
       const few = tooFew ? sayTooFew(to, need.of === 'deed' ? habits.filter((x) => x.on && x.dos.some((d) => `${d.p}.${d.key}` === need.name)).map((x) => x.id) : [...by.keys()], nights) : '';
-      // Of what is told, and done by nobody, the place itself knows best how it went. It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
-      if (need.of === 'tale') { const n = middle(nights.map((x) => x.came[i]!.n)); return amiss && { say: `${amiss(i, n)}${few && n < need.least! ? ` ${few}` : ''}` }; }
+      // Of what is told, and done by nobody, the place itself knows best how it went.
+      if (need.of === 'tale') { const { n, say } = inMiddle(); return say === undefined ? undefined : { say: `${say}${few && n < need.least! ? ` ${few}` : ''}` }; }
       if (tooFew) return { say: `It did not happen often enough. ${few}`.trim() };
       const [worst, who] = [most(wrongs), most(by)];
       const those = sayDoers(to, need.say.replace(/, .*$/, ''), by, nights.length);
