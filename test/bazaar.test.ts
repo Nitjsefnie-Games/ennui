@@ -658,6 +658,10 @@ test('whoever has begun to swap things can choose between three aims of three ki
   expect(comes(2, true)).toEqual([]);
   expect(comes(9, false)).toEqual([]);
   expect(comes(9, true).map(sortOf)).toEqual(['becomes', 'is', 'leaves']);
+  // What is so already is none.
+  const has = (kinds: Kind[]) => { const life = table(kinds, (s) => { Object.assign(s, { swaps: 9, seen: 40, met: ['egg', 'grain', 'honey', 'cake'] }); }); return sign(looks(life, 8)).offer; };
+  expect(has(['egg'])).toContain('is-food');
+  expect(has(['egg', 'grain', 'honey'])).not.toContain('is-food');
   // One can be had, and another in its place.
   let life = pencil([], { offer: ['is-loud', 'leaves'] });
   life = does(life, 'aim', { line: 'is-loud' });
@@ -698,6 +702,10 @@ test('habits help with it before somebody’s eyes, and with nobody there it is 
   const life = game.step(start, { do: 'write', habit: act('egg') });
   expect(sign(looks(life, 24)).got).toBeGreaterThan(0);
   expect(sign(pass(life, 24)).got).toBe(0);
+  // Nor is anything lost in a night: whoever goes then without anything has not been seen to.
+  const alone = pencil(['egg'], { aim: 'leaves', got: 4 }, (s) => { stands('hen', 'sharp')(s); s.guests[0]!.till = s.n + 3; });
+  expect(sign(pass(alone, 8 * 3600)).got).toBe(4);
+  expect(sign(looks(alone, 40)).got).toBe(0);
 });
 
 test('to watch the paint dry takes ennui, and a fourth sign goes over one of three', () => {

@@ -545,7 +545,7 @@ function caravan(s: Bazaar, ctx: Ctx) {
 }
 
 /** What they will want when they are back. */
-const wants = (d: Due): Want => (d.because === '' ? 'any' : GOODS[d.because].then![1]);
+const wants = (s: Bazaar, d: Due): Want => (d.because === '' ? 'any' : comesOf(d.because, undefined, s.signs.up)![1]);
 function comesBack(s: Bazaar, ctx: Ctx, d: Due): Guest {
   const base = { id: s.next++, name: d.name, road: d.road, till: s.n + PATIENCE + 6, more: '' as Kind | '', because: d.because, ...(d.turns !== undefined && { first: d.first!, turns: d.turns }) };
   if (d.found !== '') {
@@ -643,7 +643,7 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
   for (let i = 0; i < s.due.length; i++) if (s.due[i]!.at <= s.n && !s.due[i]!.sought && told(s.due[i]!) && (at < 0 || s.due[i]!.at < s.due[at]!.at)) at = i;
   // With nobody there who can be served, somebody has to come who can: the others wait at the bend.
   const dead = s.guests.some((g) => !g.yours) && !s.guests.some((g) => !g.yours && easy(s, g));
-  if (dead && at >= 0 && !easy(s, { want: wants(s.due[at]!) })) at = -1;
+  if (dead && at >= 0 && !easy(s, { want: wants(s, s.due[at]!) })) at = -1;
   // The last place is left for whoever is on the way back.
   if (at < 0 && !dead && s.guests.length === STANDING - 1 && s.due.some((d) => d.at < s.n + 4 && told(d))) return 0;
   // Habits can see to everybody by then, in the moment they come, and whoever goes back there has come to do something.
@@ -740,7 +740,8 @@ function leaving(s: Bazaar, ctx: Ctx) {
   if (!ctx.looked && s.due.some((d) => d.sought)) s.due = s.due.filter((d) => !d.sought);
   if (s.guests.some((g) => g.yours)) s.guests = s.guests.filter((g) => {
     if (!g.yours || (ctx.looked && s.n < g.till)) return true;
-    if (ctx.looked) tell(s, ctx, 'sought-left', 3, { who: g.name, want: sayWant(g.yours) }, undefined, () => so.unheard({ ...s, guests: s.guests.filter((x) => x !== g) }, g));
+    if (ctx.looked && went(s, ctx, g)) leavesBehind(s, ctx, g);
+    else if (ctx.looked) tell(s, ctx, 'sought-left', 3, { who: g.name, want: sayWant(g.yours) }, undefined, () => so.unheard({ ...s, guests: s.guests.filter((x) => x !== g) }, g));
     return false;
   });
   for (let i = s.guests.length - 1; i >= 0; i--) {
@@ -1199,9 +1200,9 @@ const stowable = (s: Bazaar, what: string) => (what === '@up' ? (s.under && free
 /** What a card says that was written when more, or less, was known. */
 const sayStored = (v: Value): string => (v === 'nothing' ? 'nothing' : sayWant(v as Want));
 const roughly = (n: number): string => (n < 12 ? 'a few' : n < 20 ? 'a dozen or so' : n < 100 ? `some ${['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'][Math.floor(n / 10) - 2]}` : `some ${['', '', 'two ', 'three ', 'four ', 'five ', 'six ', 'seven ', 'eight ', 'nine '][Math.min(9, Math.floor(n / 100))]}hundred`);
-/** Those who owe you, and have not set out yet to do something about it. */
 /** Whether somebody has thought of the road as a place for things, or has to: something waits for room. */
 const roadside = (s: Bazaar): boolean => done(s, 'drop') || s.gifts.length > 0;
+/** Those who owe you, and have not set out yet to do something about it. */
 export const debtors = (s: Bazaar): Due[] => s.due.filter((d) => d.owes !== '' && d.at > s.n + 1);
 const kinds = (s: Bazaar): Option[] => s.met.map((k) => ({ value: k, say: GOODS[k].say }));
 

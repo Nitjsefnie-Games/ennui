@@ -354,7 +354,7 @@ the daylight is still the candle.
   | *Everything here is loud.* | three loud things on the table the first time, and after that four or five, and nothing else: hoard, and get rid of the rest | whoever wants something loud takes whatever lies there, a jar of mud or what is out of fashion too |
   | *People come here for something old.* | three to five people in a row are given something old, and nobody anything else | every second stranger wants just that |
   | *An egg is a ring.* | each step in between is seen here once, in any order, two to four of them | whoever is given an egg comes back with a ring at once, and what is written next can begin or end there |
-  | *Nobody leaves here with what they came with.* | ten to twenty-four people in a row get what they want | whoever goes without anything leaves what they had brought. Whoever finds that they can also be waved on has a table that robs people, and is spoken of accordingly |
+  | *Nobody leaves here with what they came with.* | ten to twenty-four people in a row get what they want | whoever goes without anything leaves what they had brought, where there is room. Whoever finds that they can also be waved on has a table that robs people, and is spoken of accordingly |
 
   - They go together: a road that comes for something old is easily served at a table where everything is old.
   - *Paint has to be watched while it dries.* That takes 8 ennui the first time, then 12, 18, 27, 40 and 60. It is the first thing at this table that there is ennui for. There is room for three signs, and a fourth goes over one of them, which then is not so any more. The painter is back four minutes later.

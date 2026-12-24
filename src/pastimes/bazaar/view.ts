@@ -384,7 +384,7 @@ export const bazaarView: View = {
         const room = over ? ` There is room for ${GOODS[g.has as Kind].say}, and none for ${GOODS[over].say}: that would fall off the end of the table.` : '';
         if (c.give && over) return [h('p', {}, h('b', {}, `${g.name} `), `puts down two things for ${GOODS[c.give].say}.${room}`), h('div', { class: 'ways' }, chip('Make room first', false, () => choose(undefined)), chip('Give it all the same', true, () => give(c.give!, g.id)))];
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
-          : g.yours ? ` Anything on the table will do for that. What comes of it is another matter.${!s.table.includes(null) && s.voice.told['sought-yes'] ? ' With the table as full as it is, they would have to hold what they bring you for it.' : ''}` : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
+          : g.yours ? ` Anything on the table will do for that. What comes of it is another matter.${s.table.every((t) => t && GOODS[t.kind].then) && s.voice.told['sought-yes'] ? ' With the table as full as it is, they would have to hold what they bring you for it.' : ''}` : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
         return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}${room}`),
           (s.past.waved !== undefined || s.guests.length === 3) && chip('Wave them on', false, () => act('wave', { who: `g${g.id}` }))].filter((x) => x !== false);
       }
@@ -405,7 +405,7 @@ export const bazaarView: View = {
         ...(choice(s).length > 0 ? [h('div', { class: 'chips' }, ...choice(s).map((x) => chip(capital(sayCard(x)), false, () => act('pin', { card: cardKey(x) }))), chip('Leave it up', false, () => choose(undefined)))] : [])];
       if (c?.what === 'cry') {
         const same = (q: Quality) => s.cries > 0 && s.cry === q && s.how === how;
-        return [h('p', {}, how === 'bring' ? 'The next six will bring what you call for, and name what they want for it.' : 'The next six will want what you call out. Have it here when they come.', calling(s) ? ` What you have called out holds until ${MORE[s.cries]} heard it.` : s.by > 0 ? ' No habit calls out anything before six have heard what you say.' : '', ' ', host.habits('cry', 'what you call out') ?? ''),
+        return [h('p', {}, how === 'bring' ? 'Six people hear it, and most of them bring what you call for, and name what they want for it.' : 'Six people hear it, and most of them want what you call out. Have it here when they come.', calling(s) ? ` What you have called out holds until ${MORE[s.cries]} heard it.` : s.by > 0 ? ' No habit calls out anything before six have heard what you say.' : '', ' ', host.habits('cry', 'what you call out') ?? ''),
           h('div', { class: 'chips two' }, chip('who bring', how === 'bring', () => { how = 'bring'; said = ''; update(host.life()); }), chip('who want', how === 'want', () => { how = 'want'; said = ''; update(host.life()); })),
           h('div', { class: 'chips' }, ...QUALITIES.map((q) => chip(q === 'food' ? 'food' : QUALITY_SAY[q].replace('something ', ''), same(q), () => act('cry', { how, what: q }), same(q) || doubted(s, q))), chip('Put it away', false, () => choose(undefined)))];
       }
@@ -423,7 +423,7 @@ export const bazaarView: View = {
       return [h('div', { class: 'chips' },
         s.past.book !== undefined && debtors(s).length > 0 && chip(`${debtors(s).length === 1 ? 'Somebody owes' : `${debtors(s).length} of them owe`} you something`, false, () => choose({ what: 'book' })),
         s.past.voice !== undefined && chip(s.cries > 0 ? `${s.how === 'bring' ? 'Calling for' : 'Offering'} ${QUALITY_SAY[s.cry as Quality]}${s.by > 0 ? ', out of habit' : ''}` : 'Call out what you need', false, () => choose({ what: 'cry' })),
-        s.past.post !== undefined && chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}`, false, () => choose({ what: 'turn' })),
+        s.past.post !== undefined && chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}${s.post === s.shut ? ', once it is open' : ''}`, false, () => choose({ what: 'turn' })),
         s.known.length > 1 && chip('What people come back with', false, () => choose({ what: 'known' })))];
     }
     let said = '';
@@ -476,7 +476,7 @@ export const bazaarView: View = {
         if (s.sale) stools.append(h('span', {}, s.sale.round > 0 ? `You are sitting there for ${LOTS[s.sale.lot].say}` : `Three stools. ${capital(LOTS[s.sale.lot].say)}, for whoever gets up last`));
       }
       const { up: painted, offer, aim, wet } = s.signs;
-      const board = JSON.stringify([s.signs, gotTo(s), spoils(s), s.known.length, s.nail?.lot]);
+      const board = JSON.stringify([{ ...s.signs, rest: 0 }, gotTo(s), spoils(s), s.known.length, s.nail?.lot]);
       if (signs.dataset.is !== board) {
         const had = [...signs.querySelectorAll('button')].indexOf(focus as HTMLButtonElement);
         signs.dataset.is = board;
