@@ -66,7 +66,7 @@ export function match(s: Hamlet): { who: Person; to: Place; with: Person } | und
   for (const who of all) for (const other of all) {
     const days = Math.min(left(who), left(other)) - Number(isHeld(s, who));
     if (who.id === other.id || kin(who, other) || !suits(who, other) || rooted(who) || (best && best.days >= days)) continue;
-    // They stand side by side already.
+    // They stand side by side already, and there is nothing to be done but to wait: better that than another one torn from their place.
     if (who.at === other.at) return undefined;
     if (mayStand(s, who, other.at as Place)) best = { who, to: other.at as Place, with: other, days };
   }
