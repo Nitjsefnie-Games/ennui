@@ -128,6 +128,14 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(3, (d) => `Another cousin has come along with ${d.banner}. Somewhere out there is an aunt with nobody left to cook for.`),
     from(6, (d) => `There is one more now with ${d.banner}, a cousin. Out there somebody could put together a whole band of nothing else.`),
   ] },
+  // Two bands as one, for whoever has seen the end of the story.
+  both: { say: [(d) => `Two banners at the edge of the light, ${d.one} and ${d.other}. They had not told each other, and now neither wants to be the one who goes home. Yours have an answer to each of them, but only one cloth.`] },
+  'both-again': { many: 'evenings with two banners', say: [
+    (d) => `${cap(d.one)} and ${d.other}, both at once. They have agreed who goes first, and it is nobody.`,
+    (d) => `Two banners again: ${d.one} and ${d.other}. This time they have practised together, and are hardly on speaking terms.`,
+    (d) => `The ones with ${d.one} have brought the ones with ${d.other}. It was meant to be a surprise, also for those.`,
+    from(3, (d) => `There are two banners, ${d.one} and ${d.other}. Whoever holds the one stands on the other.`),
+  ] },
   careless: { many: 'bands grown careless', say: [
     (d) => `The ones with ${d.banner} have won so often that they have stopped trying.`,
     (d) => `The ones with ${d.banner} came without thinking about it. That is what winning does.`,

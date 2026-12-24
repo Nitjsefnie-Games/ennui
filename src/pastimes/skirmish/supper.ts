@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import type { Act, Check, Order } from './fight.ts';
 import { against, clanOf, clothFor, midway, open, tellAgain, type Clan, type Past, type Person, type Skirmish, type Spot } from './rules.ts';
-import { ACT_SAY, CHECK_SAY, THING_SAY, THINGS, type Banner } from './words.ts';
+import { ACT_SAY, CHECK_SAY, THING_SAY, THINGS, isBand, type Banner } from './words.ts';
 
 /**
  * Those who come for the candle are asked in for once, to sit down. Who sits beside whom is said as they come through the door, one after the other, and whoever sits, sits: each has the last
@@ -63,7 +63,7 @@ export const COURSES = 4;
 export const noSupper = (sat = 0): Supper => ({ sat, rest: 0, hints: 0, open: 0, put: false, takes: 0, at: 0, guests: [], chairs: [], no: 0, course: 0, friend: '' });
 export const lateSupper = (time: number): Supper => noSupper(Math.min(time, FROM[2] - PAUSE));
 
-const known = (s: Skirmish): Clan[] => s.clans.filter((c) => c.banner !== 'light' && c.banner !== 'match' && c.past);
+const known = (s: Skirmish): Clan[] => s.clans.filter((c) => isBand(c.banner) && c.past);
 export const thought = (s: Skirmish): boolean => s.supper.open > 0 && s.supper.friend === '';
 export const asks = (s: Skirmish): boolean => thought(s) && (s.supper.put || s.supper.rest < POLITE);
 /** They are sitting there, or on their way in. */

@@ -758,9 +758,128 @@ test('what a flag promises is how it goes if that band comes as it did the last 
   }
   // Nobody is told anything at the other light, whatever the cards say, and a card that asks them all is no answer to anybody.
   const life = its(LONG, ['edge', 'all', {}]);
-  for (const { past } of of(life).clans.filter((c) => c.past)) if (past!.far) expect(would(life, past!)).toEqual({ holds: against(of(life), past!), habit: false });
+  for (const { past } of of(life).clans.filter((c) => c.past)) if (past!.far) expect(would(life, past!)).toEqual({ holds: against(of(life), past!), by: '' });
   expect(of(life).clans.some((c) => c.past?.far)).toBe(true);
   expect(asked).toBeGreaterThan(20);
   // It would be no use if the habits never made a difference.
   expect(turned).toBeGreaterThan(3);
+});
+
+/** Nobody is there yet, and the next to come are those who got in the last time, the same way. */
+const before = (life: Life, banner: Skirmish['banner']): Life => but(life, (s) => {
+  const clan = clanOf(s, banner)!;
+  Object.assign(clan, { line: structuredClone(clan.past!.theirs), wins: 1, was: clan.past!.theirs.map((f) => `${f.x}${f.y}`).sort().join() });
+  clan.past!.result.held = false;
+  s.taken = { ...clan.past!.taken };
+  s.clans = s.clans.filter((c) => c.banner !== 'light');
+  Object.assign(s, { banner, phase: 'quiet', ready: false, noticed: false, until: life.now + 20, hand: life.now - 60, relit: false, look: false, step: 99, latest: banner, rush: [] });
+});
+const visit = (life: Life): Life => {
+  let l = life;
+  while (of(l).raids === of(life).raids) l = pass(l, 1);
+  return l;
+};
+const bands = () => of(its()).clans.filter((c) => c.past && !c.past.far && c.banner !== of(its()).supper.friend).map((c) => c.banner);
+
+test('what a flag promises reckons with a habit that has its say while nobody comes', () => {
+  let [turned, unsure] = [0, 0];
+  for (const cards of [[['quiet', 'stand', { as: '@long' }]], [['quiet', 'stand', { as: '@before' }], MEND], [['quiet', 'place', { who: '@middle', to: 'wall' }], [LONG[0], LONG[1], LONG[2], 'no']]] as Card[][]) for (const banner of bands()) {
+    const start = before(its(...cards), banner);
+    // Whether somebody shows them a light first is not known until it has been quiet for a while.
+    unsure += Number(would(start, clanOf(of(start), banner)!.past!).by === 'unsure');
+    let life = start;
+    while (!of(life).noticed) life = pass(life, 1);
+    const { past } = clanOf(of(life), banner)!;
+    const said = would(life, past!);
+    const later = visit(life);
+    expect(of(later).latest).toBe(banner);
+    expect(lastOf(of(later))!.result.held, `${banner} ${JSON.stringify(cards)}`).toBe(said.holds);
+    turned += Number(said.holds !== against(of(start), past!));
+  }
+  expect(turned).toBeGreaterThan(1);
+  expect(unsure).toBeGreaterThan(1);
+});
+
+test('a flag promises nothing where a habit asks about something elsewhere', () => {
+  const life = before(its(LAST), 'boot');
+  life.habits.at(-1)!.ifs = [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }];
+  expect(would(life, clanOf(of(life), 'boot')!.past!).by).toBe('unsure');
+});
+
+/** Somebody finds one more word, or one other place, that keeps this band out. Nothing where there is none. */
+const workOut = (life: Life, banner: Skirmish['banner']): Life | undefined => {
+  const { past } = clanOf(of(life), banner)!;
+  const seats = of(life).people.map((_, i) => `s${i}`);
+  const deeds = [...seats.flatMap((who) => of(life).acts.flatMap((a) => [`do:${a}`, `else:${a}`].map((what) => ['tell', { who, what }] as const))),
+    ...seats.flatMap((who) => [3, 4, 5].flatMap((y) => [0, 1, 2, 3, 4].map((x) => ['place', { who, to: `c${x}${y}` }] as const)))];
+  return deeds.filter(([key, args]) => args && !(key === 'place' && 'to' in args && args.to === 'c25')).map(([key, args]) => game.step(life, { do: 'deed', p: 'skirmish', key, args }))
+    .find((l) => l !== life && against(of(l), past!));
+};
+
+test('what a hand has worked out stands for the visit that it was worked out for, whichever habit has its say before it, and for one only', () => {
+  let undone = 0;
+  for (const cards of [[LONG], [LAST, ['edge', 'come', {}]], [['quiet', 'stand', { as: '@long' }], MEND], [['edge', 'stand', { as: '@draft' }]]] as Card[][]) for (const banner of bands()) {
+    const start = before(its(...cards), banner);
+    const life = workOut(start, banner);
+    if (!life) continue;
+    expect(would(life, clanOf(of(life), banner)!.past!).holds).toBe(true);
+    const mine = structuredClone(of(life).line);
+    // A light that is shown brings them at once, and otherwise they come by themselves.
+    for (const l of [visit(life), visit(deed(life, 'call'))]) {
+      const past = lastOf(of(l))!;
+      expect([past.banner, past.result.held], `${banner} ${JSON.stringify(cards)}`).toEqual([banner, true]);
+      expect(past.ours).toEqual(mine);
+      expect(of(l).mine!.of).not.toContain(banner);
+    }
+    const without = visit(but(life, (s) => { delete s.mine; }));
+    undone += Number(!lastOf(of(without))!.result.held);
+  }
+  // The habits would have undone it.
+  expect(undone).toBeGreaterThan(2);
+});
+
+test('of a night without anybody it is the habits that tell, and a save that knows nothing of a hand goes on', () => {
+  const start = its(LONG);
+  expect(of(start)).not.toHaveProperty('mine');
+  const [banner] = bands().filter((b) => workOut(before(start, b), b));
+  const life = workOut(before(start, banner!), banner!)!;
+  const alone = pass(life, 7200, false);
+  expect(of(alone)).not.toHaveProperty('mine');
+  expect(of(alone).raids).toBeGreaterThan(of(life).raids);
+});
+
+test('no sentence about what somebody has worked out lacks its middle', () => {
+  const { life } = read(older(), game.pastimes);
+  const { touches } = game.pastimes.get('skirmish')!.deeds.stand!;
+  of(life).draft = structuredClone(of(life).line);
+  const said = touches!(of(life), { as: '@draft' }, {} as Ctx).map((x) => x.say);
+  expect(new Set(said)).toEqual(new Set(['had everybody stand as you last worked it out']));
+});
+
+test('once the story is over two bands come as one to somebody who is there to see it, and there is an answer to them', () => {
+  const at = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds, here: true, at: 'skirmish' });
+  let life = but(its(), (s) => { Object.assign(s, { step: 16, relit: false, phase: 'quiet', until: 0 }); s.recent = [true]; });
+  life.pastimes.skirmish!.folded = true;
+  life.at = 'skirmish';
+  for (let i = 0; i < 40 && of(life).banner !== 'both'; i++) life = at(but(life, (s) => { s.recent[0] = true; s.latest = ''; }), 10);
+  expect(of(life).banner).toBe('both');
+  const clan = clanOf(of(life), 'both')!;
+  expect(new Set(clan.line.map((f) => f.of)).size).toBe(2);
+  expect(new Set(clan.line.map((f) => `${f.x}${f.y}`)).size).toBe(clan.line.length);
+  while (!clanOf(of(life), 'both')?.past) life = at(life, 1);
+  // Nobody asks what has its answer already.
+  expect(clanOf(of(life), 'both')!.past!.result.held).toBe(false);
+  // Alone they come one band at a time.
+  const alone = pass(life, 2 * 86_400, false);
+  expect(clanOf(of(alone), 'both')!.past!.id).toBe(clanOf(of(life), 'both')!.past!.id);
+});
+
+test('the story goes on where it has folded before its end, for whoever looks', () => {
+  const life = raid(game.begin(11));
+  life.pastimes.skirmish!.folded = true;
+  const later = game.step({ ...life, at: 'skirmish' }, { do: 'pass', to: life.now + 1200, here: true, at: 'skirmish' });
+  expect(of(later).clans.length).toBeGreaterThan(1);
+  // The light over there is what it folded with.
+  expect(of(later).clans.some((c) => c.banner === 'light')).toBe(false);
+  expect(of(pass(life, 1200)).clans).toHaveLength(1);
 });
