@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Life, Tale } from '../src/core/types.ts';
+import type { Ctx, DoCard, Life, Tale } from '../src/core/types.ts';
 import { GOODS, QUALITIES, QUALITY_IS } from '../src/pastimes/bazaar/goods.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { about } from '../src/pastimes/bazaar/view.ts';
@@ -14,6 +14,7 @@ import { is, was } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Statute } from '../src/pastimes/statute/rules.ts';
 import { rooms } from '../src/rooms.ts';
+import { foretold, type Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayTook } from '../src/ui/took.ts';
 import { doneBy, withName } from '../src/ui/words.ts';
@@ -354,7 +355,7 @@ test('what has died is said after what is new today, and only for as long as it 
   let on: Life = { ...life, habits: [] };
   Object.assign(village(on), { choice: '', waits: '', grain: 3000 });
   for (let i = 0; i < 3; i++) on = passes(on);
-  expect(village(on).losses.filter((x) => x.who === 'Isolde')).toEqual([]);
+  expect(lately(village(on), false)).not.toMatch(/Isolde/);
 });
 
 test('a favour, a letter and the end of money are spoken of as they are', () => {
@@ -372,4 +373,17 @@ test('a favour, a letter and the end of money are spoken of as they are', () => 
   const bust = (n: string) => sayTale(t('bazaar', 'bust-none', { n }), game.pastimes);
   expect(bust('no')).toMatch(/You did not have any/);
   expect(bust('one')).toMatch(/You have one/);
+});
+
+test('what a hand had to do is told in words that were so before it was done', () => {
+  const life = saved('v13-pastime-6');
+  const s = life.pastimes.statute!.s as Statute;
+  const { deeds } = pastimes.find((p) => p.id === 'statute')!;
+  const [at, to] = ['at', 'to'].map((name) => deeds.change!.slots!.find((x) => x.name === name)!.options(s, false)) as [{ value: string; say: string }[], { value: string; say: string }[]];
+  const thing = at.find((x) => x.value.endsWith(':thing'))!;
+  const now = to.find((x) => x.value.startsWith('thing:') && !thing.say.includes(x.say))!;
+  Object.assign(s.laws.find((l) => thing.value.startsWith(`L${l.id}:`))!, { thing: now.value });
+  const chronicle: Foretold = { written: [{ at: 9, p: 'statute', kind: 'x', text: 'X', bad: false, warned: false }], places: [], until: 0, right: 0, crossed: 0, hand: null, page: '', how: 'all' };
+  const did = (card: DoCard) => { foretold.did!(chronicle, { cards: [card], good: true, fits: [], touches: [] }, { now: 0, mind: { life, pastimes: game.pastimes, wake() {} } } as unknown as Ctx); return chronicle.hand!.did; };
+  expect(did({ p: 'statute', key: 'change', args: { at: thing.value, to: now.value } })).toBe(`change “to what” to ${now.say}`);
 });

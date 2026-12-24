@@ -951,7 +951,8 @@ function crossesOut(line: HTMLElement, words: string, isOut: boolean) {
     out.splitText(all.length);
     out.replaceWith(h('s', {}, all));
   }
-  if (!session.said.foretold) line.append(' ', h('button', { class: 'ask', onclick: () => showForetold() }, isOut ? 'Who crosses things out?' : 'Who writes that?'));
+  voice.querySelector('.who-writes')?.remove();
+  if (!session.said.foretold) line.append(' ', h('button', { class: 'ask who-writes', onclick: () => showForetold() }, isOut ? 'Who crosses things out?' : 'Who writes that?'));
   fitVoice();
 }
 /** A line that speaks of a habit, and does not say which, leads to it. */
