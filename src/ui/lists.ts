@@ -33,6 +33,10 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): { lab
     .filter((g) => g.of.length > 0);
 }
 
+/** Ways of finding somebody that are a word on cards as well (`@is-sings`, `is-sings`) are offered once that word has been met: nobody is heard of here before they are there. What the card says stays. */
+export const metOnly = (all: readonly Option[], words: Readonly<Record<string, unknown>>, met: (key: string) => boolean, now = ''): Option[] =>
+  all.filter(({ value }) => value === now || !value.startsWith('@') || !(value.slice(1) in words) || met(value.slice(1)));
+
 /** The last word of a name such as “@from-field”, “at-field” or “field”. */
 const lastWord = (value: string) => value.slice(value.lastIndexOf('-') + 1);
 

@@ -12,10 +12,11 @@ import { h } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
 import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, sayWake, type Answers } from './foretold.ts';
+import { find } from './find.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
-import { inOrder, inSorts, namedOn } from './lists.ts';
+import { inOrder, inSorts, metOnly, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import { nobodySees, oneNight } from './nobody.ts';
@@ -170,8 +171,11 @@ let unfolded: number | undefined;
 /** Whoever comes to the page anew has none of them open. */
 export const foldUp = (): void => {
   unfolded = undefined;
+  sought = '';
   opened.clear();
 };
+/** What somebody is looking for among them. */
+let sought = '';
 /** The places whose habits are laid out, where there are many. */
 const opened = new Set<string>();
 /** And the line under which all of those places are. */
@@ -351,6 +355,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
+    if (sought !== '') look('');
     const { row } = rows.get(id)!;
     for (let door = row.closest<HTMLDetailsElement>('.by-place'); door; door = door.parentElement!.closest<HTMLDetailsElement>('.by-place')) door.open = true;
     row.open = true;
@@ -615,6 +620,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const wants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : inVain(life, x, session) ? `${capital(sayInVain(session, x))}. ` : asksFor(x));
   /** Puts the few where they are seen at once, and folds up the others by place. Nothing moves while somebody reads one of them. */
   function arrange() {
+    // Whoever looks for one has those that they have found, and each of them is in one place only.
+    if (sought !== '') return;
     const worn = allJudged(game, session) ? wornLots(game, session, verdict) : [];
     const next = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
     const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
@@ -651,6 +658,34 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       if (others.some((x) => x.id === unfolded)) rest.open = door.open = true;
     }
   }
+  const [hits, found, marks] = [h('div', {}), h('p', { class: 'note', role: 'status' }), new Set<HTMLElement>()];
+  const field = h('input', { type: 'search', 'aria-label': 'Find a habit', placeholder: 'Find one: a word, a place, a name', oninput: () => look(field.value) });
+  /** Those that somebody looks for stand below the field, and all else is put away meanwhile. With nothing in it all of it is as it was. */
+  function look(text: string) {
+    sought = text.trim();
+    if (field.value.trim() !== sought) field.value = text;
+    for (const el of marks) el.remove();
+    marks.clear();
+    page.classList.toggle('finding', sought !== '');
+    if (sought === '') {
+      hits.replaceChildren();
+      found.textContent = '';
+      stand = undefined;
+      return arrange();
+    }
+    const all = find(game, session, sought);
+    found.textContent = all.length === 0 ? 'None of them says that, or has done anything with anybody of that name.' : `${all.length} of ${life.habits.length}.${all.every((y) => y.did) ? ' None of them says it, and this is what they did.' : ''}`;
+    hits.replaceChildren(...all.map(({ x, did }) => {
+      const { row } = rows.get(x.id)!;
+      row.classList.remove('same-occasion');
+      if (did) {
+        const note = h('small', { class: 'did-here latest' }, did);
+        marks.add(note);
+        row.querySelector('summary > span')!.append(' ', note);
+      }
+      return row;
+    }));
+  }
   if (many) {
     for (const x of life.habits) rowOf(x);
     arrange();
@@ -662,7 +697,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
   ];
   const quote = (some: readonly string[]) => some.map((x) => `“${x}”`).join(', ');
-  return h('div', {},
+  const page = h('div', { class: 'all-habits' });
+  page.append(...[
     // Whoever has seen the dot on the button comes for these.
     words.length > SOME ? h('details', { class: 'new-words' }, h('summary', {}, `New words to write with: ${quote(words.slice(0, SOME))}, and ${words.length - SOME} more.`), h('p', {}, `${quote(words.slice(SOME))}.`))
       : words.length > 0 && h('p', { class: 'new-words' }, `New words to write with: ${quote(words)}.`),
@@ -672,7 +708,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, x.done === 0 ? 'You never had it do this.' : `You had it do this ${times(x.done)}.`))))),
     ...visitors,
-    ...(many ? [gone, woken, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw, woken), ...notes]
+    ...(many ? [gone, h('section', { class: 'find-one' }, field, found, hits), woken, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw, woken), ...notes]
       : [asleep(game, session, redraw), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
@@ -684,7 +720,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     life.habits.length > 0 && h('button', {
       class: 'wide',
       onclick: () => edit(blank(game, life, own)),
-    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui.`)));
+    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui.`)),
+  ].filter((x): x is HTMLElement => !!x));
+  if (many && sought !== '') look(sought);
+  return page;
 }
 
 /** What of a kind has been met, in that order, but the words of the pastime it is wanted for come first. */
@@ -1021,7 +1060,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       choose(`do${i}`, 'What to do', name(c),
         handless(game, life, own()).map((d) => [name(d), sayDeed(game, d)]),
         (v) => { tried(c, (draft.dos[i] = firstDo(game, life, split(v), draft.when))); }, 'deed', sayDeed(game, c)),
-      ...(deed.slots ?? []).map((slot) => ({ slot, all: slot.options(life.pastimes[c.p]?.s, true) })).map(({ slot, all }) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
+      ...(deed.slots ?? []).map((slot) => ({ slot, all: metOnly(slot.options(life.pastimes[c.p]?.s, true), game.pastimes.get(c.p)!.senses, (key) => `sense:${c.p}.${key}` in life.firsts, c.args[slot.name]) })).map(({ slot, all }) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         all.map((o) => [o.value, o.say]),
         (v) => { tried(c, (draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } })); }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose',
         inSorts(all, firstDo(game, life, c, draft.when).args[slot.name] ?? '', namedOn(draft, c)))),

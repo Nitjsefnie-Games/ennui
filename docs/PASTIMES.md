@@ -65,7 +65,7 @@ smallest complete example.
   puzzle for a while, `tires` keeps “Never do this again” away until it no longer is, and when a finger does it many times in
   one go, `goes` makes the whole go tire once. A habit written from nothing begins with the
   first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a
-  choice of more than 35 letters takes two lines in the editor. Where there are many, `sort` names the heading that each of them stands under there: “By what they are like”.
+  choice of more than 35 letters takes two lines in the editor. Where there are many, `sort` names the heading that each of them stands under there: “By what they are like”. The headings stand in the order in which they come up, so whatever would find nobody at this moment comes last, under one of its own. A selector with the name of a sense (`@is-sings`, `is-sings`) is offered once that sense has been met.
   What the habit has to do with stands above all of them without that.
 - **A deed may cost ennui,** a hand and a habit alike: `can` asks whether `ctx.ennui` is enough, `because` says so when it is not, and `act` takes it with
   `ctx.spend`, with whom and what it is for (“to tell Rook about Corrie”), which can be read afterwards. It then competes with habits, and nobody is paid for being bored by it.
