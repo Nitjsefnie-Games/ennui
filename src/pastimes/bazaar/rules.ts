@@ -415,9 +415,12 @@ function ready(s: Bazaar, ctx: Ctx) {
 function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
   const folk = road === 'village' ? ctx.world('people', [] as readonly { name: string; trait: string }[]) : [];
   const taken = (x: string) => s.late.includes(x) || s.went.includes(x) || s.guests.some((g) => g.name === x) || s.sitters.some((g) => g.name === x) || s.due.some((g) => g.name === x) || s.nap?.name === x || s.sale?.rivals.some((r) => r.name === x) || s.nap?.soon?.name === x;
-  // A village can be too small to have a name for everybody who comes: then they are from somewhere past it.
-  const pool = [folk.length > 3 ? folk.map((p) => p.name) : [], NAMES[road], Object.values(NAMES).flat()]
-    .map((all) => all.filter((x) => !taken(x))).find((all) => all.length > 0) ?? NAMES[road];
+  const untaken = (all: readonly string[]) => all.filter((x) => !taken(x));
+  // A village can be too small to have a name for everybody who comes: then they are from somewhere past it. Mostly it is not, and nobody goes through the others.
+  let pool: readonly string[] = folk.length > 3 ? untaken(folk.map((p) => p.name)) : [];
+  if (pool.length === 0) pool = untaken(NAMES[road]);
+  if (pool.length === 0) pool = untaken(Object.values(NAMES).flat());
+  if (pool.length === 0) pool = NAMES[road];
   return pool[ctx.roll(salt, pool.length)]!;
 }
 
