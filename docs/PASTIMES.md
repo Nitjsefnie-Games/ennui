@@ -17,6 +17,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
   Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
   anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. The name of what was pressed stands before it, and the next press takes it away, or it would be read as the answer to that one.
   Its `held` is what it says instead of a press on what is chosen already. What the view itself knows was in the way it hands on with `host.hinder`. Whatever can be pressed and is no button is marked `data-press`, with its name.
+  Its `decides` puts a choice for ennui among what is on offer, and opens on a sheet on which each choice says what would come of it before anybody pays: for something that has no place in the picture. Its `want` is the key in `pastimes/wants.ts`.
   Its `kept` gives the Chronicle what was told of those whom a hand has done something with, for a pastime in which one line soon pushes another away.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
 - `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is
