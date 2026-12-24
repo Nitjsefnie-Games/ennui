@@ -1,4 +1,5 @@
 import type { Lived } from '../../core/types.ts';
+import type { Moment } from './goes.ts';
 import { burns, draughts, LONG, outs, PASSING, SPAN, STEP, type Effect, type Evening } from './hour.ts';
 
 /** An evening as a strip of light: what burnt, who came, and what was asked for. */
@@ -90,8 +91,35 @@ export function written(all: readonly { mid: number; half: number }[], width: nu
   return at;
 }
 
-/** `shown` is what a card does to an evening that would show it up. With `unread` there is only what one hears through a wall: the draughts, and who came. */
-export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean, { shown, unread }: { shown?: Effect | undefined; unread?: boolean | undefined } = {}) {
+/** The candle as it stands at that moment: burning, or with a thread of smoke, and with a hand on either side for as long as there is one. */
+function candle(g: CanvasRenderingContext2D, x: number, top: number, foot: number, burns: boolean, hand: boolean) {
+  g.lineWidth = 1.5;
+  g.strokeStyle = INK.wick;
+  g.fillStyle = INK.paper;
+  g.fillRect(x - 5, top, 10, foot - top);
+  g.strokeRect(x - 5, top, 10, foot - top);
+  g.beginPath();
+  g.moveTo(x, top);
+  g.lineTo(x, top - 4);
+  if (!burns) g.bezierCurveTo(x - 6, top - 9, x + 6, top - 12, x, top - 18);
+  g.stroke();
+  if (burns) {
+    g.fillStyle = '#f08a24';
+    g.beginPath();
+    g.moveTo(x, top - 19);
+    g.bezierCurveTo(x + 8, top - 9, x + 6, top - 2, x, top - 2);
+    g.bezierCurveTo(x - 6, top - 2, x - 8, top - 9, x, top - 19);
+    g.fill();
+    g.stroke();
+  }
+  if (!hand) return;
+  g.strokeStyle = INK.hand;
+  g.lineWidth = 4;
+  for (const side of [-1, 1]) { g.beginPath(); g.arc(x, top - 7, 13, side < 0 ? 2.3 : -0.8, side < 0 ? 3.9 : 0.8); g.stroke(); }
+}
+
+/** `shown` is what a card does to an evening that would show it up. With `unread` there is only what one hears through a wall: the draughts, and who came. `goes` is where the candle stands on an evening that is going by, or that is being looked at, and `mist` hides what has not been yet. */
+export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean, { shown, unread, goes, mist }: { shown?: Effect | undefined; unread?: boolean | undefined; goes?: Moment | undefined; mist?: boolean } = {}) {
   const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
   if (!isSharp(canvas)) sharpen(canvas);
   const g = canvas.getContext('2d')!;
@@ -230,5 +258,11 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   if (cursor !== undefined) {
     g.fillStyle = 'rgb(36 26 46 / 0.6)';
     g.fillRect(x(cursor) - 1, 0, 2, tall);
+  }
+  if (goes) {
+    const [mid, i] = [Math.max(16, Math.min(w - 16, x(goes.t))), lookAt(goes.t + (goes.done ? STEP : -STEP))];
+    g.fillStyle = 'rgb(253 243 214 / 0.86)';
+    if (mist) g.fillRect(x(goes.t), 0, w - x(goes.t), tall);
+    candle(g, mid, Math.max(21, y(seen(n, 'wax')[i] as number)), tall, seen(n, 'lit')[i] !== 'out' && (goes.done || !outs(n).some((t) => t <= goes.t && t > goes.t - 2 * STEP)), seen(n, 'hand')[i] === 'up');
   }
 }

@@ -32,6 +32,18 @@ export const placeOf = (k: Sense, v: number): number => Math.min(1, COUNTED[k] ?
 /** Where the hem is of a curtain that covers whatever is under this number, or whatever is not. */
 export const hemOf = (k: Sense, v: number): number => (COUNTED[k] ? v / COUNTED[k] : v / 1000);
 
+/** Marks that lie too close to be told apart make room for each other, in their order, between the two hems that they lie between: which side of a curtain they are on has to be seen. */
+export function apart(all: readonly number[], from: number, to: number, wide: number): number[] {
+  const gap = Math.min(wide, (to - from) / Math.max(1, all.length - 1));
+  const order = all.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+  const at: number[] = [];
+  let last = -Infinity;
+  for (const { x, i } of order) last = at[i] = Math.max(from, x, last + gap);
+  let next = to + gap;
+  for (const { i } of order.reverse()) next = at[i] = Math.min(at[i]!, next - gap);
+  return at;
+}
+
 /** The nearest place at which a curtain can hang. */
 export const nearest = (stops: readonly Stop[], x: number): Stop | undefined => stops.reduce<Stop | undefined>((best, s) => (!best || Math.abs(s.x - x) < Math.abs(best.x - x) ? s : best), undefined);
 /** Which of the two a finger takes hold of: the one whose hem is nearer. One that cannot hang anywhere is not there. */
@@ -92,11 +104,18 @@ export function paintLine(canvas: HTMLCanvasElement, k: Sense, lanes: number, ma
   // Several of one kind stand beside each other.
   const count = new Map<string, number>();
   const all = marks.map((m) => { const id = `${m.lane} ${m.v}`; const n = count.get(id) ?? 0; count.set(id, n + 1); return { ...m, n }; });
-  for (const { lane, v, no, idle, lit, n } of all) {
+  const rings = all.map((m) => ({ ...m, r: m.idle ? 1.2 : m.lane === 0 ? 3.6 : 2.6, cx: x(placeOf(k, m.v)) }));
+  // Among numbers every tenth is a place of its own, since a curtain hangs at a tenth.
+  const tenthOf = (v: number) => Math.min(9, Math.floor(v / 100));
+  if (!COUNTED[k]) for (let lane = 0; lane < lanes; lane++) for (let i = 0; i < 10; i++) {
+    const some = rings.filter((m) => m.lane === lane && tenthOf(m.v) === i);
+    const r = Math.max(0, ...some.map((m) => m.r));
+    apart(some.map((m) => m.cx), x(i / 10) + r + 2, x((i + 1) / 10) - r - 1, 2 * r + 1.6).forEach((cx, j) => { some[j]!.cx = cx; });
+  }
+  for (const { lane, v, no, lit, n, r, cx: mid } of rings) {
     const many = count.get(`${lane} ${v}`)!;
     const [from, room] = [x(hemOf(k, v)) + 5, (w - 2 * EDGE) / parts - 10 - (words ? 24 : 0)];
-    const cx = COUNTED[k] ? from + room / 2 + (n - (many - 1) / 2) * Math.min(7, room / many) : x(placeOf(k, v)) + n * 2;
-    const r = idle ? 1.2 : lane === 0 ? 3.6 : 2.6;
+    const cx = COUNTED[k] ? from + room / 2 + (n - (many - 1) / 2) * Math.min(8, room / Math.max(1, many - 1)) : mid;
     if (lit) { g.fillStyle = '#ffb83d'; g.beginPath(); g.arc(cx, y(lane), r + 3.4, 0, 7); g.fill(); }
     g.beginPath();
     g.arc(cx, y(lane), r, 0, 7);

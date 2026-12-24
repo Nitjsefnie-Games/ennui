@@ -5,10 +5,11 @@ import { passes } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
+import { apart, hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
 import { cardBy, changesOf, FEW, plain, readingOf, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, READ, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
+import { actsOf, momentOf } from '../src/pastimes/understudy/goes.ts';
 import { stopsOf, turn } from '../src/pastimes/understudy/lines.ts';
 import { asItWent } from '../src/pastimes/understudy/own.ts';
 import { backsOf, doorOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
@@ -1027,4 +1028,34 @@ test.each(['v13-pastime-8', 'v13-pastime-8-after', 'v11-pastime-8'])('whoever le
   const { kind } = at(life).tonight!.goal;
   expect(at(life).before).toBe(kind);
   expect(at(on(deed(life, 'leave'))).tonight!.goal.kind).not.toBe(kind);
+});
+
+describe('an evening that goes by before somebody who is new next door', () => {
+  const life = games[0]![0]!;
+  const acts = actsOf(live(beside(life), at(life).tonight!, at(life).wall));
+  /** Every look at it until it is over. */
+  const looks = (jumps: boolean) => { const all = []; for (let ms = 0, m; (m = momentOf(acts, ms, jumps)); ms += 50) all.push(m); return all; };
+
+  test('goes from card to card, each of them at the minute at which it does something, and is over within a quarter of a minute', () => {
+    for (const jumps of [false, true]) {
+      const all = looks(jumps);
+      expect(all.length * 50).toBeLessThan(15_000);
+      expect(all.map((m) => m.t)).toEqual(all.map((m) => m.t).toSorted((a, b) => a - b));
+      expect(new Set(all.map((m) => m.h)).size).toBeGreaterThan(3);
+      for (const m of all) if (m.h > 0) expect(acts).toContainEqual({ at: m.t, h: m.h });
+    }
+  });
+  test('stands still at each of them where nothing is to move', () => {
+    for (const m of looks(true)) expect(acts.map((a) => a.at)).toContain(m.t);
+  });
+});
+
+test('marks that lie on top of each other make room, in their order, and none of them leaves its place between two hems', () => {
+  expect(apart([10, 40], 0, 50, 8)).toEqual([10, 40]);
+  expect(apart([20, 20, 20], 0, 50, 8)).toEqual([20, 28, 36]);
+  expect(apart([49, 48], 0, 50, 8)).toEqual([50, 42]);
+  const many = apart([5, 5, 5, 5, 5, 5], 0, 20, 8);
+  expect(Math.min(...many)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...many)).toBeLessThanOrEqual(20);
+  expect(new Set(many).size).toBe(6);
 });
