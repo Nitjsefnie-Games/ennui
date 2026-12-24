@@ -48,8 +48,8 @@ export interface Tasks {
   was: Tally | null;
   last: Outcome | null;
   slate: Slate;
-  /** What had been lent for the night that ended then and was what somebody wanted: it can still be kept. */
-  loan: { drafts: HabitDraft[]; to: Tick } | null;
+  /** What had been lent for the last night, if that was what somebody wanted: until there has been another it can still be kept. */
+  loan: HabitDraft[];
   /** For as long as nobody is there: the numbers of the habits that are lent, and of those that rest for it. */
   out: { lent: number[]; rest: number[] } | null;
   /** Up to the end of which night all of this has been judged. */
@@ -150,6 +150,7 @@ function judge(s: Tasks, ctx: Ctx): void {
   // It was for one night, and has to be tried again for another.
   const { lent, ...slate } = s.slate;
   s.slate = slate;
+  s.loan = [];
   const came = s.now && s.now.at <= night.from ? cameOf(s, pastimes, night) : undefined;
   if (!came || !s.now) return;
   const ok = isMet(came);
@@ -165,7 +166,7 @@ function judge(s: Tasks, ctx: Ctx): void {
     s.gifts.push(gift);
     s.last.gift = gift;
   }
-  if (lent && slate.drafts.length > 0) s.loan = { drafts: slate.drafts, to: night.to };
+  if (lent && slate.drafts.length > 0) s.loan = slate.drafts;
   Object.assign(s, { now: null, tally: null, was: null, wait: NEXT, slate: CLEAN() });
   meet(s, ctx);
   ctx.tell('had', 9, { what: specOf(pastimes, s.last.task)!.called(s.last.task.d) });
@@ -198,15 +199,15 @@ function isPlain(draft: HabitDraft | undefined, ctx: Ctx): boolean {
   return !!draft && draft.id === undefined && Array.isArray(draft.ifs) && Array.isArray(draft.dos) && !!draft.when && refusal(life, pastimes, draft, 0) === undefined;
 }
 
-const EMPTY: Omit<Tasks, 'at' | 'slate'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, loan: null, out: null, gifts: [], marks: 0, egg: 0, about: '' };
+const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
   id: TASKS, no: -97, name: 'Asked for', v: 1, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
-  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
+  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
   /** What has been left goes along, and who has had what. */
-  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, slate: CLEAN(), at: 0 }),
+  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, loan: [], slate: CLEAN(), at: 0 }),
 
   /** What is lent takes no room in the mind, costs nothing, and is there only while nobody is. */
   leaves(s, ctx) {
@@ -333,8 +334,8 @@ export const tasks: Room<Tasks> = {
     /** Something that was lent last night has been paid for, or nobody wants it. */
     keep: {
       say: 'have done with what was lent', handOnly: true, light: true,
-      can: (s, { at = '' }) => at !== '' && !!s.loan?.drafts[Number(at)],
-      act: (s, { at }) => (s.loan = { ...s.loan!, drafts: s.loan!.drafts.filter((_, i) => i !== Number(at)) }, true),
+      can: (s, { at = '' }) => at !== '' && !!s.loan[Number(at)],
+      act: (s, { at }) => (s.loan = s.loan.filter((_, i) => i !== Number(at)), true),
     },
     /** Nobody asks again before they are asked to. */
     shut: {

@@ -1,6 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { OTHERS } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
+import { wasLent } from '../twists/tasks.ts';
 import type { Outcome } from './foremost.ts';
 import { harmsIn } from './harm.ts';
 import type { Hand } from './many.ts';
@@ -49,7 +50,7 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
   const what = lackedAt(book, m);
   if (what === undefined) return undefined;
   const [{ life }, left, night] = [session, session.left!, book.was!];
-  const hands = [...(book.why.did(m.p, what) ?? [])].flatMap(([id, did]): Had[] => { const x = left.habits.find((y) => y.id === id); return x ? [{ x, did }] : []; }).sort((a, b) => b.did!.n - a.did!.n);
+  const hands = [...(book.why.did(m.p, what) ?? [])].flatMap(([id, did]): Had[] => { const x = left.habits.find((y) => y.id === id); return x && !wasLent(left, id) ? [{ x, did }] : []; }).sort((a, b) => b.did!.n - a.did!.n);
   if (hands.length === 0) return undefined;
   const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
   const asked = [...new Set([...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
