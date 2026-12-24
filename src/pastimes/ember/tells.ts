@@ -1,6 +1,7 @@
 import type { Life } from '../../core/types.ts';
-import { CALLED, type Hall, type Mood, type Picture, type Play, THEIRS } from './hall.ts';
+import { asked, CALLED, type Hall, type Mood, type Picture, type Play, SIZES, THEIRS, WHO } from './hall.ts';
 import { JOKES } from './jokes.ts';
+import { HIGHEST, WISHES, wanted, wishOf } from './roofs.ts';
 import type { Ember } from './rules.ts';
 
 /** What is said while somebody holds up their hands. All of it is read off the state, and none of it says what it goes by. */
@@ -48,8 +49,6 @@ const YAWNS: Readonly<Record<NonNullable<Picture['why']>, readonly string[]>> = 
 const AHEAD = [
   'Down there somebody has seen you go on like that before, and has put up a hand first: {x}.', '“Now comes {x},” says one of those on the chairs, and holds it up before you can.', 'One of them was quicker than you, and it is {x}. You always go on like that, and by now they know it.',
 ];
-/** Those who live down there, by what one can see of them. */
-export const WHO = ['the one with the tall hat', 'the one with the bun', 'the one with the hood', 'the child', 'the one with the beard', 'the tall one', 'the one with the plaits', 'the one with the pipe', 'the one with the feather', 'the round one', 'the one with the stick', 'the one with the scarf'] as const;
 const GOES = ['{x} has gone home.', '{x} has got up, on the tips of their toes, so that everybody has noticed.', '{x} has remembered something on the stove.', '{x} is stretching their legs, down the road.'];
 const KNOWS = ['{x} has seen it before.', '{x} yawns.', '{x} says how it goes on.', '{x} knows that one.'];
 const DOOR = ['Somebody has looked round at the door.', 'One of them shifts on the chair.', 'Somebody feels for their hat.'];
@@ -84,23 +83,70 @@ const ENDS: Readonly<Record<Mood, readonly string[]>> = {
 };
 /** Why there are not more of them. */
 const WHY = {
-  bored: ['They had been waiting for that.', 'Most of it they had not seen, with their eyes shut.', 'They thank you, as one does.', 'It might have ended a little sooner.'],
+  bored: ['They had been waiting for that.', 'Most of it they had not seen, with their eyes shut.', 'They thank you, as one does.', 'It was over some time before that, says somebody.'],
   late: ['Half of them had their hats on.', 'They had been sitting for longer than the chairs are made for.', 'It had been over for a while, down there.', 'Somebody has had to be woken for the end.'],
   same: ['They had seen it coming: the last one ended just like that.', 'It ended like the one before, and they had their coats on.', 'They have been sent home on the same foot twice running.'],
   some: ['', 'It was all of one kind, says somebody, and does not mean it badly.', ''],
   all: ['There was everything in it.', 'They have been frightened, and have laughed, and have been quiet, and all for one evening.', 'Nobody could say which part they liked best, and they go on about it until late.', 'It had a beginning and a middle, too.'],
 } as const;
+/** The same where there is something to be learnt from it: over which picture it had been worth most. */
+const PEAK = ['It would have been a good one if it had ended over {x}.', 'They will talk of {x}, and not of what came after it.', 'Over {x} it had been nearly perfect, and then it went on.'];
+/** What the lamps are good for. */
+const GOOD = [['Your flame stands a little taller for it.', 'For as long as it burns your candle has it easier.'], ['Your flame stands a little taller for each of them.', 'For as long as they burn your candle has it easier.']] as const;
 const LAMPS = ['Nobody has left a lamp in the window.', 'There is one lamp in a window.', 'There are two lamps in the windows.', 'In three windows there is a lamp.', 'They have left four lamps burning.', 'Five of the windows are bright.', 'There is hardly a dark window.', 'Every window down there has a lamp in it.'];
 
+/** What has come of what somebody had asked for, and what stands on a roof since then. */
+function left({ over }: Hall): string {
+  const { roof, wish, row } = over!;
+  const x = CALLED[row.at(-1)!.what];
+  const by = roof !== undefined && wishOf(roof);
+  if (by) return fill(`{x} has had an evening ${by.one}, and puts up ${x} on the roof.`, WHO[by.who]!);
+  const asked = wish && WISHES.find((y) => y.who === wish.who);
+  const no = asked ? fill(wish.came === 'poor' ? `It was one ${asked.one}, says ${WHO[wish.who]}, and not much of an evening.` : `{x} had wanted one ${asked.one}.`, WHO[wish.who]!) : '';
+  return [no, roof === HIGHEST && `It was the best one so far: they put up ${x} on the highest roof.`].filter(Boolean).join(' ');
+}
+/** Letters that a phone has room for when it is over. */
+const ROOM = 290;
 /** How it has ended, and what has come of it. */
-function ends({ over, plays }: Hall): string {
-  const { how, mood, same, late, bored, lamps, had } = over!;
-  const lit = LAMPS[lamps]!;
+function ends(hall: Hall): string {
+  const { how, mood, same, late, bored, lamps, had, peak } = hall.over!;
+  const { plays } = hall;
+  const lit = lamps < hall.lamps ? 'No window is bright that was not so before.' : LAMPS[lamps]!;
+  const good = lamps > 0 && lamps >= hall.lamps && nth(GOOD[lamps > 1 ? 1 : 0], plays);
+  const came = left(hall);
+  /** What the lamps are good for is left out where there is no room for it beside what is new. */
+  const all = (first: string, why: string | false = false) => [[first, why, lit, good, came], [first, why, lit, came]].map((x) => x.filter(Boolean).join(' ')).find((x, i) => i > 0 || x.length <= ROOM)!;
   if (how === 'empty') return 'The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.';
-  if (how === 'dark') return mood === 'gasp' && !bored ? `The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught. ${lit}` : `The light goes out, and that was that. One hears them look for their chairs, and find each other’s. ${lit}`;
+  if (how === 'dark') return all(mood === 'gasp' && !bored ? 'The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.' : 'The light goes out, and that was that. One hears them look for their chairs, and find each other’s.');
   if (mood === '') return `You take your hands down. They wait for it to begin. ${lit}`;
-  const why = nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
-  return [nth(ENDS[mood], plays), why, lit].filter(Boolean).join(' ');
+  const why = peak ? fill(nth(PEAK, plays), CALLED[peak]) : nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
+  // Where something has come of it, or not, that is told, and not what else could be said of it.
+  return all(nth(ENDS[mood], plays), (came === '' || !!peak) && why);
+}
+
+/** What has been asked for, for whoever looks at the page or is about to hold up their hands. */
+export const wishes = (s: Ember): string => {
+  const wish = asked(s) || s.hall.theirs ? undefined : wanted(s.hall);
+  return wish ? fill(`{x} would like one ${wish.one}`, WHO[wish.who]!) : '';
+};
+const HOW: Readonly<Record<Mood, string>> = { gasp: 'on a gasp', laugh: 'on a laugh', hush: 'so quietly that one could hear the wick' };
+/** What there is to be seen of a house on the wall, for whoever presses it. */
+export function house({ hall }: Ember, i: number): string {
+  const { best, roofs } = hall;
+  const [what, wish] = [roofs[i], wishOf(i)];
+  if (!wish) return best && what ? `Nobody lives in the highest house. On its roof there is ${CALLED[what]}, which turns with the draught: that is what the best evening so far has ended with, ${SIZES[best.size]!.say}${best.mood ? `, and ${HOW[best.mood]}` : ''}. They say that it cannot get any better, and have left the ladder where it is.`
+    : 'Nobody lives in the highest house. They say that its roof is being kept for something.';
+  const who = WHO[wish.who]!;
+  return what ? fill(`{x} lives here, and has had an evening ${wish.one}. What it ended with stands on the roof: ${CALLED[what]}. It turns when a draught comes, and people ask about it.`, who)
+    : best ? fill(`{x} lives here, and would like an evening ${wish.one}. There is nothing on the roof yet.`, who) : fill(`{x} lives here.`, who);
+}
+const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'All seven'];
+/** What the bright windows are there for, and for how long yet. */
+export function windows({ hall: { lamps, burn } }: Ember): string {
+  if (lamps === 0) return 'All of the windows are dark. After a good evening they leave a lamp there for you, and your flame stands taller for as long as it burns.';
+  const soon = burn <= 45;
+  return lamps === 1 ? `One window is bright since you held up your hands for them. Your flame stands a little taller for it, for as long as it burns.${soon ? ' That will not be long now.' : ''}`
+    : `${NUMBER[lamps]} windows are bright since they were shown something. Your flame stands a little taller for each of them, for as long as it burns.${soon ? ' They have begun to go out, one after the other.' : ''}`;
 }
 export const NEWS: Readonly<Record<NonNullable<NonNullable<Hall['over']>['news']>, string>> = {
   chairs: 'They are going from door to door to borrow chairs. There were some down there who had nothing to sit on.',

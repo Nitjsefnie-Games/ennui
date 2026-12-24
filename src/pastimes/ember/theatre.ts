@@ -1,5 +1,7 @@
 import type { Got, Shape, Size } from './hall.ts';
 import { figure } from './hands.ts';
+import type { Roofs } from './roofs.ts';
+import { vanes } from './shadows.ts';
 
 /** The wall as it is while somebody holds up their hands: roofs, those who sit before them, and what is larger than either. */
 export interface Scene {
@@ -22,10 +24,13 @@ export interface Scene {
   theirs?: number;
   /** What stands on the sign, once there is one. */
   sign: Shape | '' | undefined;
+  /** What evenings before this one have left on the roofs, and whether a draught is coming. */
+  roofs: Roofs;
+  windy: boolean;
 }
 
 /** Roofs on both sides of an empty place: the middle, the width and the height, in thousandths of the wall. */
-const ROOFS = [[52, 96, 210], [142, 84, 300], [226, 78, 190], [304, 70, 250], [700, 74, 230], [786, 86, 310], [880, 104, 220]] as const;
+const ROOFS = [[52, 96, 210], [142, 84, 300], [226, 78, 190], [304, 70, 310], [700, 74, 230], [786, 86, 250], [880, 104, 220]] as const;
 /** In which order the lamps are lit. */
 const ORDER = [3, 4, 1, 5, 2, 6, 0];
 /** How tall each of the pictures is, of all the room there is. */
@@ -44,6 +49,7 @@ export function theatre() {
   let walkers: Walker[] = [];
   const lit = ROOFS.map(() => 0);
   let empty = true;
+  const vane = vanes();
 
   /** `strength` is how dark a shadow is by this light, and `lean` how far the flame bends it. */
   return function draw(g: CanvasRenderingContext2D, scene: Scene, box: { w: number; top: number; floor: number }, light: { strength: number; lean: number; flicker: number; lamp: (much: number) => string }, t: number, dt: number, calm: number) {
@@ -102,6 +108,8 @@ export function theatre() {
       g.lineTo(cx + half + tilt * 0.6, back - roof * 0.62);
       g.lineTo(cx + half, back + 2);
       g.fill();
+      const stands = scene.roofs[i];
+      if (stands) vane(g, i, stands, cx + tilt, back - roof, high * 0.11, scene.windy, t * calm, dt, ink(0.95));
       const pane = half * 0.42;
       if (lit[i]! > 0.02) {
         const glow = g.createRadialGradient(cx + tilt * 0.3, back - roof * 0.36, 1, cx + tilt * 0.3, back - roof * 0.36, pane * 4.5);

@@ -1,9 +1,10 @@
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
-import { asked, CALLED, type Got, type Picture, type Shape, type Size, SIZES, stale } from './hall.ts';
+import { asked, CALLED, lamps, type Got, type Picture, type Shape, type Size, SIZES, stale, worth } from './hall.ts';
 import { along, FIGURES, type Place } from './hands.ts';
+import { came, wanted } from './roofs.ts';
 import type { Ember } from './rules.ts';
-import { says, theirs } from './tells.ts';
+import { says, theirs, wishes } from './tells.ts';
 
 /** The same, small and still, for a button. */
 export function icon(what: Shape): SVGSVGElement {
@@ -35,6 +36,8 @@ export function show(host: Host, close: () => void): { el: HTMLElement; update(s
   };
   const went = h('ol', { class: 'went', 'aria-label': 'So far' });
   const words = h('p', { class: 'happens', role: 'status' });
+  /** What somebody would like tonight: struck out once it cannot be that any more, and bright for as long as it would be if it ended now. */
+  const wish = h('p', { class: 'wished' }, h('span', {}), h('span', { class: 'unseen' }));
   const sizes = SIZES.map(({ value, say }) => h('button', { class: 'near', onclick: (e: Event) => press(e, 'hold', { how: value }) }, say));
   const near = h('div', { class: 'nears', role: 'group', 'aria-label': 'How near the flame' }, ...sizes);
   const made = h('div', { class: 'makes', role: 'group', 'aria-label': 'What your hands make' });
@@ -42,7 +45,7 @@ export function show(host: Host, close: () => void): { el: HTMLElement; update(s
   const again = h('button', { class: 'enough', onclick: () => host.deed(asked(state()) ? 'sit' : 'raise', { whom: 'them' }) });
   /** It is they who show something, and somebody else who sits there. */
   const feels = h('div', { class: 'nears', role: 'group', 'aria-label': 'What they see of you' }, ...([['gasp', 'Gasp'], ['laugh', 'Laugh'], ['hush', 'Keep still']] as const).map(([what, say]) => h('button', { onclick: () => host.deed('feel', { what }) }, say)));
-  const el = h('section', { class: 'hands', 'aria-label': 'Shadows', hidden: true }, went, words, made, near, feels, h('div', { class: 'ends' }, down, again));
+  const el = h('section', { class: 'hands', 'aria-label': 'Shadows', hidden: true }, wish, went, words, made, near, feels, h('div', { class: 'ends' }, down, again));
   down.addEventListener('click', () => { const { play } = state().hall; if (play) host.deed('lower'); if (!play || play.n === 0) close(); });
   let dealt = '';
   let rows = '';
@@ -73,6 +76,14 @@ export function show(host: Host, close: () => void): { el: HTMLElement; update(s
     }
     sizes.forEach((b, i) => { b.setAttribute('aria-pressed', String(!!play && play.what !== '' && play.size === i)); b.disabled = !play || play.what === ''; known(b, !!play && play.what !== '' && stale(s, play.what, i as Size)); });
     near.hidden = made.hidden = !play;
+    const wants = play && wanted(s.hall);
+    wish.hidden = !wants;
+    if (wants) {
+      const so = play.n === 0 ? '' : wants.off?.(play) ? 'off' : came(wants, play, lamps(worth(s.hall, play, 'down'))) === 'got' ? 'met' : '';
+      const say = [`${wishes(s)}.`, { '': '', off: ' It is not going to be that any more.', met: ' It would be that, if it ended now.' }[so]];
+      if (wish.textContent !== say.join('')) wish.replaceChildren(h('span', {}, say[0]!), h('span', { class: 'unseen' }, say[1]!));
+      wish.className = `wished ${so}`;
+    }
     const shown = s.hall.theirs;
     feels.hidden = !shown;
     el.classList.toggle('sits', !!shown);

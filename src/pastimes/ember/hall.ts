@@ -2,6 +2,7 @@ import type { Ctx, DeedSpec, Option, SenseSpec, SignalSpec, TaleSpec } from '../
 import { ending, POLITE } from './end.ts';
 import { flame } from './kinds.ts';
 import type { Ember } from './rules.ts';
+import { allUp, came, noRoofs, putsUp, wanted, WISHES, type Best, type Came, type Roofs } from './roofs.ts';
 import { byThis, tell } from './tongue.ts';
 import { has, hears } from '../tongue.ts';
 
@@ -68,6 +69,8 @@ export interface Play {
   reply: number;
   replies: number;
   row: Picture[];
+  /** The picture over which it was worth most to have ended it, and what it would have been worth. */
+  peak?: { what: Shape; worth: number };
 }
 export type How = 'down' | 'empty' | 'dark';
 export interface Hall {
@@ -98,19 +101,22 @@ export interface Hall {
   ended: Mood | '';
   play: Play | null;
   /** What came of the last one, for as long as nobody has begun another. */
-  over: { how: How; worth: number; lamps: number; news?: (typeof TELLS)[number]; folk: number[]; mood: Mood | ''; had: number; same: boolean; late: boolean; bored: boolean; row: Picture[] } | null;
+  over: { how: How; worth: number; lamps: number; news?: (typeof TELLS)[number]; folk: number[]; mood: Mood | ''; had: number; same: boolean; late: boolean; bored: boolean; row: Picture[]; peak?: Shape; roof?: number; wish?: { who: number; came: Came } } | null;
   /** How often each kind of thing has been said. */
   said: Partial<Record<Got | Stir | NonNullable<Picture['why']>, number>>;
-  /** Lamps that they have left in their windows, and for how many beats. */
+  /** Lamps that they have left in their windows, and for how many beats until one of them goes out. */
   lamps: number;
   burn: number;
+  /** The best evening so far, and what stands on each of the roofs. */
+  best: Best | null;
+  roofs: Roofs;
 }
 /** Beats of an absence before they sit down for the first time, and then between two evenings. */
 const FIRST = 360;
 const EVENING = 1080;
 /** How many live down there. */
 export const VILLAGE = 12;
-export const noHall = (): Hall => ({ open: false, plays: 0, folk: [0, 1, 2], visits: Array<number>(VILLAGE).fill(0), dealt: {}, worn: {}, known: [], after: {}, said: {}, fame: 0, theirs: null, seen: false, sat: 0, next: FIRST, ended: '', play: null, over: null, lamps: 0, burn: 0 });
+export const noHall = (): Hall => ({ open: false, plays: 0, folk: [0, 1, 2], visits: Array<number>(VILLAGE).fill(0), dealt: {}, worn: {}, known: [], after: {}, said: {}, fame: 0, theirs: null, seen: false, sat: 0, next: FIRST, ended: '', play: null, over: null, lamps: 0, burn: 0, ...noRoofs() });
 
 /** Whom each of them would run from: whatever turns into one of these is a fright, and the other way round it is a joke. */
 const RUNS: Readonly<Record<string, readonly Shape[]>> = {
@@ -143,7 +149,9 @@ const PLAY = 300;
 const HOUR = 6000;
 /** By so low a flame there is not much to be seen. */
 const PALE = 330;
+/** Beats for which all of the lamps burn, and between two of them that go out after that. */
 const LAMPS = 360;
+const NEXT = 45;
 
 const clock = (s: Ember): number => s.hall.plays * PLAY + s.said.company;
 /** How often this one of them has seen that. */
@@ -253,6 +261,7 @@ function turns(s: Ember, ctx: Ctx, what: Shape, size: Size) {
   else if (got !== 'murmur') feels(play, got);
   if (restless(play) > 0 && !play.row.some((x) => x.door)) picture.door = true;
   moves(s, ctx, picture, it);
+  peaks(s.hall, play);
   if (play.folk.length === 0) over(s, ctx, 'empty');
   else if (loud && play.hand && stageOf(s.hall) > 2 && play.replies < (s.hall.seen ? 3 : 1)) play.reply = THINKS;
 }
@@ -305,10 +314,17 @@ export function worth(hall: Hall, play: Play, how: How): number {
   if (how === 'dark') return play.mood === 'gasp' && !bored ? all * 2 : all >> 1;
   return bored || restless(play) === 2 || play.mood === hall.ended ? all >> 1 : all;
 }
+/** It is remembered over which picture it would have been worth most. */
+function peaks(hall: Hall, play: Play) {
+  const much = worth(hall, play, 'down');
+  if (much > (play.peak?.worth ?? 0)) play.peak = { what: play.row.at(-1)!.what, worth: much };
+}
 /** What it takes for each lamp: the first is soon lit, and the last seldom. */
 const LIGHTS = [5, 12, 20, 29, 39, 50, 62] as const;
 export const lamps = (much: number): number => LIGHTS.filter((x) => much >= x).length;
 
+/** Those who live down there, by what one can see of them. */
+export const WHO = ['the one with the tall hat', 'the one with the bun', 'the one with the hood', 'the child', 'the one with the beard', 'the tall one', 'the one with the plaits', 'the one with the pipe', 'the one with the feather', 'the round one', 'the one with the stick', 'the one with the scarf'] as const;
 /** Whoever has seen it in a life before hears of it in other words. */
 const news = (ctx: Ctx, kind: string, w: number) => ctx.tell(ctx.again > 0 ? `${kind}-again` : kind, w);
 /** It is over, and this is what it was worth. */
@@ -334,9 +350,19 @@ export function over(s: Ember, ctx: Ctx, how: How) {
   }
   // Whoever has yawned at it does not know how it ended.
   hall.ended = bored ? '' : play.mood;
-  hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row };
+  const wish = wanted(hall);
+  const again = hall.best !== null;
+  const roof = putsUp(hall, play, how, much, lit);
+  hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row,
+    ...(play.peak && lamps(play.peak.worth) > lit && { peak: play.peak.what }), ...(roof !== undefined && { roof }), ...(wish && { wish: { who: wish.who, came: came(wish, play, lit) } }) };
   // What a lamp is there for nobody can see.
   if (lit > 0 && ctx.first('rule', 'hall-lamp')) news(ctx, 'hall-lamp', 12);
+  if (roof !== undefined) {
+    const by = WISHES.find((x) => x.house === roof);
+    ctx.first('rule', by ? `hall-roof-${roof}` : 'hall-best');
+    tell(s, ctx, by ? 'roof' : 'best', 9, undefined, { what: CALLED[play.row.at(-1)!.what], ...(again && { again: 1 }), ...(by && { who: WHO[by.who]!, one: by.one }) });
+    if (by && allUp(hall)) news(ctx, 'hall-roofs', 16);
+  }
   const was = stageOf(hall);
   hall.fame += Math.max(Number(play.n > 2 && how !== 'empty'), lit);
   const is = stageOf(hall);
@@ -344,7 +370,7 @@ export function over(s: Ember, ctx: Ctx, how: How) {
     hall.over.news = TELLS[is - 1]!;
     ctx.first('rule', `hall-${TELLS[is - 1]}`);
     news(ctx, `hall-${TELLS[is - 1]}`, 12);
-  } else if (how !== 'empty') tell(s, ctx, 'shown', 4, undefined, { what: CALLED[play.row.at(-1)!.what], lamps: lit });
+  } else if (roof === undefined && how !== 'empty') tell(s, ctx, 'shown', 4, undefined, { what: CALLED[play.row.at(-1)!.what], lamps: lit });
 }
 
 /** What the hands could make: what has been met on this page, and one or two things from each other place that is open. */
@@ -518,9 +544,9 @@ export const hallSenses: Readonly<Record<string, SenseSpec<Ember>>> = {
 /** What of all that is there to be written on a card is met by whoever holds up their hands. */
 const MET = ['sit', 'murmur', 'gasp', 'laugh', 'hush', 'yawn'] as const;
 
-/** The lamps in the windows burn down. */
+/** The lamps in the windows burn down, and go out one after the other. */
 function burns(hall: Hall) {
-  if (--hall.burn === 0) hall.lamps = 0;
+  if (--hall.burn === 0 && --hall.lamps > 0) hall.burn = NEXT;
 }
 /** One more beat with somebody there. */
 export function company(s: Ember, ctx: Ctx): void {
@@ -573,6 +599,20 @@ export const hallTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'hall-answer-again': { say: [() => 'A hand has gone up on one of the chairs. It is held just as you hold yours, with the thumb a little too far out, and that is not a thing that one can learn in one life.'] },
   'hall-ask-again': { say: [() => 'The chair in the middle has been turned round. They have dusted it, and nobody has asked you anything yet. You know what is played there. They know that you know, and are nervous all the same.'] },
   'hall-seen-again': { say: [() => 'It is the same play, about the same somebody. There were more hands in it this time, and one of them was waving. You could not say at whom, and you have waved back.'] },
+  best: { many: 'evenings on the wall that were the best so far', say: [
+    () => 'What the evening ended with stands on the highest roof now, and turns with the draught.',
+    has('again', ({ what }) => `On the highest roof there is ${what} now. What stood there before is somebody’s doorstop.`),
+    has('what', ({ what }) => `There is ${what} on the highest roof. Whoever was not there is told that one had to have been.`),
+    has('again', () => 'They have put something new on the highest roof, and say that this one stays. They said so the last time.'),
+  ] },
+  roof: { many: 'evenings that somebody had asked for', say: [
+    () => 'Somebody has had the evening that they had wished for, and is on the roof, asking whether it is straight.',
+    has('who', ({ who, what }) => `One could hear a saw for a while, and now ${what} turns on the roof of ${who}.`),
+    has('who', ({ who, what }) => `There is ${what} on one more of the roofs, and ${who} stands under it, and is not going in yet.`),
+    has('who', ({ who, one, what }) => `One ${one}, at last. To prove it ${who} has put up ${what} on the roof.`),
+  ] },
+  'hall-roofs': { say: [() => 'There is something on each of the roofs down there now. When a draught comes in all of them turn, and for as long as it lasts they look the same way. It is not where the wind goes. It is towards you.'] },
+  'hall-roofs-again': { say: [() => 'Something turns on every one of the roofs. They have not asked for anything else, and look after them when it rains. It does not rain there. They say that this only shows how well they are looked after.'] },
   shown: { many: 'times that you held something up for them', say: [
     () => 'You have held up your hands for them. When you take them down again you do not know for a moment where one puts them.',
     has('what', ({ what }) => `You held up your hands for them. The last of it was ${what}, and they have taken it home.`),
