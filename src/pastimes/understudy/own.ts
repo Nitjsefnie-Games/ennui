@@ -18,8 +18,8 @@ export interface Own {
   /** What they had written, and on which card. */
   id: number;
   key: string;
-  /** What the player has said it was, and was not, the last one last. */
-  wrong: { id: number; key: string }[];
+  /** What the player has said last that it was, and was not. */
+  wrong: { id: number; key: string } | null;
   /** They have it from the player. */
   yours: boolean;
   done: 'found' | 'told' | null;
@@ -124,7 +124,7 @@ const LATELY = 4;
 const LEAVES = 4;
 /** So many evenings are looked at in a beat. */
 const A_BEAT = 3;
-/** From here on down are the numbers of evenings that nobody has seen next door. */
+/** From here on down are the numbers of evenings that nobody has seen next door, each by its seed, so that no two are taken for one. */
 export const BEFORE = -10;
 /** Goes on looking. `from` gives an evening by its number. With `easy` it is one that the evening says by itself. */
 export function seek(beside: Beside, l: Seeking, { from, learnt, lately, easy }: { from: (i: number) => Evening; learnt: readonly string[]; lately: readonly string[]; easy: boolean }): Ready | null {
@@ -141,7 +141,7 @@ export function seek(beside: Beside, l: Seeking, { from, learnt, lately, easy }:
   if (l.leaves.length < LEAVES) {
     // An odd number is an evening that has never been next door.
     const e = burning((i) => from(2 * i + 1), 'at');
-    if (e) l.leaves.push({ ...e, n: Math.min(BEFORE, ...l.leaves.map((x) => x.n)) - 1 });
+    if (e) l.leaves.push(e);
     if (l.leaves.length === LEAVES) l.at = 0;
     return null;
   }
@@ -185,6 +185,7 @@ export function against(beside: Beside, o: Pick<Own, 'wall' | 'e' | 'id' | 'key'
 export function choose(beside: Beside, { wall, id, e: on }: Own, from: readonly Evening[], how: string, saved: Readonly<Record<string, number>>): number {
   const h = wall.find((c) => c.id === id)!;
   const shows = (e: Evening) => { const was = live(beside, e, wall); return waysOf(beside, on, wall, h).filter((w) => !holds(was, glance(beside, e, wall, withWay(wall, id, w.draft), was))).length; };
-  const all = from.map((e) => (how === '@last' ? e.n : how === '@saved' ? saved[e.n] ?? 0 : shows(e)));
+  if (how === '@last') return 0;
+  const all = from.map((e) => (how === '@saved' ? saved[e.n] ?? 0 : shows(e)));
   return all.indexOf(Math.max(...all));
 }

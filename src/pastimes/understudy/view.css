@@ -99,12 +99,9 @@
 /* All that a card could ask, one line for each thing, with a curtain to be drawn in from either side. */
 .nextdoor .lines { flex: none; display: flex; flex-direction: column; gap: 3px; user-select: none; -webkit-user-select: none; }
 .nextdoor .lines[hidden], .nextdoor .whens[hidden] { display: none; }
-/* What can do nothing tonight needs no more room than it takes to see that. */
 .nextdoor .line { display: flex; gap: 4px; height: 46px; }
-.nextdoor .line.pale { height: 30px; }
 .nextdoor .line .sensed { flex: 0 0 66px; min-height: 0; padding: 0 2px; font-size: 0.82rem; line-height: 1.1; }
 .nextdoor .line .sensed small { display: block; font-size: 0.7rem; }
-.nextdoor .line.pale .sensed small { display: none; }
 .nextdoor .line .sensed small:empty { display: none; }
 .nextdoor .line.changed .sensed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
 .nextdoor .line.pale .sensed, .nextdoor .whens .pale { color: var(--dim); background: var(--bare); border-style: dashed; }
@@ -133,8 +130,8 @@
   [data-pastime='understudy']:has(.nextdoor[data-is='before'], .nextdoor[data-is='over']) > :is(.offers, .bar) { display: none; }
   .nextdoor[data-is='before'] .eve.tonight { flex-grow: 1.6; }
   .nextdoor[data-is='before'] .papered { gap: 5px 8px; grid-auto-flow: dense; }
-  .nextdoor[data-is='before'] .pinned { min-height: 40px; padding: 7px 7px 2px; font-size: 0.75rem; }
-  .nextdoor[data-is='before'] .none { min-height: 40px; }
+  .nextdoor[data-is='before'] .pinned { min-height: 44px; padding: 7px 7px 2px; font-size: 0.75rem; }
+  .nextdoor[data-is='before'] .none { min-height: 44px; }
   /* Whoever draws has the picture before them, and all four lines. */
   .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) { gap: 4px; }
   .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) .wish { padding: 2px 8px; font-size: 0.8rem; }
@@ -144,7 +141,6 @@
   .nextdoor[data-is='writing'] .acts small { line-height: 1; }
   .nextdoor[data-is='mine writing'] .noted { display: none; }
   .nextdoor .line { height: 44px; }
-  .nextdoor .line.pale { height: 26px; }
   .nextdoor .pinned.open:has(p) { min-height: 46px; padding: 5px 4px 3px 8px; font-size: 0.84rem; line-height: 1.16; }
   /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
   .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
