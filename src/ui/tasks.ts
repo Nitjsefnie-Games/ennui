@@ -16,11 +16,11 @@ import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
-import { inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
 import { NIGHTS, times } from './decided.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
 import { sayNearer, sayTry, slateWith, stepsFrom, triesList } from './tries.ts';
-import { capital, listed, nameIn, sayWord } from './words.ts';
+import { capital, listed, nameIn, sayWord, sentencesOf } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
 
@@ -468,15 +468,19 @@ export class Nights {
     const spec = task && specOf(this.#to.game.pastimes, task);
     return spec ? { say: spec.called(task.d), n: PAYS, go: () => this.show() } : undefined;
   }
-  /** A line on the page of habits, from which it is opened. */
+  /** The line on the page of habits from which the night that is asked for is opened. */
   entry(): HTMLElement | false {
+    const now = this.#task;
+    const spec = now && specOf(this.#to.game.pastimes, now);
+    return !!spec && h('button', { class: 'wide asked-for', onclick: () => this.show() }, h('span', {}, `They ask for ${spec.called(now.d)}`), this.#isDone ? this.#inBrief() : h('small', {}, now.taken ? 'See what your habits would make of it' : 'You have not said yet whether you will see to it'));
+  }
+  /** What else leads somewhere from there, in a word or two each: what was lent and can still be kept, and the way back to nights where nobody asks for one now. */
+  ways(): HTMLElement[] {
     const s = tasksOf(this.#to.session.life);
-    const spec = s?.now && specOf(this.#to.game.pastimes, s.now);
-    const asked = s?.shut ? h('p', { class: 'asked-for' }, 'Somebody would have liked to ask you for something. ', h('button', { onclick: () => { this.#to.deed('open'); this.show(); } }, 'Ask what it was'))
-      : !!spec && h('button', { class: 'wide asked-for', onclick: () => this.show() }, h('span', {}, `They ask for ${spec.called(s!.now!.d)}`), this.#isDone ? this.#inBrief() : h('small', {}, s!.now!.taken ? 'See what your habits would make of it' : 'You have not said yet whether you will see to it'));
-    const dropped = this.#backTo(() => this.show());
-    const lent = this.#lentLast(() => {}).length > 0 && h('button', { class: 'wide asked-for', onclick: () => this.#showLoan() }, h('span', {}, 'What was lent to you last night'), h('small', {}, 'It can still be kept'));
-    return !!(asked || lent || dropped.length > 0) && h('div', {}, asked, ...dropped, lent);
+    const lent = this.#lentLast(() => {}).length - 1;
+    const way = (say: string, go: () => void) => h('button', { onclick: go }, say);
+    return [...(lent > 0 ? [way(`Lent to you: ${lent}`, () => this.#showLoan())] : []),
+      ...(s?.shut ? [way('What they would ask for', () => { this.#to.deed('open'); this.show(); })] : !this.#task && s?.dropped?.length ? [way('What they asked for before', () => this.show())] : [])];
   }
   /** On how many nights it would be so, for whoever is about to go to bed. */
   #inBrief(): HTMLElement {
@@ -688,8 +692,8 @@ export class Nights {
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 
-  /** What the last night came to for whoever had asked for one. What comes of what was `lent` is for the place where it is said what went wrong. */
-  morning(to: Tick, back: () => void): { el: HTMLElement; lent?: HTMLElement; work?: Generator<void, void> } | false {
+  /** What the last night came to for whoever had asked for one. What comes of what was `lent` is for the place where it is said what went wrong. Once the story has been `read` it is its first sentence and the numbers, with all of it behind them. */
+  morning(to: Tick, back: () => void, read = false): { el: HTMLElement; lent?: HTMLElement; work?: Generator<void, void> } | false {
     const { game, session } = this.#to;
     const last = tasksOf(session.life)?.last;
     const spec = last && last.to === to && specOf(game.pastimes, last.task);
@@ -700,17 +704,25 @@ export class Nights {
     const lent = this.#lentLast(back);
     const needs = spec.needs(d);
     const missed = came.findIndex((x) => !x.ok);
-    const stay = spec.stays?.(tasksOf(session.life)!.done[`${last.task.p}.${last.task.key}`] ?? 1);
+    const stay = ok && spec.stays?.(tasksOf(session.life)!.done[`${last.task.p}.${last.task.key}`] ?? 1);
     const line = (need: Need, i: number) => h('li', { class: came[i]!.ok ? 'met' : 'missed' }, `${need.say}: `, h('b', {}, sayCame(need, came[i]!)));
     const [gone, why] = [this.#withoutLoan(), ok ? undefined : this.#whyNot(last.task)];
     const works = [why?.work, gone?.work].filter((x) => !!x);
+    const said = ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n);
+    const cost = ok ? sayCost(took, ennui) : '';
+    // It is said again at the name of its place, so one line of it is enough beside all else that a morning has to say.
+    const stays = stay && lateFold('', 'stays');
+    if (stays) stays.tell(`${game.pastimes.get(stay.p)!.name}, from now on: ${stay.say}`);
+    const story = [
+      h('ul', { class: 'came-to' }, ...needs.map(line)), !!gift && h('p', {}, GIFT[gift]),
+      cost && h('details', { class: 'brief' }, h('summary', {}, h('span', { class: 'note' }, cost)),
+        !!ennui && h('p', {}, 'It went as you had thought it would, and there is nothing left of it to think about.'), !!took?.anew && h('p', {}, 'None of the habits was there, as it is, before they had asked.')),
+      stays && stays.el];
+    const [first, ...others] = sentencesOf(said);
     return { ...(gone && { lent: gone.el }), ...(works.length > 0 && { work: (function* () { for (const x of works) yield* x; })() }), el: h('section', { class: 'foremost asked' }, h('h3', {}, `They had asked for ${spec.called(d)}`),
-      h('p', {}, ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n)), h('ul', { class: 'came-to' }, ...needs.map(line)),
-      ok && !!took?.habits && h('p', { class: 'note' }, `It took ${took.habits === 1 ? 'one habit' : `${took.habits} habits`} and ${took.cards} cards.${took.anew ? ' None of them was there, as it is, before they had asked.' : ''}`),
-      ok && !!ennui && h('p', {}, `It went as you had thought it would, and there is nothing left of it to think about. That is ${ennui} ennui.`),
-      !!gift && h('p', {}, GIFT[gift]),
-      ok && !!stay && h('p', {}, `${game.pastimes.get(stay.p)!.name}, from now on: `, h('i', {}, stay.say)),
-      lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent to you for it, and can still be kept`), ...lent.slice(1)), why?.el,
+      ...(read ? [h('details', { class: 'brief' }, h('summary', {}, h('span', {}, first!, h('small', { class: 'came-to' }, ...needs.flatMap((x, i) => [i > 0 ? ', ' : '', `${i > 0 ? aboutOf(x) : capital(aboutOf(x))}: `, h('b', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(x, came[i]!))])))), others.length > 0 && h('p', {}, others.join(' ')), ...story)]
+        : [h('p', {}, said), ...story]),
+      lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent for it. Keep ${lent.length === 2 ? 'it' : 'any'}?`), ...lent.slice(1)), why?.el,
       !ok && !!this.#task && h('p', {}, 'There is another night tonight. ', h('button', { onclick: () => this.show() }, 'See what was in the way'))) };
   }
   /** Why the last night was none: it is held against others that begin with the same evening, and the same habits. */
@@ -749,6 +761,9 @@ export class Nights {
     })() };
   }
 }
+/** What a night that was had took, and what there was in it, in one line. */
+export const sayCost = (took: { habits: number; cards: number } | undefined, ennui = 0): string =>
+  capital([...(took?.habits ? [`${took.habits === 1 ? 'one habit' : `${took.habits} habits`}, ${took.cards} cards`] : []), ...(ennui > 0 ? [`${ennui} ennui for it`] : [])].join(', and ')) + (took?.habits || ennui > 0 ? '.' : '');
 /** What comes of doing without what was lent: the verdict first, then what somebody would mind, or else what happens more often without it, or less. */
 export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?: Often): string {
   const { better, by, torn, split, changes } = odds;

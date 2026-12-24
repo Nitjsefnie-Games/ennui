@@ -97,6 +97,9 @@ const didWhat = (t: Turn, name: (i: number) => string, foe: boolean, friend: boo
   }
 };
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'They have nothing left that you have not seen, and will come all the same.';
+
 export const skirmishView: View = {
   describe(life) {
     const s = state(life);
@@ -135,11 +138,12 @@ export const skirmishView: View = {
       choices: all.map((of) => ({ args: { of }, say: `One of those with ${BANNER_SAY[of]}`, note: ((c) => `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][c.line.length] ?? 'Several'} of them come. ${c.line.some((f) => f.large) ? 'It would be the large one.' : 'It would be whoever stands nearest.'}`)(clanOf(s, of)!) })),
     }];
   },
+  over: OVER,
   left(life) {
     const s = state(life);
     if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
     if (s.supper.hints > 0 && s.supper.friend === '' && !isDone(life, 'skirmish')) return 'One of them has counted your chairs.';
-    if (isDone(life, 'skirmish')) return 'They have nothing left that you have not seen, and will come all the same.';
+    if (isDone(life, 'skirmish')) return OVER;
     return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
 

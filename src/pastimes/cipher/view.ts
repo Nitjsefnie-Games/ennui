@@ -42,6 +42,9 @@ const BLOWS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 /** Whether anybody is there to see to it, as far as the page is concerned: somebody is looking. */
 const HERE = true;
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Everything on the wall has been said, and whoever is behind it goes on talking.';
+
 export const cipherView: View = {
   describe(life) {
     const s = state(life);
@@ -82,6 +85,7 @@ export const cipherView: View = {
     'It makes a small sound on the stone, and that is all.',
     'Whoever is behind the wall has stopped to listen, and goes on.',
   ],
+  over: OVER,
   left(life) {
     const s = state(life);
     const done = isDone(life, 'cipher');
@@ -90,7 +94,7 @@ export const cipherView: View = {
     if (s.coined.want) return s.coined.want.w === 'name' ? 'Somebody below the floor has looked for a word for themselves, and there is none.' : `Somebody ${s.below.been > 0 ? 'below the floor' : 'behind the wall'} would like to know which two signs make “${sayIt(s.coined.want.w)}”.`;
     if (s.coined.name && s.coined.visits === 0) return `Somebody is called ${sayIt(s.coined.name)} by now, and nobody has called them.`;
     if (done && s.below.been > 0 && s.below.lines.length < PLACES) return 'Everything on the wall has been said, and below the floor there is room for more of your habits on the one of your next life.';
-    if (done) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';
+    if (done) return OVER;
     return s.door ? 'There is a door in the wall, and nobody has been through it.' : s.read ? 'You can read the whole of the wall, and it is still waiting.' : s.lines.length > 0 ? 'The wall has begun to give in, and has not said everything.' : 'There is writing on the wall that you cannot read yet.';
   },
 

@@ -96,6 +96,9 @@ function what(s: Tide, i: number): string {
   return `${parts.join(', ')}.${words.length > 0 ? ` They call it ${words.join(' and ')}.` : ''}`;
 }
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Nothing out there wants an answer from you any more, except the usual visitors.';
+
 export const tideView: View = {
   ownControls: true,
 
@@ -133,11 +136,12 @@ export const tideView: View = {
       choices: all.map((whom) => ({ args: { whom }, say: `Beside ${STAYS[whom].say}`, note: STAYS[whom].note })),
     }];
   },
+  over: OVER,
   left(life) {
     const s = state(life);
     if (wants(s)) return isDone(life, 'tide') ? 'Nothing out there waits for you but the sea, which would like to sit down.' : 'The sea has never had a day off, and there is a chair out on the sand.';
     if (s.off.hints > 0 && s.off.how === '' && !isDone(life, 'tide')) return 'The sea has been a little tired lately.';
-    if (isDone(life, 'tide')) return 'Nothing out there wants an answer from you any more, except the usual visitors.';
+    if (isDone(life, 'tide')) return OVER;
     return s.signs > 0 || s.drawn ? 'Something out there has begun to write, and it has not finished.' : 'The shore has not shown you everything that it does.';
   },
 

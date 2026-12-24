@@ -3,6 +3,8 @@ import { isSame, mostOf } from './worked.ts';
 
 /** What is worth less than this is talk, and there is always more of that. */
 const WORTH = 3;
+/** From here on it is worth a mark on the way to the Chronicle: whoever only watches would have one there all the time for less. */
+const GRAVE = 12;
 /** So many of them can be read at once. */
 const MOST = 5;
 
@@ -29,6 +31,10 @@ export class Missed {
   /** It has been read after all. */
   reads(tale: Tale): void {
     this.#all = this.#all.filter((x) => !isSame(x, tale));
+  }
+  /** Whether there is one among them that somebody would be sorry not to have read, and nobody has looked. */
+  get isGrave(): boolean {
+    return !this.#shown && this.#all.some((t) => t.w >= GRAVE);
   }
   /** They are before somebody, the last one first. */
   show(): readonly Tale[] {

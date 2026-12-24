@@ -63,6 +63,8 @@ export interface View {
    * only what this player has met. Once the place is finished it says that nothing waits there. Without it the name of the page does not answer.
    */
   left?(life: Life): string;
+  /** That sentence as it is where nothing waits there at all any more. Whoever has heard it of one place is not told the same of each of the others. */
+  over?: string;
   /** What it says of a press that came to nothing, where nothing better is known: a few sentences that are true of any of them, in the voice of the place. */
   nothing?: readonly string[];
   /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Chosen already.” */

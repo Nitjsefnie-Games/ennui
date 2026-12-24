@@ -65,6 +65,9 @@ function why(s: Statute, p: Person, o: Outcome): { say: string; who: string } | 
 /** All of a state that is drawn. */
 const said = (s: Statute) => JSON.stringify([s.day, s.last, s.laws, s.amends, s.words.length, s.petition, s.room, s.can, s.counts, s.end, s.chalk, s.reader, s.told > 0, s.unread, s.asis, s.keep, s.how, s.off, s.head, s.customs, s.answered, s.sides, s.street, s.dares]);
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Nobody here is waiting for a law, and they get round the old ones as well as they can.';
+
 export const statuteView: View = {
   describe(life) {
     const s = state(life);
@@ -102,6 +105,7 @@ export const statuteView: View = {
     'Nobody can say what that would change, and it changes nothing.',
     'That is not forbidden. It does not do anything, either.',
   ],
+  over: OVER,
   left(life) {
     const s = state(life);
     const done = isDone(life, 'statute');
@@ -109,7 +113,7 @@ export const statuteView: View = {
     const q = s.sides.open;
     if (q && (s.end === 0 || s.end >= 7)) return `${done ? 'Nobody here is waiting for a law, but ' : ''}${q.a.who} ${storyOf(q, 'a').wants}, and ${q.b.who} ${storyOf(q, 'b').wants}.`;
     if (s.dares.open) return `${s.dares.open.who} ${s.dares.open.on ? 'has not had enough of trying to get past you' : 'would like to try to get past you, and has not had an answer'}.`;
-    if (done) return 'Nobody here is waiting for a law, and they get round the old ones as well as they can.';
+    if (done) return OVER;
     return s.end >= 7 ? 'There is still something on the board that nobody can read.' : s.end > 0 ? (lawOf(s, s.theirs) ? 'There is a line on the board that is not yours, and it has not had its last word.' : 'Somebody else has written on the board, and that was not the end of it.') : 'They have not got everything out of your words yet.';
   },
 

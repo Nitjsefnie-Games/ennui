@@ -110,6 +110,9 @@ function sayStools({ lot, round, rivals }: Sale): string {
   return `Beside the table ${list(names)} ${names.length === 1 ? 'sits' : 'sit'} for ${LOTS[lot].say}, which goes to whoever gets up last.`;
 }
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'The road has nothing left to ask of you, and people stop here all the same.';
+
 export const bazaarView: View = {
   describe(life) {
     const s = state(life);
@@ -164,12 +167,13 @@ export const bazaarView: View = {
       choices: all.map(({ kind, as }) => ({ args: { what: kind, as }, say: `Say that ${sayTheme(kind, as)}`, note: sayUse(s, kind, as) })),
     }];
   },
+  over: OVER,
   left(life) {
     const { past, signs } = state(life);
     if (signs.wet) return 'There is wet paint over the table, and nobody has watched it dry.';
     if (signs.aim !== '') return `Over the table it says “${sayLine(signs.aim)}”, in pencil, and it is not so yet.`;
     if (signs.offer.length > 0) return 'Somebody with a pot of paint is waiting to hear what is to be true here.';
-    if (isDone(life, 'bazaar')) return 'The road has nothing left to ask of you, and people stop here all the same.';
+    if (isDone(life, 'bazaar')) return OVER;
     return past.jar3 !== undefined ? 'Somebody has left wet footprints, and nobody has asked where they go.' : past.jar1 !== undefined ? 'Somebody pays far too much for muddy water, and you do not know what for.' : 'Not everybody who means to sit down at this table has been here yet.';
   },
 

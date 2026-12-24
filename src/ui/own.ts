@@ -191,11 +191,10 @@ export class Mine {
         h('button', { onclick: answer('keep', () => this.#to.close()) }, 'It stays where it is'))));
   }
 
-  /** The way back to what is written on them, for the top of the page of habits. */
-  entry(): HTMLElement | false {
-    const all = buttonsOf(ownOf(this.#life));
-    return all.length > 0 && h('div', { class: 'row' }, h('button', { onclick: () => this.write() }, all.length > 1 ? 'Your own buttons' : 'Your own button'),
-      h('span', { class: 'note' }, all.map(([w, b]) => sayButton(w, b)).join(', ')));
+  /** The way back to what is written on them, for the page of habits. */
+  way(): HTMLElement | false {
+    const n = buttonsOf(ownOf(this.#life)).length;
+    return n > 0 && h('button', { onclick: () => this.write() }, n > 1 ? 'Your buttons' : 'Your button');
   }
 
   /** The sheet on which a button gets what is written on it, its place, and its habits. */
@@ -240,7 +239,7 @@ export class Mine {
     };
     this.#to.open('Your own', h('div', { class: 'owned' },
       h('p', { class: 'note' }, `What a button does is whatever your habits do when it is pressed, by you or by another habit.${s.stay ? ' One that stays down is something they can remember by: one habit presses it, and others look whether it is down, or wait for it to come up.' : ''} A habit that presses hands on whoever it was called about.`),
-      ...buttonsOf(s).map(one), h('p', { class: 'note' }, 'All this can be found again at the top of your habits.')));
+      ...buttonsOf(s).map(one), h('p', { class: 'note' }, 'All this can be found again on the page of habits.')));
     // It is the first thing anybody would like to do with it.
     [...document.querySelectorAll<HTMLInputElement>('.owned input')].find((x) => x.value === '')?.focus();
   }
