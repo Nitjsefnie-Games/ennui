@@ -172,7 +172,7 @@ test('what is new bores whoever has put something by and has not enough for it, 
   expect([dig(20), dig(80), dig(60 - dull - 1)].map((n) => n - dull)).toEqual([EAGER, 0, 1]);
 });
 
-test('that is so three times in a row and then once in a minute, however many new things there are on a page', () => {
+test('that is so five times in a row and then once in a minute, however many new things there are on a page', () => {
   const { life: old } = read(readFileSync(new URL('./saves/v12-pastime-7.json', import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(pass({ ...old, habits: [], ennui: 0, known: {} }, 'cipher', 2));
   const [s, end] = [at<Cipher>(life, 'cipher'), at<Ember>(life, 'ember')];
