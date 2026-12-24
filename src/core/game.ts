@@ -837,7 +837,16 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       remember();
     }
 
-    return { first, meetWords, open, isHands, hand, come, settle, pass, ctxOf, forgetGifts };
+    /** Somebody goes, or is back, and the rooms hear of it. */
+    function tellRooms(what: 'leaves' | 'returns') {
+      for (const { id } of rooms) {
+        const home = homeOf(id);
+        if (home && home.place.s !== undefined) (home.spec as Room)[what]?.(mine(home), home.ctx);
+      }
+      settle();
+    }
+
+    return { first, meetWords, open, isHands, hand, come, settle, pass, tellRooms, ctxOf, forgetGifts };
   }
 
   /** A life as it is before anything in it has opened. */
@@ -1016,6 +1025,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         break;
       case 'leave':
         turn(life, '');
+        r.tellRooms('leaves');
         closeStory(life);
         break;
       case 'end': {
@@ -1029,6 +1039,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (life.here <= life.story.from) nag(life, life.story.unanswered);
         life.here = life.now;
         closeStory(life);
+        r.tellRooms('returns');
         // A first life goes on into whatever has been written since it was last played, and a later one only into what every one of them ends with.
         if (life.no > 1 || life.deal.every((id) => firstDeal.includes(id) || life.pastimes[id])) {
           const last = life.deal.findLast((id) => life.pastimes[id]);

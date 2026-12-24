@@ -508,6 +508,10 @@ export interface Room<S = unknown> extends Twist<S> {
   found(still: Tick, life: Readonly<Life>): boolean;
   /** Nobody has to find it: `found` always says so, that it is there is no first, it goes at its own pace however long nobody was there, and a night lived here has it. */
   always?: true;
+  /** Somebody goes: asked before anything is told of the time without them. Habits that are written, forgotten or laid to rest here are nobody's change of the evening. */
+  leaves?(s: S, ctx: Ctx): void;
+  /** Somebody is back, and the story of that time is over. */
+  returns?(s: S, ctx: Ctx): void;
   /** What of it goes on into the next life, from its state at the end of this one. Without this it is found anew. */
   goesOn?(s: S): S;
 }

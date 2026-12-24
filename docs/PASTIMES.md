@@ -177,7 +177,7 @@ smallest complete example.
 
 Beside `mind.leave` there are rooms (`Room` in `src/core/types.ts`): places in no deal, open for whoever comes upon them in any life. One
 that is `always` there nobody has to find: it opens by itself, also in a save from before it, and that is no first. With `goesOn` it takes
-something along into the next life. What a pastime has to know of them:
+something along into the next life, and `leaves` and `returns` tell it that somebody goes or is back. What a pastime has to know of them:
 
 - **`ctx.subject` can come from somewhere else.** A signal that belongs to no pastime hands on what a habit was called about. So a deed finds “the
   one it is about” by its subject alone, whichever signal it comes with. A selector looks at its first letter (`g7`, `c40`), and
