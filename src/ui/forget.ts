@@ -1,14 +1,14 @@
 import type { Game } from '../core/game.ts';
-import { MIND, OWN, placeOf } from '../core/habits.ts';
+import { MIND, OWN } from '../core/habits.ts';
 import { comesAgain, goesAlong, MEMORIES, placesIn } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
-import type { Habit, Keepsake } from '../core/types.ts';
+import type { Habit, Keepsake, Life } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
 import { byHeart, NUMBERS } from './ennui.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
-import { inFrames, judgeOne, numberOf, reasons, sayLittle, type Worth } from './verdict.ts';
+import { clashes, inFrames, judgeOne, numberOf, sayFacts, sayLittle, sayUndone, settled, side, type Verdict } from './verdict.ts';
 import { listed, sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
@@ -25,10 +25,10 @@ const PARTINGS = 5;
 
 const same = (a: Keepsake, b: Keepsake) => a.kind === b.kind && a.p === b.p && a.key === b.key;
 
-/** What a habit was good for, for whoever may take it along. */
-export function sayKept(game: Game, x: Habit, worth: Worth): string {
-  const [number, [why]] = [numberOf(worth), reasons(game, worth, 1, placeOf(x))];
-  return why ? `${number && `${number}: `}${number ? why : why.charAt(0).toUpperCase() + why.slice(1)}.` : sayLittle(worth);
+/** What nights are with a habit and without it, for whoever may take it along: the same number and the same facts as in the list, and nothing of what is to be done about it. */
+export function sayKept(game: Game, life: Life, x: Habit, v: Verdict): string {
+  if (side(game, v) === 0 && !v.purpose?.differs) return sayUndone(game, life, x.id, v) || sayLittle(v);
+  return `${numberOf(v)} ${sayFacts(game, life, x, v)}`.trim();
 }
 
 /** The end of a life: everything there is to keep, as many places to put it as it has room for, and what the rest has to say. */
@@ -166,8 +166,9 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
   const foot = h('div', { class: 'foot' }, places, status, h('div', { class: 'row' }, go, h('button', { onclick: close }, 'Go on living')));
   box.append(list, foot);
   inFrames((function* (): Generator<void, void> {
+    const clash = yield* clashes(game, session, life.habits);
     for (const x of life.habits) if (x.on) {
-      known.set(String(x.id), sayKept(game, x, yield* judgeOne(game, session, life.habits, x)));
+      known.set(String(x.id), sayKept(game, life, x, settled({ ...(yield* judgeOne(game, session, life.habits, x)), ...clash.get(x.id), word: 'leave' })));
       tell(String(x.id));
     }
   })(), () => box.isConnected);

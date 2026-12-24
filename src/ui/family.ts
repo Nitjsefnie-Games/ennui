@@ -1,7 +1,7 @@
 import { placeOf, titleOf } from '../core/habits.ts';
 import type { Game } from '../core/game.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit, HabitDraft } from '../core/types.ts';
+import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { before, childOf, likeTheLast } from '../twists/children.ts';
 import { points, sayDifference, sayFor } from './again.ts';
 import { h } from './dom.ts';
@@ -72,6 +72,9 @@ function differing(game: Game, session: Session, r: Rival): HTMLElement {
   return h('ol', { class: 'cards' }, ...only(r.h, r, true), ...only(r, r.h, false));
 }
 
+/** Whether the child of this habit can be let have its way: its way may take more room in the mind than there is. */
+export const canLet = (game: Game, life: Life, id: number): boolean => game.offers(life, (p, k) => p === 'children' && k === 'let').some((o) => o.args.which === `h${id}`);
+export const NO_ROOM = 'There is no room in your mind for its way.';
 /** Two ways to have done the last absence, the card between them, and one press to choose. `done` hears of the press. */
 export function duel(game: Game, session: Session, r: Rival, book: Book | undefined, done: (said: string) => void, leave?: () => void): HTMLElement {
   const { life } = session;
@@ -84,7 +87,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
   const send = (key: 'let' | 'back' | 'home', said: string) => () => {
     if (session.send({ do: 'deed', p: 'children', key, args: { which: `h${r.h.id}` } })) done(said);
   };
-  const offered = (key: 'let' | 'home') => game.offers(life, (p, k) => p === 'children' && k === key).some((o) => o.args.which === `h${r.h.id}`);
+  const [lets, goes] = [canLet(game, life, r.h.id), game.offers(life, (p, k) => p === 'children' && k === 'home').some((o) => o.args.which === `h${r.h.id}`)];
   const ways: [string, string] = r.parent ? ['its way', 'your way'] : ['your way', 'its way'];
   const big = ways.map((x) => x[0]!.toUpperCase() + x.slice(1)) as [string, string];
   return h('div', { class: 'duel' },
@@ -94,10 +97,10 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
     way ? twoStrips(way.worth, ways, card) : card,
     way && h('p', {}, sayItsWay(game, way.worth.odds!, placeOf(r.h))),
     h('div', { class: 'row' }, ...(r.parent
-      ? [h('button', { class: lit(1), disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
-      : [h('button', { class: lit(1), disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
+      ? [h('button', { class: lit(1), disabled: !goes, onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
+      : [h('button', { class: lit(1), disabled: !lets, onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
         h('button', { class: lit(-1), onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
-    !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')),
+    !r.parent && !lets && h('span', { class: 'note' }, NO_ROOM)),
     // What can be done about it comes before how it came about: on a small screen there is room for one of them.
     way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map(way.night.habits.map((x) => [x.id, titleOf(game.pastimes, x, life)])), big)),
   );

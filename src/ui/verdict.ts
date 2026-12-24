@@ -102,7 +102,7 @@ export function* worthOf(game: Game, session: Session, habits: readonly Habit[],
   if (short) for (let n = SAME; n < OTHERS; n++) {
     yield* liveOthers(game, seconds, [was], n);
     const gains = gainsOf(seconds, was, now, n);
-if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : LUCK, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
+    if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : LUCK, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
   }
   const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
   // Whatever is counted is counted on the nights of this evening, also where a habit has something to do only since a moment ago: the same evening has the same number, whoever asks and with whichever words.
@@ -261,7 +261,13 @@ const allOf = (habits: readonly Habit[]): string => habits.filter((x) => x.on).m
 const worn = (x: Habit): number => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
 
 /** Has it found out what is to be done about a habit, whatever it is worth: something else speaks of it already, and is to say the same. */
-export const looksInto = (game: Game, session: Session, x: Habit): void => { courtOf(game, session).asked.add(keyOf(x)); };
+export function looksInto(game: Game, session: Session, x: Habit): void {
+  const court = courtOf(game, session);
+  if (court.asked.has(keyOf(x))) return;
+  court.asked.add(keyOf(x));
+  // Where all has been found out already it is gone through once more, which takes no longer than that one.
+  if (!court.words.has(keyOf(x))) court.tried = '';
+}
 /** Those of which it takes more nights to say what is to be done: whoever is asked about, the worst, and the one that is worn the most. */
 function suspects({ worth, asked }: Court, habits: readonly Habit[]): Habit[] {
   const awake = habits.filter((x) => x.on && !x.nature && worth.has(keyOf(x)));
@@ -412,12 +418,6 @@ export const idleOnes = (habits: readonly Habit[], verdict: (x: Habit) => Verdic
 /** The number of a habit: what it does good by, or harm where that is worth doing something about. Of any other harm nobody is told. */
 export const numberOf = ({ odds, word }: Pick<Verdict, 'odds' | 'word'>): string => (odds.better > 0 ? `+${points(odds.by)}` : doesHarm({ odds }) && (word === 'rest' || word === 'change') ? `−${points(odds.by)}` : '');
 
-/** What speaks for it, or with `way` below 0 against it, people before anything else, in a few words each. */
-export function reasons(game: Game, { minded, odds }: Pick<Worth, 'minded' | 'odds'>, way: 1 | -1, own?: string, most = 1): string[] {
-  const all = [...minded.filter((x) => x.good === way > 0).map((x) => x.say), ...sayFor(game, odds.changes, way, own, most)];
-  return all.filter((x, i) => !all.some((y, j) => j < i && x.startsWith(y))).slice(0, most);
-}
-
 /** The card that is to be changed, and into what. */
 function sayWay(game: Game, life: Life, x: Habit, { at, draft, child }: Way): string {
   const [old, now] = [at < 0 ? '' : sayCard(game, life, x, at), sayCard(game, life, draft, at < 0 ? draft.ifs.length : at)];
@@ -480,12 +480,13 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
   const mainly = v.purpose ? sayPurpose(game, life, v.purpose, had, tries) : '';
   if (way === 0) return helping < 0 ? `All in all it comes to the same, but for this: ${mainly[0]!.toLowerCase()}${mainly.slice(1)}` : mainly;
   const beside = sayBeside(game, x, v, way, Math.max(most, helping === way ? 0 : 1), helping === -way);
-  // Something that somebody minds can keep one that does harm all in all.
-  const dearly = way > 0 && doesHarm(v) ? outweighs(beside || mainly, allInAll(v)) : '';
-  if (helping === way) return `${mainly} ${dearly || beside}`.trim();
-  if (helping === -way) return outweighs(dearly || beside || allInAll(v), mainly);
+  const mine = helping === way ? `${mainly} ${beside}`.trim() : beside || allInAll(v);
+  // Something that somebody minds can keep one that does harm all in all, and then that weighs less, and so does what it is for where it goes the other way.
+  const less = [helping === -way && mainly, way > 0 && doesHarm(v) && allInAll(v)].filter((y) => y !== false).join(' ');
+  if (less) return outweighs(mine, less);
+  if (helping === way) return mine;
   // What it makes no difference to is news only to whoever has opened it.
-  return `${dearly || beside || allInAll(v)} ${most > 0 ? mainly : ''}`.trim();
+  return `${mine} ${most > 0 ? mainly : ''}`.trim();
 }
 /** What is to be done about a habit, and why. `most` is how much of that is told beside what it takes: nothing in a list. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {

@@ -108,7 +108,7 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   const { id: _, ...draft } = draftOf(h);
   whole(tryCures(game, session, [{ draft, tell: (odds, what) => heard.push(sayCure('“X”', odds, what)), other: () => {} }]));
   expect(heard).toHaveLength(1);
-// What comes of it stands before anything that there may be no room for.
+  // What comes of it stands before anything that there may be no room for.
   expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with “X”.');
   expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of “X”. You think of something else.');
   expect(sayCure('“X”', { better: 0, by: 0 })).toBe('It changes little: “X”.');

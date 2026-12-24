@@ -19,7 +19,7 @@ import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
 import { affordable, ennuiSheet } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
-import { family } from './family.ts';
+import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
 import { ASLEEP, foretoldAlone, NOT_YET } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
@@ -580,7 +580,7 @@ function showVerdict(x: Habit, back: () => void) {
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { class: 'wide', onclick: () => showVerdict(other, () => showVerdict(x, back)) }, `Look at “${nameIn(game, life, other)}”`)] : []; }),
     h('div', { class: 'row foot' },
-      v.way && (v.way.child ? key('Let it have its way', { do: 'deed', p: 'children', key: 'let', args: { which: `h${x.id}` } }, true) : h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that')),
+      v.way && (v.way.child ? canLet(game, life, x.id) ? key('Let it have its way', { do: 'deed', p: 'children', key: 'let', args: { which: `h${x.id}` } }, true) : h('span', { class: 'note' }, NO_ROOM) : h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that')),
       h('button', { class: v.word === 'redo' && 'main', onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
       key('Let it rest', { do: 'rest', id: x.id, on: false }, v.word === 'rest'),
       h('button', { onclick: back }, 'Leave it as it is'))));
