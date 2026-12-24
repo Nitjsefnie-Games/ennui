@@ -4,7 +4,7 @@ import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
-import type { Habit, HabitDraft, Input, Life, Story, Tale } from '../core/types.ts';
+import type { Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
 import { rooms } from '../rooms.ts';
@@ -17,7 +17,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { affordable, ennuiSheet, NUMBERS } from './ennui.ts';
+import { affordable, ennuiSheet, NUMBERS, plenty, sayFelt } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
@@ -46,6 +46,7 @@ import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/tel
 import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
+import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { introduced } from './why.ts';
 import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
@@ -322,14 +323,32 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 }
 
 let fading = 0;
-/** The last thing that ennui was used up for, as far as somebody has seen it go. */
+/** The last thing that ennui was used up for, as far as somebody has seen it go, and what habits took of which nobody has been told yet. */
 let paid = session.life.spent.at(-1);
-/** What a habit takes is seen to go, with whom and what it was for. */
+let untold: Spent[] = [];
+/** So much is told of before anything else that is still to be said. */
+const DEAR = 10;
+/** What a habit takes is seen to go, and then it is said whose doing that was and what for, for as long as it takes to read. The line leads to the habit. */
 function tellSpent() {
-  const last = session.life.spent.at(-1);
-  if (last === paid || (last && paid && last.at === paid.at && last.what === paid.what)) return;
-  paid = last;
-  if (last && last.by !== 0 && session.away === 0) floats(`−${last.n} ${last.what}`, 6000);
+  const { life } = session;
+  const all = tookSince(life, paid);
+  paid = life.spent.at(-1);
+  // Of an absence the morning tells.
+  if (session.away > 0) return void (untold = []);
+  if (all.length > 0) floats(`−${sumOf(all)}`, 6000);
+  untold.push(...all);
+  if (untold.length === 0 || sheet.open || pressing || resting() || performance.now() < quiet || (large && !large.stands.rested) || (sumOf(untold) < DEAR && waiting.length > 0)) return;
+  const { text, of } = sayTook(game, life, untold);
+  untold = [];
+  aloud(text, readingTime(text.length, true, false), false, () => (of ? showTook(of) : showEnnui()));
+}
+/** Whoever has far more ennui than they need hears once what it could be for. */
+function tellPlenty() {
+  if (sheet.open || session.away > 0 || resting() || pressing || large || waiting.length > 0 || performance.now() < quiet) return;
+  const it = plenty(game, session);
+  if (!it) return;
+  session.saying(it.key);
+  aloud(it.text, readingTime(it.text.length, true, false), false, showEnnui);
 }
 /** Doing it once more is what makes ennui, and it is seen to: the word off the key goes up to where ennui is counted. */
 function floats(text: string, ms = 2200) {
@@ -409,6 +428,7 @@ function refresh() {
   speak();
   tellNames();
   tellKeeping();
+  tellPlenty();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
   const doable = pages[shown]!.ownControls ? [] : game.offers(life, (p, key) => p === shown && !spec.deeds[key]!.slots);
@@ -419,7 +439,7 @@ function refresh() {
       called: life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7),
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
       // What it takes is read before it is gone, and how a hand feels about it after that.
-      small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayTired(felt(life, `${shown}.${key}`))].filter(Boolean).join(', '),
+      small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayFelt(life, shown, key, deed)].filter(Boolean).join(', '),
     };
   });
   offers.show(resting() ? [] : offered(rows), shown);
@@ -606,7 +626,14 @@ let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
   wanted = affordable(session.life, game.pastimes);
-  open('Ennui', ennuiSheet(game, session, shown, (p) => { sheet.close(); if (p !== shown) goTo(p); }, refresh));
+  open('Ennui', ennuiSheet(game, session, shown, (p) => { sheet.close(); if (p !== shown) goTo(p); }, refresh, showTook));
+}
+/** What a habit took of it, and what there is to do about that. */
+function showTook({ id }: Habit) {
+  const x = session.life.habits.find((y) => y.id === id);
+  if (!x) return showEnnui();
+  const redraw = () => showTook(x);
+  open(`“${nameIn(game, session.life, x)}”`, tookSheet(game, session, x, { edit: (card) => edit(x, card, redraw), close: () => sheet.close(), redraw }));
 }
 
 /** When a hand last did it. */
