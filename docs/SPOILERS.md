@@ -772,6 +772,23 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
 
   - *Sitting between them.* When both are one thing short of it, the player can sit there until it is light, and then both have what they wanted, for good. It takes 40 ennui, and 20 more each time, so 540 for all six. That has to be brought about, by holding back the one who is ahead. Whoever has not enough can say that they will: then it is put by, no habit spends
     it, and the two of them wait.
+  - *A word of their own.* Whoever has got what they wanted has one, and tells it for ennui: 40 for the first, 15 more for each after it. It is a word for the board that means a number of things from the first day, and nobody else would think of it. It can be written in any line, by hand or by habit, for as long as the life lasts, and is as good in one quarrel as it is in the way of the next.
+
+    | whose | the word | which means |
+    |---|---|---|
+    | would like to sleep | while others would like to sleep | dusk, the dark, the hour before breakfast |
+    | would like somebody else to be awake | anything loud | a bell, a pan, a door |
+    | would like to be asked | unless they mean well | its being their own, asking, somebody’s being ill |
+    | would like never to have to ask | anything wet | a well, a soup, a trough, a river |
+    | would like not to be sent | anything one can eat | a pie, a cake, a cheese, a soup, an egg |
+    | would like people to do things by themselves | is curious about | looking, glancing, reading, holding, copying, leaning, knocking |
+    | would like it written down | anything private | a letter, a diary, a secret |
+    | would like it forgotten | breathes a word of | telling, whispering, hinting, denying, singing, reciting, talking |
+    | would like a larger board | anything that keeps people apart | a fence, a hedge, a gate, a door, a curtain |
+    | would like people to be left in peace | Nobody at all | grown people, children, two at once, the sleeping, the goat |
+    | would like everybody at supper | anything with feathers, or that will have some | a goose, a duck, a hen, an egg |
+    | would like something to themselves | gets comfortable | sitting, lying, leaning, falling, standing |
+
   - What only one of them has the other can ask to have back, once ten minutes of company have gone by, and then it is about three other things. If nobody gets any nearer for forty days with somebody there they let it rest, and nothing comes of it. Days that nobody has seen are not counted. The last of the three never comes about with nobody there. While there is a line on the board that is not the player’s, both wait.
   - A habit can do all of it: *when two people want something of each other, take the side of whoever is nearer to it*, *when nobody does what the one waits for whose side you have taken, if what is between them and it is a line, no longer count what somebody waits for as the word*, *when two people are both one thing short of it, sit between them*.
     A purse that does that by itself is empty soon.

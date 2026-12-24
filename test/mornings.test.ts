@@ -5,7 +5,8 @@ import { mix } from '../src/core/rand.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { offers, rested, retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
+import { known, offers, rested, retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
+import { coins, meansOf, wordPrice } from '../src/pastimes/statute/coined.ts';
 import { advice, deedOf, hurt, sayStep, wouldStep, type Step } from '../src/pastimes/statute/near.ts';
 import { between, brink, happens, occurs, spoils, STEPS, wishOf, withAll, type Which } from '../src/pastimes/statute/sides.ts';
 import { rooms } from '../src/rooms.ts';
@@ -139,6 +140,31 @@ test('where every line that could have the next day off is needed for it, none h
   if (left.sooner.length > 0) return;
   expect(rested(s).every((l) => !retold({ ...s, last: { ...s.last, off: l.id } }).some((o) => happens(o, wishOf(s.sides.open!, x))))).toBe(true);
   expect(offers(s)).toBe(false);
+});
+
+test('whoever has got what they wanted has a word that nobody else has, and it means a number of things from the first day', () => {
+  const life = structuredClone(asked().life);
+  const s = of(life);
+  Object.assign(s.sides, { open: null, ends: {} });
+  Object.assign(s, { end: 0, can: { why: true, when: true, must: true } });
+  expect(coins(s)).toEqual([]);
+  expect(tries({ ...life, ennui: 500 }, 'coin', { whose: 'sending.a' }).ennui).toBe(500);
+  s.sides.ends = { sending: { how: 'a', a: 'Oda', b: 'Bram', n: 1 }, asking: { how: 'both', a: 'Wen', b: 'Osk', n: 1 } };
+  expect(coins(s).map((c) => c.who)).toEqual(['Oda', 'Wen', 'Osk']);
+  const n = wordPrice(s);
+  expect(tries({ ...life, ennui: n - 1 }, 'coin', { whose: 'sending.a' }).ennui).toBe(n - 1);
+  const told = tries({ ...life, ennui: n + 7 }, 'coin', { whose: 'sending.a' });
+  expect(told.ennui).toBe(7);
+  expect(coins(of(told)).map((c) => c.who)).toEqual(['Wen', 'Osk']);
+  expect(wordPrice(of(told))).toBeGreaterThan(n);
+  expect(known(of(told), 'thing')).toContain('thing:food');
+  // On a line it speaks of all of them at once, and it is nothing that anybody could do.
+  const [line] = of(told).laws;
+  const one = tries(told, 'change', { at: `L${line!.id}:thing`, to: 'thing:food' });
+  expect(of(one).laws[0]!.thing).toBe('thing:food');
+  expect(meansOf('thing:food')).toContain('a pie');
+  expect(statute.deeds.count!.slots![0]!.options(of(told), true).some((o) => o.value === 'thing:food')).toBe(false);
+  expect(statute.deeds.change!.slots![1]!.options(of(told), true).some((o) => o.value === 'thing:food')).toBe(true);
 });
 
 test('a board from before there was anything to be told of a dare goes on as it was', () => {

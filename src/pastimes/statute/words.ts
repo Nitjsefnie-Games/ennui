@@ -68,9 +68,14 @@ export const ACTS: Readonly<Record<string, Act>> = {
   atone: { s: 'makes up for', base: 'make up for', ing: 'making up for it' },
   wipe: { s: 'wipes out', base: 'wipe out', ing: 'wiping out' },
   add: { s: 'adds to', base: 'add to', ing: 'adding to it' },
+  pry: { s: 'is curious about', base: 'be curious about', ing: 'being curious' },
+  breathe: { s: 'breathes a word of', base: 'breathe a word of', ing: 'breathing a word of it' },
+  settle: { s: 'gets comfortable', base: 'get comfortable', ing: 'getting comfortable', on: 'T' },
 };
 interface Thing {
   a: string;
+  /** What something is that counts as it, where that is said in other words than those on the board: “a bell is something loud”. */
+  is?: string;
   on?: string;
   /** How heavy it is: whoever has to give something picks the least. */
   size: number;
@@ -107,6 +112,12 @@ export const THINGS: Readonly<Record<string, Thing>> = {
   gate: { a: 'a gate', on: 'on', size: 7 },
   secret: { a: 'a secret', on: 'on', size: 1 },
   word: { a: 'a word', on: 'on', size: 0 },
+  loud: { a: 'anything loud', is: 'something loud', on: 'on', size: 9 },
+  wet: { a: 'anything wet', is: 'something wet', on: 'in', size: 9 },
+  food: { a: 'anything one can eat', is: 'something one can eat', on: 'in', size: 9 },
+  paper: { a: 'anything private', is: 'something private', on: 'on', size: 9 },
+  edge: { a: 'anything that keeps people apart', is: 'something that keeps people apart', on: 'on', size: 9 },
+  feather: { a: 'anything with feathers, or that will have some', is: 'something with feathers, or that will have some', on: 'on', size: 9 },
 };
 /** What a law says when it is about them, what it says when everybody has to, and what they are. */
 export const WHO: Readonly<Record<string, { no: string; all: string; a: string; many?: true }>> = {
@@ -117,9 +128,10 @@ export const WHO: Readonly<Record<string, { no: string; all: string; a: string; 
   goat: { no: 'No goat', all: 'Every goat', a: 'a goat' },
   you: { no: 'Nobody unseen', all: 'Everybody unseen', a: 'whoever it is that writes here' },
   habit: { no: 'No habit', all: 'Every habit', a: 'a habit' },
+  any: { no: 'Nobody at all', all: 'Everybody and the goat', a: 'one of all of them' },
 };
-export const WHEN: Readonly<Record<string, string>> = { day: 'by day', dusk: 'at dusk', night: 'after dark', dawn: 'before breakfast' };
-const DUSK: Readonly<Record<string, string>> = { day: 'daytime', dusk: 'dusk', night: 'the dark', dawn: 'the hour before breakfast' };
+export const WHEN: Readonly<Record<string, string>> = { day: 'by day', dusk: 'at dusk', night: 'after dark', dawn: 'before breakfast', late: 'while others would like to sleep' };
+const DUSK: Readonly<Record<string, string>> = { day: 'daytime', dusk: 'dusk', night: 'the dark', dawn: 'the hour before breakfast', late: 'an hour at which others would like to sleep' };
 /** Completes “unless …” and, for what only passes for a reason, “… counts as …”. */
 export const WHY: Readonly<Record<string, { say: string; ing: string }>> = {
   own: { say: 'it is their own', ing: 'its being their own' },
@@ -130,9 +142,29 @@ export const WHY: Readonly<Record<string, { say: string; ing: string }>> = {
   ill: { say: 'somebody is ill', ing: 'somebody’s being ill' },
   cough: { say: 'they are coughing', ing: 'coughing' },
   none: { say: 'they feel like it', ing: 'nothing' },
+  well: { say: 'they mean well', ing: 'meaning well' },
+};
+/** Words that somebody here has made for themselves: each stands for a number of things from the first day. Nobody has them on the board before they have been told (`coined.ts`). */
+export const COINED: Readonly<Record<string, readonly string[]>> = {
+  'when:late': ['when:dusk', 'when:night', 'when:dawn'],
+  'thing:loud': ['thing:bell', 'thing:pan', 'thing:door'],
+  'why:well': ['why:own', 'why:asked', 'why:ill'],
+  'thing:wet': ['thing:well', 'thing:soup', 'thing:trough', 'thing:river'],
+  'thing:food': ['thing:pie', 'thing:cake', 'thing:cheese', 'thing:soup', 'thing:egg'],
+  'act:pry': ['act:look', 'act:glance', 'act:read', 'act:hold', 'act:copy', 'act:lean', 'act:knock'],
+  'thing:paper': ['thing:letter', 'thing:diary', 'thing:secret'],
+  'act:breathe': ['act:tell', 'act:whisper', 'act:hint', 'act:deny', 'act:sing', 'act:recite', 'act:talk'],
+  'thing:edge': ['thing:fence', 'thing:hedge', 'thing:gate', 'thing:door', 'thing:curtain'],
+  'who:any': ['who:grown', 'who:child', 'who:two', 'who:asleep', 'who:goat'],
+  'thing:feather': ['thing:goose', 'thing:duck', 'thing:hen', 'thing:egg'],
+  'act:settle': ['act:sit', 'act:lie', 'act:lean', 'act:fall', 'act:stand'],
 };
 /** What passes for a reason by its letter, until somebody says that it does not. */
-export const PASSES: Readonly<Record<string, readonly string[]>> = { 'why:own': ['why:claim'], 'why:asked': ['why:askit', 'why:sleep'], 'why:ill': ['why:cough'] };
+export const PASSES: Readonly<Record<string, readonly string[]>> = { 'why:own': ['why:claim'], 'why:asked': ['why:askit', 'why:sleep'], 'why:ill': ['why:cough'], ...COINED };
+/** Whether nobody ever does it, and it only stands for others. */
+export const isCoined = (atom: string): boolean => atom in COINED;
+/** What can stand on a board as an exception. */
+export const EXCEPT: readonly string[] = ['why:own', 'why:asked', 'why:ill', 'why:well'];
 
 export const kindOf = (atom: string): Kind => atom.slice(0, atom.indexOf(':')) as Kind;
 export const keyOf = (atom: string): string => atom.slice(atom.indexOf(':') + 1);
@@ -152,7 +184,7 @@ export function sayAtom(atom: string): string {
   switch (kindOf(atom)) {
     case 'who': return WHO[key]!.a;
     case 'act': return ACTS[key]!.ing;
-    case 'thing': return THINGS[key]!.a;
+    case 'thing': return THINGS[key]!.is ?? THINGS[key]!.a;
     case 'when': return DUSK[key]!;
     case 'why': return WHY[key]!.ing;
   }
@@ -171,7 +203,7 @@ export function sayWord(atom: string, thing = 'thing:goose'): string {
 /** “A duck is a goose.” `on` is false where it is not, or no longer. */
 export function sayCount(atom: string, word: string, on: boolean): string {
   const [what, is] = [sayAtom(atom), on ? 'is' : 'is not'];
-  if (kindOf(word) === 'who') return `${cap(what)} ${on ? 'is somebody' : 'is not somebody'}${word === 'who:grown' ? '' : ` who is ${WHO[keyOf(word)]!.a}`}`;
+  if (kindOf(word) === 'who') return `${cap(what)} ${on ? 'is somebody' : 'is not somebody'}${word === 'who:grown' || word === 'who:any' ? '' : ` who is ${WHO[keyOf(word)]!.a}`}`;
   if (kindOf(word) === 'why') return `${cap(what)} ${on ? 'is as good as' : 'is not'} ${sayAtom(word)}`;
   return `${cap(what)} ${is} ${sayAtom(word)}`;
 }
