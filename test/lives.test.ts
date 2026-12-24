@@ -7,7 +7,7 @@ import { backFor, cardsHeld, cardsIn, habitCost, mind, NATURAL, REST, roomFor } 
 import { comesAgain, GOES, goneThrough, isOver, learning, MEMORIES, memoryOf, placesIn } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
-import { nameVariant, variants } from '../src/core/vary.ts';
+import { nameVariant, takenBy, variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { rivals, telling } from '../src/ui/family.ts';
@@ -626,6 +626,15 @@ test('a variation never has two cards that cannot both be true, and says in its 
   const names = all.filter((v) => v.card !== 0).map((v) => nameVariant(game.pastimes, old, h, v));
   expect(new Set(names).size).toBe(names.length);
   for (const name of names) expect(name).toMatch(/^My own way, [^“”]+$/);
+});
+
+test('whether a variation goes by a name that is taken is the same whether or not each of them is named', () => {
+  for (const h of old.habits) {
+    const all = variants(game.pastimes, old, h);
+    const names = all.map((v) => nameVariant(game.pastimes, old, h, v));
+    for (const taken of [[], ['Somebody else', h.name], [names[0]!, names.at(-1)!], names.slice(0, 40)].map((x) => new Set(x)))
+      expect(all.map(takenBy(game.pastimes, old, h, taken))).toEqual(names.map((name) => taken.has(name)));
+  }
 });
 
 test('what is written before it happens does happen, unless somebody does something about it', () => {
