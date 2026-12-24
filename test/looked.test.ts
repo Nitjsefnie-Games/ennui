@@ -4,7 +4,8 @@ import { createGame } from '../src/core/game.ts';
 import { mix } from '../src/core/rand.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
-import { GOODS } from '../src/pastimes/bazaar/goods.ts';
+import { GOODS, type Quality } from '../src/pastimes/bazaar/goods.ts';
+import { isWay } from '../src/pastimes/bazaar/yours.ts';
 import { leads, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, wordsOf, signOf } from '../src/pastimes/cipher/tongue.ts';
@@ -265,7 +266,8 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
   const table = (l: Life) => l.pastimes.bazaar!.s as Bazaar;
   const theirs = (l: Life) => table(l).guests.find((g) => g.yours);
   let life = old('v6-three-finished');
-  for (let i = 0; i < 60 && !theirs(life); i++) life = on(life, 4, 'bazaar');
+  // The others of that kind have something under a cloth, or two things: `bazaar.test.ts` has those.
+  for (let i = 0; i < 300 && (!theirs(life) || isWay(theirs(life)!.yours)); i++) life = on(life, 4, 'bazaar');
   const who = theirs(life)!;
   const lies = (l: Life) => table(l).table.flatMap((t) => (t ? [t.kind] : []));
   const told = (l: Life, kind: string) => l.story.counts[`bazaar.${kind}`] ?? 0;
@@ -273,17 +275,17 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
   test('who has to think about what comes of what, and is left alone by habits, with what would do', () => {
     let l = life;
     while (theirs(l)?.id === who.id) {
-      expect(lies(l).some((k) => leads(k, who.yours!))).toBe(true);
+      expect(lies(l).some((k) => leads(k, who.yours as Quality))).toBe(true);
       expect(table(l).guests.filter((g) => g.yours)).toHaveLength(1);
       l = on(l, 4, 'bazaar');
     }
     expect(l.now - life.now).toBeGreaterThanOrEqual(40);
-    expect(lies(life).some((k) => GOODS[k].then && !leads(k, who.yours!))).toBe(true);
+    expect(lies(life).some((k) => GOODS[k].then && !leads(k, who.yours as Quality))).toBe(true);
   });
 
   test('and is back soon, with thanks if it was the right thing, and without a reproach if it was not', () => {
     for (const right of [true, false]) {
-      const give = lies(life).find((k) => leads(k, who.yours!) === right)!;
+      const give = lies(life).find((k) => leads(k, who.yours as Quality) === right)!;
       const given = all.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } });
       expect(table(given).word).toBe(table(life).word);
       const later = on(given, 24, 'bazaar');
@@ -298,7 +300,7 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
   });
 
   test('and what they leave waits for a hand, also when somebody who sits there needs nothing else, and goes to them after that', () => {
-    const give = lies(life).find((k) => leads(k, who.yours!))!;
+    const give = lies(life).find((k) => leads(k, who.yours as Quality))!;
     let l = on(all.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } }), 24, 'bazaar');
     const gift = table(l).table.find((t) => t?.gift)!.kind;
     table(l).sitters = [{ id: 9999, key: 'voyage', name: 'Hew', road: 'village', since: table(l).n - 5, seen: true, wants: [gift], till: table(l).n + 4, ready: false }];
@@ -332,7 +334,7 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
   });
 
   test('and holds it when there is no room for it, until something has made way', () => {
-    const give = lies(life).find((k) => leads(k, who.yours!))!;
+    const give = lies(life).find((k) => leads(k, who.yours as Quality))!;
     const full = structuredClone(life);
     full.habits = [];
     const s = table(full);

@@ -141,6 +141,8 @@ export const lacks = (s: Bazaar, need: Need): boolean => (alike(s, need).length 
 export const wrong = (s: Bazaar): Need | undefined => s.parcels.now ? needsOf(s.parcels.now).find((need) => lacks(s, need)) : undefined;
 /** What lies there that it cannot bear. */
 export const disturbs = (s: Bazaar): Kind[] => [...new Set(s.parcels.now ? needsOf(s.parcels.now).flatMap((need) => (parts(need)[0] === 'without' ? alike(s, need) : [])) : [])];
+/** Whether it could not bear this, and has nothing like that beside it yet. */
+export const disturbedBy = (s: Bazaar, kind: Kind): boolean => !!s.parcels.now && needsOf(s.parcels.now).some((need) => { const [how, q] = parts(need); return how === 'without' && GOODS[kind].is.includes(q) && !lacks(s, need); });
 /** Whether this is the only thing on the table of a kind that it wants to have beside it. */
 export function leansOn(s: Bazaar, place: number): boolean {
   const kind = s.table[place]?.kind;

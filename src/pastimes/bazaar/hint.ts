@@ -84,12 +84,13 @@ export const hint: Hint<Bazaar> = {
     let best: { key: string; args: Record<string, string> } | undefined;
     // Unasked, a poor swap is better than none.
     let most = call ? 0 : -60;
-    for (const g of s.guests) for (const [i, t] of s.table.entries()) {
-      if (!t || !fits(s, t.kind, g.want as Want) || t.kind === g.has) continue;
+    // Of two things that somebody parts with one of the better.
+    for (const g of s.guests) for (const has of g.other ? [g.has, g.other] : [g.has]) for (const [i, t] of s.table.entries()) {
+      if (!t || !fits(s, t.kind, g.want as Want) || t.kind === has) continue;
       const then = turns(s, t.kind);
       const back: Kind | '' = t.kind === 'jar' && g.road === 'sea' ? 'mud' : g.want !== 'any' && then ? then[0] : '';
-      const gain = (g.has ? w[g.has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0) + leans(s, t.kind, [g.has, g.more], back);
-      if (gain > most) [most, best] = [gain, { key: 'swap', args: { give: t.kind, who: `g${g.id}` } }];
+      const gain = (has ? w[has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0) + leans(s, t.kind, [has, g.more], back);
+      if (gain > most) [most, best] = [gain, { key: 'swap', args: { give: t.kind, who: `g${g.id}${has !== '' && has === g.other ? ` ${has}` : ''}` } }];
     }
     return best;
   },

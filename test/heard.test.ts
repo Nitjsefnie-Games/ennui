@@ -4,7 +4,7 @@ import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime, Tale } from '../src/core/types.ts';
-import { GOODS } from '../src/pastimes/bazaar/goods.ts';
+import { GOODS, type Quality } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, kept, leads, useful, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { cipher, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -342,6 +342,8 @@ const came = (key: string) => (s: Bazaar, d: Tale['d'], before: Bazaar) => seat(
 const comes = (s: Bazaar, before: Bazaar, name: unknown) => [...s.guests, ...before.due, ...s.due].find((g) => g.name === name)?.road;
 const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Bazaar) => boolean][] = [
   [/They could have had/, (s, d, before) => lay(s, before, d.had)],
+  [/has stopped looking at the road|could have told you that\. They had not|and is still looking at the bend|It is your table/, (s, d, before) => !!seat(s, before, d.sitter)],
+  [/begun to sharpen the pencil/, (_, __, before) => before.signs.aim !== ''],
   [/had an arm round it/, (s, d, before) => !!seat(s, before, String(d.sitter))],
   [/brought .*, which nobody wants any more/, (s, d, before) => [s.dud, before.dud].some((k) => k !== '' && GOODS[k].say === d.has)],
   [/The button went to/, (s, d, before) => [...before.deals, ...s.deals].some((x) => x.who === d.to && x.gave.includes('button'))],
@@ -376,7 +378,7 @@ const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Ba
   [/which nobody would touch only a moment ago/, (s, _, before) => s.rage === before.dud],
   [/you have seen to it that everyone has it/, (s, _, before) => s.dud === before.rage],
   [/Somebody from the town/, (s) => s.roads.includes('town')],
-  [/It would have come of/, (s, d, before) => lay(s, before, d.by) && s.known.some((k) => GOODS[k].say === d.by && before.guests.some((g) => g.name === d.who && g.yours && leads(k, g.yours)))],
+  [/It would have come of/, (s, d, before) => lay(s, before, d.by) && s.known.some((k) => GOODS[k].say === d.by && before.guests.some((g) => g.name === d.who && g.yours && leads(k, g.yours as Quality)))],
   [/whether one has to sit down/, (s, d, before) => !!seat(s, before, d.sitter)],
   [/It is not the same one/, (_, d) => d.first === d.has],
   [/carry things from your table to your table/, (s, d) => s.guests.some((g) => g.name === d.who && g.turns! >= 6)],

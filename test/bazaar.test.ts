@@ -6,7 +6,8 @@ import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
-import { sayAlone } from '../src/pastimes/bazaar/view.ts';
+import { bazaarView, sayAlone } from '../src/pastimes/bazaar/view.ts';
+import { clue, isWay } from '../src/pastimes/bazaar/yours.ts';
 import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
@@ -667,26 +668,102 @@ test('what a hand has got is left alone by habits for a while, and for as long a
   expect(bazaar.deeds.hand!.can(at(whole), { who: '@any' }, habit(whole))).toBe(true);
 });
 
-test('before somebody’s eyes habits take from whoever sits there once, and it is said each time', () => {
-  let life = looks(known(table([], (s) => { sits(['warm', 'loud'])(s); s.roads = ['village']; })), 4);
-  life = game.step(life, { do: 'write', habit: act('wool') });
-  const lose = (from: Life) => {
-    const next = structuredClone(from);
-    const s = at(next);
-    s.table[0] = { kind: 'wool', since: s.n - 20 };
-    s.guests = [];
-    s.pause = 0;
-    stands('fish', 'soft', s.next++)(s);
-    return looks(next, 12);
+test('before somebody’s eyes no habit gives away what somebody there or the line in pencil needs, and with nobody there they do', () => {
+  const may = (change: (s: Bazaar) => void, looked = true) => {
+    const life = table(['egg'], (s) => { stands('boot', 'food')(s); change(s); });
+    const seen = structuredClone(looked ? looks(life, 4) : pass(life, 4));
+    // It has lain there for longer than what a hand has just got.
+    at(seen).table[0] = { kind: 'egg', since: at(seen).n - 60 };
+    const args = { give: 'egg', who: '@any' };
+    const ctx = habit(seen);
+    // What a hand does it has thought about.
+    expect(bazaar.deeds.swap!.can(at(seen), args, game.look(seen, 'bazaar'))).toBe(true);
+    return bazaar.deeds.swap!.can(at(seen), args, ctx) || bazaar.deeds.swap!.because!(at(seen), args, ctx);
   };
-  life = lose(life);
-  const told = life.lately.findLast((t) => t.kind === 'wasted');
-  expect(told).toBeDefined();
-  expect(told!.quiet).toBeUndefined();
-  expect(at(life).sitters[0]!.lost).toMatchObject({ kind: 'wool', n: 1 });
-  const again = lose(life);
-  expect(at(again).sitters[0]!.lost!.n).toBe(1);
-  expect(at(again).table.some((t) => t?.kind === 'wool')).toBe(true);
+  const aim = (line: string, more: Partial<Signs> = {}) => (s: Bazaar) => { s.signs = { ...newSigns(), aim: line, ...more }; };
+  const parcel = (s: Bazaar) => { s.parcels = { ...noParcels(), now: { key: 'mood', from: 'Oda', also: '', well: 0, calm: false } }; s.table[0] = { kind: 'honey', since: 0 }; };
+  expect(may(() => {})).toBe(true);
+  expect(may(sits(['food', 'loud']))).toBe('that had been kept for Bram');
+  for (const line of ['becomes-egg-cake-ring', 'is-food', 'for-food']) expect(may(aim(line)), line).toBe('that had been kept for what stands over the table');
+  for (const change of [sits(['food', 'loud']), aim('is-food')]) expect(may(change, false)).toBe(true);
+  // What has been seen already, and what does not help with it, is nobody's.
+  expect(may(aim('becomes-egg-cake-ring', { got: 1 }))).toBe(true);
+  expect(may(aim('is-loud'))).toBe(true);
+  expect(may(parcel)).toBe(true);
+});
+
+test('a row of people that a hand has added to is not ended by a habit, for as long as it takes to go on with it', () => {
+  const queue = (s: Bazaar) => { stands('boot', 'food', 90)(s); stands('boot', 'soft', 91)(s); };
+  const life = does(pencil(['egg', 'wool'], { aim: 'for-food', hard: 3 }, queue), 'swap', { give: 'egg', who: 'g90' });
+  const args = { give: 'wool', who: '@any' };
+  expect(sign(life).got).toBe(1);
+  expect(bazaar.deeds.swap!.can(at(life), args, habit(life))).toBe(false);
+  expect(bazaar.deeds.swap!.because!(at(life), args, habit(life))).toBe('that would have ended a row of people that you had begun');
+  const later = structuredClone(life);
+  sign(later).hand! -= 45;
+  expect(bazaar.deeds.swap!.can(at(later), args, habit(later))).toBe(true);
+});
+
+test('habits leave whoever brings what would disturb something left there to the hand, as long as it has peace', () => {
+  const may = (kinds: Kind[], looked = true) => {
+    const life = table(kinds, (s) => { stands('bell', 'food')(s); s.parcels = { ...noParcels(), now: { key: 'uncle', from: 'Oda', also: '', well: 0, calm: false } }; });
+    const seen = looked ? looks(life, 4) : pass(life, 4);
+    return bazaar.deeds.swap!.can(at(seen), { give: 'egg', who: '@has-bell' }, habit(seen));
+  };
+  expect([may(['egg']), may(['egg', 'drum']), may(['egg'], false)]).toEqual([false, true, true]);
+});
+
+describe('somebody who deals with nobody but a hand', () => {
+  const asks = (life: Life) => at(life).guests.find((g) => g.yours);
+  const all = (hold: boolean, beats: number, looked = true) => {
+    let life = table(['egg', 'wool', 'ring', 'jar'], (s) => { if (hold) s.past.hold = 0; s.known = ['egg', 'wool']; });
+    const seen = new Set<string>();
+    for (let i = 0; i < beats; i++) {
+      life = looked ? looks(life, 4) : game.step(life, { do: 'pass', to: life.now + 4, here: true, at: '' });
+      const g = asks(life);
+      if (g) seen.add(isWay(g.yours) ? g.yours : 'back');
+    }
+    return [...seen].sort();
+  };
+  test('comes to a table that habits see to, in each of three ways, and to no other before it is finished', () => {
+    expect(all(true, 200)).toEqual(['back', 'cloth', 'either']);
+    expect(all(false, 60)).toEqual([]);
+    expect(all(true, 60, false)).toEqual([]);
+  });
+  const brings = (more: object) => table(['egg', 'wool'], (s) => { s.guests.push({ id: 90, name: 'Oda', road: 'village', has: 'ring', more: '', want: 'food', till: s.n + 90, because: '', ...more }); });
+  test('parts with the one of two things that a hand asks for, and habits get neither', () => {
+    const life = brings({ yours: 'either', other: 'drum' });
+    expect(bazaar.deeds.swap!.can(at(life), { give: 'egg', who: '@any' }, habit(life))).toBe(false);
+    expect(lies(does(life, 'swap', { give: 'egg', who: 'g90' }))).toEqual(['ring', 'wool']);
+    const other = does(life, 'swap', { give: 'egg', who: 'g90 drum' });
+    expect(lies(other)).toEqual(['drum', 'wool']);
+    expect(other.lately.find((t) => t.kind === 'either-one')!.d).toMatchObject({ what: 'a drum', other: 'a ring' });
+    // They come back with what comes of it, like anybody.
+    expect(at(other).due).toMatchObject([{ id: 90, because: 'egg', hand: true }]);
+  });
+  test('says what is under a cloth once it has been given away, and before that only what can be told from here', () => {
+    const life = brings({ yours: 'cloth' });
+    expect(bazaarView.describe(life)).toContain('something under a cloth');
+    expect(bazaarView.describe(life)).not.toContain('a ring');
+    const after = does(life, 'swap', { give: 'egg', who: 'g90' });
+    expect(lies(after)).toEqual(['ring', 'wool']);
+    expect(after.lately.find((t) => t.kind === 'cloth-off')!.d.what).toBe('a ring');
+    // Two of the things that it is are told, or the only one.
+    expect(clue({ id: 1, has: 'ring' })).toContain(clue({ id: 1, has: 'coin' }));
+    expect(clue({ id: 1, has: 'ring' })).not.toBe(clue({ id: 1, has: 'coin' }));
+    for (const has of KINDS) expect(clue({ id: 1, has })).not.toBe('');
+  });
+  test('comes to a table from before there was any of them', () => {
+    const whole = createGame(pastimes, twists, rooms);
+    let { life } = read(readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8'), whole.pastimes);
+    const seen = new Set<string>();
+    for (let i = 0; i < 150; i++) {
+      life = whole.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'bazaar' });
+      const g = asks(life);
+      if (g) seen.add(isWay(g.yours) ? g.yours : 'back');
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
 });
 
 test('what a hand has called out holds until all of them have heard it, and then it is said that a habit has the voice', () => {
@@ -892,32 +969,29 @@ test('what comes of something that a hand gave is the hand’s for a while, also
 });
 
 describe('where a habit gives away what a hand was after', () => {
-  const lost = (aim = 'becomes-hen-egg-cake-ring', looked = true) => {
-    const life = game.step(known(pencil(['egg', 'wool'], { aim }, (s) => { stands('bell', 'food')(s); s.roads = ['village']; })), { do: 'write', habit: act('egg') });
+  /** An egg that a hand has got so many beats ago. */
+  const lost = (ago = 20, looked = true) => {
+    const life = game.step(known(pencil(['egg', 'wool'], {}, (s) => { stands('bell', 'food')(s); s.roads = ['village']; s.table[0] = { kind: 'egg', since: s.n - ago, gift: true }; })), { do: 'write', habit: act('egg') });
     return looked ? looks(life, 4) : game.step(life, { do: 'pass', to: life.now + 4, here: true, at: '' });
   };
   test('that is said where they are looking, once for each thing that they are after', () => {
     const life = lost();
     expect(lies(life)).toEqual(['bell', 'wool']);
-    expect(at(life).snatch).toMatchObject({ kind: 'egg', who: 'Oda', paid: ['bell'], why: 'step', open: true });
+    expect(at(life).snatch).toMatchObject({ kind: 'egg', who: 'Oda', paid: ['bell'], why: 'hand', open: true });
     expect(isOpen(at(life))).toBe(true);
     expect(isOpen(at(looks(life, 64)))).toBe(false);
-    expect(at(lost('is-food')).snatch).toMatchObject({ why: 'like' });
-    for (const other of [lost('is-loud'), lost('leaves'), lost(undefined, false)]) expect(at(other).snatch).toBeNull();
+    for (const other of [lost(50), lost(20, false)]) expect(at(other).snatch).toBeNull();
     // The next of them is not said again so soon.
     const next = structuredClone(does(life, 'letgo', { what: 'egg' }));
-    at(next).table[2] = { kind: 'egg', since: 0 };
+    at(next).table[2] = { kind: 'egg', since: at(next).n - 20, gift: true };
     stands('boot', 'food', 91)(at(next));
     const later = looks(next, 12);
     expect(lies(later)).not.toContain('egg');
     expect(isOpen(at(later))).toBe(false);
   });
-  test('what is said of it is so: whether it comes back, whether it counts, and that there is more than one flower', () => {
+  test('what is said of it is so: whether it can be had back, and that there is more than one flower', () => {
     const say = (change: (s: Bazaar) => void) => { const life = structuredClone(lost()); change(at(life)); return sayTaken(at(life)).join(' '); };
-    expect(say(() => {})).toBe('An egg is gone. A habit has given it to Oda, for a bell. They will be back with whatever comes of it, and that counts for what stands over the table. For half a minute they wait at the bend, to see whether that was all right.');
-    expect(say((s) => { s.known = ['egg']; })).toContain('back with a cake');
-    // Whoever would take anything is not coming back, and whoever brought nothing comes to pay for it.
-    for (const change of [(s: Bazaar) => { s.due = []; }, (s: Bazaar) => { Object.assign(s.due.find((d) => d.id === 90)!, { because: '', owes: 'egg' }); }]) expect(say(change)).not.toContain('counts');
+    expect(say(() => {})).toBe('An egg is gone. A habit has given it to Oda, for a bell. You had only just got it. For half a minute they wait at the bend, to see whether that was all right.');
     expect(say((s) => { s.due = []; })).toContain('no having it back');
     expect(say((s) => { s.snatch!.kind = 'flowers'; })).toMatch(/^Flowers are gone\. A habit has given them to/);
     for (const { say: all } of Object.values(snatchTales)) for (const one of all) expect(one({ what: 'flowers', who: 'Oda', paid: 'flowers' })).not.toMatch(/flowers (is|has)|there is flowers/i);

@@ -22,6 +22,8 @@ export interface Signs {
   /** How many have been painted in all, and how hard it is made just now. */
   held: number;
   hard: number;
+  /** The beat at which a hand last added somebody to the row that is being counted. */
+  hand?: number;
   /** Seconds of somebody looking until there is something new to choose from. */
   rest: number;
 }
@@ -105,6 +107,21 @@ export const steps = ({ signs: { aim, got } }: Bazaar): boolean[] => pathOf(aim)
 /** What lies there and spoils it. The first time nothing does. */
 export const spoils = (s: Bazaar): Kind[] => (sortOf(s.signs.aim) === 'is' && s.signs.hard > 0 ? [...new Set(lying(s).filter((k) => !isLike(s, k, quality(s.signs.aim))))] : []);
 
+/** So many things are kept for a row of people: habits need places as well. */
+const PILE = 2;
+/** Whether what lies in this place is one of those that the line in pencil needs: the things that have to lie there or that are to be given to one after the other, or the next of what becomes of one another. */
+export function helps(s: Bazaar, place: number): boolean {
+  const { aim, wet } = s.signs;
+  const kind = s.table[place]?.kind;
+  if (!kind || aim === '' || wet) return false;
+  if (sortOf(aim) === 'for') return isLike(s, kind, quality(aim)) && s.table.slice(0, place).filter((t) => t && isLike(s, t.kind, quality(aim))).length < PILE;
+  if (sortOf(aim) === 'is') return isLike(s, kind, quality(aim)) && lying(s).filter((k) => isLike(s, k, quality(aim))).length <= many(aim, s.signs);
+  return sortOf(aim) === 'becomes' && steps(s)[pathOf(aim).indexOf(kind)] === false && s.table.findIndex((t) => t?.kind === kind) === place;
+}
+/** So many beats a row that a hand has added to is left to the hand. */
+const ROW = 45;
+/** Whether giving this away would end such a row. */
+export const inRow = ({ signs, n }: Bazaar, kind: Kind): boolean => signs.hand !== undefined && signs.got > 0 && !signs.wet && sortOf(signs.aim) === 'for' && n - signs.hand < ROW && !isLike({ signs }, kind, quality(signs.aim));
 /** Whether it has become true. */
 export function check(s: Bazaar, ctx: Ctx) {
   const { signs } = s;
@@ -128,7 +145,10 @@ export function gave(s: Bazaar, ctx: Ctx, kind: Kind) {
   if (!sees(s, ctx)) return;
   const { signs } = s;
   const sort = sortOf(signs.aim);
-  if (sort === 'leaves' || (sort === 'for' && isLike(s, kind, quality(signs.aim)))) signs.got += 1;
+  if (sort === 'leaves' || (sort === 'for' && isLike(s, kind, quality(signs.aim)))) {
+    signs.got += 1;
+    if (ctx.habit === 0) signs.hand = s.n;
+  }
   else if (sort === 'for') wiped(s, ctx, { what: GOODS[kind].say, want: QUALITY_SAY[quality(signs.aim)] });
   check(s, ctx);
 }
