@@ -16,13 +16,13 @@ const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
 ];
 const ABOUT: Record<string, string> = {
   '': 'All that you have chosen so far.',
-  Habits: 'A habit you keep is there from the first moment, and takes no room in your mind.',
-  People: 'Somebody you keep turns up again, with everything they know.',
-  Words: 'A word you keep is known from the start, and takes no room on any card.',
+  Habits: 'There from the first moment, and takes no room.',
+  People: 'They turn up again, with everything they know.',
+  Words: 'Known from the start, and takes no room on a card.',
   Rest: 'What you keep of this will be so again.',
 };
-/** Letters that take more than two lines on a phone. */
-const LONG = 96;
+/** Letters that take more than a line or two on a phone. */
+const LONG = 60;
 /** How many of those left behind say something. */
 const PARTINGS = 5;
 
@@ -154,7 +154,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     const more = heart.draw();
     heart.el.hidden = !more;
     beside.hidden = !more && alone.length === 0;
-    summary.textContent = capital([more && (placesIn(life) < NUMBERS.length - 1 ? `keep more than ${NUMBERS[placesIn(life)]!}` : 'what you know by heart'), alone.length > 0 && 'what goes along by itself'].filter(Boolean).join(', and '));
+    summary.textContent = capital([more && (placesIn(life) < NUMBERS.length - 1 ? `keep more than ${NUMBERS[placesIn(life)]!}` : 'what you know by heart'), alone.length > 0 && 'what goes along'].filter(Boolean).join(', and '));
   }
 
   /** What is not kept goes, and some of it says something. */
