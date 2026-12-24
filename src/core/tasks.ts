@@ -62,3 +62,16 @@ export function judgeNight(needs: readonly Need[], { counts }: Pick<Story, 'coun
     }
   });
 }
+/** How far a night was from what had been asked for: 0 where it was that, 1 and more where it was not, and less than 2 however bad it was. */
+export function howFar(needs: readonly Need[], came: readonly Came[]): number {
+  if (isMet(came)) return 0;
+  const short = needs.reduce((sum, need, i) => {
+    const x = came[i];
+    if (x?.ok) return sum;
+    if (!x || !('least' in need || 'most' in need)) return sum + 1;
+    const { least = 0, most = Infinity } = need as { least?: number; most?: number };
+    const by = x.n < least ? (least - x.n) / least : (x.n - most) / Math.max(1, most);
+    return sum + by / (1 + by);
+  }, 0);
+  return 1 + short / (needs.length + 1);
+}

@@ -1,5 +1,5 @@
 import { lastNight, LONG } from '../core/evening.ts';
-import { countDeed, isMet, judgeNight, lookAt, newTally, placesIn, type Came, type Tally } from '../core/tasks.ts';
+import { countDeed, howFar, isMet, judgeNight, lookAt, newTally, placesIn, type Came, type Tally } from '../core/tasks.ts';
 import { cardsIn, fresh, placeOf, refusal, written } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
 
@@ -35,6 +35,19 @@ export interface Slate {
   /** With all of this every night that was tried was what is wanted, so it is lent for the night that comes. */
   lent?: true;
 }
+/** A slate that has been tried, by what sets it apart from the one before it, with what each of the nights came to, the last time that it was. */
+export interface Try extends Pick<Slate, 'drafts' | 'struck'> {
+  say: string;
+  came: readonly (readonly Came[])[];
+  /** Every night was what is wanted once this evening. That counts until the night, whatever becomes of the evening. */
+  ok?: true;
+}
+/** What had been put together for a night that somebody asked for before somebody else was to ask. */
+export interface Dropped {
+  now: Asked;
+  slate: Slate;
+  tries: readonly Try[];
+}
 /** Nights that somebody asks for, and what is left by those who had theirs: words for habits that belong to no place. */
 export interface Tasks {
   now: Asked | null;
@@ -50,6 +63,10 @@ export interface Tasks {
   was: Tally | null;
   last: Outcome | null;
   slate: Slate;
+  /** What has been tried for this one, the oldest first. */
+  tries: readonly Try[];
+  /** What can be gone back to. */
+  dropped?: Dropped;
   /** What had been lent for the last night, if that was what somebody wanted: until there has been another it can still be kept. */
   loan: HabitDraft[];
   /** The slate with which the last night was had that took one: the next one mostly goes on from there. A save from before it was kept has at most what is on loan. */
@@ -144,7 +161,7 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   const same = s.tally?.n.length === needs.length;
   if (s.tally && !same) {
     const { lent: _, ...slate } = s.slate;
-    s.slate = slate;
+    Object.assign(s, { slate, tries: [] });
   }
   if (same && s.tally!.from === from) return s.tally!;
   s.was = s.tally;
@@ -164,6 +181,14 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };
 }
+/** Somebody asks for that, and whatever had been put together for it before is there again. */
+function wants(s: Tasks, task: Asked) {
+  s.now = task;
+  const { now, slate, tries } = s.dropped ?? {};
+  if (now?.p !== task.p || now.key !== task.key || JSON.stringify(now.d) !== JSON.stringify(task.d)) return;
+  Object.assign(s, { slate, tries });
+  delete s.dropped;
+}
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
   const passed = ctx.now - s.at;
@@ -172,7 +197,7 @@ function asks(s: Tasks, ctx: Ctx) {
   if (s.wait > 0) return;
   const task = next(s, ctx);
   if (!task) return;
-  s.now = task;
+  wants(s, task);
   ctx.first('rule', `${task.p}.${task.key}`);
   ctx.tell('asks', 9, { what: specOf(ctx.mind!.pastimes, task)!.called(task.d) });
 }
@@ -191,6 +216,8 @@ function judge(s: Tasks, ctx: Ctx): void {
   // It was for one night, and has to be tried again for another.
   const { lent, ...slate } = s.slate;
   s.slate = slate;
+  s.tries = s.tries.map(notYet);
+  if (s.dropped) s.dropped = { ...s.dropped, tries: s.dropped.tries.map(notYet) };
   s.loan = [];
   const came = s.now && s.now.at <= night.from ? cameOf(s, pastimes, night) : undefined;
   if (!came || !s.now) return;
@@ -210,7 +237,7 @@ function judge(s: Tasks, ctx: Ctx): void {
   }
   if (lent) s.again = slate;
   if (lent && slate.drafts.length > 0) s.loan = slate.drafts;
-  Object.assign(s, { now: null, tally: null, was: null, wait: NEXT, slate: CLEAN() });
+  Object.assign(s, { now: null, tally: null, was: null, wait: NEXT, slate: CLEAN(), tries: [] });
   meet(s, ctx);
   ctx.tell('had', 9, { what: specOf(pastimes, s.last.task)!.called(s.last.task.d) });
   if (gift) ctx.tell(gift, 12);
@@ -231,36 +258,56 @@ function meet(s: Tasks, ctx: Ctx) {
 const [chalk, egg] = GIFTS.map((x) => (s: Tasks) => s.gifts.includes(x)) as [(s: Tasks) => boolean, (s: Tasks) => boolean];
 
 const CLEAN = (): Slate => ({ drafts: [], struck: [] });
-/** So many can be thought of at a time. */
-export const MOST = 8;
-function read(text: string | undefined): HabitDraft | undefined {
-  try { return JSON.parse(text ?? '') as HabitDraft; } catch { return undefined; }
+/** So many can be thought of at a time, and so many slates that have been tried are remembered. */
+export const [MOST, TRIES] = [8, 12];
+/** Of those that are forgotten first so many of the last are none. */
+export const LAST = 3;
+function read<T = HabitDraft>(text: string | undefined): T | undefined {
+  try { return JSON.parse(text ?? '') as T; } catch { return undefined; }
 }
+/** Whether both are one and the same slate, whatever the habits on it are called. */
+export const isSlate = (a: Pick<Slate, 'drafts' | 'struck'>, b: Pick<Slate, 'drafts' | 'struck'>): boolean => {
+  const [x, y] = [a, b].map(({ drafts, struck }) => JSON.stringify([drafts.map(({ id, when, ifs, dos }) => [id, when, ifs, dos]), [...struck].sort((m, n) => m - n)]));
+  return x === y;
+};
+/** A night is over, and what did it on that evening has to be tried again for another. */
+const notYet = ({ ok: _, ...x }: Try): Try => x;
+/** All of it by how good it was, the best first: what did it this evening, and then whatever came nearest. Of two that came as near the later one. */
+export const byWorth = (tries: readonly Try[], needs: readonly Need[]): Try[] =>
+  tries.map((x, i) => ({ x, i, far: x.came.reduce((sum, came) => sum + howFar(needs, came), 0) })).sort((a, b) => Number(!!b.x.ok) - Number(!!a.x.ok) || a.far - b.far || b.i - a.i).map(({ x }) => x);
+/** What has been put together for the one that is asked for is kept, where there is anything. */
+const dropping = ({ now, slate: { lent: _, ...slate }, tries, dropped }: Tasks): Pick<Tasks, 'dropped'> =>
+  (now && slate.drafts.length + slate.struck.length > 0 ? { dropped: { now, slate, tries } } : dropped ? { dropped } : {});
 /** Whether all of its words have been met, and nothing on it is missing. How much there is in the mind already is no matter. One that is to stand in the place of a habit needs one that can be changed, and that nothing else on the slate (`others`) stands for. */
 function isPlain(draft: HabitDraft | undefined, others: readonly HabitDraft[], ctx: Ctx): boolean {
   const { life, pastimes } = ctx.mind!;
   return !!draft && (draft.id === undefined || (life.habits.some((h) => h.id === draft.id && !h.nature) && !others.some((x) => x.id === draft.id))) && Array.isArray(draft.ifs) && Array.isArray(draft.dos) && !!draft.when && refusal(life, pastimes, draft, 0) === undefined;
 }
 
+/** What there is still to be put on a slate of what once stood there: whatever is nobody's by now, and whoever was struck out and is still there. */
+function asNow({ drafts, struck }: Pick<Slate, 'drafts' | 'struck'>, habits: readonly Habit[]): Slate {
+  const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
+  const mine = new Set(habits.filter((h) => h.on).map(same));
+  // Whoever has gone since, or cannot be changed any more, has nobody in their place.
+  const placed = ({ id, ...x }: HabitDraft): HabitDraft => (id !== undefined && habits.some((h) => h.id === id && h.on && !h.nature) ? { ...x, id } : x);
+  return { drafts: drafts.filter((x) => !mine.has(same(x))).map(placed), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
+}
 /** What could go on an empty slate from the last night that was had: whatever is nobody's by now, and whoever was struck out and is still there. */
 export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined {
   const { drafts, struck } = s.again ?? { drafts: s.loan, struck: [] };
   // It is asked for at every look at what can be done, and most of the time there is none.
   if (!s.now || s.slate.drafts.length + s.slate.struck.length > 0 || drafts.length + struck.length === 0) return undefined;
-  const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
-  const mine = new Set(habits.filter((h) => h.on).map(same));
-  // Whoever has gone since, or cannot be changed any more, has nobody in their place.
-  const placed = ({ id, ...x }: HabitDraft): HabitDraft => (id !== undefined && habits.some((h) => h.id === id && h.on && !h.nature) ? { ...x, id } : x);
-  const left = { drafts: drafts.filter((x) => !mine.has(same(x))).map(placed), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
+  const left = asNow({ drafts, struck }, habits);
   return left.drafts.length + left.struck.length > 0 ? left : undefined;
 }
 
-const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
+const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { tries: [], now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
-  id: TASKS, no: -96, name: 'Asked for', v: 1, always: true, found: () => true,
+  id: TASKS, no: -96, name: 'Asked for', v: 2, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
+  migrations: { 1: (old) => ({ ...(old as Tasks), tries: [] }) },
   begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
   /** What has been left goes along, and who has had what. */
   goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, loan: [], slate: CLEAN(), at: 0 }),
@@ -356,7 +403,18 @@ export const tasks: Room<Tasks> = {
     give: {
       say: 'ask for something else', handOnly: true, light: true,
       can: (s) => !!s.now?.taken,
-      act: (s) => (Object.assign(s, { last: { task: s.now!, came: [], ok: false, to: 0 }, now: null, tally: null, was: null, wait: OTHER, slate: CLEAN() }), true),
+      act: (s) => (Object.assign(s, { last: { task: s.now!, came: [], ok: false, to: 0 }, now: null, tally: null, was: null, wait: OTHER, ...dropping(s), slate: CLEAN(), tries: [] }), true),
+    },
+    /** Back to the one before, with all that had been put together for it. What there is now can be gone back to in its place. */
+    resume: {
+      say: 'go back to what somebody else had asked for', handOnly: true, light: true, needs: (s) => !!s.dropped,
+      can: (s) => !!s.dropped,
+      act(s) {
+        const { dropped, ...rest } = s;
+        delete s.dropped;
+        Object.assign(s, { ...dropping(rest), tally: null, was: null, shut: false, ...dropped });
+        return true;
+      },
     },
     /** A habit goes on the slate, as text, or in the place of the one that stands there (`at`). Whatever is changed there has not been tried yet. */
     note: {
@@ -364,7 +422,9 @@ export const tasks: Room<Tasks> = {
       can: (s, { at = '', draft }, ctx) => !!s.now && (at === '' ? s.slate.drafts.length < MOST : !!s.slate.drafts[Number(at)]) && draft !== undefined && isPlain(read(draft), s.slate.drafts.filter((_, i) => at === '' || i !== Number(at)), ctx),
       act(s, { at = '', draft }) {
         const x = read(draft)!;
-        s.slate = { drafts: at === '' ? [...s.slate.drafts, x] : s.slate.drafts.with(Number(at), x), struck: s.slate.struck };
+        const now: Slate = { drafts: at === '' ? [...s.slate.drafts, x] : s.slate.drafts.with(Number(at), x), struck: s.slate.struck };
+        // In the same words it has been tried.
+        s.slate = isSlate(now, s.slate) ? { ...s.slate, drafts: now.drafts } : now;
         return true;
       },
     },
@@ -372,6 +432,34 @@ export const tasks: Room<Tasks> = {
       say: 'rub it off the slate', handOnly: true, light: true,
       can: (s, { at = '' }) => at !== '' && !!s.slate.drafts[Number(at)],
       act: (s, { at }) => (s.slate = { drafts: s.slate.drafts.filter((_, i) => i !== Number(at)), struck: s.slate.struck }, true),
+    },
+    /** This slate has been tried, or the same one once more, and the nights came to that. */
+    tried: {
+      say: 'remember what has been tried', handOnly: true, light: true,
+      can(s, { slate, came }, ctx) {
+        const [x, nights] = [read<Slate>(slate), read<Try['came']>(came)];
+        return !!s.now && !!x && Array.isArray(x.drafts) && Array.isArray(x.struck) && x.drafts.length <= MOST && x.drafts.every((d, i) => isPlain(d, x.drafts.filter((_, k) => k !== i), ctx))
+          && Array.isArray(nights) && nights.length > 0 && nights.every((night) => Array.isArray(night));
+      },
+      act(s, { slate, came, say = '' }, ctx) {
+        const [{ drafts, struck }, nights] = [read<Slate>(slate)!, read<Try['came']>(came)!];
+        const old = s.tries.find((x) => isSlate(x, { drafts, struck }));
+        const x: Try = { drafts, struck, say: old?.say ?? say, came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isSlate(s.slate, { drafts, struck }))) && { ok: true as const }) };
+        const all = old ? s.tries.map((y) => (y === old ? x : y)) : [...s.tries, x];
+        const gone = all.length > TRIES && byWorth(all.slice(0, -LAST), needsOf(ctx.mind!.pastimes, s.now!)).at(-1);
+        s.tries = all.filter((y) => y !== gone);
+        return true;
+      },
+    },
+    /** It is on the slate again as it was. What did it this evening is lent at once. */
+    back: {
+      say: 'put on the slate what has been tried', handOnly: true, light: true,
+      can: (s, { at = '' }) => !!s.now && at !== '' && !!s.tries[Number(at)],
+      act(s, { at }, ctx) {
+        const x = s.tries[Number(at)]!;
+        s.slate = { ...asNow(x, ctx.habits), ...(x.ok && { lent: true as const }) };
+        return true;
+      },
     },
     /** All that brought about the last one. */
     again: {
@@ -405,14 +493,15 @@ export const tasks: Room<Tasks> = {
     shut: {
       say: 'say that nobody need ask you', handOnly: true, light: true,
       can: (s) => !!s.now,
-      act: (s) => (Object.assign(s, { shut: true, now: null, tally: null, was: null, slate: CLEAN() }), true),
+      act: (s) => (Object.assign(s, { shut: true, now: null, tally: null, was: null, ...dropping(s), slate: CLEAN(), tries: [] }), true),
     },
     open: {
       say: 'ask what it was', handOnly: true, light: true,
       can: (s) => s.shut,
       act(s, _, ctx) {
         Object.assign(s, { shut: false, wait: 0 });
-        s.now = next(s, ctx) ?? null;
+        const task = next(s, ctx);
+        if (task) wants(s, task);
         return true;
       },
     },

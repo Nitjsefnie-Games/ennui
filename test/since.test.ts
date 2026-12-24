@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
+import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -14,7 +15,7 @@ import { sayOtherwise, whatMoved } from '../src/ui/since.ts';
 import { sayOnOthers } from '../src/ui/again.ts';
 import { subjectsOf } from '../src/ui/purpose.ts';
 import { Nights, sayGone } from '../src/ui/tasks.ts';
-import { isAskedStill, stillSo } from '../src/ui/trial.ts';
+import { isAskedStill, sayTonight, sayWhyNot, whoUndid, type Tried } from '../src/ui/trial.ts';
 import { ifAwake } from '../src/ui/verdict.ts';
 
 /** Numbers that somebody has been told are others a while later: what is said of that. */
@@ -33,21 +34,18 @@ const NOTHING: Slate = { drafts: [], struck: [] };
 const asked = (life: Life): Life => ({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { p: 'ember', key: 'box', d: { n: 12 }, at: life.now, nights: 0 }, tally: null, was: null } } } });
 const evening = (habits: readonly Habit[]): Life => game.step({ ...base, habits: [...habits] }, { do: 'pass', to: base.now + 60, here: true, at: 'ember' });
 
-test('a night that was solved stays so for as long as nothing has changed, and whoever has undone it is named', () => {
+const four = (life: Life): Life[] => [1, 2, 3, 4].map((i) => withChances(asked(leaving(game, life, 'ember')), i));
+test('a night that was solved stays so for as long as no habit has changed, and whichever has undone it is named', () => {
   const life = evening(as(careful));
-  const [eve, was] = [leaving(game, life, 'ember'), { own: life.habits }];
-  const ask = (now: Life) => whole(stillSo(game, now, { was: { eve, ...was }, of: leaving(game, now, 'ember'), asked, slate: NOTHING, seconds: NIGHT }));
+  const ask = (now: Life) => whole(whoUndid(game, now, { eves: four(life), own: life.habits }, NOTHING, NIGHT));
   expect(ask(life)).toBeUndefined();
-  const later = game.step(life, { do: 'pass', to: life.now + 300, here: true, at: 'ember' });
+  // An evening that has moved on is nothing that anybody has done.
+  const later = game.step(life, { do: 'pass', to: life.now + 3600, here: true, at: 'ember' });
   expect(ask(later)).toBeUndefined();
-  // The evening is what has moved on where the nights of the first one are as they were.
-  const of = leaving(game, later, 'ember');
-  const harder = (x: Life): Life => { const y = asked(x); return x !== of ? y : { ...y, pastimes: { ...y.pastimes, [TASKS]: { ...y.pastimes[TASKS]!, s: { ...tasksOf(y)!, now: { ...tasksOf(y)!.now!, d: { n: 0 } } } } } }; };
-  expect(whole(stillSo(game, later, { was: { eve, ...was }, of, asked: harder, slate: NOTHING, seconds: NIGHT }))).toEqual({ why: expect.stringMatching(/^the evening has moved on since, /), moved: true });
   // Two are changed, and one of them has nothing to do with it.
   const more = fresh(candle('dark', 'light'), 950, 0);
   const careless = fresh(candle('draught', 'shield'), 903, 0);
-  expect(ask({ ...later, habits: [...later.habits.map((x) => (x.id === 903 ? careless : x)), { ...more, on: false }] })).toEqual({ why: expect.stringMatching(/^“.+” says something else since$/) });
+  expect(ask({ ...later, habits: [...later.habits.map((x) => (x.id === 903 ? careless : x)), { ...more, on: false }] })).toMatch(/^“.+” says something else since$/);
 });
 
 test('what was lent for a night is told from what there was without it', () => {
@@ -69,11 +67,9 @@ test('a slate on which one’s own stands in other words is as good as it was, w
   const [better, plain] = [careful[3]!, fresh(candle('draught', 'shield'), 903, 0)];
   const life = evening(as(careful).map((x) => (x.id === 903 ? plain : x)));
   const slate: Slate = { drafts: [{ ...better, id: 903 }], struck: [] };
-  const eve = leaving(game, life, 'ember');
-  const ask = (habits: readonly Habit[], on = slate) => { const now = { ...life, habits: [...habits] }; return whole(stillSo(game, now, { was: { eve, own: life.habits }, of: leaving(game, now, 'ember'), asked, slate: on, seconds: NIGHT })); };
+  const ask = (habits: readonly Habit[]) => whole(whoUndid(game, { ...life, habits: [...habits] }, { eves: four(life), own: life.habits }, slate, NIGHT));
   const with903 = (x: Partial<Habit>) => life.habits.map((y) => (y.id === 903 ? { ...y, ...x } : y));
   expect(ask(life.habits)).toBeUndefined();
-  expect(ask(life.habits, NOTHING)).toBeDefined();
   // Rewritten for good, or laid to rest: the night that comes is still the one that was tried, since the other one has its place.
   const other = { dos: candle('draught', 'light').dos };
   for (const habits of [with903(other), with903({ on: false })]) {
@@ -82,7 +78,7 @@ test('a slate on which one’s own stands in other words is as good as it was, w
   }
   // Of two that are changed it is the one beside it that has undone the night, and that one is named.
   const undone = with903(other).map((x) => (x.id === 900 ? { ...x, on: false } : x));
-  expect(ask(undone)).toEqual({ why: '“dark light” rests since' });
+  expect(ask(undone)).toBe('“dark light” rests since');
 });
 
 /** A page that somebody has open: nothing but the life is asked of it. */
@@ -113,10 +109,10 @@ test('what an evening has more or less of than another is said in the words of t
 
 test('what nights are without what was lent begins with the verdict, and says what there is less of', () => {
   const same = { better: 0, by: 0, changes: [] } as const;
-  expect(sayGone(game, same, [])).toBe('Without what was lent to you most nights come to the same.');
+  expect(sayGone(game, same, [])).toBe('Without what was lent to you most nights like that one come to the same.');
   expect(sayGone(game, same, [], { say: 'fights', was: 21, now: 12 })).toMatch(/ Fights: 21 a night with it, and 12 without it\.$/);
   expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
-    .toBe('Without what was lent to you most nights are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
+    .toBe('Without what was lent to you most nights like that one are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
 });
 
 test('what is asked for is tried on the evening by which habits are judged, or on a later one until that is over', () => {
@@ -140,6 +136,10 @@ test('that a solved night is not one any more is news once, and none any more to
   const look = () => { nights.watch(() => true); while (frames.length > 0) frames.shift()!(); };
   look();
   expect(nights.news).toBe('');
+  // The evening goes on, and that by itself is no news.
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 600, here: true, at: 'ember' });
+  look();
+  expect(nights.news).toBe('');
   const { habits } = page.life;
   page.life = { ...page.life, habits: [...habits, fresh(candle('draught', 'shield'), 950, 0)] };
   look();
@@ -147,6 +147,27 @@ test('that a solved night is not one any more is news once, and none any more to
   nights.told();
   look();
   expect(nights.news).toBe('');
+  // Once in an evening, and late in it, it is said whether tonight will do.
+  page.life = game.step({ ...page.life, habits }, { do: 'pass', to: page.life.now + 1200, here: true, at: 'ember' });
+  look();
+  look();
+  expect(nights.news).toMatch(/^A night on twelve matches, and tonight\? Of eight more nights, as things stand now, \w+ (is|are|one is) what they want\./);
+  nights.told();
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 3000, here: true, at: 'ember' });
+  look();
+  expect(nights.news).toBe('');
+});
+
+test('whether tonight will do is told by how many of the nights would, and by what the others came to', () => {
+  const needs = [{ say: 'matches, twelve at most', of: 'deed', name: 'ember.light', most: 12 }, { say: 'a light when you are back', of: 'morning', so: { p: 'ember', key: 'lit', op: 'is', v: 'lit' } }] as const;
+  const night = (n: number, lit = 1, bad = 0) => ({ came: [{ n, ok: n <= 12 }, { n: lit, ok: lit === 1 }], bad: new Map([['ember.blown', bad]]) }) as unknown as Tried;
+  const many = (...all: Tried[]) => [...all, ...Array.from({ length: 8 - all.length }, () => night(5, 1, 4))];
+  expect(sayTonight(needs, many())).toBe('And tonight? Of eight more nights, as things stand now, every one is what they want.');
+  expect(sayTonight(needs, many(night(14), night(18)))).toBe('And tonight? Of eight more nights, as things stand now, six are what they want. Matches, twelve at most: 14 and 18.');
+  expect(sayTonight(needs, many(night(3, 0)))).toMatch(/ seven are what they want\. A light when you are back: not on one of them\.$/);
+  // One that was none is held against others from the same evening.
+  expect(sayWhyNot(game, night(18, 1, 9), many(night(13)))).toMatch(/^It was bad luck\. Of eight other nights from that evening seven would have been what they wanted\. .+: 9 that night, and \d on the others\.$/);
+  expect(sayWhyNot(game, night(18, 1, 4), many(...[14, 15, 16, 17, 18].map((n) => night(n, 1, 4))))).toBe('Of eight other nights from that evening three would have been what they wanted.');
 });
 
 test('a night that was judged in the words of an older version is not told in those of this one', () => {

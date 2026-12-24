@@ -1,11 +1,11 @@
-import { LONG } from '../core/evening.ts';
+import { lastNight, LONG } from '../core/evening.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { cardsIn, livedWith, placeOf, priceOf, refusal } from '../core/habits.ts';
-import { OTHERS, type Odds } from '../core/odds.ts';
+import { OTHERS, SURE, withChances, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, soThat } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
+import { GIFTS, isFor, isSlate, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank, sayShort } from './habits.ts';
 import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
@@ -14,7 +14,8 @@ import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
-import { inTheWay, isAskedStill, sayCame, sayStill, stillSo, sumOf, times, tryNight, type Tried } from './trial.ts';
+import { inTheWay, isAskedStill, sayCame, sayStill, sayTonight, sayWhyNot, sumOf, times, tryNight, whoUndid, type Did, type Tried } from './trial.ts';
+import { isBare, sayTry, slateWith, triesList } from './tries.ts';
 import { capital, nameIn } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
@@ -30,8 +31,8 @@ function sayMet(needs: readonly Need[], tried: readonly Tried[]): string {
 }
 
 /** What there is on the slate is only tried, whatever is done there. */
-const TRIED = 'All of this is only tried, on these four nights. Everywhere else your habits go on as they are, also those that are struck out here.';
-const LENT = 'All of this is lent to you for the night, for nothing. In the morning it is gone, but for what you want to keep.';
+const TRIED = 'It is only tried, on these four nights. Once all four are what they want it is lent to you for the night, for nothing.';
+const LENT = 'It is lent to you for the night, for nothing. In the morning it is gone, but for what you want to keep.';
 const COUNT = ['none', 'one', 'two', 'three', 'all'] as const;
 const GIFT: Readonly<Record<Gift, string>> = {
   chalk: 'They have left a piece of chalk. From now on a habit can make a mark on the door frame, and wipe the marks off, and any habit can ask how many there are.',
@@ -57,32 +58,47 @@ export interface Around {
 const sayMany = (n: number, what: string) => `${n === 0 ? 'No' : n === 1 ? 'One' : n} ${what}${n === 1 ? '' : 's'}`;
 /** Milliseconds of each frame for what nobody waits for. */
 const QUIET = 3;
-/** Seconds between two looks at whether what was solved is so still. */
+/** For so many seconds what has been found out about tonight is taken for how things stand. */
 const AGAIN = 300;
-/** All four nights were what somebody wants: on this evening, with these habits of the player's own, and with these in all. */
-interface Solved {
-  eve: Life;
-  own: readonly Habit[];
-  all: string;
-  slate: string;
-  /** When it was last looked at once more. */
-  at: Tick;
+/** So many seconds after a night has been solved somebody is told once whether tonight will do: by then the evening has become another one, and it is nearer to its end. */
+const LATE = 1200;
+/** The nights that somebody works at: they stay the same for as long as the evening lasts, or until they are given up for others. */
+interface Bench {
+  key: string;
+  of: Life;
+  life: Life;
+  /** How each of the four begins, as far as that is known: the first of them as the evening was, and the others a little later. */
+  eves: Life[];
 }
+/** Whether tonight will do. All of these nights begin at the moment at which it was asked, since that second weighs in the whole night: a slate that did it on 15 nights of 24 did so ten minutes later on all of them. None is one that somebody may have worked at. */
+interface Tonight extends Omit<Bench, 'key'> {
+  print: string;
+  at: Tick;
+  tried: readonly Tried[];
+}
+/** The same evening with other chances, eight times: whoever has been told in the evening of how many of them would do is told of the same ones in the morning. */
+const eight = (eve: Life): Life[] => Array.from({ length: SURE }, (_, i) => withChances(eve, OTHERS + i + 1));
 /** This life with these habits in it, so that each has a name that tells it from the others. */
 const among = (life: Life, habits: readonly Habit[]): Life => ({ ...life, habits: [...habits] });
 
 export class Nights {
   readonly #to: Around;
-  /** The evening that all of it is tried on: the same one that habits are judged by, so that nobody finds other numbers for having looked away. */
-  #eve: { key: string; of: Life; life: Life } | undefined;
+  #bench: Bench | undefined;
   readonly #known = new Map<string, Tried>();
-  /** What has been found to do, for as long as it does, and why it does not any more. */
-  #solved: Solved | undefined;
+  /** On which nights the slate was found to do, and with which habits beside it. */
+  #solved: (Did & { slate: string }) | undefined;
+  /** Which of the player's own habits has undone it, for as long as those are as they are now. */
   #undone: { say: string; own: string } | undefined;
-  /** Somebody has still to be told of it. */
-  #untold = false;
-  /** Whether that is being looked at just now. */
+  /** Whether tonight will do, as far as that has been asked. */
+  #tonight: Tonight | undefined;
+  /** Since when something is lent, and for which evening somebody has been told whether tonight will do. */
+  #since: Tick | undefined;
+  #told: string | undefined;
+  /** What there is to be told on the page, and whether that is being looked for just now. */
+  #news: 'undone' | 'tonight' | undefined;
   #looks = false;
+  /** The slate of which that has been found out. */
+  #looked: string | undefined;
   constructor(to: Around) { this.#to = to; }
 
   get #task(): Asked | null { return tasksOf(this.#to.session.life)?.now ?? null; }
@@ -129,31 +145,37 @@ export class Nights {
     const { game } = this.#to;
     return JSON.stringify(needsOf(game.pastimes, this.#task!).flatMap((x) => (x.of === 'evening' ? [soThat(x, life, game.pastimes, (p) => game.look(life, p))] : [])));
   }
-  /** The evening with what is asked for in it. One on which it has been solved stays until that is not so any more. */
-  #evening(): Life {
+  /** When the evening began: a break in the middle of it makes no other one. */
+  get #night(): Tick | undefined { return lastNight(this.#to.session.life)?.to; }
+  /** The nights that all of it is tried on. Those on which it has been solved stay for the evening. */
+  #benchNow(): Bench {
     const { game, session } = this.#to;
     const { life } = session;
     const begins = this.#begins(life);
-    const key = JSON.stringify([life.seed, life.no, this.#task?.p, this.#task?.key, this.#task?.d, session.night()?.to, begins]);
+    const key = JSON.stringify([life.seed, life.no, this.#task?.p, this.#task?.key, this.#task?.d, this.#night, begins]);
     const eve = tonight(game, session);
-    if (this.#eve?.key !== key || !(this.#solved || isAskedStill(this.#eve.of, eve, life))) this.#moves(begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page), key);
-    return this.#eve!.life;
+    if (this.#bench?.key !== key || !(this.#solved || this.#slate.lent || isAskedStill(this.#bench.of, eve, life))) {
+      const of = begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page);
+      this.#moves({ key, of, life: this.#asked(of), eves: [] });
+    }
+    return this.#bench!;
   }
-  #moves(of: Life, key: string): void {
-    this.#eve = { key, of, life: this.#asked(of) };
+  #moves(to: Bench): void {
+    this.#bench = to;
     this.#known.clear();
     this.#solved = undefined;
   }
   /** How long a night is. A break in the evening is none of those that somebody asks for. */
   get #seconds(): Tick { const ahead = nightAhead(this.#to.session); return ahead < LONG ? NIGHT : ahead; }
+  #keyOf(i: number, habits: readonly Habit[]): string { return `${i} ${this.#seconds} ${livedWith(habits)}`; }
   /** Tries these habits on nights like this one, and tells after each of them what is known. */
-  *#tries(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
+  *#nights(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
     const { game } = this.#to;
-    const [eve, seconds, all]: [Life, Tick, Tried[]] = [this.#evening(), this.#seconds, []];
-    const print = livedWith(habits);
-    for (let i = 1; i <= OTHERS; i++) {
-      const key = `${i} ${seconds} ${print}`;
-      const one = this.#known.get(key) ?? (yield* tryNight(game, yield* eveOf(game, eve, i), habits, seconds));
+    const [{ life, eves }, seconds, all]: [Bench, Tick, Tried[]] = [this.#benchNow(), this.#seconds, []];
+    for (let i = 0; i < OTHERS; i++) {
+      const key = this.#keyOf(i, habits);
+      eves[i] ??= yield* eveOf(game, life, i + 1);
+      const one = this.#known.get(key) ?? (yield* tryNight(game, eves[i]!, habits, seconds));
       this.#known.set(key, one);
       all.push(one);
       tell(all);
@@ -162,10 +184,10 @@ export class Nights {
   }
 
   /**
-   * The numbers of four nights, a line for each thing that has to be so, and below them what was in the way, or that all of it is so. Whoever is changing something (`had` are the habits without that) sees
+   * The numbers of four nights, a line for each thing that has to be so, and below them what was in the way, or that all of it is so. Whoever is changing something (`old` is the slate without that) sees
    * under each number what it was before: so it is known which way a word goes also where it is not enough.
    */
-  #table(brief = false): { el: HTMLElement; live(habits: readonly Habit[], then?: (all: readonly Tried[]) => void, had?: readonly Habit[], id?: number): void } {
+  #table(brief = false): { el: HTMLElement; looks: HTMLElement | undefined; live(slate: Slate, then?: (all: readonly Tried[]) => void, old?: Slate, id?: number): void } {
     const { game, session } = this.#to;
     const task = this.#task!;
     const needs = needsOf(game.pastimes, task);
@@ -176,10 +198,12 @@ export class Nights {
     /** How it stood in the morning after one of those nights, for whoever wants to know what lay there in the place of what was wanted. */
     const looks = brief ? undefined : h('details', { class: 'by-place how-it-stood' }, h('summary', {}, 'How it stood in those mornings'));
     const el = h('div', { class: `nights-asked${brief ? ' brief' : ''}` },
-      h('table', {}, h('caption', { class: brief && 'unseen' }, 'Four nights like this one'), h('tbody', {}, ...rows)), said, looks);
+      h('table', {}, h('caption', { class: brief && 'unseen' }, 'Four nights like this one'), h('tbody', {}, ...rows)), said);
     let turn = 0;
-    return { el, live: (habits, then, had, id) => {
+    return { el, looks, live: (slate, then, old, id) => {
       const mine = ++turn;
+      const { life } = session;
+      const [habits, had] = [withSlate(life.habits, slate, life.now), old && withSlate(life.habits, old, life.now)];
       for (const row of cells) for (const cell of row) cell.el.className = 'waits';
       const tell = (all: readonly Tried[]) => all.forEach(({ came }, k) => came.forEach((x, i) => {
         const cell = cells[i]![k]!;
@@ -189,76 +213,134 @@ export class Nights {
         cell.el.className = x.ok ? 'met' : 'missed';
         cell.el.setAttribute('aria-label', `${sayCame(needs[i]!, x)}, ${x.ok ? 'as they want it' : 'not what they want'}`);
       }));
-      const [tries, before] = [this.#tries(habits, tell), had && this.#tries(had, () => {})];
+      const [tries, before] = [this.#nights(habits, tell), had && this.#nights(had, () => {})];
       inFrames((function* (this: Nights): Generator<void, void> {
         const was = before && (yield* before);
         // What was so before stands there while the other nights are lived, and says where one comes from.
         was?.forEach(({ came }, k) => came.forEach((x, i) => { const { was: small } = cells[i]![k]!; small.dataset.n = sayCame(needs[i]!, x); }));
         const all = yield* tries;
         const good = all.filter((x) => isMet(x.came)).length;
-        const way = inTheWay(game, among(session.life, habits), needs, all, habits, (i, n) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n));
-        const still = id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
+        const way = inTheWay(game, among(life, habits), needs, all, habits, (i, n) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n));
+        this.#keeps(slate, all);
+        const same = !!old && isSlate(old, slate);
+        const still = !same && id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
         el.classList.toggle('all-met', good === OTHERS);
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
         if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
         said.textContent = good === OTHERS ? `${['All four are what they want.', sayMet(needs, all)].filter(Boolean).join(' ')} They have heard, and are getting out their good shoes. Tonight is a fifth.` : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
+        if (same && good < OTHERS) said.textContent = `So it is already: ${said.textContent!.replace(/^./, (x) => x.toLowerCase())}`;
         looks?.replaceChildren(looks.firstElementChild!, ...all.map(({ last }, k) => h('p', {}, h('b', {}, `${k + 1}. `), placesIn(needs).map((p) => this.#to.describe(p, last)).join(' '))));
         then?.(all);
-        if (still) said.textContent = yield* sayStill(game, yield* eveOf(game, this.#evening(), 1), habits, this.#seconds, id, all);
+        if (!still) return;
+        const it = habits.find((x) => x.id === id)!;
+        const twin = habits.find((x) => x.on && x !== it && isAlike(x, it));
+        said.textContent = twin ? `Nothing moves by it: “${nameIn(game, among(life, habits), twin)}” says just that already.` : yield* sayStill(game, this.#benchNow().eves[0]!, habits, this.#seconds, id, all);
       }).call(this), () => mine === turn && el.isConnected);
     } };
   }
 
-  /** What stands on the slate, for whom and since which night, to tell it from another one. */
-  get #print(): string { const { life } = this.#to.session; return JSON.stringify([life.seed, life.no, this.#to.session.night()?.to, this.#task?.at, this.#slate.drafts, this.#slate.struck]); }
-  /** All four nights were what they want. */
-  #solves(all: readonly Habit[]): void {
-    const { life } = this.#to.session;
-    [this.#solved, this.#undone] = [{ eve: this.#eve!.of, own: life.habits, all: livedWith(all), slate: this.#print, at: life.now }, undefined];
-    this.#gaveUp = undefined;
+  /** What has been tried stays there to be read, and to be had back. */
+  #keeps(slate: Pick<Slate, 'drafts' | 'struck'>, all: readonly Tried[]): void {
+    const { game, session, deed } = this.#to;
+    const { drafts, struck } = slate;
+    const { tries } = tasksOf(session.life)!;
+    const came = JSON.stringify(all.map((x) => x.came));
+    const old = tries.find((x) => isSlate(x, slate));
+    if (!this.#task?.taken || (old && JSON.stringify(old.came) === came)) return;
+    deed('tried', { slate: JSON.stringify({ drafts, struck }), came, say: old ? '' : sayTry(game, session.life, slate, tries) });
   }
-  /** Whether what was solved is so still: see `stillSo`. An evening on which it is not any more takes the place of the one on which it was. */
-  *#stillSo(): Generator<void, string | undefined> {
+  /** Whether what was tried has been tried on the nights that somebody works at now, with the habits that there are now. */
+  #isNow(slate: Slate): boolean {
+    const { life } = this.#to.session;
+    const habits = withSlate(life.habits, slate, life.now);
+    return Array.from({ length: OTHERS }).every((_, i) => this.#known.has(this.#keyOf(i, habits)));
+  }
+  /** The list of all that has been tried, drawn anew whenever there is more to be read in it. Whoever has something back is led to the sheet. */
+  #tries(): { el: HTMLElement; draw(): void } {
+    const { game, session, deed } = this.#to;
+    const el = h('div', {});
+    return { el, draw: () => {
+      const { tries, slate } = tasksOf(session.life)!;
+      const open = el.querySelector('details')?.open;
+      el.hidden = tries.length < 2;
+      if (el.hidden) return;
+      const list = triesList(tries, needsOf(game.pastimes, this.#task!), slate, (x) => !this.#isNow(x), (at) => { deed('back', { at: String(at) }); this.show(); });
+      if (open) list.querySelector('details')?.setAttribute('open', '');
+      el.replaceChildren(list);
+    } };
+  }
+
+  /** What stands on the slate, for whom and since which night, to tell it from another one. */
+  get #print(): string { const { life } = this.#to.session; return JSON.stringify([life.seed, life.no, this.#night, this.#task?.at, this.#slate.drafts, this.#slate.struck]); }
+  /** All four nights were what they want. */
+  #solves(): void {
+    const { life } = this.#to.session;
+    if (this.#solved?.slate !== this.#print && this.#looked !== this.#print) this.#since = life.now;
+    this.#looked = this.#print;
+    [this.#solved, this.#undone] = [{ eves: this.#bench!.eves, own: life.habits, slate: this.#print }, undefined];
+  }
+  /** What tonight is likely to come to with what is on the slate, as things stand now. */
+  *#asks(): Generator<void, Tonight> {
     const { game, session } = this.#to;
     const { life } = session;
-    const [was, of] = [this.#solved, leaving(game, life, life.at || session.page)];
-    const found = yield* stillSo(game, life, { was, of, asked: (eve) => this.#asked(eve), slate: this.#slate, seconds: this.#seconds });
-    if (found?.moved) this.#moves(of, this.#eve?.key ?? '');
-    if (found) return found.why;
-    // On a page that has been opened anew nobody knows on which evening it was solved.
-    if (!was) this.#evening();
-    if (!was) this.#moves(of, this.#eve!.key);
-    this.#solved = { ...(was ?? { eve: of, slate: this.#print }), own: life.habits, all: livedWith(withSlate(life.habits, this.#slate, life.now)), at: life.now };
-    return undefined;
+    const habits = withSlate(life.habits, this.#slate, life.now);
+    const print = `${this.#print} ${livedWith(habits)} ${this.#begins(life)}`;
+    if (this.#tonight?.print === print && life.now - this.#tonight.at < AGAIN) return this.#tonight;
+    const of = leaving(game, life, life.at || session.page);
+    const eve = this.#asked(of);
+    const [eves, tried]: [Life[], Tried[]] = [eight(eve), []];
+    for (const x of eves) tried.push(yield* tryNight(game, x, habits, this.#seconds));
+    return (this.#tonight = { print, at: life.now, of, life: eve, eves, tried });
   }
-  /** Why it does not do any more, where that is so of what there is now: whoever has changed their habits since has answered it. */
-  get #says(): string { return this.#undone && this.#gaveUp === this.#print && this.#undone.own === livedWith(this.#to.session.life.habits) ? this.#undone.say : ''; }
-  /** The same for whoever has not been told of it yet. */
-  get news(): string { return this.#untold ? this.#says : ''; }
-  told(): void { this.#untold = false; }
-  /** Looks now and then whether what was solved is so still, a little at a time. */
+  get #evening(): string { return `${this.#night} ${this.#task?.at}`; }
+  /** Whether it is time that somebody is told of it, once in an evening. */
+  get #isDue(): boolean { return this.#told !== this.#evening && this.#since !== undefined && this.#to.session.life.now - this.#since >= LATE; }
+  /** Works from now on at those nights that were none, and at others beside them where there are fewer than four. */
+  #takeOn({ of, life, eves, tried }: Tonight): void {
+    const [no, yes] = [false, true].map((ok) => eves.filter((_, i) => isMet(tried[i]!.came) === ok)) as [Life[], Life[]];
+    this.#moves({ key: this.#benchNow().key, of, life, eves: [...no, ...yes].slice(0, OTHERS) });
+  }
+  /** Why it does not do any more, for as long as that is so of the habits that there are: whoever has changed them since has answered it. */
+  get #says(): string { return this.#undone && this.#undone.own === livedWith(this.#to.session.life.habits) ? this.#undone.say : ''; }
+  /** What nobody has been told yet. */
+  get news(): string {
+    const task = this.#task;
+    if (!task || !this.#news) return '';
+    if (this.#news === 'undone') return this.#says;
+    const spec = specOf(this.#to.game.pastimes, task)!;
+    return this.#tonight ? sayTonight(spec.needs(task.d), this.#tonight.tried, `${capital(spec.called(task.d))}, and tonight?`) : '';
+  }
+  told(): void { this.#news = undefined; }
+  /** Looks, a little at a time, whether a habit that has just been changed has undone what was solved, and once in an evening whether tonight will do. What becomes of the evening by itself is told then, and not each time that it does. */
   watch(alive: () => boolean): void {
     const { life } = this.#to.session;
     const [task, slate, was] = [this.#task, this.#print, this.#solved];
-    // Whoever has another slate since is still at it.
     if (was && was.slate !== slate) this.#solved = undefined;
-    if (this.#looks || !task?.taken || this.#gaveUp === slate || !(this.#solved || this.#slate.lent)) return;
-    if (this.#solved && life.now - this.#solved.at < AGAIN && livedWith(withSlate(life.habits, this.#slate, life.now)) === this.#solved.all) return;
+    if (this.#looks || !task?.taken || !this.#slate.lent) return;
+    this.#since ??= life.now;
+    const isChanged = !!this.#solved && livedWith(life.habits) !== livedWith(this.#solved.own);
+    // On a page that has been opened anew nobody knows on which nights it was solved.
+    const isUnknown = !this.#solved && this.#looked !== slate;
+    if (!isUnknown && !isChanged && !this.#isDue) return;
     this.#looks = true;
     const goes = () => alive() && this.#task?.at === task.at && this.#print === slate;
     inFrames((function* (this: Nights): Generator<void, void> {
-      const why = yield* this.#stillSo();
+      if (isUnknown) {
+        this.#looked = slate;
+        if ((yield* this.#nights(withSlate(life.habits, this.#slate, life.now), () => {})).every((x) => isMet(x.came))) this.#solves();
+      } else if (isChanged) {
+        const why = yield* whoUndid(this.#to.game, life, this.#solved!, this.#slate, this.#seconds);
+        if (why !== undefined) [this.#undone, this.#news] = [this.#undoes(why), 'undone'];
+        this.#solved = { ...this.#solved!, own: life.habits };
+      } else {
+        yield* this.#asks();
+        [this.#told, this.#news] = [this.#evening, 'tonight'];
+      }
       this.#looks = false;
-      if (why === undefined) return;
-      this.#gives(why);
-      this.#untold = true;
     }).call(this), () => goes() || (this.#looks = false), QUIET);
   }
-  /** The slate of which it has been said that it does not do any more. */
-  #gaveUp: string | undefined;
-  #gives(why: string): void {
-    [this.#solved, this.#gaveUp] = [undefined, this.#print];
-    this.#undone = { own: livedWith(this.#to.session.life.habits), say: `All four nights were what they want, ${specOf(this.#to.game.pastimes, this.#task!)!.called(this.#task!.d)}. They are not any more: ${why}.` };
+  #undoes(why: string): { say: string; own: string } {
+    return { own: livedWith(this.#to.session.life.habits), say: `All four nights were what they want, ${specOf(this.#to.game.pastimes, this.#task!)!.called(this.#task!.d)}. They are not any more: ${why}.` };
   }
 
   /** Somebody asks, and nobody has said yet whether they will see to it. */
@@ -280,9 +362,27 @@ export class Nights {
     const s = tasksOf(this.#to.session.life);
     const spec = s?.now && specOf(this.#to.game.pastimes, s.now);
     const asked = s?.shut ? h('p', { class: 'asked-for' }, 'Somebody would have liked to ask you for something. ', h('button', { onclick: () => { this.#to.deed('open'); this.show(); } }, 'Ask what it was'))
-      : !!spec && h('button', { class: 'wide asked-for', onclick: () => this.show() }, h('span', {}, `They ask for ${spec.called(s!.now!.d)}`), h('small', {}, s!.now!.taken ? 'See what your habits would make of it' : 'You have not said yet whether you will see to it'));
+      : !!spec && h('button', { class: 'wide asked-for', onclick: () => this.show() }, h('span', {}, `They ask for ${spec.called(s!.now!.d)}`), s!.slate.lent ? this.#inBrief() : h('small', {}, s!.now!.taken ? 'See what your habits would make of it' : 'You have not said yet whether you will see to it'));
     const lent = this.#lentLast(() => {}).length > 0 && h('button', { class: 'wide asked-for', onclick: () => this.#showLoan() }, h('span', {}, 'What was lent to you last night'), h('small', {}, 'It can still be kept'));
-    return !!(asked || lent) && h('div', {}, asked, lent);
+    const dropped = this.#backTo(() => this.show());
+    return !!(asked || lent || dropped) && h('div', {}, asked, dropped, lent);
+  }
+  /** On how many nights it would be so, for whoever is about to go to bed. */
+  #inBrief(): HTMLElement {
+    const el = h('small', { role: 'status' }, 'It is lent to you for tonight');
+    inFrames((function* (this: Nights): Generator<void, void> {
+      const { tried } = yield* this.#asks();
+      if (this.#isDue) this.#told = this.#evening;
+      el.textContent = `It is lent to you for tonight. As things stand, ${tried.filter((x) => isMet(x.came)).length} of ${tried.length} nights would be that`;
+    }).call(this), () => el.isConnected, QUIET);
+    return el;
+  }
+  /** The way back to what was put aside for something else, by its name. */
+  #backTo(then: () => void): HTMLElement | false {
+    const { game, session, deed } = this.#to;
+    const now = tasksOf(session.life)?.dropped?.now;
+    const spec = now && specOf(game.pastimes, now);
+    return !!spec && h('button', { class: 'wide', onclick: () => { deed('resume'); then(); } }, h('span', {}, `Back to “${spec.called(now.d)}”`), h('small', {}, 'Your slate for it is as you left it'));
   }
   #showLoan(): void {
     const all = this.#lentLast(() => this.#showLoan());
@@ -295,8 +395,8 @@ export class Nights {
     const task = this.#task;
     const spec = task && specOf(game.pastimes, task);
     this.#heard = task?.at ?? -1;
-    if (!task || !spec) return open('Asked for', h('p', {}, 'Nobody wants anything of you just now.'));
     const back = () => this.show();
+    if (!task || !spec) return open('Asked for', h('div', {}, h('p', {}, 'Nobody wants anything of you just now.'), this.#backTo(back)));
     const { life } = session;
     const { drafts, struck: out, lent } = this.#slate;
     const places = placesIn(spec.needs(task.d));
@@ -317,41 +417,62 @@ export class Nights {
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
       const again = () => { deed('strike', { id: String(x.id) }); this.#to.done(); back(); };
       return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
-        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, 'Have it back')));
+        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, `Have “${nameIn(game, life, x)}” back`)));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
     const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
-    const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : 'Once all four nights are what they want, everything here is lent to you for the night, for nothing.');
+    const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
+    const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', {}, 'And tonight?')), this.#tries(), h('p', { class: 'they-say' }, spec.say(task.d))];
+    tries.draw();
     const anew = lastSlate(tasksOf(life)!, life.habits);
     const answer = (say: string, key: string, then: () => void) => h('button', { class: key === 'take' && 'main', onclick: () => { deed(key); then(); } }, say);
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
-      h('p', { class: 'they-say' }, spec.say(task.d)), undone, table.el,
+      !task.taken && said, undone, table.el, will, tries.el, table.looks,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && h('p', { class: 'note' }, TRIED), ...slate, ...struck, slate.length + struck.length > 0 && loan,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, ...slate, ...struck,
       !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
       drafts.length < MOST && h('button', { class: 'wide', onclick: () => this.#write(undefined, back) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words. That goes on the slate as well.' : 'The slate is full. Whoever changes one of these now changes it from now on.'), those,
+      !!task.taken && h('details', { class: 'by-place' }, h('summary', {}, 'What they said'), said),
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
-      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', close))));
-    table.live(withSlate(life.habits, this.#slate, life.now), (all) => {
+      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', back)), this.#backTo(back)));
+    table.live(this.#slate, (all) => {
       list(all);
       if (all.length < OTHERS) return;
-      if (!all.every((x) => isMet(x.came))) {
+      if (all.every((x) => isMet(x.came))) {
+        this.#solves();
+        undone.hidden = true;
+      } else if (this.#solved?.slate === this.#print) inFrames((function* (this: Nights): Generator<void, void> {
         // Of a slate that somebody has just changed they know why it is another one.
-        if (this.#solved?.slate === this.#print) inFrames((function* (this: Nights): Generator<void, void> {
-          const why = yield* this.#stillSo();
-          if (why === undefined) return;
-          this.#gives(why);
-          [undone.textContent, undone.hidden] = [this.#says, false];
-        }).call(this), () => undone.isConnected);
-        return;
-      }
-      this.#solves(withSlate(life.habits, this.#slate, life.now));
-      undone.hidden = true;
-      if (deed('lend') || this.#slate.lent) loan.textContent = LENT;
+        const why = yield* whoUndid(game, life, this.#solved!, this.#slate, this.#seconds);
+        if (why === undefined) return;
+        this.#undone = this.#undoes(why);
+        [undone.textContent, undone.hidden] = [this.#says, false];
+      }).call(this), () => undone.isConnected);
+      // What has done it once this evening is lent, also after it has been put on the slate again by hand.
+      if (tasksOf(session.life)!.tries.some((x) => x.ok && isSlate(x, this.#slate)) && !this.#slate.lent) deed('lend');
+      if (this.#slate.lent) loan.textContent = LENT;
+      tries.draw();
+      inFrames(this.#finds(will, tries.draw, back), () => will.isConnected);
     });
+  }
+  /** What is known after the four nights: whether tonight will do, with the way to work at the nights on which it would not, and then what those that have been tried come to on the nights that are tried by now. */
+  *#finds(will: HTMLElement, draw: () => void, back: () => void): Generator<void, void> {
+    const { game, session } = this.#to;
+    if (this.#slate.lent) {
+      will.hidden = false;
+      const now = yield* this.#asks();
+      if (this.#isDue) this.#told = this.#evening;
+      const no = now.tried.filter((x) => !isMet(x.came)).length;
+      will.replaceChildren(h('p', {}, `${sayTonight(needsOf(game.pastimes, this.#task!), now.tried)} `, no > 0 && now.life !== this.#bench?.life && h('button', { class: 'who-did', onclick: () => { this.#takeOn(now); back(); } }, `Work at ${no === 1 ? 'that one' : 'those'}`)));
+    }
+    const { life } = session;
+    for (const x of tasksOf(life)!.tries) if (!this.#isNow(x)) {
+      this.#keeps(x, yield* this.#nights(withSlate(life.habits, x, life.now), () => {}));
+      draw();
+    }
   }
 
   /**
@@ -364,9 +485,17 @@ export class Nights {
     const spec = task && specOf(pastimes, task);
     if (!spec || !task.taken) return undefined;
     const [table, called] = [this.#table(true), spec.called(task.d)];
-    const name = h('p', { class: 'note' }, `${capital(called)}:`);
+    const [name, tries] = [h('p', { class: 'note' }, `${capital(called)}:`), this.#tries()];
+    const before = h('details', { class: 'tried-before' }, h('summary', {}), tries.el);
+    const draw = () => {
+      const { length } = tasksOf(this.#to.session.life)!.tries;
+      tries.draw();
+      before.hidden = length < 2;
+      before.firstElementChild!.textContent = `${capital(called)}. ${length} tried so far`;
+      name.hidden = !before.hidden;
+    };
     // What the page has to say of a habit knows nothing of the slate, and is not what somebody has come for.
-    const bare = this.#slate.drafts.length + this.#slate.struck.length === 0;
+    const bare = isBare(this.#slate);
     const more = bare && h('button', { class: 'all-else', onclick: () => { el.classList.add('told'); more && more.remove(); } }, 'And what else comes of it?');
     let [open, last]: [boolean, readonly Habit[]] = [false, []];
     const line = h('button', { class: 'look-at', 'aria-expanded': 'false', onclick: () => { open = !open; live(last); } }, h('span', {}, `They ask for ${called}`));
@@ -376,19 +505,21 @@ export class Nights {
       const { life } = this.#to.session;
       const it = id ?? life.nextHabit;
       // Whoever changes the habit itself sees what comes of that, and not of what stands for it on the slate.
-      const slate = at === undefined ? { ...this.#slate, drafts: this.#slate.drafts.filter((x) => x.id !== it) } : this.#slate;
+      const was: Slate = at === undefined ? { ...this.#slate, drafts: this.#slate.drafts.filter((x) => x.id === undefined || x.id !== it) } : this.#slate;
       const mine = habits.find((x) => x.id === it)!;
       const aside = at === undefined && !isFor(needsOf(pastimes, task), mine);
       line.setAttribute('aria-expanded', String(open));
       // Under a finger nothing is put anew that is there already.
-      if (!el.firstChild || el.classList.contains('aside') !== aside) el.replaceChildren(aside ? line : name);
+      if (!el.firstChild || el.classList.contains('aside') !== aside) {
+        el.replaceChildren(...(aside ? [line] : [name, before]));
+        draw();
+      }
       el.classList.toggle('aside', aside);
       if (aside && !open) return table.el.remove();
       for (const x of [table.el, !aside && !el.classList.contains('told') && more]) if (x && x.parentElement !== el) el.append(x);
-      const was = withSlate(life.habits, slate, life.now);
-      if (at === undefined) return table.live(withSlate(habits, slate, life.now), undefined, was, it);
-      const { name: title, when, ifs, dos } = mine;
-      table.live(withSlate(life.habits, { ...slate, drafts: slate.drafts.toSpliced(at, 1, { ...(id !== undefined && { id }), name: title, when, ifs, dos }) }, life.now), undefined, was, SLATE + at);
+      const now = slateWith(was, life.habits, at, mine);
+      const place = at ?? (now.drafts.length > was.drafts.length ? was.drafts.length : -1);
+      table.live(now, draw, was, place < 0 ? it : SLATE + place);
     };
     return { el, live };
   }
@@ -420,8 +551,8 @@ export class Nights {
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 
-  /** What the last night came to for whoever had asked for one. */
-  morning(to: Tick, back: () => void): { el: HTMLElement; work?: Generator<void, void> } | false {
+  /** What the last night came to for whoever had asked for one. What comes of what was `lent` is for the place where it is said what went wrong. */
+  morning(to: Tick, back: () => void): { el: HTMLElement; lent?: HTMLElement; work?: Generator<void, void> } | false {
     const { game, session } = this.#to;
     const last = tasksOf(session.life)?.last;
     const spec = last && last.to === to && specOf(game.pastimes, last.task);
@@ -434,31 +565,45 @@ export class Nights {
     const missed = came.findIndex((x) => !x.ok);
     const stay = spec.stays?.(tasksOf(session.life)!.done[`${last.task.p}.${last.task.key}`] ?? 1);
     const line = (need: Need, i: number) => h('li', { class: came[i]!.ok ? 'met' : 'missed' }, `${need.say}: `, h('b', {}, sayCame(need, came[i]!)));
-    const gone = this.#withoutLoan();
-    return { ...(gone && { work: gone.work }), el: h('section', { class: 'foremost asked' }, h('h3', {}, `They had asked for ${spec.called(d)}`),
+    const [gone, why] = [this.#withoutLoan(), ok ? undefined : this.#whyNot(last.task)];
+    const works = [why?.work, gone?.work].filter((x) => !!x);
+    return { ...(gone && { lent: gone.el }), ...(works.length > 0 && { work: (function* () { for (const x of works) yield* x; })() }), el: h('section', { class: 'foremost asked' }, h('h3', {}, `They had asked for ${spec.called(d)}`),
       h('p', {}, ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n)), h('ul', { class: 'came-to' }, ...needs.map(line)),
       ok && !!took?.habits && h('p', { class: 'note' }, `It took ${took.habits === 1 ? 'one habit' : `${took.habits} habits`} and ${took.cards} cards.${took.anew ? ' None of them was there, as it is, before they had asked.' : ''}`),
       ok && !!ennui && h('p', {}, `It went as you had thought it would, and there is nothing left of it to think about. That is ${ennui} ennui.`),
       !!gift && h('p', {}, GIFT[gift]),
       ok && !!stay && h('p', {}, `${game.pastimes.get(stay.p)!.name}, from now on: `, h('i', {}, stay.say)),
-      lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent to you for it, and can still be kept`), ...lent.slice(1)), gone?.el,
+      lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent to you for it, and can still be kept`), ...lent.slice(1)), why?.el,
       !ok && !!this.#task && h('button', { class: 'card do answer', onclick: () => this.show() }, h('span', {}, 'There is another night tonight. ', h('small', {}, 'see what was in the way')))) };
   }
-  /** What nights to come are without all that was lent for the last one, and with those awake again that rested for it. Whatever of it has been kept is not gone. */
+  /** Why the last night was none: it is held against others that begin with the same evening, and the same habits. */
+  #whyNot(task: Asked): { el: HTMLElement; work: Generator<void, void> } | undefined {
+    const { game, session } = this.#to;
+    const [{ left }, night] = [session, session.night()];
+    // What had not been asked for yet when they left was not counted then either.
+    if (!left || !night || tasksOf(left)?.now?.at !== task.at) return undefined;
+    const line = lateFold('The page asks a few other nights from that evening.', 'cure two grows');
+    return { el: line.el, work: (function* (): Generator<void, void> {
+      const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
+      const was = yield* tryNight(game, left, left.habits, seconds);
+      for (const x of eight(left)) others.push(yield* tryNight(game, x, left.habits, seconds));
+      line.tell(sayWhyNot(game, was, others, inTheWay(game, left, needsOf(game.pastimes, task), [was], left.habits)?.say));
+    })() };
+  }
+  /** What nights like the last one are without all that was lent for it, and with those awake that rested: it is asked of the evening on which it was lent, since whatever it has done by now is done. */
   #withoutLoan(): { el: HTMLElement; work: Generator<void, void> } | undefined {
     const { game, session } = this.#to;
-    const [loan, { life }] = [loanOf(session.left), session];
-    if (!loan) return undefined;
-    const cards = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
-    const slate: Slate = { drafts: loan.drafts.filter((x) => !life.habits.some((y) => y.on && cards(y) === cards(x))), struck: loan.struck.filter((id) => life.habits.some((x) => x.id === id && x.on)) };
-    const [n, awake] = [slate.drafts.length, slate.struck.length + slate.drafts.filter((x) => life.habits.some((y) => y.id === x.id && y.on)).length];
+    const [loan, { life, left }, night] = [loanOf(session.left), session, session.night()];
+    if (!loan || !left || !night) return undefined;
+    const is = (all: readonly Habit[], id: number, on: boolean) => all.some((x) => x.id === id && x.on === on);
+    const [n, awake] = [loan.drafts.filter((x) => !life.habits.some((y) => y.on && isAlike(y, x))).length, loan.own.filter((x) => is(left.habits, x.id, false) && x.on && is(life.habits, x.id, true)).length];
     if (n + awake === 0) return undefined;
     const what = [n > 0 && `${n === 1 ? 'What was lent to you is' : `The ${n} that were lent to you are`} gone again`, awake > 0 && `${awake === 1 ? 'the one' : `the ${awake}`} that rested for it ${awake === 1 ? 'is' : 'are'} awake`].filter(Boolean).join(', and ').replace(/^./, (x) => x.toUpperCase());
     const all = h('p', {}, `${what}.`);
-    const line = lateFold('The page tries what nights are without what was lent to you.', 'cure two', all);
+    const line = lateFold('The page tries what that night would have been without what was lent to you.', 'cure two', all);
     return { el: line.el, work: (function* (): Generator<void, void> {
-      const [eve, seconds] = [tonight(game, session), nightAhead(session)];
-      const [has, without]: [Eve, Eve] = [{ life: eve, habits: withSlate(life.habits, slate, life.now) }, { life: eve, habits: life.habits }];
+      const seconds = night.to - night.from;
+      const [has, without]: [Eve, Eve] = [{ life: left, habits: left.habits }, { life: left, habits: loan.own }];
       const odds = asTold(life, yield* oddsBetween(game, seconds, has, without));
       const said = sayGone(game, odds, mindedOf(game, life, seconds, has, without), moreSoFar(game, life, seconds, has, without));
       all.textContent = quoted(`${said} ${what}.`);
@@ -474,7 +619,7 @@ export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?
   const [lost] = minded.filter((x) => !x.good);
   const [why] = sayFor(game, changes, better);
   const it = 'without what was lent to you';
-  return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights go either way.`) : better === 0 ? `${capital(it)} most nights come to the same.` : `${capital(it)} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
+  return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights like that one go either way.`) : better === 0 ? `${capital(it)} most nights like that one come to the same.` : `${capital(it)} most nights like that one are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
     lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
 }
 /** What there is to say of one on the slate: whether it is nobody's yet, or how the one stands by now whose place it takes (`own`). */

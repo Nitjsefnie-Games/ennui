@@ -7,8 +7,9 @@ import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { isFor, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, withSlate } from '../src/twists/tasks.ts';
+import { byWorth, isFor, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, withSlate, type Try } from '../src/twists/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
+import { sayTry, shownOf } from '../src/ui/tries.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
 
@@ -247,6 +248,82 @@ test('what is lent is there as if it always had been, so that nobody calls once 
   expect(tasksOf(sleep(deed(thoughtOf(), 'lend')))!.last!.took!.anew).toBe(false);
   const young = thoughtOf();
   expect(tasksOf(sleep(deed({ ...young, habits: young.habits.map((x) => ({ ...x, made: young.now })) }, 'lend')))!.last!.took!.anew).toBe(true);
+});
+
+const came = (...n: number[]) => JSON.stringify(n.map((x) => [{ n: x, ok: x <= 12 }, { n: 1, ok: true }]));
+const tried = (life: Life, slate: { drafts: readonly HabitDraft[]; struck: readonly number[] }, ...n: number[]): Life => deed(life, 'tried', { slate: JSON.stringify(slate), came: came(...n), say: `${slate.drafts.length} and ${slate.struck.length}` });
+test('a save from before anybody took note of what was tried has none of it, and keeps its slate', () => {
+  const life = load('v20-asked-for-and-lent');
+  expect(tasksOf(life)).toMatchObject({ tries: [], slate: { lent: true } });
+  expect(tasksOf(life)!.slate.drafts).toHaveLength(6);
+  // What was lent already had been found to do.
+  expect(tasksOf(tried(life, tasksOf(life)!.slate, 14, 12, 13, 3))!.tries).toMatchObject([{ ok: true }]);
+});
+
+test('what has been tried can be had back, and what did it once this evening is lent again at once', () => {
+  const life = evening(everybody);
+  const [better, worse] = [{ drafts: [careful[3]!], struck: [903] }, { drafts: [candle('smoke', 'shield')], struck: [] }];
+  let now = tried(tried(tried(life, { drafts: [], struck: [] }, 40, 50, 60, 70), better, 4, 9, 10, 10), worse, 80, 80, 12, 80);
+  now = deed(deed(now, 'back', { at: '2' }), 'strike', { id: '900' });
+  expect(tasksOf(now)!.slate).toMatchObject({ drafts: worse.drafts, struck: [900] });
+  now = deed(now, 'back', { at: '1' });
+  expect(tasksOf(now)!.slate).toEqual({ ...better, lent: true });
+  expect(tasksOf(deed(now, 'back', { at: '2' }))!.slate).toEqual(worse);
+  // The same slate once more is no other one, whatever becomes of its numbers.
+  const again = tasksOf(tried(now, better, 13, 9, 10, 10))!.tries;
+  expect(again.map((x) => [x.say, x.ok, x.came[0]![0]!.n])).toEqual([['0 and 0', undefined, 40], ['1 and 1', true, 13], ['1 and 0', undefined, 80]]);
+  // The night is over: it has to do it again for another.
+  const back = sleep(deed(now, 'back', { at: '2' }));
+  expect(tasksOf(back)!.tries.map((x) => x.ok)).toEqual([undefined, undefined, undefined]);
+  expect(tasksOf(sleep(now))!.tries).toEqual([]);
+  // In the same words nothing is another slate.
+  expect(tasksOf(deed(now, 'note', { at: '0', draft: JSON.stringify({ ...careful[3], name: 'another name' }) }))!.slate.lent).toBe(true);
+  for (const args of [{}, { slate: '{', came: came(1) }, { slate: JSON.stringify(better), came: '[]' }, { slate: JSON.stringify({ drafts: [{}], struck: [] }), came: came(1) }] as Record<string, string>[]) expect(deed(life, 'tried', args)).toBe(life);
+});
+
+test('the best of what was tried comes first and is never forgotten, and the last few after it', () => {
+  const needs = specOf(game.pastimes, { p: 'ember', key: 'box' })!.needs({ n: 12 });
+  const under = (v: number): HabitDraft => candle('draught', 'shield', { ...fresher, v });
+  let life = tried(evening(everybody), { drafts: [under(1)], struck: [] }, 11, 12, 13, 12);
+  for (let v = 2; v <= TRIES + 4; v++) life = tried(life, { drafts: [under(v)], struck: [] }, 60 - v, 60, 60, 60);
+  const { tries } = tasksOf(life)!;
+  expect(tries).toHaveLength(TRIES);
+  const { best, last, others } = shownOf(tries, needs);
+  const of = (x: Try) => x.drafts[0]!.ifs[0]!.v;
+  expect([of(best!), last.map(of), others.length]).toEqual([1, [16, 15, 14], TRIES - 4]);
+  // More nights that were what is wanted come before fewer, and what came nearer before what did not.
+  const as = (...n: number[]): Try => ({ drafts: [], struck: [], say: n.join(), came: JSON.parse(came(...n)) });
+  expect(byWorth([as(80, 80, 80, 80), as(13, 40, 40, 40), as(12, 12, 90, 90), as(13, 13, 13, 13), { ...as(99, 99, 99, 99), ok: true }], needs).map((x) => x.say)).toEqual(['99,99,99,99', '12,12,90,90', '13,13,13,13', '13,40,40,40', '80,80,80,80']);
+});
+
+test('what was tried is called by what was done to the slate that is most like it', () => {
+  const life = evening(everybody);
+  const [none, one] = [{ drafts: [], struck: [] }, { drafts: [careful[3]!], struck: [] }];
+  const two = { drafts: [candle('draught', 'shield', { ...fresher, v: 4 })], struck: [] };
+  expect(sayTry(game, life, none, [])).toBe('Your habits as they are');
+  expect(sayTry(game, life, one, [none])).toMatch(/^With “.+”$/);
+  expect(sayTry(game, life, two, [none, one])).toBe('“if the air in your hand is under 4 breaths old”');
+  expect(sayTry(game, life, { ...two, struck: [900] }, [none, one, two])).toMatch(/^Without “.+”$/);
+  expect(sayTry(game, life, two, [none, { ...two, struck: [900] }])).toMatch(/^With “.+” again$/);
+  expect(sayTry(game, life, { drafts: careful, struck: [] }, [])).toBe('The slate as it was');
+  expect(sayTry(game, life, { drafts: careful, struck: [] }, [none])).toMatch(/^With “.+”, with “.+”, and 3 more$/);
+});
+
+test('whoever asks for something else can go back to what they had put together, also when it is asked for again', () => {
+  const life = deed(tried(thoughtOf(), { drafts: [careful[3]!], struck: [903] }, 4, 9, 10, 10), 'take');
+  const { slate, tries, now } = tasksOf(life)!;
+  const given = deed(life, 'give');
+  expect(tasksOf(given)).toMatchObject({ now: null, slate: { drafts: [] }, tries: [] });
+  expect(tasksOf(deed(given, 'resume'))).toMatchObject({ now, slate, tries });
+  // What has been begun since is not lost for that, and an empty slate takes nobody's place.
+  const place = given.pastimes[TASKS]!;
+  const other = { p: 'hamlet', key: 'stool', d: { n: 800 }, at: given.now, nights: 0, taken: true as const };
+  const next: Life = { ...given, pastimes: { ...given.pastimes, [TASKS]: { ...place, s: { ...tasksOf(given)!, now: other } } } };
+  expect(tasksOf(deed(next, 'give'))!.dropped).toMatchObject({ now });
+  const both = deed(deed(next, 'strike', { id: '900' }), 'resume');
+  expect(tasksOf(both)).toMatchObject({ now, slate, dropped: { now: other, slate: { struck: [900] } } });
+  expect(tasksOf(pass(given, 600))).toMatchObject({ now: { p: 'ember', key: 'box' }, slate });
+  expect(deed(life, 'resume')).toBe(life);
 });
 
 test('there is ennui in a night that was as somebody had asked, once, and in none that was not', () => {
