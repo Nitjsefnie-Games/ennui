@@ -1,8 +1,9 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import type { Sent } from '../core/save.ts';
-import type { DoCard, Habit, HabitDraft, Life, Tale, TaleData, Tick, Touch } from '../core/types.ts';
+import type { DoCard, Habit, HabitDraft, Life, Tale, Tick, Touch } from '../core/types.ts';
 import { wantsOf } from '../pastimes/wants.ts';
+import { awaited, COMES, isOpen, namesIn, ofWhom } from '../twists/right.ts';
 import { isSame, REMEMBERED } from './worked.ts';
 
 /** What is somebody's own concern stands on the page until they have seen it: whom they have promised something or paid for, what came of whatever they have set going, and what a habit does for the first time that they have written. */
@@ -11,14 +12,8 @@ import { isSame, REMEMBERED } from './worked.ts';
 const [PROMISED, PAID] = [5, 12];
 /** For so many seconds whoever has paid for somebody is thought to have them in mind. A name is given again after that. */
 const LATELY = 3600;
-/** So many seconds after a habit has done something that is still what comes of it. */
-const COMES = 600;
 /** The same thing about the same one is news again after so long. */
 const AGAIN = 600;
-
-const NAME = /(?<!\p{L})\p{Lu}\p{L}+/gu;
-const namesIn = (text: string): string[] => text.match(NAME) ?? [];
-const ofWhom = (d: TaleData): string[] => Object.values(d).filter((x): x is string => typeof x === 'string' && /^\p{Lu}\p{L}+$/u.test(x));
 
 /** Whom of those in a tale the player has given their word, or put something by for (`want`, by its key), or paid for. Nothing where it is about nobody like that. */
 export function concerns(life: Pick<Life, 'now' | 'spent' | 'pastimes'>, { p, d, w }: Pick<Tale, 'p' | 'd' | 'w'>): { name: string; want?: string } | undefined {
@@ -63,22 +58,17 @@ export class Theirs {
     if (this.#known.has(does(h))) this.#new.delete(h.id);
     else this.#new.set(h.id, { to: new Map(), anew });
   }
-  /** The tales that show that a habit has done what it is for, where something comes of it and it does not only keep something from happening. */
-  #shows({ when }: Pick<Habit, 'when'>): readonly string[] {
-    const { signals, tales } = this.#game.pastimes.get(when.p)!;
-    return (signals[when.key]?.shows ?? []).filter((kind) => tales[kind]?.better === 'more');
-  }
   #proves(h: Pick<Habit, 'id' | 'when' | 'dos'>): void {
     this.#new.delete(h.id);
     this.#known.add(does(h));
   }
-  /** A habit was called with somebody there, and did this. */
-  called(h: Habit, did: readonly DoCard[], good: boolean): void {
+  /** A habit was called with somebody there, and did this. Of one in which there is ennui yet its own story tells. */
+  called(life: Pick<Life, 'pastimes'>, h: Habit, did: readonly DoCard[], good: boolean): void {
     const mine = this.#new.get(h.id);
     // Of what comes to somebody it is known whether it has come. Where it is about nobody, to have done it is all that it could do.
-    if (did.length === 0 || !good || !mine || (mine.to.size > 0 && this.#shows(h).length > 0)) return;
+    if (did.length === 0 || !good || !mine || (mine.to.size > 0 && awaited(this.#game, h).length > 0)) return;
     this.#proves(h);
-    this.first.push({ id: h.id, anew: mine.anew });
+    if (!isOpen(life, h)) this.first.push({ id: h.id, anew: mine.anew });
   }
   touched({ id }: Pick<Habit, 'id'>, at: Tick, all: readonly Touch[]): void {
     const did = this.#new.get(id)?.to;
@@ -113,7 +103,7 @@ export class Theirs {
     for (const t of told) {
       const by = [...this.#new].find(([id, { to: did }]) => {
         const h = habits.find((x) => x.id === id);
-        return h?.when.p === t.p && this.#shows(h).includes(t.kind) && ofWhom(t.d).some((x) => { const at = did.get(x); return at !== undefined && t.at > at && t.at - at <= COMES; });
+        return h?.when.p === t.p && awaited(this.#game, h).includes(t.kind) && ofWhom(t.d).some((x) => { const at = did.get(x); return at !== undefined && t.at > at && t.at - at <= COMES; });
       })?.[0];
       const about = concerns(life, t);
       // Whoever is meant and not named is nobody that a reader could know of.

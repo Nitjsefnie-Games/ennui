@@ -12,6 +12,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
+import { isOpen, PAYS, RIGHT, rightOf } from '../twists/right.ts';
 import { loanOf, staysIn, TASKS, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
@@ -414,6 +415,14 @@ function tellSpent(least = 1) {
   untold = [];
   aloud(text, readingTime(text.length, true, false), false, () => (of ? showTook(of) : showEnnui()), true);
 }
+/** When a habit was last right, as far as somebody has seen it. */
+let righted = rightOf(session.life)?.last?.at;
+/** What there is in that is seen to come. Of an absence the morning tells. */
+function tellRight() {
+  const last = rightOf(session.life)?.last;
+  if (last && last.at !== righted && !last.away && session.away === 0) floats(`+${last.ids.length * PAYS} for being right`, 6000);
+  righted = last?.at;
+}
 /** Whoever has far more ennui than they need hears once what it could be for. */
 function tellPlenty() {
   if (sheet.open || session.away > 0 || resting() || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
@@ -517,6 +526,7 @@ function refresh() {
   if (!mine.isOpen(shown)) show(latest);
   tellHarm();
   tellSpent(DEAR);
+  tellRight();
   tellFirst();
   tellUndone();
   speak();
@@ -723,7 +733,7 @@ let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
   wanted = affordable(session.life);
-  open('Ennui', ennuiSheet(game, session, shown, (p, want) => { sheet.close(); leadTo(p, want); }, refresh, showTook, (x) => edit(x, -1, showEnnui)));
+  open('Ennui', ennuiSheet(game, session, shown, (p, want) => { sheet.close(); if (want === undefined) goTo(p); else leadTo(p, want); }, refresh, (x) => (isOpen(session.life, x) ? edit(x, -1, showEnnui) : showTook(x)), (x) => edit(x, -1, showEnnui), nights.worth()));
 }
 /** What a habit took of it, and what there is to do about that. */
 function showTook({ id }: Habit) {
@@ -829,10 +839,10 @@ function speak() {
   if (!tale) return;
   waiting.splice(0, waiting.length, ...rest);
   const theirs = session.theirs.of(tale);
-  const by = theirs?.by !== undefined && session.life.habits.find((x) => x.id === theirs.by);
+  const by = (theirs?.by !== undefined || tale.p === RIGHT) && session.life.habits.find((x) => x.id === (theirs?.by ?? tale.h));
   // Whom they have to do with themselves nobody introduces to them.
   const told = tellers.aloud(tale, theirs ? sayTale(tale, game.pastimes) : sayHere(tale));
-  const more = by ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
+  const more = by && tale.p !== RIGHT ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
   const text = told && more ? `${told} ${more}` : told;
   if (!text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
   // What rewrites the rules is nowhere, and is not said to be anywhere.
@@ -1515,6 +1525,15 @@ function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, ba
 /** What the player wanted most when they left, as they said it. */
 const sayYouWanted = (): string => (session.wished ? `You wanted ${sayWanted(game, subjectOf(session.wished))}.` : '');
 
+/** Habits that have done in the night, for the first time, what the player had thought of. */
+function wereRight(to: number, back: () => void): HTMLElement | false {
+  const { life } = session;
+  const last = rightOf(life)?.last;
+  const all = last?.away && last.at === to ? last.ids.flatMap((id) => life.habits.find((x) => x.id === id) ?? []) : [];
+  return all.length > 0 && h('p', { class: 'were-right' }, ...all.flatMap((x, i) => [i === 0 ? '' : i === all.length - 1 ? ' and ' : ', ', wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))]),
+    ` did what you had written ${all.length === 1 ? 'it' : 'them'} for, for the first time, and nobody was there to be bored by it. That is ${last!.ids.length * PAYS} ennui, now that you are.`);
+}
+
 /** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. */
 function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = [], lacks: readonly { p: string; say: string }[] = []): HTMLElement {
   const night = session.night();
@@ -1663,7 +1682,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   const page = h('div', { class: 'first-things' },
     // First what they had been asked for, then whom they had to do with and what they have changed, and then one thing to do.
-    asked && asked.el, ...sayBecame(paid),
+    asked && asked.el, story === night && wereRight(story.to, back), ...sayBecame(paid),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), mine.deeds && numbers()),
     wanted?.el, most, !most && keyed && h('section', { class: 'foremost' }, thing.el),
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),

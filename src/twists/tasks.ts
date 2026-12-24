@@ -23,6 +23,8 @@ export interface Outcome {
   to: Tick;
   /** What was left for it, if there was anything left to be had. */
   gift?: Gift;
+  /** How much ennui there was in it. */
+  ennui?: number;
   /** What it took: how many habits had a hand in it, with how many cards, and whether none of them had been there, as it is, before somebody asked. */
   took?: { habits: number; cards: number; anew: boolean };
 }
@@ -74,6 +76,8 @@ const MINUTE = 60;
 const ENOUGH = 5;
 /** Seconds of company before somebody asks for the first time once there are so many, after a night that they had, and before somebody else does when one was given back. */
 const [FIRST, NEXT, OTHER] = [3 * MINUTE, 6 * MINUTE, MINUTE];
+/** So much ennui is in having brought about what somebody had asked for. */
+export const PAYS = 15;
 /** More marks than this nobody can count at a glance. */
 const FULL = 40;
 /** For how long the egg timer can be turned. */
@@ -183,6 +187,7 @@ function judge(s: Tasks, ctx: Ctx): void {
   if (!ok) return;
   const name = `${s.now.p}.${s.now.key}`;
   s.done[name] = (s.done[name] ?? 0) + 1;
+  life.ennui += s.last.ennui = PAYS;
   const gift = GIFTS.find((x) => !s.gifts.includes(x));
   if (gift) {
     s.gifts.push(gift);

@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, titleOf, watch, written } from './habits.ts';
+import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
@@ -951,21 +951,22 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         life.watched = { ...life.watched, [id]: [] };
         r.first('habit', id);
         if (!draft || JSON.stringify([mine.when, mine.ifs, mine.dos]) !== JSON.stringify([draft.when, draft.ifs, draft.dos])) r.first('habit', 'edited');
-        life.habits = written(life.habits, settled(mine, life));
+        life.habits = written(life.habits, { ...settled(mine, life), owed: draft ? wordsOn(draft) : [] });
         break;
       }
       case 'write': {
         const draft = input.habit;
+        const offer = input.offer ? wordsOn(input.offer) : [];
         const at = life.habits.findIndex((h) => h.id === draft.id);
         if (refusal(life, pastimes, draft)) return undefined;
         if (at < 0) {
           if (life.ennui < BLANK_COST) return undefined;
           life.ennui -= BLANK_COST;
-          life.habits = written(life.habits, settled(draft, life));
+          life.habits = written(life.habits, { ...settled(draft, life), owed: offer });
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
-          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on }, was);
+          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on, ...(was.owed && { owed: [...was.owed, ...offer.filter((w) => !wordsOn(was).includes(w))] }) }, was);
           // Whoever is rewritten is somebody else, and has left nothing be.
           life.quiet = life.quiet.filter((x) => x.by !== was.id);
           r.first('habit', 'edited');

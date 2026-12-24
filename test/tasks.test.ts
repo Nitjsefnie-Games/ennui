@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { isFor, soFar, specOf, staysIn, TASKS, tasks, tasksOf, withSlate } from '../src/twists/tasks.ts';
+import { isFor, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, withSlate } from '../src/twists/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
@@ -140,7 +140,7 @@ test('what is on the slate is lent for one night when it has been found to do, c
   expect(tasksOf(back)!.loan).toMatchObject([{ when: { key: 'draught' } }]);
   expect(back.habits.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
   // A night can leave some by itself, with it or without it.
-  expect(back.ennui).toBe(sleep(life).ennui);
+  expect(back.ennui).toBe(sleep(life).ennui + PAYS);
   expect(tasksOf(back)!.slate).toEqual({ drafts: [], struck: [] });
   // Four plain ones and the one that was lent, which counts also when it is gone or has been kept.
   const { took } = tasksOf(back)!.last!;
@@ -200,6 +200,15 @@ test('the night that is tried is the one that comes with what is lent, also wher
   const { came } = tasksOf(sleep(deed(noted, 'lend')))!.last!;
   expect(next.value.came).toEqual(came);
   expect(came.every((x) => x.ok)).toBe(true);
+});
+
+test('there is ennui in a night that was as somebody had asked, once, and in none that was not', () => {
+  const tired: Life = { ...deed(thoughtOf(), 'lend'), ennui: 50 };
+  const back = sleep(tired);
+  expect([tasksOf(back)!.last!.ok, tasksOf(back)!.last!.ennui, back.ennui - tired.ennui]).toEqual([true, PAYS, PAYS]);
+  expect(sleep(back).ennui).toBe(back.ennui);
+  const missed = sleep(thoughtOf());
+  expect([tasksOf(missed)!.last!.ok, tasksOf(missed)!.last!.ennui]).toEqual([false, undefined]);
 });
 
 test('what was lent can still be kept when somebody asks for something else', () => {

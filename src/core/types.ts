@@ -665,6 +665,8 @@ export interface Habit {
   calls: Call[];
   /** Second nature: it takes no room in the mind, and cannot be changed until it is broken. */
   nature?: true;
+  /** The words that the page had put on it, of one that has been paid for and has not been right yet: see `src/twists/right.ts`. */
+  owed?: readonly string[];
 }
 
 /** Something that has been left be until somebody is back: until then no habit is asked about it again. */
@@ -810,7 +812,8 @@ export type Input =
   | { do: 'deed'; p: string; key: string; args?: Args }
   /** The habit that a hand has been following, or for the same price another one: whoever has tried other words on it before it was theirs. */
   | { do: 'form'; p: string; key: string; habit?: HabitDraft }
-  | { do: 'write'; habit: Habit | HabitDraft }
+  /** `offer` is what the page had put on its cards, if it had: whoever keeps that as it is has not thought of it. */
+  | { do: 'write'; habit: Habit | HabitDraft; offer?: HabitDraft }
   /** With `back` it gives its work back to the hand, and what there is of ennui in that. */
   | { do: 'forget'; id: number; back?: true }
   | { do: 'rest'; id: number; on: boolean }

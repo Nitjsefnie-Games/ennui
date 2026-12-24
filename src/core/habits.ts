@@ -63,6 +63,11 @@ export function fresh(draft: HabitDraft, id: number, made: Tick): Habit {
 
 export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.length + h.dos.length;
 
+/** The words on the cards, each once: what they ask for and do, and whom and what they choose. A number is none, whatever it is. */
+export function wordsOn({ when, ifs, dos }: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): string[] {
+  return [...new Set([`when ${when.p}.${when.key}`, ...ifs.map(({ p, key, op, v }) => `if ${p}.${key} ${op}${typeof v === 'number' ? '' : ` ${v}`}`),
+    ...dos.flatMap(({ p, key, args }) => [`do ${p}.${key}`, ...Object.entries(args).map(([slot, value]) => `do ${p}.${key} ${slot}=${value}`)])])];
+}
 /** How many cards can be kept in mind at once. It grows by meeting things. */
 export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 

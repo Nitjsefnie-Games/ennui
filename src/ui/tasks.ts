@@ -5,7 +5,7 @@ import { cardsIn, livedWith, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, soThat } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
+import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
@@ -252,6 +252,12 @@ export class Nights {
     // Somebody who has not been heard yet comes before all else.
     return spec ? [{ key: ` asked ${task.p} ${task.key}`, ...(this.#heard !== task.at && { first: true as const }), p: '', say: 'Hear what they ask for', note: `${task.p === shown() ? '' : `${game.pastimes.get(task.p)!.name}: `}${spec.called(task.d)}`, go: () => this.show() }] : [];
   }
+  /** What there is in bringing it about, for whoever looks for ennui. */
+  worth(): { say: string; n: number; go(): void } | undefined {
+    const task = this.#task;
+    const spec = task && specOf(this.#to.game.pastimes, task);
+    return spec ? { say: spec.called(task.d), n: PAYS, go: () => this.show() } : undefined;
+  }
   /** A line on the page of habits, from which it is opened. */
   entry(): HTMLElement | false {
     const s = tasksOf(this.#to.session.life);
@@ -393,7 +399,7 @@ export class Nights {
     const last = tasksOf(session.life)?.last;
     const spec = last && last.to === to && specOf(game.pastimes, last.task);
     if (!spec) return false;
-    const { task: { d }, came, ok, gift, took } = last;
+    const { task: { d }, came, ok, gift, took, ennui } = last;
     const lent = this.#lentLast(back);
     const needs = spec.needs(d);
     const missed = came.findIndex((x) => !x.ok);
@@ -403,6 +409,7 @@ export class Nights {
     return { ...(gone && { work: gone.work }), el: h('section', { class: 'foremost asked' }, h('h3', {}, `They had asked for ${spec.called(d)}`),
       h('p', {}, ok ? spec.well(d) : spec.amiss[missed]!(d, came[missed]!.n)), h('ul', { class: 'came-to' }, ...needs.map(line)),
       ok && !!took?.habits && h('p', { class: 'note' }, `It took ${took.habits === 1 ? 'one habit' : `${took.habits} habits`} and ${took.cards} cards.${took.anew ? ' None of them was there, as it is, before they had asked.' : ''}`),
+      ok && !!ennui && h('p', {}, `It went as you had thought it would, and there is nothing left of it to think about. That is ${ennui} ennui.`),
       !!gift && h('p', {}, GIFT[gift]),
       ok && !!stay && h('p', {}, `${game.pastimes.get(stay.p)!.name}, from now on: `, h('i', {}, stay.say)),
       lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent to you for it, and can still be kept`), ...lent.slice(1)), gone?.el,
