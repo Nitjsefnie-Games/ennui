@@ -56,8 +56,8 @@ export interface View {
    */
   now?(life: Life): string;
   /**
-   * What became, while nobody was there, of something that a hand had paid for, promised or asked for in the evening, in one sentence of no more than 140 letters: who has it now, or that it waits. Nothing where
-   * nothing has. `left` is the life as it was when they went, and `since` when that evening had begun: what was done before it has had its morning.
+   * The morning begins with this: what became, while nobody was there, of somebody or something that the player had to do with by hand in the evening, that a hand had paid for, promised, asked for or put somewhere, in one sentence of no more than
+   * 140 letters, or 180 with whoever has waited before it: who has it now, or that it waits, or who has waited for the player. Nothing where nothing has, and nothing is made up. `left` is the life as it was when they went, and `since` when that evening had begun: what was done before it has had its morning.
    */
   became?(left: Life, life: Life, since: Tick): string | undefined;
   mount(stage: HTMLElement, host: Host): Instance;

@@ -18,7 +18,7 @@ import { sayFewer, sayHelp, sayRate, sayWanes, sends, wanes } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, WAITED, waitedFor, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -406,7 +406,9 @@ export const hamletView: View = {
     const [s, heard] = [state(life), overnight(state(life), since)];
     const word = became(state(left), s, [...left.spent.filter((x) => x.at >= since), ...life.spent.filter((x) => x.at > left.now && x.by !== 0)]);
     // What was settled comes before a word, and what still waits after it.
-    return matters(s) ? (word ?? heard) : (heard ?? word);
+    const other = matters(s) ? (word ?? heard) : (heard ?? word);
+    // Whoever has waited comes before both.
+    return [waitedFor(state(left), s), other].filter(Boolean).join(' ') || undefined;
   },
   kept: (life) => state(life).yours.map(({ at, kind, d, way }) => ({ at, p: 'hamlet', kind, d, ...(way !== undefined && { way }) })),
   nothing: [
