@@ -3,6 +3,7 @@ import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
 import { awake, enough, TOPICS } from './nap.ts';
 import { cardKey, choice, type Card } from './over.ts';
 import { costs } from './sale.ts';
+import { disturbs, needsOf } from './parcel.ts';
 import { complete, debtors, doubted, fits, kept, turns, type Bazaar } from './rules.ts';
 import { AWAY, drying, isLike, pathOf, ROOM, sortOf, steps } from './signs.ts';
 
@@ -16,6 +17,11 @@ function worth(s: Bazaar): Record<string, number> {
     for (const k of KINDS) if (fits(s, k, want)) w[k] = Math.max(w[k]!, open ? (k === want ? 100 : 60) : k === want ? 40 : 10);
   }
   if (s.sitters.some((x) => x.wants.includes('mud'))) w.jar = 60;
+  // What was left here wants a thing like that beside it, or none.
+  for (const need of s.parcels.now ? needsOf(s.parcels.now) : []) {
+    const [how, q] = need.split('-') as [string, Quality];
+    for (const k of KINDS) if (isLike(s, k, q)) w[k] = how === 'with' ? Math.max(w[k]!, 30) : w[k]! - 30;
+  }
   for (let i = 0; i < 6; i++) for (const k of KINDS) {
     const then = turns(s, k);
     if (then) w[k] = Math.max(w[k]!, Math.floor((w[then[0]]! * 7) / 10));
@@ -53,6 +59,8 @@ export const hint: Hint<Bazaar> = {
     if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
     const junk = s.table.find((x) => x && (GOODS[x.kind].is.length === 0 || x.kind === s.dud) && !s.sitters.some((q) => q.wants.includes(x.kind)));
     if (junk && s.past.drop !== undefined && !s.table.includes(null)) return { key: 'drop', args: { what: junk.kind } };
+    const bad = disturbs(s).find((k) => !s.sitters.some((x) => x.wants.some((q) => fits(s, k, q))));
+    if (bad && s.past.home !== undefined && !s.under) return { key: 'stow', args: { what: bad } };
     if (s.past.voice !== undefined && s.cries === 0) {
       // Whoever sits lacks something: that is what to ask for.
       const lacks = s.sitters.flatMap((x) => x.wants).filter((q) => !s.table.some((x) => x && fits(s, x.kind, q)))

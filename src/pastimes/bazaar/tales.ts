@@ -187,6 +187,16 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     ),
     from(9, (d) => `${d.who} has put ${d.what} down where there was no more table. They say that others have a rim.`),
   ] },
+  meanwhile: { many: 'times that nobody waited for you', say: [
+    (d) => `${d.who} has not waited for you to come back.`,
+    has('others', (d) => `You have been elsewhere, and ${d.who} has gone. Where they stood there is somebody who has heard only good things about how quickly it goes here.`),
+    has('several', (d) => `${d.who} has gone, and was not the only one. They had told each other that you would be back any moment, a little more quietly each time.`),
+    has('brought', (d) => `${d.who} waited for a while with ${d.brought}, and then somewhere else.`),
+    has('bare', (d) => `There is nobody at the table. ${d.who} was the last who knew what they were waiting for.`),
+    has('one', (d) => `You were away, and ${d.one} wanted what ${d.other} had: ${d.has}. They have looked at each other, and at your side of the table, and have gone down the road together.`),
+    has('one', (d) => `${d.other} had come with ${d.has}, and ${d.one} had come for just that. It took them some time to think of it. They have asked whether one still needs the table.`),
+    from(4, (d) => `${d.who} has gone, and has left you a message. It says that they were here.`),
+  ] },
   left: { many: 'people who left with what they came with', bad: true, say: [
     (d) => `${d.who} waited for ${d.what}, and then stopped waiting.`,
     (d) => `${d.who} came for ${d.what}. It is a long road to walk twice.`,

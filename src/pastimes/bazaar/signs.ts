@@ -44,7 +44,7 @@ export const drying = ({ held }: Signs): number => DRIES[Math.min(held, DRIES.le
 const MANY: Readonly<Record<Sort, readonly number[]>> = { is: [3, 4, 4, 5], for: [3, 3, 4, 5], becomes: [2, 3, 3, 4], leaves: [10, 14, 18, 24] };
 /** So many kinds that are like that have to have been seen before anybody writes it down. */
 const KNOWN = 3;
-const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four'];
+export const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four'];
 
 export const sortOf = (line: string): Sort => line.split('-')[0] as Sort;
 const quality = (line: string): Quality => line.split('-')[1] as Quality;

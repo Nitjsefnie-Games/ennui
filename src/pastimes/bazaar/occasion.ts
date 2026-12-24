@@ -1,7 +1,7 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { yes } from '../tongue.ts';
 import { GOODS, type Kind, type Road } from './goods.ts';
-import { complete, covered, fits, kept, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
+import { awaited, complete, covered, fits, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
 
 /** What else is so at the moment at which something is told, for whoever is there to hear it. */
 
@@ -15,7 +15,7 @@ export const around = (s: Bazaar): TaleData => yes({ several: s.guests.length > 
 
 /** There is nothing left to give away: this is before the button lies there. */
 export function bare(s: Bazaar): TaleData {
-  const things = s.table.flatMap((t, i) => (t ? [{ kind: t.kind, spoken: useful(s, t.kind) && kept(s, i) }] : []));
+  const things = s.table.flatMap((t, i) => (t ? [{ kind: t.kind, spoken: useful(s, t.kind) && awaited(s, i) }] : []));
   const spoken = things.some((t) => t.spoken);
   // Buttons are about to be worn again.
   const now = s.dud === 'button' ? { ...s, dud: '' as const } : s;
@@ -30,12 +30,17 @@ export const falls = (s: Bazaar, kind: Kind): TaleData => yes({
 });
 /** Somebody goes, and has got nothing. */
 export function goes(s: Bazaar, g: Guest): TaleData {
-  const there = s.table.flatMap((t, i) => (t && fits(s, t.kind, g.want) ? [{ kind: t.kind, kept: kept(s, i) }] : []));
+  const there = s.table.flatMap((t, i) => (t && fits(s, t.kind, g.want) ? [{ kind: t.kind, kept: awaited(s, i) }] : []));
   const open = there.find((t) => !t.kept);
   return yes({
     had: g.want !== 'any' && open && GOODS[open.kind].say, sitter: !open && there.length > 0 && s.sitters.length === 1 && s.sitters[0]!.name,
     back: g.because !== '' && g.has !== '', has: g.has !== '' && GOODS[g.has].say, more: there.length === 0 && g.has !== '' && g.more !== '' && GOODS[g.more].say, empty: g.has === '', dud: g.has !== '' && g.has === s.dud,
   });
+}
+/** These have gone while whoever looks at the table was on another page. */
+export function meanwhile(s: Bazaar, left: Bazaar['away']['left']): TaleData {
+  const pair = left.flatMap((a) => left.filter((b) => a !== b && b.has !== '' && a.want !== 'any' && fits(s, b.has, a.want)).map((b) => ({ one: a.name, other: b.name, has: GOODS[b.has as Kind].say })))[0];
+  return yes({ ...pair, several: left.length > 1, others: s.guests.length > 0, bare: s.guests.length === 0, brought: left[0]!.has !== '' && GOODS[left[0]!.has as Kind].say });
 }
 /** What somebody sat waiting for has been given to somebody else. */
 export const loses = (x: Sitter, kind: Kind, before: Sitter['lost'], pays: boolean): TaleData => yes({ key: x.key, times: x.lost!.n, same: before?.kind === kind, pays });
