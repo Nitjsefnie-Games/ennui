@@ -1,9 +1,10 @@
 import type { Hint } from '../hint.ts';
-import { comesOf, GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
 import { awake, enough, TOPICS } from './nap.ts';
 import { cardKey, choice, type Card } from './over.ts';
 import { costs } from './sale.ts';
-import { complete, debtors, doubted, fits, kept, type Bazaar } from './rules.ts';
+import { complete, debtors, doubted, fits, kept, turns, type Bazaar } from './rules.ts';
+import { AWAY, drying, isLike, pathOf, ROOM, sortOf, steps } from './signs.ts';
 
 /** How much ennui is worth it, to somebody who hangs up whatever they can get. */
 const SITS = 24;
@@ -16,19 +17,37 @@ function worth(s: Bazaar): Record<string, number> {
   }
   if (s.sitters.some((x) => x.wants.includes('mud'))) w.jar = 60;
   for (let i = 0; i < 6; i++) for (const k of KINDS) {
-    const then = comesOf(k, s.nail?.lot);
+    const then = turns(s, k);
     if (then) w[k] = Math.max(w[k]!, Math.floor((w[then[0]]! * 7) / 10));
   }
   return w;
 }
 
+/** How much nearer what is over the table in pencil comes by giving this away for that: less than whoever sits there is worth. */
+function leans(s: Bazaar, give: Kind, got: readonly (Kind | '')[], back: Kind | ''): number {
+  const { aim, wet } = s.signs;
+  if (aim === '' || wet) return 0;
+  const [, q] = aim.split('-') as [string, Quality];
+  const like = (k: Kind | '') => k !== '' && isLike(s, k, q);
+  const path = pathOf(aim);
+  const step = path.indexOf(give);
+  switch (sortOf(aim)) {
+    case 'is': return 9 * (got.filter(like).length - Number(like(give)));
+    case 'for': return like(give) ? 9 : -9;
+    case 'becomes': return step >= 0 && back !== '' && path.indexOf(back) > step && !steps(s)[step] ? 15 : 0;
+    case 'leaves': return 4;
+  }
+}
 export const hint: Hint<Bazaar> = {
+  known: ['aim', 'rub', 'dry'],
   play(s, { ennui }, call) {
     const all = s.sitters.find((x) => complete(s, x));
     if (all) return { key: 'hand', args: { who: `s${all.id}` } };
     if (s.caravan.length > 0 && s.table.includes(null)) return { key: 'pick', args: { what: s.caravan[0]! } };
     const nap = awake(s);
     if (nap && enough(nap, ennui)) return { key: 'bore', args: { what: TOPICS[nap.told.length]![s.next % 2]!.key } };
+    if (s.signs.wet && ennui >= drying(s.signs)) return { key: 'dry', args: { over: s.signs.up.length < ROOM ? AWAY : s.signs.up[0]! } };
+    if (s.signs.aim === '' && s.signs.offer.length > 0) return { key: 'aim', args: { line: s.signs.offer[s.next % s.signs.offer.length]! } };
     if (s.sale && !call) return s.sale.paid < SITS && ennui >= costs(s.sale) ? { key: 'stay', args: { long: 'round' } } : s.sale.round > 0 ? { key: 'stay', args: { long: 'up' } } : undefined;
     if (s.waits !== '') return { key: 'look' };
     if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
@@ -59,9 +78,9 @@ export const hint: Hint<Bazaar> = {
     let most = call ? 0 : -60;
     for (const g of s.guests) for (const [i, t] of s.table.entries()) {
       if (!t || !fits(s, t.kind, g.want as Want) || t.kind === g.has) continue;
-      const then = comesOf(t.kind, s.nail?.lot);
+      const then = turns(s, t.kind);
       const back: Kind | '' = t.kind === 'jar' && g.road === 'sea' ? 'mud' : g.want !== 'any' && then ? then[0] : '';
-      const gain = (g.has ? w[g.has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0);
+      const gain = (g.has ? w[g.has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0) + leans(s, t.kind, [g.has, g.more], back);
       if (gain > most) [most, best] = [gain, { key: 'swap', args: { give: t.kind, who: `g${g.id}` } }];
     }
     return best;

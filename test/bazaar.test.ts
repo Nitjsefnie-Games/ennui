@@ -4,7 +4,8 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
-import { bazaar, easy, served, spills, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { bazaar, easy, fits, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -642,4 +643,120 @@ test('what an errand lacks comes up the road by itself where somebody’s eyes h
   };
   expect(came(() => {})).toBeGreaterThan(came(() => {}, false) + 10);
   expect(came((s) => { delete s.past.hold; })).toBe(came((s) => { delete s.past.hold; }, false));
+});
+
+/** A table with this written over it in pencil. */
+const pencil = (kinds: Kind[], signs: Partial<Signs>, change: (s: Bazaar) => void = () => {}) => looks(table(kinds, (s) => { s.signs = { ...newSigns(), ...signs }; s.met = ['egg', 'wool', 'candle', 'needle', 'button', 'grain', 'bread', 'hen']; change(s); }), 4);
+const sign = (life: Life) => at(life).signs;
+
+test('whoever has begun to swap things can choose between three aims of three kinds, and nobody else is asked', () => {
+  const comes = (swaps: number, looked: boolean) => {
+    let life = table(['egg', 'wool'], (s) => { Object.assign(s, { swaps, seen: 40 }); s.met = ['egg', 'wool', 'candle', 'needle', 'button', 'grain', 'bread', 'hen']; });
+    life = looked ? looks(life, 8) : pass(life, 8);
+    return sign(life).offer;
+  };
+  expect(comes(2, true)).toEqual([]);
+  expect(comes(9, false)).toEqual([]);
+  expect(comes(9, true).map(sortOf)).toEqual(['becomes', 'is', 'leaves']);
+  // One can be had, and another in its place.
+  let life = pencil([], { offer: ['is-loud', 'leaves'] });
+  life = does(life, 'aim', { line: 'is-loud' });
+  expect(sign(life).aim).toBe('is-loud');
+  expect(does(life, 'aim', { line: 'leaves' })).toBe(life);
+  expect(sign(does(does(life, 'rub', { line: 'is-loud' }), 'aim', { line: 'leaves' })).aim).toBe('leaves');
+});
+
+test('what is written there in pencil is painted once it is so, and not before', () => {
+  expect(sign(pencil(['egg', 'bread'], { aim: 'is-food' })).wet).toBe(false);
+  expect(sign(pencil(['egg', 'bread', 'cake', 'boot'], { aim: 'is-food' })).wet).toBe(false);
+  expect(sign(pencil(['egg', 'bread', 'cake'], { aim: 'is-food' })).wet).toBe(true);
+  // Three in a row are given that, and anything else in between is the end of the row.
+  const queue = (s: Bazaar) => { for (const id of [90, 91, 92]) stands('boot', 'food', id)(s); };
+  const three = (kinds: Kind[]) => { let life = pencil(kinds, { aim: 'for-soft' }, queue); for (const [i, give] of kinds.entries()) life = does(life, 'swap', { give, who: `g${90 + i}` }); return sign(life); };
+  expect(three(['bread', 'milk', 'cake'])).toMatchObject({ got: 3, wet: true });
+  expect(three(['bread', 'egg', 'cake'])).toMatchObject({ got: 1, wet: false });
+  // Nobody may go without.
+  const life = pencil(['egg'], { aim: 'leaves', got: 9 }, queue);
+  expect(sign(does(life, 'swap', { give: 'egg', who: 'g90' })).wet).toBe(true);
+  expect(sign(does(does(life, 'wave', { who: 'g90' }), 'swap', { give: 'egg', who: 'g91' }))).toMatchObject({ got: 1, wet: false });
+});
+
+test('each step from one thing to another is seen once, whoever takes it, and two of them at a time under a ladder', () => {
+  const steps = (nail: Bazaar['nail']) => {
+    let life = pencil(['egg'], { aim: 'becomes-egg-cake-ring' }, (s) => { stands('hen', 'food')(s); s.nail = nail; });
+    life = does(life, 'swap', { give: 'egg', who: 'g90' });
+    for (let i = 0; i < 12 && far(at(life)) === 0; i++) life = looks(life, 4);
+    return [far(at(life)), sign(life).wet];
+  };
+  expect(steps(null)).toEqual([1, false]);
+  expect(steps({ lot: 'ladder', till: 99_999 })).toEqual([2, true]);
+});
+
+test('habits help with it before somebody’s eyes, and with nobody there it is as if nothing had been written', () => {
+  const start = known(pencil(['egg', 'egg', 'egg'], { aim: 'for-food' }, (s) => { for (const id of [90, 91]) stands('boot', 'food', id)(s); s.roads = ['village']; }));
+  const life = game.step(start, { do: 'write', habit: act('egg') });
+  expect(sign(looks(life, 24)).got).toBeGreaterThan(0);
+  expect(sign(pass(life, 24)).got).toBe(0);
+});
+
+test('to watch the paint dry takes ennui, and a fourth sign goes over one of three', () => {
+  const wet = (up: string[], ennui: number) => ({ ...pencil(['egg'], { aim: 'is-loud', wet: true, up, held: up.length }, (s) => { s.seen = 90; }), ennui });
+  const n = drying({ ...newSigns(), held: 0 });
+  const poor = wet([], n - 1);
+  expect(does(poor, 'dry', { over: 'free' })).toBe(poor);
+  const dry = does(wet([], n), 'dry', { over: 'free' });
+  expect([dry.ennui, sign(dry).up, sign(dry).aim]).toEqual([0, ['is-loud'], '']);
+  const full = wet(['leaves', 'for-old', 'is-warm'], 99);
+  expect(does(full, 'dry', { over: 'free' })).toBe(full);
+  expect(sign(does(full, 'dry', { over: 'for-old' })).up).toEqual(['leaves', 'is-warm', 'is-loud']);
+  // There is something new to be after some minutes later.
+  let later = looks(dry, 40);
+  expect(sign(later).offer).toEqual([]);
+  for (let i = 0; i < 60; i++) later = looks(later, 4);
+  expect(sign(later).offer.length).toBeGreaterThan(1);
+});
+
+test('what is painted over the table is so from then on', () => {
+  const painted = (up: string[], kinds: Kind[], change: (s: Bazaar) => void = () => {}) => table(kinds, (s) => { s.signs = { ...newSigns(), up }; change(s); });
+  const s = at(painted(['is-loud', 'becomes-egg-cake-ring'], ['egg'], (x) => { x.dud = 'egg'; }));
+  expect([fits(s, 'egg', 'loud'), fits(s, 'egg', 'food'), fits(s, 'egg', 'soft')]).toEqual([true, false, false]);
+  expect(turns(s, 'egg')).toEqual(['ring', 'loud']);
+  // Whoever goes without anything leaves it here, if there is room, and is no less welcome to anybody for it.
+  const goes = (up: string[], kinds: Kind[]) => lies(looks(painted(up, kinds, (x) => { stands('hen', 'sharp')(x); x.guests[0]!.till = x.n; }), 4));
+  expect(goes(['leaves'], ['egg'])).toEqual(['egg', 'hen']);
+  expect(goes([], ['egg'])).toEqual(['egg']);
+  expect(goes(['leaves'], ['egg', 'egg', 'egg', 'egg', 'egg'])).toHaveLength(5);
+  const olds = (up: string[]) => {
+    let life = painted(up, ['egg', 'wool', 'button']);
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      life = structuredClone(looks(life, 4));
+      n += at(life).guests.filter((g) => g.want === 'old').length;
+      at(life).guests = [];
+    }
+    return n;
+  };
+  expect(olds(['for-old'])).toBeGreaterThan(olds([]) * 2);
+});
+
+test('no sentence over the table is longer than a phone has room for, and each thing in it is one that something comes of', () => {
+  for (const kind of KINDS) if (GOODS[kind].then && GOODS[kind].then[0] !== kind) expect(sayLine(`becomes-${kind}-${GOODS[kind].then[0]}`)).toMatch(/^[A-Z][^.]{6,40}$/);
+});
+
+test('whoever is paid more than there is room for by somebody who has sat there loses none of it', () => {
+  const life = table(['ring', 'coat', 'goose', 'cake', 'egg'], (s) => { sits(['egg'], { key: 'duel' })(s); });
+  const paid = does(life, 'hand', { who: 's80' });
+  expect(lies(paid)).toContain('boot');
+  expect(at(paid).gifts).toEqual([{ kind: 'boot', who: 'Bram' }]);
+});
+
+test('a table from before anything was written over it goes on as it was', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
+  const { life } = read(text, whole.pastimes);
+  expect(at(life)).toMatchObject({ signs: newSigns(), gifts: [] });
+  // Somebody who comes back to it finds something to be after within half a minute.
+  let next = life;
+  for (let t = 0; t < 28; t += 4) next = whole.step(next, { do: 'pass', to: next.now + 4, here: true, at: 'bazaar' });
+  expect(sign(next).offer.length).toBeGreaterThan(1);
 });

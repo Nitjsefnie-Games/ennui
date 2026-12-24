@@ -68,14 +68,16 @@ export const GOODS: Record<Kind, Good> = {
 export const KINDS = Object.keys(GOODS) as Kind[];
 /** What each thing had come of, where something else leads to it. */
 const FROM = new Map(KINDS.toReversed().flatMap((k): [Kind, Kind][] => { const then = GOODS[k].then; return then && then[0] !== k ? [[then[0], k]] : []; }));
-/** What whoever is given this comes back with, and what they want by then: a step further on under a ladder, and a step back under a clock. Nobody wants what they carry. */
-export function comesOf(kind: Kind, lot?: string): readonly [Kind, Want] | undefined {
+/** What whoever is given this comes back with, and what they want by then: a step further on under a ladder, a step back under a clock, and what it says over the table where it says so. Nobody wants what they carry. */
+export function comesOf(kind: Kind, lot?: string, signs: readonly string[] = []): readonly [Kind, Want] | undefined {
   const { then } = GOODS[kind];
+  const path = signs.find((x) => x.startsWith(`becomes-${kind}-`))?.split('-') as Kind[] | undefined;
+  if (path) return leading(path.at(-1)!, [GOODS[path.at(-2)!].then?.[1]]);
   const back = !then || kind === 'goat' ? undefined : lot === 'ladder' ? GOODS[then[0]].then?.[0] : lot === 'clock' ? FROM.get(kind) : undefined;
   if (!then || !back || back === then[0]) return then;
-  const wants: readonly (Want | undefined)[] = [then[1], GOODS[back].then?.[1], ...QUALITIES];
-  return [back, wants.find((w) => w !== undefined && w !== back && !GOODS[back].is.includes(w as Quality))!];
+  return leading(back, [then[1], GOODS[back].then?.[1]]);
 }
+const leading = (back: Kind, wants: readonly (Want | undefined)[]): readonly [Kind, Want] => [back, [...wants, ...QUALITIES].find((w) => w !== undefined && w !== back && !GOODS[back].is.includes(w as Quality))!];
 
 export const ROADS = ['village', 'hills', 'sea', 'town'] as const;
 export type Road = (typeof ROADS)[number];

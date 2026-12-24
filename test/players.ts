@@ -258,7 +258,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   let lastVisit = last;
   const left = new Set<string>();
 
-  const handOnly = (p: string, key: string) => !!game.pastimes.get(p)!.deeds[key]!.handOnly;
+  const handOnly = (p: string, key: string) => !!game.pastimes.get(p)!.deeds[key]!.handOnly && !hints.get(p)?.known?.includes(key);
   /** What only a hand can do is worked out once for each moment, and only when somebody wants to know. Of all else only what is wanted is asked for: it takes longer than living it. */
   let asked: { of: Life; all: ReturnType<Game['offers']> } | undefined;
   const waysOut = () => (asked?.of === life ? asked : (asked = { of: life, all: game.offers(life, handOnly) })).all;

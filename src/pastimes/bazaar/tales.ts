@@ -372,6 +372,16 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} is back with ${d.back}, and is delighted. They had ${d.gift} for you as well. There was no room on the table for it.`,
     (d) => `${d.who} has ${d.back}, as they had wished, and had ${d.gift} for you. They have held it over the table for a while, here and there, and have taken ${it(d.gift)} home.`,
   ] },
+  'sought-waits': { many: 'presents that had to wait for a place', say: [
+    (d) => `${d.who} could not have wished for anything better than ${d.back}, and wants to leave you ${d.gift} for it. There is not a place free on the table. They will hold on to it until there is one, they say, and are holding on to it.`,
+    (d) => `${d.who} is delighted with ${d.back}. They have ${d.gift} for you as well, and nowhere to put it down. They are standing beside the table with it, and say that it is no trouble.`,
+    (d) => `${d.who} has ${d.back}, as they had wished, and ${d.gift} for you. They have held it over the table for a while, here and there. Now they are simply holding it.`,
+  ] },
+  'put-down': { many: 'presents that found a place in the end', say: [
+    (d) => `There is a place free. ${d.who} has put down ${d.gift}, and has to be told that they can let go now.`,
+    (d) => `${d.who} has been able to put down ${d.gift}, and shakes out both arms. They would do it again, they say, but not today.`,
+    (d) => `At last there is room for ${d.gift}. ${d.who} had begun to grow fond of it.`,
+  ] },
   'sought-left': { many: 'people who thought of something', say: [
     (d) => `${d.who} has had an idea, and has gone to see about it.`,
     (d) => `${d.who} has looked at everything on the table, thanked you, and gone on.`,

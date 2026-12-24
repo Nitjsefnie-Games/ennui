@@ -329,7 +329,7 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
     expect(seen.get('Hew')!.has).not.toBe('');
   });
 
-  test('and says so when there is no room for it, instead of taking it back', () => {
+  test('and holds it when there is no room for it, until something has made way', () => {
     const give = lies(life).find((k) => leads(k, who.yours!))!;
     const full = structuredClone(life);
     full.habits = [];
@@ -337,7 +337,16 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
     s.guests = s.guests.filter((g) => g.yours);
     s.table = s.table.map((t) => (t && GOODS[t.kind].then ? t : { kind: 'needle', since: s.n }));
     const later = on(all.step(full, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } }), 24, 'bazaar');
-    expect([told(later, 'sought-yes'), told(later, 'sought-full')]).toEqual([0, 1]);
+    expect([told(later, 'sought-yes'), told(later, 'sought-waits')]).toEqual([0, 1]);
+    const [gift] = table(later).gifts;
+    expect(gift).toMatchObject({ who: who.name });
+    // It is there still after minutes, and any thing can be put on the road for it, also by somebody who has never thought of the road.
+    const much = structuredClone(on(later, 300, 'bazaar'));
+    delete table(much).past.drop;
+    const what = lies(much)[0]!;
+    const room = all.step(much, { do: 'deed', p: 'bazaar', key: 'drop', args: { what } });
+    expect(table(room).gifts).toEqual([]);
+    expect(table(room).table.filter((t) => t?.kind === gift!.kind && t.gift)).toHaveLength(1);
   });
 
   test('and nobody of that kind stands there for somebody who looks elsewhere', () => {
