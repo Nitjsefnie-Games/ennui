@@ -24,13 +24,16 @@ const GIFTS = {
 
 /** What somebody is to somebody else, for whoever does not know the family. */
 const tie = (p: Person, q: Person): string => (q.love === p.id ? `Goes home with ${p.name}` : q.parents.includes(p.id) ? `A child of ${p.name}’s` : p.parents.includes(q.id) ? `${p.name} is their child` : q.parents.some((x) => p.parents.includes(x)) ? `Grew up with ${p.name}` : `Is nothing to ${p.name}`);
-/** What can be done for somebody who has not long left: whose days they could have, with what that comes to, and your word. */
+/** Whoever has the player's word can be told that it is nothing, and what that comes to stands under it. */
+export const unsay = (s: Hamlet, p: Person): Answer[] => (p.id === s.word.who && s.word.given ? [{ key: 'release', args: { of: `p${p.id}` }, say: 'take your word back', guess: `It costs nothing, and cannot be said again. Nobody asks for your word for ${YEAR} days after that.` }] : []);
+/** What can be done for somebody who has not long left: whose days they could have, with what that comes to, and your word, or taking it back beside the days. */
 export function lastDays(s: Hamlet, p: Person): Answer[] {
   if (!waning(s, p)) return [];
   const who = `p${p.id}`;
   const knows = (q: Person) => { const all = crafts(q.knows); return all.length === 0 ? 'knows nothing' : `knows ${CRAFT_SAY[all[0]!]}${all.length > 1 ? ', and more' : ''}`; };
+  const days = givers(s, p).map((q): Answer => { const foe = minds(s, q, p); return { key: 'lend', args: { who, of: `p${q.id}` }, say: `twelve of ${q.name}’s days`, guess: `${asksFor(p, q)} ennui. ${tie(p, q)}, is ${age(s, q)} days old, and ${knows(q)}.${foe ? ` ${foe.name} would not forgive ${p.name} that.` : ''}` }; });
   return [
-    ...givers(s, p).map((q): Answer => { const foe = minds(s, q, p); return { key: 'lend', args: { who, of: `p${q.id}` }, say: `twelve of ${q.name}’s days`, guess: `${asksFor(p, q)} ennui. ${tie(p, q)}, is ${age(s, q)} days old, and ${knows(q)}.${foe ? ` ${foe.name} would not forgive ${p.name} that.` : ''}` }; }),
+    ...days, ...(days.length > 0 ? unsay(s, p) : []),
     ...(hamlet.deeds.offer!.can(s, { who }, { habit: 0, subject: '' } as Ctx) ? [{ key: 'offer', args: { who }, say: 'offer them your word', guess: `Nobody has asked for it. It takes about ${span(p)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}` }] : []),
   ];
 }

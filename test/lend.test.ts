@@ -126,6 +126,9 @@ test('your word can be offered to whoever has not long left, and is kept like on
   const given = deed(life, 'offer', { who: 'p5000' });
   expect(village(given).word).toMatchObject({ who: 5000, given: true });
   expect(deed(given, 'offer', { who: 'p5000' })).toBe(given);
+  // Whoever has it can have days as well, and there it can be taken back too.
+  const offered = lastDays(village(given), village(given).people[0]!).map((x) => x.key);
+  expect([offered.includes('lend'), offered.at(-1)]).toEqual([true, 'release']);
   expect(deed(life, 'offer', { who: 'p5001' })).toBe(life);
   // It can be taken back while they are alive, like any other, and is not believed again at once.
   const back = deed(given, 'release', { of: '@alive' });
