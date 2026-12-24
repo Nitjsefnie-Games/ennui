@@ -3,7 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { isLeave } from '../core/habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
-import { capital, sayDo } from './words.ts';
+import { capital, sayDo, sayWord } from './words.ts';
 
 /** What a tale has to be worth to say why something did no good: a match that is struck says so every time. */
 const REASON = 3;
@@ -194,13 +194,21 @@ export function sayLost(game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'ifs'
   return `${who} needs something that is not ${place && place.no > 0 ? `in the ${place.name}` : 'here'} now, ${idle ? 'so it does nothing' : 'and passes over that card'}.`;
 }
 
+/** When it last did as it was told, if that is how it went the last time that it was called: whatever it needs and what is not there now has gone since, and mostly by its own doing. */
+export const lastDid = ({ calls }: Pick<Habit, 'calls'>): Tick | undefined => { const last = calls.findLast((c) => c.by === undefined && !c.asked); return last?.card === 0 ? last.at : undefined; };
+/** What it waits for, in a sentence: that is not over for good because it is over now. */
+export const sayWaits = (game: Game, life: Life, { when }: Pick<Habit, 'when'>): string => `It waits for the next time ${sayWord(game, 'signals', when, life) ?? 'it is called'}.`;
+
 /** Why a habit that is being written could do nothing, as far as that is known before anything has called it. */
 export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
   // Doing the same thing twice may be meant.
   if (!possible({ ifs: draft.ifs, dos: [] })) return 'It could never do anything: two of its cards cannot both be so.';
   if (game.pastimes.get(draft.when.p)?.signals[draft.when.key]?.once && draft.dos.some((d) => isLeave(d) && d.args.long !== 'now'))
     return 'This comes once, and then waits. It can be left be for the moment and no longer, or nobody would ask about it again.';
-  if (lostCards(game, life, draft).length > 0) return sayLost(game, life, draft);
+  if (lostCards(game, life, draft).length > 0) {
+    const had = life.habits.find((x) => x.id === draft.id);
+    return had && lastDid(had) !== undefined ? `What it is about is not there now. ${sayWaits(game, life, draft)}` : sayLost(game, life, draft);
+  }
   if (draft.id !== undefined) return '';
   for (const card of draft.dos) {
     const deed = game.pastimes.get(card.p)!.deeds[card.key]!;

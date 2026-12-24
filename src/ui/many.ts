@@ -1,10 +1,12 @@
 import type { Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
-import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
-import { MANY } from './kept.ts';
+import { quoted, sayTale } from '../core/chronicle.ts';
+import type { Ctx, Habit, Life, Tale, Tick } from '../core/types.ts';
+import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
+import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
-import { toDo, type Verdict } from './verdict.ts';
+import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
 import { bookOf } from './worth.ts';
@@ -32,11 +34,53 @@ export function sayFolded(all: readonly Habit[], known: boolean, whole = false):
   return `${n} ${whole ? '' : 'other '}${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
 }
 
-/** Those that never do anything on nights like this one, in one line of their own. */
-export const sayIdlers = (n: number): string => `${n} ${n === 1 ? 'does' : 'do'} nothing on nights like this one. ${n === 1 ? 'It takes' : 'They take'} up room, and that is all.`;
-
-/** Those whose work others take back at once, in another one. */
-export const sayCrossed = (n: number): string => `${n} ${n === 1 ? 'habit does' : 'habits do'} what another one takes back in the same moment. Little comes of ${n === 1 ? 'it' : 'them'}.`;
+/** Several with which the same is wrong. It is said once, and one press settles it for all of them. */
+export interface Lot {
+  key: string;
+  say: string;
+  /** Those that can be laid to rest for it. */
+  all: readonly Habit[];
+  /** Those of whom the same is said, and that do good all the same. */
+  good: readonly Habit[];
+  /** It stands where somebody looks first: a place has something to say about it. */
+  loud: boolean;
+}
+const LOUD = 2;
+/** Those that have done the same too often for one and the same place, by what it says to that. One alone says so itself. */
+export function wornLots(game: Game, session: Session, verdict: (x: Habit) => Verdict | undefined): Lot[] {
+  const told = complaintsIn(game, session);
+  const kinds = [...told.values()].filter((t, i, all) => all.findIndex((u) => isSameKind(t, u)) === i);
+  return kinds.flatMap((kind): Lot[] => {
+    const mine = session.life.habits.filter((x) => { const t = told.get(x.id); return !!t && isSameKind(t, kind); });
+    const all = mine.filter((x) => ['rest', 'redo'].includes(verdict(x)?.word ?? ''));
+    const good = mine.filter((x) => verdict(x)?.blamed);
+    // What was really said of one comes before what would be said of another.
+    const tale = all.map((x) => told.get(x.id)!).reduce<Tale | undefined>((a, b) => (!a || (b.at <= session.life.now && (a.at > session.life.now || b.at > a.at)) ? b : a), undefined);
+    return all.length < LOUD ? [] : [{ key: `${kind.p}.${kind.kind}`, all, good, loud: true, say: `The ${game.pastimes.get(kind.p)!.name} has the same to say of ${all.length + good.length} of your habits: “${sayTale(tale!, game.pastimes)}”` }];
+  });
+}
+/** Of the others those whose work another one takes back at once, and those that never do anything on nights like this one. */
+export function quietLots(game: Game, session: Session, quiet: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Lot[] {
+  const crossed = sparedOnes(game, session, verdict).filter((x) => quiet.includes(x));
+  const some = idleOnes(quiet, verdict);
+  const idle = harms(knownWithout(game, session, some)) ? [] : some;
+  return [
+    { key: 'crossed', all: crossed, good: [], loud: false, say: `${crossed.length} ${crossed.length === 1 ? 'habit does' : 'habits do'} what another one takes back in the same moment.` },
+    { key: 'idle', all: idle, good: [], loud: false, say: `${idle.length} ${idle.length === 1 ? 'does' : 'do'} nothing on nights like this one, and ${idle.length === 1 ? 'takes' : 'take'} up room.` },
+  ];
+}
+/** What nights are without all of them, and what is to be done for it. Nothing is known of one alone but what it says itself. */
+export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined): string {
+  if (all.length < 2) return 'It can rest.';
+  if (!x) return 'You go through a few nights without them.';
+  const { odds, lost } = x;
+  const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
+  if (harms(x)) return `Without all of them most nights are worse${odds.better < 0 ? `, by ${points(odds.by)}` : ''}${why.length > 0 ? `: ${why.join(', ')}` : ''}. Some of them have to stay.`;
+  return `${odds.torn ? `Nobody would miss them for certain. ${odds.split ? saySplit(game, odds, undefined, 'without them') : ''}`.trim() : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
+}
+/** The good ones among them, who stay. */
+export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
+export const quoteLot = (game: Game, lot: Lot, x: Without | undefined): string => quoted([lot.say, sayLot(game, lot, x), sayGoodOnes(lot)].filter(Boolean).join(' '));
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {

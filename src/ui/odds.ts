@@ -1,9 +1,9 @@
-import { again, gain, withDraft, type Night } from '../core/again.ts';
+import { again, gain, withDraft, type Change, type Night } from '../core/again.ts';
 import { lastEvening, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith, nameOf } from '../core/habits.ts';
-import { counts, inBrief, isHopeless, isOpen, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
-import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
+import { counts, inAll, inBrief, isHopeless, isOpen, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
+import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
@@ -61,6 +61,8 @@ export function* oddsBetween(game: Pick<Game, 'pastimes' | 'along'>, seconds: Ti
   }
   return odds;
 }
+/** In what the second of these evenings goes better and worse on the other nights together, however little that is: for whoever has been told that it comes to the same, and sees that one thing does not. */
+export const differenceOf = (seconds: Tick, was: Eve, now: Eve): readonly Change[] => inAll(nightsSoFar(seconds, was, now), 1).changes;
 /** Whether nothing can come of the others any more. */
 export const isLuck = (seconds: Tick, was: Eve, now: Eve, n: number): boolean => isHopeless(nightsSoFar(seconds, was, now, n));
 /** By how much each of the other nights goes better or worse for it. */
@@ -91,6 +93,8 @@ export function countOf(game: Pick<Game, 'pastimes'>, seconds: Tick, eve: Eve, o
 export interface Undone {
   n: number;
   by: Record<number, number>;
+  /** What its place said of it for doing the same too often (`stale`), the first time, and how often that was. */
+  stale?: { n: number; tale: Tale };
 }
 const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
 const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
@@ -103,11 +107,16 @@ export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tic
   /** Who was the last to do something to a thing in this moment. */
   const last = new Map<string, number>();
   let at = -1;
-  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale() {}, touched(h, now, p, touches) {
+  const mineOf = (id: number): Undone => all.get(id) ?? all.set(id, { n: 0, by: {} }).get(id)!;
+  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale(tale) {
+    if (tale.h <= 0 || !game.pastimes.get(tale.p)?.tales[tale.kind]?.stale) return;
+    const mine = mineOf(tale.h);
+    if (!mine.stale) mine.stale = { n: 1, tale: { ...tale } };
+    else if (mine.stale.tale.kind === tale.kind) mine.stale.n += 1;
+  }, touched(h, now, p, touches) {
     if (now !== at) last.clear();
     at = now;
-    const mine = all.get(h.id) ?? { n: 0, by: {} };
-    all.set(h.id, mine);
+    const mine = mineOf(h.id);
     mine.n += 1;
     const from = touches.map((x) => (x.less === undefined ? undefined : last.get(`${p} ${x.less}`))).find((id) => id !== undefined && id !== h.id);
     if (from !== undefined) all.get(from)!.by[h.id] = (all.get(from)!.by[h.id] ?? 0) + 1;
@@ -122,7 +131,7 @@ export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tic
 /** Of what a habit does which share others take back at once: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
 export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
   const mine = (yield* liveUndone(game, seconds, eve)).get(id);
-  return mine ? Object.values(mine.by).reduce((a, b) => a + b, 0) / mine.n : 0;
+  return mine?.n ? Object.values(mine.by).reduce((a, b) => a + b, 0) / mine.n : 0;
 }
 
 /** Something that somebody minds more than any number, in words, and whether it is for the good. */
