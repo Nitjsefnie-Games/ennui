@@ -143,7 +143,9 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 #game .mine .bare { font-style: italic; border-style: dashed; }
 .mine .own i { position: absolute; left: 0; bottom: 0; height: 4px; background: #7a3d12; }
 @media (max-width: 40rem) {
-  #game .mine .own { width: 5rem; padding: 0 0.25em; font-size: 0.8rem; }
+  #game .mine .own { width: 5rem; padding: 0 0.25em; font-size: 0.74rem; }
+  /* Whole lines of it, or none. */
+  .mine .own span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
   .mine:has(> :nth-child(2)) ~ .newest small { display: none; }
   /* With three there is room for the way to all that is on offer, and not for the newest of it as well. */
   .mine:has(> :nth-child(3)) ~ .newest:has(+ .others:not([hidden])) { display: none; }
@@ -260,6 +262,8 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .row { margin: 8px 0 2px; }
 /* Whoever looks for one has only what they have found before them. */
+:has(> .finding) > :not(.finding) { display: none; }
+.find-one { margin-bottom: 10px; }
 .find-one input { width: 100%; min-height: 44px; background: #0f0a06; border: 1px solid var(--edge); border-radius: 8px; padding: 0.4em 0.6em; }
 .find-one input::placeholder { color: var(--dim); opacity: 1; }
 .find-one > .note { margin: 6px 0; }

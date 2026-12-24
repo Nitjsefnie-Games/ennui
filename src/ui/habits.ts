@@ -674,7 +674,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       return arrange();
     }
     const all = find(game, session, sought);
-    found.textContent = all.length === 0 ? 'None of them says that, or has done anything with anybody of that name.' : `${all.length} of ${life.habits.length}.${all.every((y) => y.did) ? ' None of them says it, and this is what they did.' : ''}`;
+    found.textContent = all.length === 0 ? 'None of them says that, or has done anything with anybody of that name.' : `${all.length} of ${life.habits.length}.${all.every((y) => y.did) ? ' What each of them did stands last.' : ''}`;
     hits.replaceChildren(...all.map(({ x, did }) => {
       const { row } = rows.get(x.id)!;
       row.classList.remove('same-occasion');
@@ -708,7 +708,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, x.done === 0 ? 'You never had it do this.' : `You had it do this ${times(x.done)}.`))))),
     ...visitors,
-    ...(many ? [gone, h('section', { class: 'find-one' }, field, found, hits), woken, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw, woken), ...notes]
+    ...(many ? [h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw, woken), ...notes]
       : [asleep(game, session, redraw), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
