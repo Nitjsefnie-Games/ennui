@@ -234,6 +234,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .in-full > span { align-self: stretch; align-content: center; min-height: 44px; padding: 0.25em 1.5em 0.25em 0.5em; border: 1px solid currentColor; border-radius: 6px; line-height: 1.25; white-space: normal; }
 .card .in-full > span { background: #fbf4e4; border-color: #b9a37c; }
 .in-full::after { content: '▾' / ''; grid-area: 1 / 1; place-self: center end; margin-right: 0.5em; pointer-events: none; }
+/* A long one is opened by what lies under it, and laid out over the sheet. By keys, and for whoever has it read out, it is the list that it is. */
+#game .in-full.long { cursor: pointer; }
+#game .in-full.long > select { pointer-events: none; }
 #game .in-full > select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .in-full:has(:focus-visible) > span { outline: 2px solid var(--light); outline-offset: 2px; }
 .turn { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; }
@@ -487,11 +490,11 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .sheet .strips.second-pair .strip { height: 14px; }
 /* What stands there is the night before it was changed again. */
 .sum.living .strip:last-of-type { opacity: 0.35; }
-.sheet:has(.editor) { max-height: 97dvh; scroll-padding: 66px 0 80px; }
+.sheet:has(.editor, .asked) { max-height: 97dvh; scroll-padding: 66px 0 80px; }
 .sheet:has(.editor .last-night) { scroll-padding-top: 190px; }
-.sheet:has(.editor) .head h2 { margin: 2px 0; font-size: 1.1rem; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.sheet:has(.editor, .asked) .head h2 { margin: 2px 0; font-size: 1.1rem; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 /* The whole of a name stands there, two lines of it in the same height as one, and the night under it stays where it is. */
-.sheet:has(.editor) .head { gap: 10px; min-height: 50px; }
+.sheet:has(.editor, .asked) .head { gap: 10px; min-height: 50px; }
 .sheet:has(.editor) .head h2.long { font-size: 0.88rem; }
 /* The night stands over the cards for as long as they are changed. */
 .last-night { position: sticky; top: 50px; z-index: 1; margin: 0 -18px 10px; padding: 8px 18px; background: #0a0705; border-block: 1px solid var(--edge); }
@@ -499,16 +502,17 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .topic { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 0.86rem; }
 .topic p { display: -webkit-box; margin: 0; overflow: hidden; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .topic button { flex: none; }
+/* So many lines of a text stand over the cards, and all of it after a press. */
+.in-brief { position: relative; flex: 1; min-width: 0; }
+.in-brief:not(.all) > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4); line-clamp: var(--lines, 4); }
+#game .in-brief > button:not([hidden]) { position: absolute; right: 0; bottom: 0; padding-left: 1.6em; background: linear-gradient(90deg, transparent, var(--under, #0a0705) 1.2em); color: var(--light); font-size: 0.86rem; line-height: 1.3; }
+#game .in-brief.all > button { position: relative; display: block; margin-left: auto; }
 /* The night to come: its number, and room for whatever is said of it. */
 .ahead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 86px; }
-/* What evening it is asked of, and what else could be tried, has a line of its own below that. */
-.ahead > div { flex-basis: 100%; }
-.ahead > div:empty { display: none; }
-.ahead > p { flex: 1; min-width: 0; }
 .ahead p { margin: 0; font-size: 0.86rem; line-height: 1.3; }
-.ahead > .soon { flex-basis: 100%; margin-top: 5px; padding-left: 10px; border-left: 2px solid var(--edge); color: var(--light); }
-.ahead > .soon.none { color: var(--dim); }
-.ahead > .soon:empty { display: none; }
+.ahead-below > .soon { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--edge); color: var(--light); }
+.ahead-below > .soon.none { color: var(--dim); }
+.ahead-below > .soon:empty { display: none; }
 .ahead-below :is(p, summary) { font-size: 0.86rem; line-height: 1.35; }
 .ahead-below > :is(div, details) { margin-bottom: 8px; }
 .ahead-below > div:empty { display: none; }
@@ -542,6 +546,10 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .tally thead { color: var(--dim); font-style: italic; }
 .tally td, .tally thead th + th { text-align: right; padding: 0.3em 0 0.3em 0.8em; vertical-align: top; }
 .tally .bad th { border-left: 5px solid #e05c3e; padding-left: 0.6em; }
+/* Three keys stand beside each other, or they would cover the cards. */
+#game .editor .foot:has(> button:nth-of-type(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#game .editor .foot:has(> button:nth-of-type(3)) > * { grid-column: 1 / -1; }
+#game .editor .foot:has(> button:nth-of-type(3)) > button { grid-column: auto; padding: 0.3em 0.5em; line-height: 1.2; }
 .foot { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; padding: 8px 0 calc(18px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); }
 .editor input, textarea { width: 100%; background: #0f0a06; border: 1px solid var(--edge); border-radius: 8px; padding: 0.6em; margin-bottom: 10px; }
 textarea { font: 12px/1.3 ui-monospace, monospace; }
@@ -674,6 +682,9 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .nights-asked.brief th { padding: 2px 8px 2px 0; font-size: 0.86rem; }
 .nights-asked.brief td { height: 2.5em; line-height: 1.1; }
 .nights-asked.brief .came-of-it { min-height: 2.6em; font-size: 0.86rem; margin-top: 4px; }
+.nights-asked.brief { --lines: 3; --under: #17100a; }
+.nights-asked.brief .came-of-it.more { min-height: 0; margin-top: 6px; }
+.in-brief:not(.all) > .more { display: none; }
 .asked:has(+ .editor) > .note { margin: 0; }
 ul.came-to { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.92rem; }
 ul.came-to .missed b { color: #f2a58e; }
@@ -693,7 +704,7 @@ ul.came-to .met b { color: #e9c46a; }
 .try .numbers i.met { color: #e9c46a; font-weight: bold; }
 .sheet .try.began { min-height: 34px; color: var(--dim); }
 .try.old .numbers { opacity: 0.6; }
-.sheet .tried-before > summary { min-height: 0; margin: 0; padding: 3px 0; font-size: 0.86rem; color: var(--dim); }
+.sheet .tried-before > summary { display: block; min-height: 0; margin: 0; padding: 3px 0; font-size: 0.86rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tried-before[open] .tries { max-height: 40vh; overflow-y: auto; margin-top: 4px; }
 .how-it-stood p { margin: 6px 0; font-size: 0.92rem; line-height: 1.35; }
 .on-slate { border-left: 3px dashed var(--edge); padding-left: 10px; margin-bottom: 4px; }
@@ -707,4 +718,32 @@ ul.came-to .met b { color: #e9c46a; }
 .all-else { font-size: 0.86rem; padding: 0.1em 0.7em; margin-bottom: 4px; }
 .in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }
+/* The numbers of the four nights stay in sight while somebody goes through what could be otherwise. */
+.asked > .nights-asked:not(.brief) { display: contents; }
+.asked > .nights-asked:not(.brief) th { padding: 3px 8px 3px 0; font-size: 0.86rem; line-height: 1.2; }
+.asked > .nights-asked:not(.brief) td { height: 2.2em; }
+.asked > .nights-asked:not(.brief) caption { background: #17100a; }
+.asked > .nights-asked:not(.brief) > table { position: sticky; top: 50px; z-index: 1; background: #17100a; box-shadow: 0 6px 8px -6px #000; }
+.on-slate-now { border-left: 3px dashed var(--edge); padding-left: 10px; }
 .in-hand .strike { font-size: 0.86rem; padding: 0 0.7em; }
+
+/* A long list, laid out: a field for a word, and the headings, each of which opens. */
+.finder { width: min(36rem, 100%); max-width: 100%; height: 97dvh; max-height: none; margin: auto auto 0; padding: 0 18px calc(18px + env(safe-area-inset-bottom)); background: #17100a; color: var(--paper); border: 1px solid var(--edge); border-radius: 18px 18px 0 0; overflow-y: auto; scroll-padding: 112px 0 20px; }
+.finder::backdrop { background: rgb(0 0 0 / 0.6); }
+.finder .head h2 { margin: 4px 0; font-size: 1.1rem; }
+.finder .seek { position: sticky; top: 50px; z-index: 1; padding: 4px 0 8px; background: inherit; }
+.finder input { width: 100%; min-height: 44px; background: #0f0a06; border: 1px solid var(--light); border-radius: 8px; padding: 0.4em 0.6em; }
+.finder input::placeholder { color: var(--dim); opacity: 1; }
+.finder .note { margin: 6px 0 0; }
+.finder .note:empty { display: none; }
+.finder h3 { margin: 14px 0 4px; font-size: 0.92rem; color: var(--dim); }
+.finder summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--edge); text-decoration: none; line-height: 1.25; cursor: pointer; }
+.finder summary::before { content: '▸' / ''; flex: 0 0 0.9em; color: var(--dim); }
+.finder [open] > summary::before { content: '▾' / ''; }
+.finder summary > span { flex: 1; min-width: 0; }
+.finder summary small { display: block; color: var(--dim); font-size: 0.82rem; }
+.finder summary span small { color: var(--light); }
+.finder [open] > summary span small { display: none; }
+#game .finder .word { display: block; width: 100%; min-height: 44px; margin: 0 0 4px; padding: 6px 12px; background: #e9dcc4; color: #2b1d10; border: 0; border-left: 6px solid #b08d57; border-radius: 6px; font: inherit; line-height: 1.25; text-align: left; }
+#game .finder .word[aria-current] { background: #fbf4e4; border-color: var(--light); font-weight: bold; }
+#game .finder .word small { display: block; font-size: 0.82rem; font-style: italic; color: #5f3519; }

@@ -1,0 +1,11 @@
+import { h } from './dom.ts';
+
+/** A text that stands over what somebody is at work on, in so few lines that both are in sight, with one press for all of it and for what else there is (`rest`). Whoever has pressed that has all of whatever is said there after it. */
+export function brief(said: HTMLElement, rest?: HTMLElement): HTMLElement {
+  const key = h('button', { class: 'who-did', hidden: true, onclick: () => { el.classList.toggle('all'); key.textContent = el.classList.contains('all') ? 'less' : 'more'; } }, 'more');
+  const el = h('div', { class: 'in-brief' }, said, rest, key);
+  const fit = () => { if (!el.classList.contains('all')) key.hidden = said.scrollHeight <= said.clientHeight + 2 && !rest?.textContent; };
+  for (const x of [said, rest]) if (x) new MutationObserver(fit).observe(x, { childList: true, characterData: true, subtree: true });
+  new ResizeObserver(fit).observe(said);
+  return el;
+}

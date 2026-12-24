@@ -1,8 +1,9 @@
 import { NOBODY_NOW } from '../core/habits.ts';
 import type { HabitDraft, Option, Pastime } from '../core/types.ts';
+import { saysAll, wordsIn } from './words.ts';
 
-/** A choice in a list: its value, as `pastime.key`, and what it says. */
-export type Choice = readonly [value: string, say: string];
+/** A choice in a list: its value, as `pastime.key`, and what it says. Where that is known, when it was met, and what else it goes by for whoever looks for it: what it measures, or what is counted for it. */
+export type Choice = readonly [value: string, say: string, met?: number, more?: string];
 
 /** What the words of a list are to the habit that is being written. */
 export interface Bearing {
@@ -13,8 +14,6 @@ export interface Bearing {
   name(place: string): string;
   /** Whether this habit is plainly about it. */
   about(value: string): boolean;
-  /** Whether it was met since the lists were last looked through. */
-  fresh(value: string): boolean;
   /** Whether it can be so of nobody who is there. */
   nobody?(value: string): boolean;
 }
@@ -24,16 +23,24 @@ const placeIn = (value: string) => value.slice(0, value.indexOf('.'));
 const lookedUp = (say: string) => say.replace(/^(the|an?) /i, '');
 
 /**
- * A long list as somebody goes through it who looks for a word: what this habit is about, the rest of its place, what is new elsewhere, and
- * the other places from the top of the page, and at the end what can be so of nobody just now. Within each it goes by the alphabet.
+ * A long list as somebody goes through it who looks for a word: what this habit is about, the rest of its place, and
+ * the other places from the top of the page, and at the end what can be so of nobody just now. Within each it goes by the alphabet, and none has another place because it is new.
  */
-export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): { label: string; of: T[] }[] {
+export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): Shelf<T>[] {
   const rank = (p: string) => (to.places.includes(p) ? to.places.indexOf(p) : to.places.length);
   const places = [...new Set(all.map(([v]) => placeIn(v)))].filter((p) => p !== to.own).sort((a, b) => rank(a) - rank(b));
-  const groupOf = ([v]: T) => (to.nobody?.(v) ? 'nobody' : to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : to.fresh(v) ? 'fresh' : placeIn(v));
-  return ([['about', 'What this is about'], [to.own, to.name(to.own)], ['fresh', 'New elsewhere'], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
+  const groupOf = ([v]: T) => (to.nobody?.(v) ? 'nobody' : to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : placeIn(v));
+  return ([['about', 'What this is about'], [to.own, to.name(to.own)], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
     .map(([key, label]) => ({ label, of: all.filter((x) => groupOf(x) === key).sort((a, b) => lookedUp(a[1]).localeCompare(lookedUp(b[1]), 'en')) }))
     .filter((g) => g.of.length > 0);
+}
+
+/** What stands under one heading of a list. */
+export interface Shelf<T extends Choice> { label: string; of: T[] }
+/** What is left of a list for whoever has written something: all that says it, stands under a heading that does, or goes by it. */
+export function seek<T extends Choice>(all: readonly Shelf<T>[], text: string): Shelf<T>[] {
+  const sought = wordsIn(text);
+  return all.map(({ label, of }) => ({ label, of: of.filter(([, say, , more = '']) => saysAll(`${say} ${label} ${more}`, sought)) })).filter((x) => x.of.length > 0);
 }
 
 /** Ways of finding somebody that are a word on cards as well (`@is-sings`, `is-sings`) are offered once that word has been met: nobody is heard of here before they are there. What the card says stays. */

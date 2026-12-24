@@ -4,6 +4,7 @@ import { placeOf } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
+import { brief } from './brief.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { leadFrom, type Lead } from './nobody.ts';
@@ -121,7 +122,7 @@ export const isVain = (game: Game, life: Life, { dos }: Pick<Habit, 'dos'>, { id
 
 export interface Ahead {
   el: HTMLElement;
-  /** What else there is to say of it, and what is the matter, for whoever has had a few wordings turned down. It has its place before the cards. */
+  /** What it would do next, what else there is to say of it, and what is the matter, for whoever has had a few wordings turned down. It has its place below the cards. */
   lead: HTMLElement;
   /** What the numbers are of. */
   note: HTMLElement;
@@ -152,10 +153,10 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
   const soon = h('p', { class: 'soon', role: 'status' });
   const further = h('p', {});
   const more = h('details', { class: 'ahead-more', hidden: true }, h('summary', {}, 'What else there is to it'), further);
-  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, said, soon, when);
-  // Whatever stands over the cards while they are changed is short, and the rest goes by with the page.
+  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, brief(said));
+  // Whatever stands over the cards while they are changed is short, so that a word and its number are in sight together. The rest stands below them.
   const others = h('div', {});
-  const below = h('div', { class: 'ahead-below' }, others, more, lead);
+  const below = h('div', { class: 'ahead-below' }, soon, others, more, lead, when);
   const note = h('p', { class: 'note not-yet' }, SCALE);
   const found = () => 'rule:mind.ahead' in session.life.firsts || 'rule:mind.ahead' in session.life.known;
   const tries = h('p', { class: 'note' }, 'The page tries other words on it.');
