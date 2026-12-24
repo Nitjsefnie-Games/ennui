@@ -8,6 +8,23 @@ export interface Fields {
   move: Float32Array;
 }
 
+/** Seconds from one frame to the next, both in milliseconds. A frame can be drawn for a moment before the last one, and what eases towards where it is would only get further off by going back, until nothing is left of the map. */
+export const lapse = (from: number, to: number): number => Math.max(0, Math.min(0.1, (to - from) / 1000));
+
+/** The squares that a finger has been drawn over, once it has gone on in a line from one to another: back over them they get fewer, and one that `can` not be meant after so many is left out. */
+export function drawn(cells: readonly number[], from: number, to: number, can: (i: number, after: number) => boolean): number[] {
+  const all = [...cells];
+  const [fx, fy, dx, dy] = [from % W, Math.floor(from / W), (to % W) - (from % W), Math.floor(to / W) - Math.floor(from / W)];
+  const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
+  for (let k = 1; k <= steps; k++) {
+    const i = Math.round(fy + (dy * k) / steps) * W + Math.round(fx + (dx * k) / steps);
+    const at = all.indexOf(i);
+    if (at >= 0) all.length = at + 1;
+    else if (can(i, all.length)) all.push(i);
+  }
+  return all;
+}
+
 export interface Look {
   /** Seconds, for ripples only. */
   t: number;

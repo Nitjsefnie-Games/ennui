@@ -151,6 +151,8 @@ export interface Tide extends Land {
   /** Whom somebody has sat beside for so long that it stays, and whether anybody has thought of that. */
   friend: Friend | null;
   sits: boolean;
+  /** What a hand has done since the water was last out: `dig c40`, `stone`. To take that back is worth no ennui. */
+  lately: string[];
 }
 
 const EVERY = Array.from({ length: N }, (_, i) => i);
@@ -439,14 +441,14 @@ export function standing(s: Tide, kind: Kind, dark: boolean): Look & { say: stri
   if (WANT[kind].stay(s, d, way)) return { at: d.at, say: 'It has what it came for.' };
   return { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : look.lack || 'This is no longer the place it came to.' };
 }
-/** What those who cross the shore are after, and where it would end as things are. */
-export function crossing(s: Tide): Look & { say: string } {
+/** What those who cross the shore are after, and where it would end `as` things are. */
+export function crossing(s: Tide, as = 'As things lie,'): Look & { say: string } {
   const m = s.march!;
   if (m.turns === 0) return { at: m.to, say: m.halts ? 'It has stopped in front of something.' : 'It goes to wherever your hand was last.' };
   const { way, end } = ahead(s);
   const at = way.at(-1)!;
-  return { at: end === 'home' ? m.to : at, say: end === 'home' ? 'As things lie, they would get there.'
-    : end === 'round' ? `As things lie, they would go round and round ${about(at)}.` : `As things lie, they would come to a stop ${about(at)}.` };
+  return { at: end === 'home' ? m.to : at, say: end === 'home' ? `${as} they would get there.`
+    : end === 'round' ? `${as} they would go round and round ${about(at)}.` : `${as} they would come to a stop ${about(at)}.` };
 }
 /** How much it says for the shore that somebody stays. The hard ones to please say more. */
 const WORTH: Record<Kind, number> = { crab: 40, heron: 170, folk: 100, swan: 170, eel: 170, beaver: 40, otter: 60 };
@@ -937,6 +939,7 @@ function learns(s: Tide, ctx: Ctx, way: readonly number[]) {
 /** The water is out. */
 function ebb(s: Tide, ctx: Ctx) {
   const n = tideNo(s);
+  s.lately = [];
   knocks(s, ctx);
   if (s.waits === '' && (here(ctx) || s.story - s.seen < UNSEEN)) s.story += 1;
   if (here(ctx)) s.seen = s.story;
@@ -1145,7 +1148,7 @@ function reach(s: Tide, args: Args, ctx: Ctx): boolean {
   return i >= 0 && i !== s.stone && !s.off.on;
 }
 /** What there is only one of, and can be put somewhere. */
-type Thing = 'bell' | 'door' | 'stone' | 'stick';
+export type Thing = 'bell' | 'door' | 'stone' | 'stick';
 /** What is said of a place that is nowhere just now. */
 const NOWHERE: Readonly<Record<string, string>> = {
   '@it': 'it did not happen in any one place', '@end': 'the water got all the way to the sea', '@break': 'no bank had given way', '@isle': 'there was no island', '@gull': 'no gull stood anywhere',
@@ -1173,12 +1176,24 @@ function touch(s: Tide, ctx: Ctx, i: number, how: 'dug' | 'heaped' | Thing, at =
   if (ctx.habit === 0) {
     s.hand = ctx.now;
     s.touched = i;
+    const did = how === 'dug' ? `dig c${i}` : how === 'heaped' ? `heap c${i}` : how;
+    if (!s.lately.includes(did)) s.lately.push(did);
   }
   if (how === 'dug') s.dug = { at: i, t: s.t, habit: ctx.habit !== 0 };
   stir(s, ctx, i, how, at);
   // A hand that comes back to slow water sees it move at once. A habit does not look.
   if (ctx.habit === 0) settle(s, s.slow ? 12 : 2);
   else if (!s.slow) settle(s, 2);
+}
+/** The shore a moment after a hand had done this there, as far as the ground and the water go: for whoever holds a finger over it. */
+export function would(s: Tide, what: 'dig' | 'heap' | Thing, cells: readonly number[]): Tide {
+  const then = { ...s, ground: [...s.ground], water: [...s.water], touched: cells.at(-1) ?? s.touched };
+  for (const i of cells) {
+    if (what === 'dig' || what === 'heap') lay(then, i, what === 'dig' ? -LOAD : LOAD);
+    else then[what] = i;
+    settle(then, s.slow ? 12 : 2);
+  }
+  return then;
 }
 /** Most habits here answer the tide, so they are named after what they do about it. */
 const called = (verb: string) => (args: Args): string => `${verb} ${WHERE[args.at ?? '']?.say ?? 'there'}`;
@@ -1195,6 +1210,7 @@ const sets = (key: Thing, say: string, did: string) => ({
   say, chore: `moving the ${key} about`, called: called(say.replace(' {at}', '')), answers: 'turn', slots: [at((s) => s[key] !== NONE)], fits,
   can: (s: Tide, args: Args, ctx: Ctx) => s[key] !== NONE && reach(s, args, ctx) && found!.i !== s[key],
   because: (s: Tide, args: Args, ctx: Ctx) => kept(s, args, ctx, key),
+  dull: (s: Tide) => !s.lately.includes(key),
   touches: (s: Tide, args: Args, ctx: Ctx) => [{ what: key, say: `${did} it ${WHERE[args.at ?? '']?.say ?? 'there'}` }, ...startles(s, args, ctx, `put the ${key}`)],
   act(s: Tide, args: Args, ctx: Ctx) {
     s[key] = reached(s, args, ctx);
@@ -1227,15 +1243,15 @@ export const tide: Pastime<Tide> = {
   id: 'tide',
   no: 4,
   name: 'Tide',
-  v: 5,
-  migrations: { 1: (s) => ({ ...(s as object), march: null }), 2: (s) => ({ ...(s as object), ...unspoken() }), 3: (s) => ({ ...(s as object), off: lateOff((s as Tide).t), stick: NONE }), 4: (s) => ({ ...(s as object), friend: null, sits: false }) },
+  v: 6,
+  migrations: { 1: (s) => ({ ...(s as object), march: null }), 2: (s) => ({ ...(s as object), ...unspoken() }), 3: (s) => ({ ...(s as object), off: lateOff((s as Tide).t), stick: NONE }), 4: (s) => ({ ...(s as object), friend: null, sits: false }), 5: (s) => ({ ...(s as object), lately: [] }) },
 
   begin(ctx) {
     const s: Tide = {
       ground: [], water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: NONE, stone: NONE,
       t: 0, story: 0, news: 0, seen: 0, waits: '', hand: ctx.now, idle: 0, slow: false, salt: Array<number>(N).fill(0), spring: 5, rain: 6, still: -1, fog: -1,
       bucket: '', touched: NONE, first: [], banks: [], broke: NONE, isle: NONE, bell: NONE, rung: false, choked: false,
-      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null, ...unspoken(), off: noOff(), stick: NONE, friend: null, sits: false,
+      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null, ...unspoken(), off: noOff(), stick: NONE, friend: null, sits: false, lately: [],
     };
     const knob = (x: number, y: number) => ctx.roll(100 + y * 8 + x, 70);
     for (let i = 0; i < N; i++) {
@@ -1359,6 +1375,7 @@ export const tide: Pastime<Tide> = {
       // A habit goes there whether or not there is room.
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket.length < ROOM),
       because: (s, args, ctx) => kept(s, args, ctx),
+      dull: (s, { at }) => !s.lately.includes(`heap ${at}`),
       touches: (s, args, ctx) => startles(s, args, ctx, 'dug'),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
@@ -1393,6 +1410,7 @@ export const tide: Pastime<Tide> = {
       say: 'heap it up {at}', chore: 'heaping things up', goes: true, tires: 4, starts: starts('@hand'), called: called('heap it up'), answers: 'broke', about: ['bucket', 'bar', 'depth'], slots: [at((s) => s.bucket !== '')], fits,
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket !== ''),
       because: (s, args, ctx) => kept(s, args, ctx),
+      dull: (s, { at }) => !s.lately.includes(`dig ${at}`),
       touches: (s, args, ctx) => (s.bucket === '' ? [] : startles(s, args, ctx, 'heaped sand up')),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
