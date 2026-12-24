@@ -1,4 +1,4 @@
-import { MOVED, withDraft } from '../core/again.ts';
+import { MOVED, onAverage, withDraft } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { lastNight } from '../core/evening.ts';
 import { fray, SPENT as REMEMBERED, type Game } from '../core/game.ts';
@@ -184,13 +184,16 @@ export const isWorth = (now: number, then: number | undefined): boolean => (then
 export function* isAdvised(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[], by: number): Generator<void, boolean> {
   return isWorth(by, yield* onLastEve(game, session, was, now));
 }
-/** Whether the evening before the last night says the opposite of what something does for what is wanted. */
+/** Whether the evening before the last night says the opposite of what something does for what is wanted, or, where that costs more than it is worth doing something about all in all, does not say the same: a habit that is to be kept on one evening is not in the way on the next. */
 function* isDenied(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[], { way }: Wished): Generator<void, boolean> {
   const life = lastEve(session);
   if (!life || !session.wish) return false;
   const [both, seconds]: [[Eve, Eve], Tick] = [[{ life, habits: was }, { life, habits: now }], nightAhead(session)];
   yield* liveOthers(game, seconds, both);
-  return weigh(game, subjectOf(session.wish), nightsSoFar(seconds, ...both))?.way === -way;
+  const then = weigh(game, subjectOf(session.wish), nightsSoFar(seconds, ...both))?.way;
+  const eve = tonight(game, session);
+  const costs = onAverage(gainsOf(seconds, { life: eve, habits: was }, { life: eve, habits: now })) <= -ACT;
+  return costs ? then !== way : then === -way;
 }
 /** Whether these nights go better by enough for having the one set of habits in the place of the other, on twice as many of them, and nothing is lost by it that somebody minds, or wants. */
 function* isSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, Odds | undefined> {
@@ -400,7 +403,8 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   const tale = v.word === 'leave' && !x.nature ? complaintOf(game, session, x) : undefined;
   if (!tale) return v.word === 'leave' && isWaiting(game, session.life, x, v) ? { ...v, waits: true } : v;
   const like = [...complaintsIn(game, session).values()].filter((t) => isSameKind(t, tale)).length;
-  const said = `The ${game.pastimes.get(tale.p)!.name} ${like > 1 ? `has the same to say of it and of ${like - 1} more` : tale.at > session.life.now ? 'would complain of it on a night like this one' : 'has complained of it'}: “${sayTale(tale, game.pastimes)}”`;
+  const place = game.pastimes.get(tale.p)!.name;
+  const said = `${like > 1 ? `It does the same too often for the ${place}, and so ${like === 2 ? 'does another' : `do ${like - 1} others`}` : `The ${place} ${tale.at > session.life.now ? 'would complain of it on a night like this one' : 'has complained of it'}`}: “${sayTale(tale, game.pastimes)}”`;
   return { ...v, like, ...(side(game, v) > 0 ? { blamed: said } : { word: 'redo', why: said }) };
 }
 /** Whether one that has nothing to do has done all that there was: it did as it was told the last time, or is only called when nothing has called it for now. */
@@ -671,7 +675,7 @@ export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' |
 }
 /** Fewer times a night is too seldom for anybody to see what comes of it. */
 const SELDOM = 5;
-/** What stands in the way of a habit of which little comes: another one is quicker, a card holds it back, it hardly ever has anything to do, or it does what it does and that is all. It goes on from “Little hangs on it”. */
+/** What stands in the way of a habit of which little comes: another one is quicker, a card holds it back, it hardly ever has anything to do, or it does what it does and that is all. It goes on from “Most nights come to the same without it”. */
 export function sayHinder(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' | 'dos'>, { asked, did, nights, held, first }: AskedOn): string {
   if (asked === 0) return '';
   const each = (n: number) => Math.max(1, Math.round(n / nights));
@@ -698,7 +702,7 @@ export function sayNeither(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs'
   if (turned) return `Nights like the last one are better with it, by ${points(turned.then)}, and nights like this one worse, by ${points(turned.now)}. That is no reason to change it yet.`;
   if (!idle && !odds.torn && purpose && isOfDays(life, purpose)) return AWAY;
   const occasion = sayOccasion(game, life, x, v);
-  const how = odds.torn ? (odds.split ? saySplit(game, odds, placeOf(x)) : 'It goes either way with it.') : `${idle ? 'Nothing' : 'Little'} hangs on it${acts && !occasion ? sayHinder(game, life, x, acts) : ''}.`;
+  const how = odds.torn ? (odds.split ? saySplit(game, odds, placeOf(x)) : 'It goes either way with it.') : `Most nights come to the same without it${acts && !occasion ? sayHinder(game, life, x, acts) : ''}.`;
   return `${how} ${occasion}`.trim();
 }
 /** Which way it goes with a habit: there is good to be said of it (1), it does harm (-1), or neither. Fewer of what goes wrong is no good where there is only less left to go wrong. */
@@ -742,7 +746,7 @@ export const REDO = 'Rewrite it, or let it rest.';
 function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
   const [did, at] = [doneBy(x, v), x.calls.findLast((c) => c.card === 0 && c.by === undefined && !c.asked)?.at];
   if (did === 0 && v.asked && v.acts && !isWaiting(game, life, x, v)) return sayNeither(game, life, x, v);
-  if (did === 0 && !isWaiting(game, life, x, v)) return `Nothing hangs on it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
+  if (did === 0 && !isWaiting(game, life, x, v)) return `Nights come to the same without it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
   const ago = at !== undefined && `${sayTime(life.now - at)} ago`;
   const since = v.since !== undefined && v.since < x.done && lastNight(life) ? ' since last evening' : '';
   const has = x.done === 0 ? 'Nothing has called it yet.' : ago && (did < 2 || did > x.done) ? `It last did something ${ago}.` : `It has done something ${times(did || x.done)}${did ? since : ''}${ago ? `, the last time ${ago}` : ''}.`;

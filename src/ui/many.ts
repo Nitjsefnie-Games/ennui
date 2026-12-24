@@ -67,7 +67,7 @@ export function wornLots(game: Game, session: Session, verdict: (x: Habit) => Ve
     const good = mine.filter((x) => verdict(x)?.blamed);
     // What was really said of one comes before what would be said of another.
     const tale = all.map((x) => told.get(x.id)!).reduce<Tale | undefined>((a, b) => (!a || (b.at <= session.life.now && (a.at > session.life.now || b.at > a.at)) ? b : a), undefined);
-    return all.length < LOUD ? [] : [{ key: `${kind.p}.${kind.kind}`, all, good, loud: true, say: `The ${game.pastimes.get(kind.p)!.name} has the same to say of ${all.length + good.length} of your habits: “${sayTale(tale!, game.pastimes)}”` }];
+    return all.length < LOUD ? [] : [{ key: `${kind.p}.${kind.kind}`, all, good, loud: true, say: `${all.length + good.length} of your habits do the same too often for the ${game.pastimes.get(kind.p)!.name}: “${sayTale(tale!, game.pastimes)}”` }];
   });
 }
 /** Those that wait for the same thing and are together in the way of what is wanted, but for those of which something else is said already (`but`). */

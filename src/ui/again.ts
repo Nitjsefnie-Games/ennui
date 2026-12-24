@@ -65,6 +65,8 @@ export interface Trial {
   names?: [string, string];
   /** It is held against what the player had themselves on the night that was, for which something had been lent to them as well. */
   lent?: boolean;
+  /** It is the night without what was changed in the evening before it. */
+  undone?: boolean;
   /** What there is to say about them, if not only which is better. */
   says?: (was: Night, night: Night, why?: Reasons) => string;
   /** The last few minutes, where it is those and no absence: then it is about `p` alone. And where in them the thing happened that it is about, as a share. */
@@ -225,7 +227,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   let seen = '';
   let [begun, over] = [0, 0];
 
-  function live({ habits, before, p, names, lent, says: sentence, stretch, mark: at, was: lately, then, last: heard }: Trial) {
+  function live({ habits, before, p, names, lent, undone, says: sentence, stretch, mark: at, was: lately, then, last: heard }: Trial) {
     const mine = (begun = ++turn);
     const [left, to] = stretch ? [stretch.left, stretch.to] : [session.left, session.night()?.to];
     if (!left || to === undefined) return;
@@ -235,7 +237,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const between = !stretch && !!before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
     if (lent) last.el.querySelector('span')!.textContent = 'Without what was lent';
-    now.el.querySelector('span')!.textContent = before && livedWith(before) !== livedWith(habits) ? 'With this change' : 'As you would do it now';
+    now.el.querySelector('span')!.textContent = undone ? 'Without what you changed' : before && livedWith(before) !== livedWith(habits) ? 'With this change' : 'As you would do it now';
     /** Nothing has been changed just now, and other things have been since. */
     const all = !stretch && !!before && livedWith(before) === livedWith(habits) && livedWith(habits) !== livedWith(left.habits) && (lent ? 'lent' : true);
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]

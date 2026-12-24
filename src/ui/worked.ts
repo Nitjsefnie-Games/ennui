@@ -39,6 +39,8 @@ export class Worked {
     }
     return any;
   }
+  /** Whether a hand was the last to do something to it. */
+  isMine(p: string, what: string): boolean { return this.#things.get(`${p} ${what}`)?.mine === true; }
   /** What a habit has done last to a thing after a hand had, if one has. */
   undone({ hands }: Pick<Life, 'hands'>, p: string, what: string): Touched | undefined {
     const thing = this.#things.get(`${p} ${what}`);

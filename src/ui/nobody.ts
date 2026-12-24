@@ -311,9 +311,11 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
     // Under a finger nothing is put anew that has not changed.
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;
-    if (over) line.textContent = 'The page has found nothing new to suggest.';
+    // Where there is nothing to suggest nobody need read that.
+    if (over) el.hidden = all.length === 0;
   };
-  return { el: h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list), work: weakSpots(game, session, tell) };
+  const el = h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list);
+  return { el, work: weakSpots(game, session, tell) };
 }
 
 

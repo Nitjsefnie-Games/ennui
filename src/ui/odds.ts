@@ -300,6 +300,7 @@ export function askAnew(session: Session): void {
   if (old) over(session, old);
   eves.delete(session);
   session.judged = undefined;
+  session.promises();
 }
 
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */

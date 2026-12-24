@@ -25,6 +25,8 @@ export interface Said {
   to: Tick;
   /** What most of several nights said, or that they did not agree. Without it that one absence is all it was tried on. */
   on?: 'most' | 'torn';
+  /** The line in which that was read. It stands for as long as nothing is changed: other nights have other numbers, and nobody has done anything for that. */
+  say?: string;
   /** What was clearly another for it and had a number, whatever nights were better or worse by: “none, and not 93”. The night answers that with a number of its own. */
   clear?: Clearly;
 }
