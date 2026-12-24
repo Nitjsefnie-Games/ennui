@@ -79,8 +79,8 @@ const others = (said: Said): Said | undefined => { const { clear, ...nights } = 
  */
 export function sayKept(n: number, said: Said | null | undefined, came?: Came, further = false, lent = false): string {
   if (further) { const more = said && others(said); return more ? sayKept(n, more, came) : ''; }
-  // What was lent after that has made another night of it, and nobody could have said so then.
-  if (lent && came && said && !said.lent) return `${sayKept(n, said, came)} That was said before something was lent to you for the night.`;
+  // What was lent has made another night of it than the one that this was said of.
+  if (lent && came && said && !said.lent) return `${sayKept(n, said, came)} That was said without what was lent to you.`;
   const clear = ledBy(said);
   const them = n === 1 ? 'it' : 'them';
   const told = clear ? sayMore(clear.now - clear.was, clear.say) : said && said.on !== 'torn' ? sayNights(said.by) : '';
@@ -186,7 +186,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const [only] = n === 1 ? changed(session.life.habits, evening) : [];
     // One that is gone is known as it was.
     const habit = only && [...now.habits, ...was.habits].find((x) => x.id === only.id);
-    const purpose = habit && purposeSoFar(game, seconds, was, now, habit);
+    const purpose = habit && purposeSoFar(game, seconds, was, now, habit, odds.nights);
     const first = purpose && !isSameAsWish(wished, countedBy(purpose)) ? mainly(game, session.life, purpose) : undefined;
     // What it is for is said once, and so is what is wanted.
     const others = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
