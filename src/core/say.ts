@@ -39,10 +39,22 @@ function sayCalled(game: Known, c: DoCard, state: unknown): string | undefined {
   return called && !/undefined|@/.test(called) ? called.charAt(0).toLowerCase() + called.slice(1) : undefined;
 }
 
+/** The same without what stands around this choice on its card: “at the Hill, to read when winter comes”. */
+function calledAlone(game: Known, c: DoCard, name: string, state: unknown): string | undefined {
+  const [called, deed] = [sayCalled(game, c, state), game.pastimes.get(c.p)?.deeds[c.key]];
+  if (!called || !deed) return called;
+  const words = (text: string) => text.replace(/\{(\w+)\}/g, (all, other: string) => (state !== undefined && deed.slots?.find((s) => s.name === other)?.options(state, true).find((o) => o.value === c.args[other])?.say) || all);
+  const [before = '', after = ''] = deed.say.split(`{${name}}`).map(words);
+  // Not every deed is called by all that stands on its card, so each side goes by itself.
+  const from = called.startsWith(before) ? before.length : 0;
+  const mine = called.slice(from, called.endsWith(after) && after.length < called.length - from ? called.length - after.length : undefined);
+  return mine || called;
+}
+
 /** One choice on a card, in words, also when it is not among those there are. `state` is undefined where the pastime has not opened. */
 export function sayChoice(game: Known, c: DoCard, name: string, state: unknown, forHabit = true): string {
   const slot = state === undefined ? undefined : game.pastimes.get(c.p)?.deeds[c.key]?.slots?.find((s) => s.name === name);
-  return slot?.options(state, forHabit).find((o) => o.value === c.args[name])?.say ?? sayCalled(game, c, state) ?? (name.startsWith('who') ? 'somebody who is not here' : 'something that is not here');
+  return slot?.options(state, forHabit).find((o) => o.value === c.args[name])?.say ?? calledAlone(game, c, name, state) ?? (name.startsWith('who') ? 'somebody who is not here' : 'something that is not here');
 }
 
 export function sayDo(game: Known, c: DoCard, state: unknown, forHabit = true): string {
