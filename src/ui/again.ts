@@ -314,7 +314,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         if (!brief) full.textContent = quoted(`${told} ${more}`.trim());
         line.textContent = quoted(brief ? `${told} ${more}`.trim() : e ? `${sayWent(a, better, all, between)} ${short}`.trim() : said);
       };
-      tally.replaceChildren(count(game, nights, session.life, aim));
+      tally.replaceChildren(count(game, nights, [...(between ? ['as it was'] : []), ...(names ?? [between ? 'as you had it' : 'as it was', 'like this'])], session.life, aim));
       tell();
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
@@ -532,12 +532,12 @@ export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly (Pick<Nig
   const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
   return [...bad, ...first.filter((x) => !x.bad), ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: UNCOUNTED }] : [])];
 }
-function count(game: Game, nights: readonly Night[], life: Life, about?: Subject): HTMLElement | string {
+/** `heads` is what each of the nights is called. */
+function count(game: Game, nights: readonly Night[], heads: readonly string[], life: Life, about?: Subject): HTMLElement | string {
   const rows = tallied(game, nights, life, about);
   if (rows.length === 0) return '';
-  const heads = nights.length === 3 ? ['was', 'before', 'now'] : ['was', 'now'];
   return h('table', { class: 'tally' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'How often'), ...heads.map((x) => h('th', { scope: 'col' }, x)))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'How often it happened'), ...heads.map((x) => h('th', { scope: 'col' }, x)))),
     h('tbody', {}, ...rows.map((r) => h('tr', { class: r.bad ? 'bad' : undefined },
       h('th', { scope: 'row' }, r.say, r.bad && r.say !== UNCOUNTED && h('span', { class: 'unseen' }, ' This went wrong.')), ...r.times.map((n) => h('td', {}, String(n)))))));
 }
