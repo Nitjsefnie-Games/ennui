@@ -1,8 +1,10 @@
 import { again } from '../core/again.ts';
 import { changed } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { OTHERS, withChances } from '../core/odds.ts';
-import type { Habit, Life } from '../core/types.ts';
+import { OTHERS } from '../core/odds.ts';
+import type { Habit } from '../core/types.ts';
+import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
+import { headsIn } from './purpose.ts';
 import type { Session } from './session.ts';
 import { capital } from './words.ts';
 import type { Book } from './worth.ts';
@@ -50,7 +52,7 @@ export const between = (game: Pick<Game, 'pastimes'>, heads: Heads, { was }: Pic
 const LEAST = 0.5;
 export interface Hand {
   h: Habit;
-  /** How many more of them there were for it on average, or fewer. */
+  /** How many more of them there are for it on nights to come, on average, or fewer. */
   by: number;
 }
 /** What is said where something was changed there, and no part of that can be told from chance. */
@@ -58,24 +60,29 @@ export const NOBODY = 'None of what you changed made that by itself.';
 /** `how` is how many there were in between. */
 export const sayHand = (how: string, name: string, { by }: Pick<Hand, 'by'>): string => `${how.slice(0, -1)}, and ${by > 0 ? 'fewer' : 'more'} without ${name}.`;
 /**
- * Which of the habits that were changed in the evening did most for how many of them there are, or against it: held against that very night without it, and against others that begin like it. A village is never twice
+ * Which of the habits that were changed in the evening did most for how many of them there are, or against it: held against the nights by which every habit is judged, each without it, and then against that very night. A village is never twice
  * the same, so only one of which all of them say the same is named.
  */
 export function* handIn(game: Game, session: Session, { p, part }: Pick<Heads, 'p' | 'part'>, { was }: Pick<Book, 'was'>): Generator<void, Hand | undefined> {
-  const [left, to] = [session.left!, session.night()!.to];
-  const mean = (all: readonly number[] = []) => all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length) / game.pastimes.get(p)!.fares!.counted![part]!.each;
-  const live = function* (life: Life, habits: readonly Habit[]): Generator<void, number> {
-    const nights = again(game, life, habits, to);
-    let next = nights.next();
-    for (; !next.done; next = nights.next()) yield;
-    return mean(next.value.parts[p]?.[part]);
-  };
-  let all = mineAt(session, p).map((h) => ({ h, by: [] as number[] }));
-  for (let i = 0; i <= OTHERS && all.length > 0; i++) {
-    const life = i === 0 ? left : withChances(left, i);
-    const with_ = i === 0 ? mean(was!.parts[p]?.[part]) : yield* live(life, left.habits);
-    for (const x of all) x.by.push(with_ - (yield* live(life, left.habits.filter((y) => y !== x.h))));
+  const [left, to, life, seconds, { habits }] = [session.left!, session.night()!.to, tonight(game, session), nightAhead(session), session.life];
+  const now: Eve = { life, habits };
+  // One that has been written anew over the morning is another one on the nights to come.
+  let all = mineAt(session, p).filter((h) => habits.some((x) => x.id === h.id && x.on && x.made <= to)).map((h) => ({ h, by: [] as number[], without: { life, habits: habits.filter((x) => x.id !== h.id) } as Eve }));
+  for (let n = 1; n <= OTHERS && all.length > 0; n++) {
+    for (const x of all) {
+      yield* liveOthers(game, seconds, [x.without, now], n);
+      const [a, b] = nightsSoFar(seconds, x.without, now, n).at(-1)!;
+      x.by.push(headsIn(game, p, part, b.parts) - headsIn(game, p, part, a.parts));
+    }
     all = all.filter(({ by }) => by.every((n) => n * by[0]! > 0));
   }
-  return all.map(({ h, by }) => ({ h, by: by.reduce((sum, n) => sum + n, 0) / by.length })).filter(({ by }) => Math.abs(by) >= LEAST).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
+  const known: Hand[] = [];
+  for (const { h, by } of all) {
+    const [mean, nights] = [by.reduce((sum, n) => sum + n, 0) / by.length, again(game, left, left.habits.filter((y) => y !== h), to)];
+    if (Math.abs(mean) < LEAST) continue;
+    let next = nights.next();
+    for (; !next.done; next = nights.next()) yield;
+    if ((headsIn(game, p, part, was!.parts) - headsIn(game, p, part, next.value.parts)) * mean > 0) known.push({ h, by: mean });
+  }
+  return known.sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
 }
