@@ -10,6 +10,7 @@ const SAY: Readonly<Record<Guest, { name: string; ways: readonly [how: string, s
   fox: { name: 'A fox on the wall', ways: [['dog', 'show it a dog'], ['dark', 'show it the dark']] },
 };
 
+const SHORT = 'too little tallow for two';
 const MORE = 'There is not enough in the dish for the two of them. It would take some tallow first.';
 
 export function answers(host: Host, away: () => void): { el: HTMLElement; news: HTMLElement; update(s: Ember, hidden: boolean): void } {
@@ -22,7 +23,7 @@ export function answers(host: Host, away: () => void): { el: HTMLElement; news: 
     const b = who === 'thief' && el.lastElementChild;
     if (!b || (b.ariaDisabled === 'true') === on) return;
     b.ariaDisabled = String(on);
-    b.textContent = on ? 'too little tallow for two' : SAY.thief.ways[1]![1];
+    b.textContent = on ? SHORT : SAY.thief.ways[1]![1];
   };
   return {
     el, news,
@@ -35,7 +36,7 @@ export function answers(host: Host, away: () => void): { el: HTMLElement; news: 
       const had = el.contains(document.activeElement);
       who = now;
       el.hidden = now === '';
-      news.textContent = now && `${SAY[now].name}: ${SAY[now].ways.map(([, say]) => say).join(', or ')}.`;
+      news.textContent = now && `${SAY[now].name}: ${SAY[now].ways.map(([how, say]) => (how === 'join' && s.wax < ENOUGH ? SHORT : say)).join(', or ')}.`;
       if (now !== '') {
         el.setAttribute('aria-label', SAY[now].name);
         el.replaceChildren(...SAY[now].ways.map(([how, say]) => h('button', { onclick: (e: Event) => ((e.currentTarget as HTMLElement).ariaDisabled === 'true' ? host.hinder(MORE) : host.deed(now, { how })) }, say)));

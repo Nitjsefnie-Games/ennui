@@ -88,22 +88,22 @@ const ENDS: Readonly<Record<Got, readonly string[]>> = {
   ],
   hush: [
     'You take your hands down slowly. For a while nobody can say whether it is over, and then somebody blows their nose.', 'Nothing more comes, and it was the right thing. They get up without moving the chairs.', 'It is over. They say good night to each other, although they live side by side.',
-    'You let it go out by itself. The last one to leave turns round once more, and nods to the wall.', 'There is only the light now. They carry the chairs in both arms, so that nothing knocks against anything.',
+    'You let it fade by itself. The last one to leave turns round once more, and nods to the wall.', 'There is only the light now. They carry the chairs in both arms, so that nothing knocks against anything.',
   ],
   yawn: [
     'You take your hands down, and somebody shuts their mouth again.', 'It ends on a yawn, and that goes round once more on the way home.', 'You stop. One of them wakes up because of it, and claps.', 'That was the end, says somebody. The others had thought so a while ago.',
     'They fold up the evening like a cloth that nobody has spilt anything on.', 'You take your hands down. The chairs are gone sooner than you can look.',
   ],
   murmur: [
-    'You take your hands down, and they go on looking at the wall. It had only just become something.', 'That is where it stops. They agree on the way home that there must be a second part.', 'Nobody finds out what it was going to be. Two of them have a bet on it.',
+    'You take your hands down, and they go on looking at the wall. It had only just become something.', 'That is where it stops. There must be a second part, they agree on the way home.', 'Nobody finds out what it was going to be. Two of them have a bet on it.',
     'It is over before it has turned out to be anything. Somebody stays behind for a while, just in case.', 'You leave them with that. One hears them make up the rest of it in the street, all at the same time.',
   ],
 };
 const DARK = {
-  held: ['The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.', 'It is dark, at just that moment. One hears twelve chairs fall over, and there were not that many.', 'The candle goes out, as if it could not look, either. They will not go past that wall for days, and will talk of nothing else.'],
+  held: ['The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught.', 'It is dark, at just that moment. One hears twelve chairs fall over, and there were not that many.', 'The candle goes out, as if it could not look, either. For days they will talk of nothing else, and of who it was that screamed first.'],
   not: ['The light goes out, and that was that. One hears them look for their chairs, and find each other’s.', 'It is dark, in the middle of it. Somebody asks whether that belongs to it.', 'The candle has had enough. They feel their way home along the fence, and count the posts aloud.'],
 } as const;
-const NOTHING = ['You take your hands down. They wait for it to begin.', 'You take your hands down again. That was only to see where the light falls, they say to each other.', 'There was something, and now there is nothing. They stay where they are, in case it is an interval.'];
+const NOTHING = ['You take your hands down. They wait for it to begin.', 'You take your hands down again. That was only to try out the light, they say.', 'There was something, and now there is nothing. They stay where they are, in case it is an interval.'];
 const EMPTY = ['The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.', 'Nobody is there any more. Somebody has left a cap on the wall, and it does not look as if they were coming back for it.', 'You are the only one who has stayed to the end.'];
 /** Why there are not more of them. */
 const WHY = {
@@ -140,19 +140,21 @@ export function apart(row: readonly Picture[], at: number): string {
 }
 /** Letters that a phone has room for when it is over. */
 const ROOM = 290;
+const MOST = 328;
 /** How it has ended, and what has come of it. */
 function ends(hall: Hall): string {
-  const { how, mood, same, late, bored, lamps, had, peak, row, nth: n = hall.plays } = hall.over!;
+  const { how, mood, same, late, bored, lamps, had, peak, row, news, nth: n = hall.plays } = hall.over!;
   const { plays } = hall;
   const lit = lamps < hall.lamps ? 'No window is bright that was not so before.' : LAMPS[lamps]!;
   const good = lamps > 0 && lamps >= hall.lamps && nth(GOOD[lamps > 1 ? 1 : 0], plays);
   const came = left(hall);
-  /** What the lamps are good for is left out where there is no room for it beside what is new. */
-  const all = (first: string, why: string | false = false) => [[first, why, lit, good, came], [first, why, lit, came]].map((x) => x.filter(Boolean).join(' ')).find((x, i) => i > 0 || x.length <= ROOM)!;
+  /** Where there is no room for all of it beside what is new, what the lamps are good for is left out first, and then what can be seen in the windows as well. */
+  const room = Math.min(ROOM, MOST - (news ? NEWS[news].length : 0));
+  const all = (first: string, why: string | false = false) => [[first, why, lit, good, came], [first, why, lit, came], [first, why, came]].map((x) => x.filter(Boolean).join(' ')).find((x, i) => i > 1 || x.length <= room)!;
   if (how === 'empty') return nth(EMPTY, n);
   if (how === 'dark') return all(nth(DARK[mood === 'gasp' && !bored ? 'held' : 'not'], n));
   if (mood === '') return `${nth(NOTHING, n)} ${lit}`;
-  const why = peak !== undefined ? fill(nth(PEAK, plays), apart(row, peak)) : nth(WHY[bored ? 'bored' : late ? 'late' : same ? 'same' : had < 3 ? 'some' : 'all'], plays);
+  const why = peak !== undefined ? fill(nth(PEAK, plays), apart(row, peak)) : nth(WHY[bored ? 'bored' : late ? 'late' : same && row.at(-1)!.got === mood ? 'same' : had < 3 ? 'some' : 'all'], plays);
   // Where something has come of it, or not, that is told, and not what else could be said of it.
   return all(nth(ENDS[row.at(-1)!.got], n), (came === '' || peak !== undefined) && why);
 }

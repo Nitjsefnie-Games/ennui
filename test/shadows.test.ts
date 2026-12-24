@@ -197,6 +197,9 @@ test('an evening ends with a sentence about its last picture, and with another o
   // None of the twenty is any of the others, so none of them is told of another kind of ending either.
   expect(new Set(heard.flat()).size).toBe(20);
   for (const say of heard[1]!) expect(say).not.toMatch(/laugh/);
+  // An evening from before they were counted is told all the same.
+  expect(hall(saved('v6-pastime-1')).over).not.toHaveProperty('nth');
+  expect(says(candle(saved('v6-pastime-1')))).toMatch(/^\p{Lu}.*\.$/u);
 });
 
 describe('what a change does to them goes by the change and not by the picture', () => {
