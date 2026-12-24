@@ -52,12 +52,12 @@ function yardstick(): number {
 }
 
 /** Node knows only since 23.9 what one thread has done, and before that what all of them have. */
-const used = (process.threadCpuUsage as typeof process.threadCpuUsage | undefined) ?? process.cpuUsage;
+const used = process.threadCpuUsage ?? process.cpuUsage;
 
 /**
  * Milliseconds that the processor has worked for this thread so far, however many others it did something for meanwhile. The engine compiles and clears away on threads of its own, for
- * which no player waits, and what those do differs from one time to the next. How much of it was the system's is only guessed at by the clock tick, so either part alone can come out a
- * third too short, and the best of many tries would be the luckiest guess.
+ * which no player waits, and what those do differs from one time to the next. How much of its own work was the system's is only guessed at by the clock tick, so either part alone can
+ * come out a third too short, and the best of many tries would be the luckiest guess.
  */
 export function worked(): number {
   const { user, system } = used();
@@ -69,7 +69,7 @@ const time = (work: () => void) => {
   return worked() - before;
 };
 
-/** Milliseconds between two times that the yardstick is laid beside something long, and how often it is laid then, in one go: the clock of a thread goes in steps of four milliseconds. */
+/** Milliseconds between two times that the yardstick is laid beside something long, and how often it is laid then, in one go: the clock of a thread goes in steps of up to four milliseconds. */
 const BESIDE = 700;
 const AT_ONCE = 3;
 
