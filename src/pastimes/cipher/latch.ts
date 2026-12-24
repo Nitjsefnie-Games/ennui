@@ -23,6 +23,8 @@ const PAUSE = 120;
 /** For so long somebody cuts hinges, by the clock, since nothing goes on here while nobody looks. Others wait with theirs until that is done. */
 const HINGES = 600;
 
+/** Seconds until they are cut. */
+export const hingesIn = ({ latch }: Cipher, now: Tick): number => Math.max(0, latch.open + HINGES - now);
 export const scratches = ({ latch }: Cipher): boolean => latch.open >= 0 && !latch.out;
 export const begs = (s: Cipher): boolean => scratches(s) && (s.latch.put || !s.latch.hinged);
 /** What no habit touches. */
@@ -30,7 +32,7 @@ export const reserved = (s: Cipher): number => (scratches(s) && s.latch.put ? HO
 /** One more beat with somebody there. `done`: they have been through all that the wall has to say. */
 export function mews(s: Cipher, ctx: Ctx, ticks: number, done: boolean): void {
   const { latch } = s;
-  if (latch.open >= 0) latch.hinged ||= ctx.now - latch.open >= HINGES;
+  if (latch.open >= 0) latch.hinged ||= hingesIn(s, ctx.now) === 0;
   if (latch.open >= 0 || latch.out || !done || !s.own) return;
   // In another life somebody may have held it for it already.
   if (ctx.world('loose', false)) return void (latch.out = true);

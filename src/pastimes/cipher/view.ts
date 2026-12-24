@@ -1,10 +1,11 @@
-import { HOLDS, scratches } from './latch.ts';
+import { hingesIn, HOLDS, scratches } from './latch.ts';
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { beyond } from '../../ui/beyond.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
+import { minutes } from '../wants.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
 import { isWornOut, leftBelow, PLACES, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
@@ -71,7 +72,7 @@ export const cipherView: View = {
     const waits = !s.latch.hinged;
     return !scratches(s) ? [] : [{
       want: 'cat', deed: 'hold', say: 'Hold the door for the cat', note: s.latch.put && life.ennui < HOLDS ? `you have ${life.ennui} of ${HOLDS} ennui for it` : waits ? 'it would like to go out, and there are no hinges yet' : `it would like to go out, and that takes ${HOLDS} ennui`,
-      lead: `A cat does not go through a door that is open. It sits in it. Somebody has to hold it until the cat has made up its mind, and that is not before it is light. After that it is out, in this life and in every other, and goes wherever it likes, and lies down on whatever is warm. That is mostly one of your habits, and nobody gets up who has a cat on them.${waits ? ' Whoever carves is still cutting the hinges. That takes some minutes.' : ''}`,
+      lead: `A cat does not go through a door that is open. It sits in it. Somebody has to hold it until the cat has made up its mind, and that is not before it is light. After that it is out, in this life and in every other, and goes wherever it likes, and lies down on whatever is warm. That is mostly one of your habits, and nobody gets up who has a cat on them.${waits ? ` Whoever carves is still cutting the hinges. That takes ${minutes(hingesIn(s, life.now))} more.` : ''}`,
       choices: [{ args: { what: 'door' }, say: 'Hold it', note: 'It is a heavy door, and there is a draught.' }],
       put: s.latch.put ? { deed: 'wont', args: { what: 'door' }, say: 'Tell it that it has to wait' } : { deed: 'will', args: { what: 'door' }, say: 'Tell it that you will' },
     }];

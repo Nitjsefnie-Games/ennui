@@ -41,7 +41,9 @@ const EACH = 3;
 export const naming = (d: Pick<Dead, 'days'>): number => Math.max(LEAST, Math.min(DEAREST, EACH * (d.days ?? 0)));
 const mine = (s: Hamlet): boolean => s.calendar.days.some((x) => !x.old);
 export const nameless = (s: Hamlet): boolean => s.calendar.open >= 0 && !mine(s);
-export const isCounting = (s: Hamlet): boolean => s.company - s.calendar.open < COUNTS;
+/** Seconds of company until they have counted them once more. */
+export const countedIn = (s: Hamlet): number => Math.max(0, s.calendar.open + COUNTS - s.company);
+export const isCounting = (s: Hamlet): boolean => countedIn(s) > 0;
 export const wonders = (s: Hamlet): boolean => nameless(s) && (s.calendar.put > 0 || s.company - s.calendar.open < POLITE);
 /** What no habit touches. */
 export const setAside = (s: Hamlet): number => (nameless(s) ? s.calendar.put : 0);

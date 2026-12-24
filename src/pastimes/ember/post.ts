@@ -35,7 +35,7 @@ export const OPENS = 90;
 /** Seconds of company after the pouring of the next candle, and since anything else that takes a great deal was settled, before the first one comes, and for how long others wait with theirs after that. */
 const [FROM, PAUSE, POLITE] = [900, 300, 900];
 /** For so long the ink is wet. */
-const DRIES = 600;
+const DRIES = 420;
 /** Seconds of company in a later life before they have found out where somebody lives now. */
 const MOVED = 600;
 /** Seconds from an answer to the next letter, for whoever is there by then. */
@@ -45,7 +45,9 @@ const SHINES = 100;
 
 /** Whether there is a letter that nobody has opened. */
 export const sealed = ({ post }: Ember): boolean => post.open >= 0 && !post.read;
-export const isWet = (s: Ember): boolean => s.said.company - s.post.open < DRIES;
+/** Seconds of company until it is dry. */
+export const driesIn = (s: Ember): number => Math.max(0, s.post.open + DRIES - s.said.company);
+export const isWet = (s: Ember): boolean => driesIn(s) > 0;
 /** Whether one waits for an answer. */
 export const answerable = ({ post }: Ember): boolean => post.read && post.open >= 0 && post.asked === '';
 export const pushes = (s: Ember): boolean => sealed(s) && (s.post.put || s.said.company - s.post.open < POLITE);

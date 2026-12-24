@@ -10,7 +10,7 @@ import { HOLDS, scratches } from './cipher/latch.ts';
 import type { Cipher } from './cipher/rules.ts';
 import { burning, keeps } from './ember/box.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
-import { isWet, OPENS, sealed, willCome } from './ember/post.ts';
+import { driesIn, isWet, OPENS, sealed, willCome } from './ember/post.ts';
 import type { Ember } from './ember/rules.ts';
 import { AFTERNOON, unsat } from './hamlet/bench.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
@@ -61,6 +61,8 @@ export const LARGE = [40, 120] as const;
 /** One that is only named once somebody knows what it is. */
 const one = (key: string, n: number, say: string, known: boolean): Want => ({ key, n, ...(known && { say }) });
 
+/** How long something takes yet, for whoever would do it at once. */
+export const minutes = (seconds: number): string => { const n = Math.max(1, Math.ceil(seconds / 60)); return `${n} minute${n === 1 ? '' : 's'}`; };
 const days = (n: number): string => (n > 1 ? `${n} days` : 'a day');
 /** When somebody who has the player's word is to be told about: once they are dead, and then until a certain day. */
 function wordDue(s: Hamlet): string {
@@ -71,7 +73,7 @@ function wordDue(s: Hamlet): string {
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   ember: (s: Ember) => ({ soon: s.end.open === 0 || (s.kind !== '' && willCome(s)), all: [
     ...(ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : []),
-    ...(sealed(s) ? [{ ...one('letter', OPENS, 'to open the letter under the door', true), ...(isWet(s) && { due: 'The ink is wet still.' }) }] : []),
+    ...(sealed(s) ? [{ ...one('letter', OPENS, 'to open the letter under the door', true), ...(isWet(s) && { due: `The ink is wet for ${minutes(driesIn(s))} yet.` }) }] : []),
     ...(keeps(s).length > 0 ? [one('box', burning(s.box), 'to part with something that you have kept in a box, and to see what that changes here', true)] : []),
   ] }),
   hamlet(s: Hamlet) {
