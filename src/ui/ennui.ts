@@ -1,32 +1,34 @@
 import type { Game } from '../core/game.ts';
-import { backFor, boredom, felt, givesBack, idle, isAsked } from '../core/habits.ts';
-import { sayTale } from '../core/chronicle.ts';
-import { GOES, gone, goneThrough, learning, memoryOf, mostGone, placesIn } from '../core/lives.ts';
-import type { DeedSpec, DoCard, Habit, Life } from '../core/types.ts';
+import { backFor, boredom, fedUp, felt, givesBack, HEART, idle, isAsked } from '../core/habits.ts';
+import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.ts';
+import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
 import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
+import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
 import { h } from './dom.ts';
+import { blank } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { inOne, keeping } from './took.ts';
-import { introduced } from './why.ts';
 import { capital, listed, nameIn, sayTime, sayTired } from './words.ts';
 
 const NTH = ['', '', '', 'third', 'fourth', 'fifth'];
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
-/** With so much somebody has some to spare, and is told as well where nobody has asked for anything yet. */
-const SPARE = 30;
+/** With so much somebody has some to spare: they are told as well where nobody has asked for anything yet, and once what else there is. */
+const SPARE = 40;
 
-/** What somebody does with a memory to know it by heart, before it and after it, one after the other. The last of each four makes room for one thing more. */
-const BY_HEART: readonly (readonly [before: string, after: string])[] = [
-  ['You begin with this:', 'You say it until there is nothing left in it but the words.'],
-  ['This one without looking:', 'You leave something out, and only notice because it was the best of it.'],
-  ['', 'Somebody asks what you are doing. You tell them, from the beginning. They had to see to something.'],
-  ['And then this:', 'You could say it in your sleep, and by now you do. There is room for one thing more.'],
-  ['', 'There is one word in it at which you always go wrong. It has become your favourite.'],
-  ['You say it to the candle:', 'The candle moves its lips.'],
-  ['', 'By the end of it you are bored before you have begun. That saves a great deal of time.'],
-  ['The last of it:', 'There is nothing left in it that could be forgotten. There is room for a fifth thing, and after that your head is full.'],
+/** What somebody does with a moment to know it by heart, one after the other. The last of each four makes room for one thing more to be kept. */
+const BY_HEART: readonly string[] = [
+  'You say it until there is nothing left in it but the words.',
+  'You leave something out, and only notice because it was the best of it.',
+  'Somebody asks what you are doing. You tell them, from the beginning. They had to see to something.',
+  'You could say it in your sleep, and by now you do. When this life ends there is room for one thing more.',
+  'There is one word in it at which you always go wrong. It has become your favourite.',
+  'You say it to the candle. The candle moves its lips.',
+  'By the end of it you are bored before you have begun. That saves a great deal of time.',
+  'There is nothing left in it that could be forgotten. When this life ends there is room for a fifth thing, and after that your head is full.',
 ];
+/** How far each has got. */
+const STEPS = ['Only you know it yet', 'Somebody has heard you say it', 'They tell it, and not as it was', 'They have left out most of it'] as const;
 
 /** Whether a deed with nothing to choose has no ennui left in it as things stand. Of any other that depends on what is chosen. */
 export function isEmpty({ pastimes, look }: Pick<Game, 'pastimes' | 'look'>, life: Life, p: string, key: string): boolean {
@@ -37,7 +39,9 @@ export function isEmpty({ pastimes, look }: Pick<Game, 'pastimes' | 'look'>, lif
 export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<DeedSpec<unknown>, 'answers'>, empty = false): string {
   if (empty) return 'nothing in it';
   const n = felt(life, `${p}.${key}`);
-  return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers)) === 0 ? 'nobody asked' : sayTired(n);
+  // Whatever it is, there is nothing in it for a while.
+  if (n > 0 && fedUp(life, p) === 2) return 'enough of all this';
+  return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers), p) === 0 ? 'nobody asked' : sayTired(n);
 }
 
 /** What there is in it the next time. Where there can be nothing in it as well, it is no more than that. */
@@ -47,14 +51,16 @@ const sayMore = (n: number, most: boolean): string => (n === 0 ? 'nothing' : mos
 export interface Wanted extends Want { p: string }
 export const wanted = (life: Life): Wanted[] =>
   life.deal.flatMap((p) => (life.pastimes[p] ? wantsOf(p, life.pastimes[p].s).all.map((x) => ({ ...x, p })) : []));
-/** What is still too dear, by how much it takes. Another go counts only where there is something to go through. */
-export const tooDear = (life: Life, pastimes: Game['pastimes']): number[] =>
-  [...wanted(life).filter((x) => !x.small).map((x) => x.n), ...(life.deal.some((p) => memoryOf(life, p, pastimes)) ? [learning(life) ?? 0] : [])].filter((n) => n > life.ennui);
+/** What is still too dear, by how much it takes. */
+export const tooDear = (life: Life): number[] =>
+  [...wanted(life).filter((x) => !x.small && x.at === undefined).map((x) => x.n), ...(canLearn(life) ? [learning(life)!] : [])].filter((n) => n > life.ennui);
 /** What could be had with what there is, by where it is: whoever has not looked since something was added to it has something to find out. */
-export const affordable = (life: Life, pastimes: Game['pastimes']): string[] =>
-  [...wanted(life).filter((x) => !x.small && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...((learning(life) ?? Infinity) <= life.ennui ? life.deal.filter((p) => memoryOf(life, p, pastimes)).map((p) => `${p} ${life.learnt[p]?.n ?? 0}`) : [])];
+export const affordable = (life: Life): string[] =>
+  [...wanted(life).filter((x) => !x.small && x.at === undefined && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...(canLearn(life) && learning(life)! <= life.ennui ? [`heart ${gone(life)}`] : [])];
 
-/** With so much ennui somebody has far more than anything takes. */
+/** As soon as there is so much it is worth a word what it is. */
+const SOME = 3;
+/** So much is asked about, however much there is. */
 const PLENTY = 100;
 /** Less than this nobody is asked about, however little there is. */
 const CHEAP = 10;
@@ -78,80 +84,125 @@ export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Lif
   const n = whole ?? paid.n;
   return isDear(n, life.ennui) ? { n, what: ` ${paid.what}${n > paid.n ? `, ${paid.n} of it now and the rest bit by bit` : ''}` } : undefined;
 }
-/** What there is worth having, for whoever has plenty and has not asked: once of something large, and once of what is learnt by heart. `key` is what is remembered of having said it. */
-export function plenty(game: Game, { life, said }: Pick<Session, 'life' | 'said'>): { key: string; text: string } | undefined {
-  if (life.ennui < PLENTY) return undefined;
-  const [want, cost] = [wanted(life).find((x) => !x.small && x.say === undefined && x.n <= life.ennui), learning(life)];
-  if (want && !said.plenty) return { key: 'plenty', text: `You have ${life.ennui} ennui, which is more than anybody needs. In the ${game.pastimes.get(want.p)!.name} there is something that takes ${want.n} of it.` };
-  if (cost !== undefined && gone(life) === 0 && !said.heart && life.deal.some((p) => memoryOf(life, p, game.pastimes)))
-    return { key: 'heart', text: `You have ${life.ennui} ennui, which is more than anybody needs. For ${cost} at a time this life can be learnt by heart, and when it ends you keep ${NUMBERS[placesIn(life) + 1]!} things of it and not ${NUMBERS[placesIn(life)]!}.` };
+/**
+ * What is said about ennui on the page, each thing once: what it is, as soon as there is any, also to whoever has come by a life that somebody else has lived, and what there is worth having for
+ * whoever has some to spare and has not asked. `key` is what is remembered of having said it.
+ */
+export function plenty(game: Pick<Game, 'pastimes'>, { life, said }: Pick<Session, 'life' | 'said'>): { key: string; text: string } | undefined {
+  const { ennui } = life;
+  if (!said.ennui) return ennui < SOME ? undefined
+    : { key: 'ennui', text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
+  if (ennui < SPARE) return undefined;
+  const want = wanted(life).find((x) => !x.small && x.say === undefined && x.n <= ennui);
+  if (want && !said.plenty) return { key: 'plenty', text: `You have ${ennui} ennui. In the ${game.pastimes.get(want.p)!.name} there is something that takes ${want.n} of it.` };
+  const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
+  if (best && !said.heart) return { key: 'heart', text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
   return undefined;
 }
 
+/** So many moments are before whoever chooses one, no more than two of them from one place. The others lie behind a line. */
+const [FRONT, OF_ONE] = [4, 2];
+/** What there is to learn: first what is about somebody, then by how grave it was, and of two that were as grave the later. */
+const toChoose = (life: Life): Moment[] => { const rank = (m: Moment) => m.w + (whoIn(m.d).length > 0 ? 100 : 0); return toLearn(heartOf(life)).sort((a, b) => rank(b) - rank(a) || b.at - a.at); };
+/** Its first sentence, where it has several and is long. */
+const begins = (text: string): string => (text.length < 110 ? text : /^.*?[.?!]”?(?= |$)/.exec(text)![0]);
+/** How often something of its kind has happened, as far as anybody knows. */
+const often = (life: Life, { p, kind }: Pick<Moment, 'p' | 'kind'>): number => [...life.past, life.story].reduce((sum, { counts }) => sum + (counts[`${p}.${kind}`] ?? 0), 0);
+const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
 /**
- * How much more than usual can be kept of this life, and what there is to go through for that. It stays the same element, and is laid out anew by `draw`, which says whether there is anything to be said. `then` is
- * called after each go. In `brief` for whoever has just read how much is kept.
+ * What of this life is known by heart, and what could be. It stays the same element, and is laid out anew by `draw`, which says whether there is anything to be said. `then` is
+ * called after each, and `write` opens a new habit. Without that it is for whoever has just read how much is kept of a life, and wants to know how it could be more.
  */
-export function byHeart(game: Game, session: Session, then: () => void, brief = false): { el: HTMLElement; draw(): boolean } {
+export function byHeart(game: Game, session: Session, then: () => void, write?: (h: HabitDraft) => void): { el: HTMLElement; draw(): boolean } {
+  const brief = !write;
   const el = h('div', { class: 'by-heart' });
   const list = [...game.pastimes.values()].filter((p) => p.no > 0);
-  /** What has just been gone through, in between what was made of it. */
-  let said: HTMLElement | undefined;
-  /** What somebody is about to go through, and is told first what that comes to. */
-  let about: string | undefined;
+  /** What was made of the one that has just been learnt. */
+  let done: HTMLElement | undefined;
+  /** The moment that somebody looks at, and which of its words they have chosen. */
+  let about: Moment | undefined;
+  let word = '';
+  let all = false;
   const the = (p: string) => `the ${game.pastimes.get(p)!.name}`;
-
-  function go(p: string) {
-    const { life } = session;
-    const [tale, words] = [memoryOf(life, p, game.pastimes), BY_HEART[gone(life)]!];
-    if (!tale || !session.send({ do: 'learn', p })) return;
-    about = undefined;
-    said = h('div', { class: 'learnt', role: 'status', tabindex: '-1' }, words[0] !== '' && h('p', { class: 'note' }, words[0]), h('p', {}, introduced(tale, sayTale(tale, game.pastimes))), h('p', { class: 'note' }, words[1]));
-    draw();
-    then();
-    said.focus({ preventScroll: true });
-    said.scrollIntoView({ block: 'nearest' });
-  }
-
-  /** What is dear is asked about first, and whoever only wanted to look has looked. */
-  function choose(p: string | undefined) {
-    const { life } = session;
-    if (p !== undefined && !isDear(learning(life)!, life.ennui)) return go(p);
-    const was = about;
-    about = p;
-    draw();
-    const key = el.querySelector<HTMLElement>(p === undefined ? `[data-learn="${was}"]` : '[data-key="through"]');
+  const text = (m: Moment) => sayMoment(m, game.pastimes);
+  const focusOn = (what: string) => {
+    const key = el.querySelector<HTMLElement>(what);
     key?.focus({ preventScroll: true });
     key?.scrollIntoView({ block: 'nearest' });
+  };
+
+  function learn(m: Moment) {
+    const after = BY_HEART[gone(session.life)]!;
+    if (!session.send({ do: 'deed', p: HEART, key: 'learn', args: { what: nameOf(m), word } })) return;
+    [about, word] = [undefined, ''];
+    const it = (done = h('div', { class: 'learnt', role: 'status', tabindex: '-1' }, h('p', {}, after)));
+    draw();
+    then();
+    it.focus({ preventScroll: true });
+    it.scrollIntoView({ block: 'nearest' });
   }
-  function asks(p: string, cost: number, n: number, places: number): HTMLElement {
-    const { ennui } = session.life;
+  function choose(m: Moment | undefined) {
+    const was = about;
+    [about, word, done] = [m, '', undefined];
+    draw();
+    focusOn(m ? '.moment button' : `[data-learn="${was && nameOf(was)}"]`);
+    if (m) el.querySelector('.sure')?.scrollIntoView({ block: 'start' });
+  }
+
+  /** The whole of it, with each word that can be chosen as a key. */
+  function moment(m: Moment, cost: number): HTMLElement {
+    const { life } = session;
+    const n = often(life, m);
+    const short = life.ennui < cost;
+    const pick = (x: string, at: string) => () => {
+      word = x;
+      draw();
+      focusOn(`[data-word="${at}"]`);
+      el.querySelector('[data-key="learn"]')?.scrollIntoView({ block: 'nearest' });
+    };
+    const words = text(m).split(' ').flatMap((x, i): (Node | string)[] => {
+      const it = bare(x);
+      if (it === '') return [x, ' '];
+      const [before, behind] = x.split(it) as [string, string];
+      return [h('span', {}, before, h('button', { 'data-word': String(i), 'aria-pressed': String(it === word), onclick: pick(it, String(i)) }, it), behind), ' '];
+    });
     return h('div', { class: 'sure' },
-      h('p', {}, `For ${cost} ennui you go through something that has happened in ${the(p)}, and can read it here. That is ${n + 1 === GOES ? 'the last' : `the ${['first', 'second', 'third'][n]!}`} of ${NUMBERS[GOES]} times. ${n + 1 === GOES ? 'After it' : 'After the last of them'} you can keep a ${NTH[places + 1]!} thing when this life ends, and not before.`),
-      h('p', {}, sayLeft(cost, ennui)),
-      h('div', { class: 'row' }, h('button', { class: 'main', 'data-key': 'through', onclick: () => go(p) }, `Go through it (${cost} ennui)`), h('button', { onclick: () => choose(undefined) }, 'Not now')));
+      h('p', { class: 'moment' }, ...words),
+      h('p', { class: 'note' }, `In ${the(m.p)}, ${sayTime(life.now - m.at)} ago.${n > 1 ? ` The like of it has happened ${times(n)} in this life.` : ''}`),
+      h('p', {}, word === '' ? 'Which word of it is yours? One day that one will be enough.'
+        : `“${capital(word)}.” From now on a habit can wait for it to happen again. The rest others will do: they will tell it, and not as it was.`),
+      word !== '' && h('p', {}, short ? `It takes ${cost} ennui, and you have ${life.ennui}.` : sayLeft(cost, life.ennui)),
+      h('div', { class: 'row' }, word !== '' && h('button', { class: 'main', 'data-key': 'learn', disabled: short, onclick: () => learn(m) }, `Learn it by heart (${cost} ennui)`), h('button', { onclick: () => choose(undefined) }, 'Not this one')));
   }
+
+  const offer = (m: Moment) => h('button', { class: 'wide', 'data-learn': nameOf(m), onclick: () => choose(m) }, h('span', {}, text(m)), h('small', {}, `${game.pastimes.get(m.p)!.name}, ${sayTime(session.life.now - m.at)} ago`));
 
   function draw(): boolean {
     const { life } = session;
-    const [places, cost, open] = [placesIn(life), learning(life), life.deal.filter((p) => life.pastimes[p])];
-    if (cost === undefined && gone(life) === 0) return false;
-    const [n, most] = [gone(life) % GOES, mostGone(list, life)];
-    const all = cost === undefined ? [] : open.flatMap((p) => { const tale = memoryOf(life, p, game.pastimes); return tale ? [{ p, tale }] : []; });
-    const empty = open.filter((p) => !all.some((x) => x.p === p));
-    /** What it would change to go through this one. */
-    const changes = (p: string) => mostGone(list, { learnt: goneThrough(life, p) })?.id !== most?.id;
-    if (!all.some((x) => x.p === about) || life.ennui < cost!) about = undefined;
+    const [cost, known, left] = [learning(life), linesOf(heartOf(life)), toChoose(life)];
+    if (cost === undefined && known.length === 0 && gone(life) === 0) return false;
+    if (!known.length && !left.length && !brief) return false;
+    if (cost === undefined || (about && !left.some((m) => nameOf(m) === nameOf(about!)))) about = undefined;
+    const front: Moment[] = [];
+    for (const m of left) if (front.length < FRONT && front.filter((x) => x.p === m.p).length < OF_ONE) front.push(m);
+    const rest = left.filter((m) => !front.includes(m));
+    const [n, places, most] = [gone(life) % GOES, placesIn(life), mostGone(list, life)];
+    /** Whoever does not know yet that anything is kept of a life is not told so here. */
+    const keeps = brief || life.no > 1 || isOver(life);
+    const more = h('details', { open: all }, h('summary', {}, `All ${left.length} that have stayed with you`), ...life.deal.flatMap((p) => { const mine = rest.filter((m) => m.p === p); return mine.length > 0 ? [h('h4', {}, game.pastimes.get(p)!.name), ...mine.map(offer)] : []; }));
+    more.addEventListener('toggle', () => { all = more.open; });
     el.replaceChildren(...[
-      h('p', {}, cost === undefined ? 'At the end of this life you can keep five things. Your head is full.'
-        : `${brief ? '' : `At the end of this life you keep ${NUMBERS[places]!} things. `}A ${NTH[places + 1]!} has to be learnt by heart: ${NUMBERS[GOES]} times you go through something that has happened in this life, until there is nothing left in it.`),
-      cost !== undefined && h('p', { class: 'goes', role: 'img', 'aria-label': `${n} of ${GOES} times` }, ...Array.from({ length: GOES }, (_, i) => h('i', { class: i < n && 'done' }))),
-      said,
-      about !== undefined ? asks(about, cost!, n, places) : all.length > 0 && h('div', { class: 'on-offer' }, h('p', {}, life.ennui < cost! ? `It takes ${cost} ennui each time, and you have ${life.ennui}.` : `What do you go through? It takes ${cost} ennui.`),
-        ...all.map(({ p, tale }) => h('button', { class: 'wide', 'data-learn': p, disabled: life.ennui < cost!, onclick: () => choose(p) }, h('span', {}, `Something in ${the(p)}`),
-          h('small', {}, `from ${sayTime(life.now - tale.at)} ago${changes(p) ? `. ${capital(the(p))} would come again` : ''}`)))),
-      cost !== undefined && empty.length > 0 && h('p', { class: 'note' }, `In ${listed(empty.map(the))} nothing has happened${gone(life) > 0 ? ' since' : ''} that is worth it.`),
-      h('p', { class: 'note' }, `${most ? `${capital(the(most.id))} comes again in the next life, whatever you keep, since you have gone through it${life.learnt[most.id]!.n > 1 ? ' most' : ''}. That leaves room for one other that you keep something of.` : 'Of the places that do not come in every life, the one that you go through most comes again, whatever you keep, and leaves room for one other that you keep something of.'} The more you keep beyond three, the more there is that will not be as it was.`),
+      done,
+      known.length > 0 && h('ul', { class: 'by-now' }, ...known.toReversed().map(([slot, l]) => h('li', {}, `“${text(l)}” `, h('small', {}, `${l.step >= WORD ? `One word is enough: “${capital(l.word)}”` : STEPS[l.step]!}. ${l.old ? 'It is from another life.' : l.n > 0 ? `Its like has happened ${times(l.n)} since.` : ''}`),
+        write && !life.habits.some((x) => x.when.p === HEART && x.when.key === slot) && h('button', { onclick: () => write(blank(game, life, l.p, { p: HEART, key: slot })) }, 'Have a habit wait for it')))),
+      cost !== undefined && (about ? moment(about, cost) : left.length > 0 && h('div', { class: 'on-offer' },
+        h('p', {}, `Which moment would you like to know by heart? It takes ${cost} ennui${life.ennui < cost ? `, and you have ${life.ennui}` : ''}.`), ...front.map(offer), rest.length > 0 && more)),
+      keeps && h('p', {}, cost === undefined ? 'At the end of this life you can keep five things. Your head is full.'
+        : `${brief ? '' : `At the end of this life you keep ${NUMBERS[places]!} things. `}For every ${NUMBERS[GOES]!} moments that you know by heart it is one more.`),
+      keeps && cost !== undefined && h('p', { class: 'goes', role: 'img', 'aria-label': `${n} of ${GOES} for a ${NTH[places + 1]!} thing` }, ...Array.from({ length: GOES }, (_, i) => h('i', { class: i < n && 'done' }))),
+      cost !== undefined && left.length === 0 && h('p', { class: 'note' }, 'Nothing has happened yet that is worth it.'),
+      brief && h('p', { class: 'note' }, `${most ? `${capital(the(most.id))} comes again in the next life, whatever you keep, since you know ${life.learnt[most.id]!.n > 1 ? 'most of it' : 'something of it'} by heart. That leaves room for one other that you keep something of.` : 'Of the places that do not come in every life, the one that you know most of by heart comes again, whatever you keep, and leaves room for one other that you keep something of.'} The more you keep beyond three, the more there is that will not be as it was.`),
     ].filter((x) => x !== false && x !== undefined));
     return true;
   }
@@ -159,17 +210,18 @@ export function byHeart(game: Game, session: Session, then: () => void, brief = 
 }
 
 /** Where ennui comes from, what it could be for and where it went, for whoever touches the number. */
-export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p: string, want: string) => void, refresh: () => void, see: (x: Habit) => void): HTMLElement {
+export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p: string, want: string) => void, refresh: () => void, see: (x: Habit) => void, write: (h: HabitDraft) => void): HTMLElement {
   const box = h('div', {});
   const name = (p: string) => game.pastimes.get(p)!.name;
-  const heart = byHeart(game, session, () => { refresh(); main(); });
+  const heart = byHeart(game, session, () => { refresh(); main(); }, write);
   const draw = (...body: (HTMLElement | false | undefined)[]) => box.replaceChildren(...body.filter((x) => x !== false && x !== undefined));
 
-  function sayWant({ p, key, n, most = n, say }: Wanted): HTMLElement {
+  function sayWant({ p, key, at, n, most = n, say, due }: Wanted): HTMLElement {
     const { ennui } = session.life;
     const costs = most > n ? `${n} to ${most} ennui` : `${n} ennui`;
     return h('button', { class: 'wide', onclick: () => goTo(p, key) }, h('span', {}, `${name(p)}: ${say ?? 'there is something'}`),
-      h('small', {}, `${costs}${ennui < n ? `, and you have ${ennui}` : ''}${say ? '' : '. You will be told there what it is'}`));
+      // What is only promised is not to be paid for yet.
+      h('small', {}, due && at !== undefined ? `${due} Then it takes about ${costs}, and nothing before that.` : `${costs}${ennui < n ? `, and you have ${ennui}` : ''}${due ? `. ${due}` : say ? '' : '. You will be told there what it is'}`));
   }
 
   /** All that ennui could be for. Undefined while there is nothing. */
@@ -177,11 +229,12 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const { life } = session;
     const all = wanted(life);
     const large = all.filter((x) => !x.small);
-    const sum = large.reduce((n, x) => n + x.n, 0);
+    const due = large.filter((x) => x.at === undefined);
+    const sum = due.reduce((n, x) => n + x.n, 0);
     const soon = life.ennui < SPARE ? [] : life.deal.filter((p) => life.pastimes[p] && wantsOf(p, life.pastimes[p].s).soon).map((p) => `the ${name(p)}`);
     if (all.length + soon.length === 0) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
-      ...large.map(sayWant), large.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
+      ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
       ...all.filter((x) => x.small).map(sayWant),
       soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} nobody has asked for anything large yet. They will. It takes between ${LARGE[0]} and ${LARGE[1]}.`));
   }
@@ -190,7 +243,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
   function short(): HTMLElement | false {
     const { life } = session;
     const n = backFor(life);
-    return tooDear(life, game.pastimes).length > 0 && n > 0 && life.habits.some(givesBack) && h('div', {}, h('h3', {}, 'When a little is missing'),
+    return tooDear(life).length > 0 && n > 0 && life.habits.some(givesBack) && h('div', {}, h('h3', {}, 'When a little is missing'),
       h('p', {}, `A habit can give its work back to you. You would be bored by it at once: ${n} ennui.`),
       h('div', { class: 'row' }, h('button', { 'data-key': 'which', onclick: giving }, 'See which')));
   }
@@ -240,8 +293,9 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       const deed = game.pastimes.get(p)?.deeds[key];
       // Nobody is bored by what they pay for with it.
       const costs = life.pastimes[p] && deed?.costs?.(life.pastimes[p].s, {}, game.look(life, p));
-      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${sayMore(isEmpty(game, life, p, key) ? 0 : boredom(life, n + 1, isAsked(life, p, key, deed.answers)), !!deed.dull)} more the next time.`)] : [];
+      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${sayMore(isEmpty(game, life, p, key) ? 0 : boredom(life, n + 1, isAsked(life, p, key, deed.answers), p), !!deed.dull)} more the next time.`)] : [];
     });
+    const sated = life.deal.filter((p) => life.pastimes[p] && fedUp(life, p) > 0).map((p) => `the ${name(p)}`);
     const went = inOne(life.spent).map(({ n, what, by, at }) => {
       const x = life.habits.find((y) => y.id === by);
       const who = x ? h('button', { class: 'who-did', onclick: () => see(x) }, `“${nameIn(game, life, x)}”`) : 'a habit since forgotten';
@@ -249,11 +303,13 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     });
     const [some, more, keep] = [wants(), heart.draw(), keeping(game, session, () => { refresh(); main(); })];
     draw(
-      some, more && h('div', {}, h('h3', {}, 'What you will remember'), heart.el), short(),
+      h('p', {}, 'It is how bored you are of doing by hand what you have done before, and all the money there is.'),
+      some, more && h('div', {}, h('h3', {}, 'What you could know by heart'), heart.el), short(),
       (went.length > 0 || keep) && h('div', {}, h('h3', {}, 'Where it goes, beside habits'), went.length > 0 && h('ul', {}, ...went), keep),
       (!!some || more || went.length > 0 || !!keep) && h('h3', {}, 'Where it comes from'),
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
       h('p', {}, `Where nothing has asked for it there is little ennui in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} more ennui in all, for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
+      h('p', {}, `Of one page there is only so much at a time, and more again after some minutes.${sated.length > 0 ? ` Just now there is little left in ${listed(sated)}.` : ''}`),
       h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
       often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
       h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.'));

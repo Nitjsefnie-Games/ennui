@@ -497,7 +497,9 @@ export class Session {
     const save = read(text, this.#game.pastimes);
     // What was done in it this evening somebody else may have done, or the same one elsewhere: here nobody has changed anything yet.
     for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'stood', 'wished'] as const) delete save[key];
-    this.#take({ ...save, evening: {} });
+    // Nor has whoever brings it been told what ennui is.
+    const { ennui: _, ...said } = save.said ?? {};
+    this.#take({ ...save, said, evening: {} });
     this.keep();
   }
 
