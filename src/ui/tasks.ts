@@ -61,13 +61,14 @@ export class Nights {
   get #slate(): Slate { return tasksOf(this.#to.session.life)?.slate ?? { drafts: [], struck: [] }; }
   /** Whoever writes something for it has said that they will see to it. */
   #take(): void { if (!this.#task?.taken) this.#to.deed('take'); }
-  #write(draft: HabitDraft | undefined, back: () => void): void {
+  /** The one that stands at this place on the slate, or a new one: whoever changes anything has another slate, with others on it that only look the same. */
+  #write(place: number | undefined, back: () => void): void {
     const { game, session, edit, deed } = this.#to;
     this.#take();
     const { drafts } = this.#slate;
-    const at = draft ? drafts.indexOf(draft) : drafts.length;
-    edit(draft ?? blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
-      return deed('note', { at: draft ? String(at) : '', draft: JSON.stringify(mine) });
+    const at = place ?? drafts.length;
+    edit(drafts[at] ?? blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
+      return deed('note', { at: place === undefined ? '' : String(at), draft: JSON.stringify(mine) });
     } });
   }
 
@@ -198,7 +199,7 @@ export class Nights {
       return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
         h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest'), h('button', { onclick: again }, 'Have it back')));
     });
-    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(x, back) }, h('span', {}, `“${nameOf(game.pastimes, x, life)}”`), h('small', {}, `${cardsIn(x)} cards. Not yours yet`)),
+    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameOf(game.pastimes, x, life)}”`), h('small', {}, `${cardsIn(x)} cards. Not yours yet`)),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : 'Once all four nights are what they want, everything here is lent to you for the night, for nothing.');
