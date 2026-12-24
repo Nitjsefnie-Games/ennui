@@ -33,7 +33,8 @@ import { CAT, catOf, under } from '../twists/cat.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
-import { allJudged, crossed, harms, ifWithout, inFrames, isAstray, isBad, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, verdictOf, weightOf } from './verdict.ts';
+import { BUDGET, inFrames } from './frames.ts';
+import { allJudged, crossed, harms, ifWithout, isAstray, isBad, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, verdictOf, weightOf } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
@@ -372,6 +373,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.wake([x]); wokeNow(game, session, [x]); redraw(); }, (el) => { if (!many || !lifts('nobody', el)) return false; waits.textContent = ''; return true; }) : undefined;
   const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
+  if (judges) so.textContent = sayAll(game, session);
   const visit = (id: number) => {
     if (many && sought !== '') look('');
     const { row } = rows.get(id)!;
@@ -530,7 +532,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       judged(x);
     })(), alive);
   };
+  /** One of them is known better since all of them were last told of. */
+  let news = false;
   const tellAll = () => {
+    news = false;
     so.textContent = sayAll(game, session);
     if (many) arrange();
     else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...shortLots(game, session), ...wornLots(game, session, verdict)]);
@@ -540,22 +545,24 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const book = goThrough(game, session, alive, (now) => {
     // Who did something to it is known once the absence has been lived again.
     if (thing) tellHands(thing);
-    for (const x of life.habits) if (rows.get(x.id)?.row.open) lastNight(x, now);
-    for (const id of rows.keys()) akin(id, now);
+    // Whichever is opened later hears of it then.
+    for (const x of life.habits) if (rows.get(x.id)?.row.open) { lastNight(x, now); akin(x.id, now); }
   }, { ways: rivals(session).filter((r) => !r.parent) });
   inFrames((function* (): Generator<void, void> {
     // Whoever is at the door comes first.
     for (const one of asked) yield* one;
     if (judges) yield* judgeAll(game, session, (x) => {
       for (const y of x ? [x] : life.habits) judged(y);
-      tellAll();
+      // Several can be known at once, and then the page is put in order once.
+      if (x) news = true;
+      else tellAll();
     }, own);
     if (judges) {
       yield* liveClosely(game, session);
       tellAll();
     }
     if (nobody) yield* nobody.work;
-  })(), alive);
+  })(), alive, BUDGET, { each: () => { if (news) tellAll(); } });
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;

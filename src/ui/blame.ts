@@ -1,12 +1,14 @@
-import { again, type Night } from '../core/again.ts';
+import type { Night } from '../core/again.ts';
 import { changed, undo, undoAll, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
+import { livedWith } from '../core/habits.ts';
 import { withChances } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { nightsOf } from './again.ts';
 import { isDoing } from './doer.ts';
 import { spared, type Suspect } from './ebb.ts';
 import type { Outcome } from './foremost.ts';
+import { liveOne } from './frames.ts';
 import type { Session } from './session.ts';
 import { times, type Book } from './worth.ts';
 
@@ -40,10 +42,7 @@ export function* proofOf(game: Game, session: Pick<Session, 'left' | 'night' | '
   const was = often(book.was!);
   const asItIs: number[] = [];
   function* live(life: Life): Generator<void, number> {
-    const nights = again(game, life, life.habits, to);
-    let next = nights.next();
-    for (; !next.done; next = nights.next()) yield;
-    return often(next.value);
+    return often(yield* liveOne(game, livedWith(life.habits), { what: 'brief', life, habits: life.habits, seconds: to - life.now }));
   }
   /** Whether other nights say the same. What happens once in a night may not happen at all in another, with or without. */
   function* isSo(life: Life): Generator<void, boolean> {

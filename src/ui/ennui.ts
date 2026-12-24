@@ -9,7 +9,8 @@ import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WO
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Session } from './session.ts';
-import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { inFrames } from './frames.ts';
+import { judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { inOne, keeping } from './took.ts';
 import { capital, doneBy, listed, nameIn, sayTime, sayTired } from './words.ts';
 

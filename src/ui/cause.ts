@@ -1,9 +1,10 @@
-import { again, type Night } from '../core/again.ts';
+import type { Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import { OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Source, WhenCard } from '../core/types.ts';
-import { eveOf, nightAhead, nightsSoFar, tonight } from './odds.ts';
+import { liveAll, type Wanted } from './frames.ts';
+import { nightAhead, nightsSoFar, tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { capital } from './words.ts';
 
@@ -26,13 +27,7 @@ export function* liveClosely(game: Game, session: Session): Generator<void, void
   const known = close.get(eve) ?? close.set(eve, new Map()).get(eve)!;
   if (known.has(key)) return;
   const all: Close[] = [];
-  for (let i = 1; i <= OTHERS; i++) {
-    const from = yield* eveOf(game, eve, i);
-    const nights = again(game, from, habits, from.now + nightAhead(session), { closely: true });
-    let next = nights.next();
-    for (; !next.done; next = nights.next()) yield;
-    all.push({ lacked: next.value.lacked, moved: next.value.moved });
-  }
+  yield* liveAll(game, Array.from({ length: OTHERS }, (_, k): Wanted<'close'> => ({ key: `${k} ${key}`, asked: { what: 'close', life: eve, i: k + 1, habits, seconds: nightAhead(session) }, then: (x) => { all[k] = x; } })));
   known.set(key, all);
 }
 

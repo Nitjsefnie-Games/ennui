@@ -8,7 +8,8 @@ import { sayFor } from './again.ts';
 import { lateFold } from './late.ts';
 import { sayOccasion, sayWaking } from './odds.ts';
 import type { Session } from './session.ts';
-import { doesHarm, ifSure, inFrames, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
+import { BUDGET, inFrames } from './frames.ts';
+import { doesHarm, ifSure, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
 
 /** What there is to do with something that is offered, where the list says of one that is there to keep it, and where it says to let it rest. */
 export type Answers = readonly [yes: string, no: string];
@@ -46,9 +47,9 @@ export function foretold(game: Game, session: Session, draft: HabitDraft, answer
   })() };
 }
 /** The same for a sheet on which nothing else is found out. */
-export function foretoldAlone(game: Game, session: Session, draft: HabitDraft, answers: Answers, then?: (v: Verdict) => void): HTMLElement | false {
+export function foretoldAlone(game: Game, session: Session, draft: HabitDraft, answers: Answers, then?: (v: Verdict) => void, weight = BUDGET): HTMLElement | false {
   const it = foretold(game, session, draft, answers, then);
   if (!it) return false;
-  inFrames(it.work, () => it.el.isConnected);
+  inFrames(it.work, () => it.el.isConnected, weight);
   return it.el;
 }

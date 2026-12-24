@@ -9,7 +9,8 @@ import { byHeart, NUMBERS } from './ennui.ts';
 import { CAT } from '../twists/cat.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
-import { clashes, inFrames, judgeOne, numberOf, sayFacts, sayNeither, sayUndone, settled, side, type Verdict } from './verdict.ts';
+import { inFrames } from './frames.ts';
+import { clashes, judgeOne, numberOf, sayFacts, sayNeither, sayUndone, settled, side, type Verdict } from './verdict.ts';
 import { capital, cut, listed, sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [

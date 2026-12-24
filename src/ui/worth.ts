@@ -1,20 +1,21 @@
-import { again, changes as changesOf, gain, judge, parting, withDraft, type Change, type Night } from '../core/again.ts';
+import { changes as changesOf, gain, judge, parting, withDraft, type Change, type Night } from '../core/again.ts';
 import { isLeft, without } from '../core/byhand.ts';
 import { changed, undoAll } from '../core/evening.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { isLeave, livedWith, placeOf, written } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit, Life, Tick } from '../core/types.ts';
+import type { Habit, Life } from '../core/types.ts';
 import { loanOf } from '../twists/tasks.ts';
-import { BUDGET, drawnAs, nightsOf, sayFared, strips, type Lived } from './again.ts';
+import { drawnAs, nightsOf, sayFared, strips, type Lived } from './again.ts';
 import type { Proof } from './blame.ts';
 import type { Doer } from './doer.ts';
 import { h } from './dom.ts';
+import { BUDGET, inFrames, liveOne } from './frames.ts';
 import { sayCard } from './habits.ts';
 import type { Hand } from './heads.ts';
 import { nightAhead, oddsBetween, tonight } from './odds.ts';
 import type { Session } from './session.ts';
-import { inFrames } from './verdict.ts';
+import type { Lacking } from './sleeper.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayTime } from './words.ts';
 
@@ -64,11 +65,6 @@ export interface Way {
   ifs: Habit['ifs'];
   dos: Habit['dos'];
 }
-/** What places lacked at one moment of an absence. */
-export interface Lacked {
-  at: Tick;
-  all: Readonly<Record<string, readonly string[]>>;
-}
 export interface Book {
   /** The habits as they were during the absence. */
   habits: readonly Habit[];
@@ -78,7 +74,7 @@ export interface Book {
   why: Reasons;
   asked: Map<number, Asked>;
   /** What each place lacked at each look at it, by its name on the page there: see `Lack.what`. */
-  lacked: readonly Lacked[];
+  lacked: readonly Lacking[];
   /** The absence as it would have gone another way, by `keyOf`. */
   ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: OtherNight }>;
   /** The absence as it would have been without anything that the player had changed before it. */
@@ -158,13 +154,6 @@ export function* goAnotherWay(game: Game, session: Session, book: Book, way: Way
   const odds = yield* oddsBetween(game, nightAhead(session), { life, habits: now }, { life, habits: withDraft(session.life, { ...way.h, ifs: way.ifs, dos: way.dos }) });
   book.ways.set(keyOf(way), { h: way.h, habits, night, worth: { ...held(book.was!, night, way.h), odds } });
 }
-/** The same game, with a note of what places lack at each look at a life that is lived in it. */
-export const looking = (game: Pick<Game, 'pastimes' | 'along'>, lacked: Lacked[]): Pick<Game, 'pastimes' | 'along'> => ({ pastimes: game.pastimes, *along(...how) {
-  for (const life of game.along(...how)) {
-    lacked.push({ at: life.now, all: Object.fromEntries(Object.entries(life.pastimes).map(([p, { s }]) => [p, (game.pastimes.get(p)?.fares?.lacks?.(s) ?? []).map((x) => x.what)])) });
-    yield life;
-  }
-} });
 /** Lives the last absence again, a little in each frame for as long as `alive`. `then` hears each time something is known. */
 export function goThrough(game: Game, session: Session, alive: () => boolean, then: (book: Book) => void, { first, ways = [], tried, budget = BUDGET }: Also = {}): Book | undefined {
   const [left, night] = [session.left, session.night()];
@@ -174,12 +163,9 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
   const live = function* (habits: readonly Habit[], life = left): Generator<void, Night> { return ((yield* nightsOf(game, life, night.to, [habits], life === left ? book.was : undefined)) as [Night])[0]; };
   const work = function* (): Generator<void, void> {
     if (!book.was) {
-      const [why, asked, lacked] = [new Reasons(game), new Map<number, Asked>(), [] as Lacked[]];
-      const nights = again(looking(game, lacked), left, left.habits, night.to, why);
-      let next = nights.next();
-      for (; !next.done; next = nights.next()) yield;
-      for (const x of left.habits) asked.set(x.id, ask(next.value, x));
-      Object.assign(book, { was: next.value, why, asked, lacked });
+      const [asked, { night: was, why, lacked }] = [new Map<number, Asked>(), yield* liveOne(game, livedWith(left.habits), { what: 'why', life: left, habits: left.habits, seconds: night.to - left.now })];
+      for (const x of left.habits) asked.set(x.id, ask(was, x));
+      Object.assign(book, { was, why: new Reasons(game, undefined, why), asked, lacked });
     }
     then(book);
     const was = book.was!;

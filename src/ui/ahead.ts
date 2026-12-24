@@ -12,7 +12,8 @@ import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsB
 import { countedBy, helps, isCounted, isOfDays, nameSubject, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
-import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
+import { inFrames } from './frames.ts';
+import { doesHarm, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayInstead, subjectOf, wishBetween } from './wish.ts';

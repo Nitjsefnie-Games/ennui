@@ -2,7 +2,7 @@ import { again, gain, onlyAt, parting, type Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { NAGGING, type Game } from '../core/game.ts';
 import type { Done, Habit, HabitDraft, Life, Tale, WhenCard } from '../core/types.ts';
-import { BUDGET } from './again.ts';
+import { BUDGET, inFrames } from './frames.ts';
 import type { Stretch } from './minutes.ts';
 import type { Session } from './session.ts';
 import { capital, sayDo, sayTime, sayWhen } from './words.ts';
@@ -171,19 +171,7 @@ export function* search(game: Game, matter: Matter, was: Night, habits: readonly
 }
 
 /** Goes on with a search a little in each frame, for as long as `alive`, and not while something else is being lived. `tell` hears of it in every frame, and `clock` of the milliseconds it has worked. */
-export function slowly<T>(work: Generator<T, T>, alive: () => boolean, busy: () => boolean, tell: (all: T, over: boolean) => void, clock = { ms: 0 }): void {
-  const frame = () => {
-    if (!alive()) return;
-    const begun = performance.now();
-    const until = begun + BUDGET;
-    let next: IteratorResult<T, T> | undefined;
-    while (!busy() && performance.now() < until) if ((next = work.next()).done) return tell(next.value, true);
-    if (next) tell(next.value, false);
-    clock.ms += performance.now() - begun;
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
+export const slowly = <T>(work: Generator<T, T>, alive: () => boolean, busy: () => boolean, tell: (all: T, over: boolean) => void, clock?: { ms: number }): void => inFrames(work, alive, BUDGET, { each: tell, busy, ...(clock && { clock }) });
 
 const STOPS = { tale: 'stopped it', call: 'seen to it' };
 const ofKind = ({ tale }: Matter) => (tale ? 'tale' : 'call');

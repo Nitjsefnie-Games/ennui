@@ -6,17 +6,16 @@ import type { Odds } from '../core/odds.ts';
 import { isLeave, livedWith, waitsLike } from '../core/habits.ts';
 import type { Habit, Life, Pastime, Tick } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
+import { BUDGET, inFrames, liveAll, type Wanted } from './frames.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
 import { asTold, liveOthers, nightAhead, nightsSoFar, notThen, oddsBetween, tonight } from './odds.ts';
 import { countedBy, isCounted, nameSubject, outweighs, sayPurposeOnce, subjectsOf, timesOf, wentOnce, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { whatMoved } from './since.ts';
+import type { Answers } from './sleeper.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
-
-/** Milliseconds of each frame that may go into living. */
-export const BUDGET = 12;
 
 /** Nights lived so far of one absence, by what they were lived with, so that each is worked out once. */
 const lived = new WeakMap<Life, Map<string, Night>>();
@@ -24,25 +23,16 @@ const KEPT = 8;
 /** What kept the habits of a night from doing any good, where somebody was listening. */
 const reasons = new WeakMap<Night, Reasons>();
 
-/** An absence with each of these habits, one after the other, as far as it has not been lived with them already. `was` is the night that was, where that is known. */
+/** An absence with each of these habits, as far as it has not been lived with them already. `was` is the night that was, where that is known. */
 export function* nightsOf(game: Game, left: Life, to: number, all: readonly (readonly Habit[])[], was?: Night): Generator<void, Night[]> {
   const known = lived.get(left) ?? new Map<string, Night>();
   lived.set(left, known);
   if (was) known.set(livedWith(left.habits), was);
-  const nights: Night[] = [];
-  for (const habits of all) {
-    const key = livedWith(habits);
-    let night = known.get(key);
-    if (!night) {
-      const going = again(game, left, habits, to);
-      let next = going.next();
-      for (; !next.done; next = going.next()) yield;
-      known.set(key, (night = next.value));
-    }
-    nights.push(night);
-  }
+  const nights = new Map(all.map((habits) => [livedWith(habits), known.get(livedWith(habits))]));
+  yield* liveAll(game, all.filter((habits, i) => !known.has(livedWith(habits)) && all.findIndex((x) => livedWith(x) === livedWith(habits)) === i)
+    .map((habits): Wanted<'night'> => ({ key: livedWith(habits), asked: { what: 'night', life: left, habits, seconds: to - left.now }, then: (night) => { known.set(livedWith(habits), night); nights.set(livedWith(habits), night); } })));
   forget(known, all.map(livedWith));
-  return nights;
+  return all.map((habits) => nights.get(livedWith(habits))!);
 }
 /** Nobody asks for the oldest of them again, but for the first, which is the night that was. */
 function forget(known: Map<string, Night>, wanted: readonly string[]) {
@@ -246,8 +236,28 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const latest = shown.at(-1)!.key;
     // Over the cards only the reasons of what has been changed are of any use, and there they must not take long.
     const changed = brief ? new Set(othersIn(habits, before ?? left.habits)) : undefined;
-    const why = changed?.size === 0 || (known.has(latest) && reasons.get(known.get(latest)!)?.covers(changed)) ? undefined : new Reasons(game, changed);
-    const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
+    let why = changed?.size === 0 || (known.has(latest) && reasons.get(known.get(latest)!)?.covers(changed)) ? undefined : new Reasons(game, changed);
+    const missing = [...new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, x])).values()];
+    /** Those nights, as far as they have been lived. */
+    const so = new Map(known);
+    const work = (function* (): Generator<void, void> {
+      // Nobody sees them grow over the cards. A few minutes are lived sooner here than they are sent anywhere.
+      if (brief && !stretch) return yield* liveAll(game, missing.map((x): Wanted<'night' | 'why'> => {
+        const asked = { life: left, habits: x.with, seconds: to - left.now };
+        return x.key !== latest || !why ? { key: x.key, asked: { what: 'night', ...asked }, then: (night) => { so.set(x.key, night as Night); } }
+          : { key: `${x.key} ${[...changed ?? []].join()}`, asked: { what: 'why', ...asked, of: changed }, then: (it) => { const all = it as Answers['why']; so.set(x.key, all.night); why = new Reasons(game, changed, all.why); } };
+      }));
+      const living = new Map(missing.map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
+      for (let done = false; !done;) {
+        done = true;
+        for (const [key, nights] of living) {
+          const next = nights.next();
+          so.set(key, next.value);
+          if (!next.done) done = false;
+        }
+        if (!done) yield;
+      }
+    })();
     el.classList.add('living');
     sum.classList.add('living');
     // Where the whole night is told the kept one has a line of its own.
@@ -257,24 +267,14 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     two.point(at);
     old.el.classList.add('not-yet');
     if (brief) two.name(...(names ?? [between ? 'as you had it' : 'as it was', 'like this'] as [string, string]));
-    const frame = () => {
-      if (mine !== turn || !el.isConnected) return;
-      const until = performance.now() + BUDGET;
-      const so = new Map(known);
-      let done: boolean;
-      do {
-        done = true;
-        for (const [key, nights] of living) {
-          const next = nights.next();
-          so.set(key, next.value);
-          if (!next.done) done = false;
-        }
-      } while (!done && performance.now() < until);
+    const alive = () => mine === turn && el.isConnected;
+    const each = (_: void, done: boolean) => {
+      if (!done && brief) return;
       for (const x of shown) x.night = stretch ? onlyAt(so.get(x.key)!, p) : so.get(x.key)!;
       const as = drawnAs(shown.map((x) => x.night!), p);
       if (!brief) for (const x of shown) draw(x.row.canvas, x.night!, as, crest(shown.map((y) => y.night!), as));
-      if (!done) return void requestAnimationFrame(frame);
-      for (const key of living.keys()) known.set(key, so.get(key)!);
+      if (!done) return;
+      for (const { key } of missing) known.set(key, so.get(key)!);
       if (why) reasons.set(known.get(latest)!, why);
       forget(known, shown.map((x) => x.key));
       el.classList.remove('living');
@@ -331,7 +331,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
       // The last absence has been answered, and now the one that was kept is asked the same.
-      const rest = (function* (): Generator<void, void> {
+      inFrames((function* (): Generator<void, void> {
         let short = '';
         // One night is a story, and there is one answer to what a change is worth. What was lent is gone: it is worth what it was on the evening on which it was lent, and whoever comes from there has read that.
         if (!stretch && !sentence && !lent && e) {
@@ -353,16 +353,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           most.textContent = quoted(more);
         }
         heard?.();
-      })();
-      const later = () => {
-        if (mine !== turn || !el.isConnected) return;
-        const end = performance.now() + BUDGET;
-        while (performance.now() < end) if (rest.next().done) return;
-        requestAnimationFrame(later);
-      };
-      requestAnimationFrame(later);
+      })(), alive);
     };
-    requestAnimationFrame(frame);
+    inFrames(work, alive, BUDGET, { each });
   }
   return { el, sum, live, say: (text) => { line.textContent = quoted(text); }, busy: () => begun > over };
 }

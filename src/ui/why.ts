@@ -17,7 +17,7 @@ const plain = (v: string | undefined): v is string => !!v && !v.startsWith('@');
 const quote = (text: string) => `“${capital(text.replace(/^“(.*)”$/, '$1'))}”`;
 
 /** The choices on a card with which it could be done at this moment, if one of them were another one. */
-function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { slot: SlotSpec<unknown>; option?: Option } | undefined {
+function instead(game: Pick<Game, 'pastimes'>, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { slot: SlotSpec<unknown>; option?: Option } | undefined {
   const deed = game.pastimes.get(p)!.deeds[key]!;
   for (const slot of deed.slots ?? []) {
     const fit = slot.options(s, true).filter((o) => o.value !== args[slot.name] && deed.can(s, { ...args, [slot.name]: o.value }, ctx));
@@ -31,7 +31,7 @@ function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { 
 const missing = (value: string, options: readonly { value: string }[]) => plain(value) && options.length > 0 && !options.some((o) => o.value === value);
 
 /** What was in the way of a deed at this moment, in the words of its pastime. */
-const because = (game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): string => {
+const because = (game: Pick<Game, 'pastimes'>, { p, key, args }: DoCard, s: unknown, ctx: Ctx): string => {
   const say = game.pastimes.get(p)!.deeds[key]!.because?.(s, args, ctx);
   return say ? `, because ${say}` : '';
 };
@@ -43,7 +43,7 @@ export interface Would {
 }
 const sayWould = ({ say }: Would): string => ` ${quote(say)} would have.`;
 /** What kept a deed from being done, at the moment it was asked for. */
-function stuckOn(game: Game, card: DoCard, s: unknown, ctx: Ctx): { say: string; would?: Would } {
+function stuckOn(game: Pick<Game, 'pastimes'>, card: DoCard, s: unknown, ctx: Ctx): { say: string; would?: Would } {
   if (isLeave(card)) return { say: 'Somebody was there.' };
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
@@ -68,25 +68,40 @@ export interface Did {
   no: number;
 }
 
+type Often = Map<string, { n: number; say: string; would?: Would | undefined }>;
+/** All that has been heard, for whoever takes it over from a night that was lived elsewhere. */
+export interface Remembered {
+  last: Map<number, { at: number; say: string }[]>;
+  often: Map<string, Often>;
+  things: Map<string, Map<number, Did>>;
+  yielded: Map<string, Map<number, { at: Tick; say: string }>>;
+  paid: Map<number, { n: number; what: string }[]>;
+  deeds: number;
+}
+
 /** Listens while a life is lived, and remembers what kept each habit from doing any good, and what it has done to which thing. */
 export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'> {
-  readonly #game: Game;
+  readonly #game: Pick<Game, 'pastimes'>;
   /** The habits it is about, where it is not about all of them: a reason takes time to find. */
   readonly of: ReadonlySet<number> | undefined;
   #tales: Tale[] = [];
-  readonly #last = new Map<number, { at: number; say: string }[]>();
+  readonly #last: Remembered['last'];
   /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
-  readonly #often = new Map<string, Map<string, { n: number; say: string; would?: Would | undefined }>>();
+  readonly #often: Remembered['often'];
   /** For each thing of a pastime, by the habits that did something to it. */
-  readonly #things = new Map<string, Map<number, Did>>();
+  readonly #things: Remembered['things'];
   /** The same of what a habit would have done to it if it had been a hand: what the player has decided kept it from that. */
-  readonly #yielded = new Map<string, Map<number, { at: Tick; say: string }>>();
+  readonly #yielded: Remembered['yielded'];
   /** What each habit has used up ennui for, by its number, and how much each time. */
-  readonly paid = new Map<number, { n: number; what: string }[]>();
-  #deeds = 0;
-  constructor(game: Game, of?: ReadonlySet<number>) {
-    this.#game = game;
-    this.of = of;
+  readonly paid: Remembered['paid'];
+  #deeds: number;
+  constructor(game: Pick<Game, 'pastimes'>, of?: ReadonlySet<number>, { last, often, things, yielded, paid, deeds }: Remembered = { last: new Map(), often: new Map(), things: new Map(), yielded: new Map(), paid: new Map(), deeds: 0 }) {
+    [this.#game, this.of] = [game, of];
+    [this.#last, this.#often, this.#things, this.#yielded, this.paid, this.#deeds] = [last, often, things, yielded, paid, deeds];
+  }
+
+  remembered(): Remembered {
+    return { last: this.#last, often: this.#often, things: this.#things, yielded: this.#yielded, paid: this.paid, deeds: this.#deeds };
   }
 
   tale(t: Tale): void {
@@ -106,7 +121,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
     // What differs only in whom it names is the same reason.
     const kind = tale ? tale.kind : say.replace(/(?<!\p{L})\p{Lu}\p{Ll}+/gu, '');
     const of = `${h.id} ${card} ${tried}`;
-    const often = this.#often.get(of) ?? new Map<string, { n: number; say: string; would?: Would | undefined }>();
+    const often: Often = this.#often.get(of) ?? new Map();
     often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say, would: on?.would });
     this.#often.set(of, often);
   }

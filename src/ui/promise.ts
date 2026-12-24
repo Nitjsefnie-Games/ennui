@@ -11,7 +11,7 @@ import { namesOf, whatChanged } from './morning.ts';
 import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { asClearly, countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { inFrames } from './verdict.ts';
+import { inFrames } from './frames.ts';
 import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
 import { capital } from './words.ts';
 
