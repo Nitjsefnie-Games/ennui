@@ -102,12 +102,13 @@ test('each of these nights takes what was found by hand and a thought beside it,
   const [mark, wipe] = [`${TASKS}.mark`, `${TASKS}.wipe`];
   const turns = (cat: string) => [card(life, DRAUGHT, [`last isNot ${kitten}`, `last isNot ${puddle}`, `last isNot ${insult}`], kitten!, wipe), card(life, DRAUGHT, [`last is ${insult}`], kitten!, mark), card(life, DRAUGHT, [`last is ${kitten}`], puddle!), card(life, DRAUGHT, [`last is ${puddle}`, `${TASKS}.marks under 1`], insult!, cat), card(life, DRAUGHT, [`last is ${puddle}`, `${TASKS}.marks atLeast 1`], towel!, cat)];
   const story = chain([[kitten!], [puddle!], [insult!, 'come*cat']]);
+  const asks = (key: string, done: number) => specOf(game.pastimes, { p: 'cipher', key })!.asks(of(life), done, game.look(life, 'cipher'))!;
   const nights: readonly [key: string, d: TaleData, plain: readonly HabitDraft[][], ...ways: readonly HabitDraft[][]][] = [
-    ['year', { words: [spring, summer, autumn, winter].join(' ') }, [[card(life, 'hamlet.thaw', [], spring!), card(life, 'hamlet.frost', [], autumn!), card(life, 'hamlet.snow', [], winter!)], once.map((x) => ({ ...x, ifs: x.ifs.slice(0, 1) }))],
+    ['year', asks('year', 0), [[card(life, 'hamlet.thaw', [], spring!), card(life, 'hamlet.frost', [], autumn!), card(life, 'hamlet.snow', [], winter!)], once.map((x) => ({ ...x, ifs: x.ifs.slice(0, 1) }))],
       once, [card(life, 'hamlet.thaw', [], spring!), card(life, 'hamlet.snow', [], winter!), once[1]!, once[2]!]],
-    ['story', { words: [kitten, puddle, insult].join(' '), n: 12 }, [[card(life, DRAUGHT, [], kitten!, puddle!, insult!)], each(kitten!, puddle!, insult!), chain([[kitten!], [puddle!], [insult!, 'come*cat']], 'cipher.stone')],
+    ['story', asks('story', 0), [[card(life, DRAUGHT, [], kitten!, puddle!, insult!)], each(kitten!, puddle!, insult!), chain([[kitten!], [puddle!], [insult!, 'come*cat']], 'cipher.stone')],
       story, chain([[kitten!], [puddle!], [insult!, 'go*not']])],
-    ['story', { words: [kitten, puddle, insult, towel].join(' '), n: 16 }, [story], turns('come*cat'), turns('go*not')],
+    ['story', asks('story', 1), [story], turns('come*cat'), turns('go*not')],
     ['ring', { n: 4 }, [[card(life, DRAUGHT, [], 'fire*moon', 'moon*fire', 'fire*bird', 'bird*fire')], each('fire*cat', 'cat*me', 'me*fire')],
       each('fire*moon', 'moon*fire', 'fire*bird', 'bird*fire'), each('fire*cat', 'cat*bird', 'bird*moon', 'moon*fire')],
     ['ring', { n: 6 }, [each('fire*moon', 'moon*fire', 'fire*bird', 'bird*fire')],

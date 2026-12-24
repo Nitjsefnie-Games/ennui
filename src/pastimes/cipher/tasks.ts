@@ -4,20 +4,20 @@ import type { Coin } from './coined.ts';
 import type { Cipher } from './rules.ts';
 import { partsOf } from './tongue.ts';
 
-/** A word for each season, and for how much of it that was the last that was heard, of 250. By whatever comes every few minutes it is 180 to 230, by the first snow and the thaw all of it, and by the week before winter 210. Nothing says that it is summer. */
+/** A word for each season, and for how much of it that was the last that was heard, of 250. By whatever comes every few minutes it is 145 to 230, by the first snow and the thaw all of it, and by the week before winter 210. Nothing says that it is summer. */
 const YEAR: readonly (readonly [season: string, word: string, w: Coin])[] = [['spring', 'nest', 'tree*bird'], ['summer', 'sun', 'fire*moon'], ['autumn', 'leaf', 'wind*tree'], ['winter', 'ice', 'stone*water']];
-const QUARTER = 170;
+const QUARTER = 140;
 /** There are 40 seasons in a night. Whoever says it each time that they are called has said it 130 to 200 times. */
 const LAID = 60;
 const STORY: readonly Coin[] = ['cat*shrink', 'grow*water', 'water*cat'];
 const DRY: Coin = 'water*not';
-/** How often it is told by the draughts is 23 to 32 times, by whatever comes with a stone once, and by the smoke 3 to 8 times. In turn it is 30 times with chalk, and up to 16 by luck. */
-const [TOLD, TURNS] = [12, 18];
+/** How often it is told by the draughts is 23 to 32 times, by whatever comes with a stone once, and by the smoke 3 to 8 times. In turn it is 19 to 32 times with chalk, and 4 to 16 by luck. */
+const [TOLD, TURNS] = [12, 16];
 /** The last word of the story sends the cat out. By one who calls it back it is there for 21 hours, since nobody listens to the same for the 25th time, and by a word that brings it along in the same breath for 49 and more. */
 const CAT = 400;
 const [RING, WIDE] = [4, 6];
-/** Of the 90 words that can be heard in a night. */
-const STEPS = 50;
+/** Of the 50 to 100 words that are heard in a night by the draughts. */
+const STEPS = 40;
 /** Some of the words put a fire out, and so do some of the habits that there are. */
 const LIGHT = 800;
 /** Words that somebody has found before anybody thinks of having them dance. */
@@ -61,7 +61,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'It is about the kitten. The small one knows the story by heart, and has begun to lie awake over it. In the end the kitten is wet, each time, and nobody does anything about it. So there is to be a towel: “kitten”, “puddle”, “insult”, and the next time “kitten”, “puddle”, “towel”, and then the one again, and then the other, always in turn. Only towels would be no good either. That would be no story, says the small one, that would be advice. And the cat is to be there, as before.'
       : 'Somebody small, behind the wall, does not sleep without a story, and it has to be the one with the kitten. It has three words: “kitten”, “puddle”, “insult”. One has to wait after each until it has been pictured, and after the last one it goes “again”, and begins from the beginning. Yesterday whoever tells it fell asleep at the puddle, and was woken up for that. They ask whether you have somebody who could do it. The cat ought to be in the yard, so that one can point at it.'),
     needs: (d) => [
-      { say: dry(d) ? 'times that the one end comes after the other, eighteen at least' : 'times that it is told to the end, twelve at least', of: 'tale', name: 'cipher.heard', least: Number(d.n) },
+      { say: dry(d) ? 'times that the one end comes after the other, sixteen at least' : 'times that it is told to the end, twelve at least', of: 'tale', name: 'cipher.heard', least: Number(d.n) },
       { say: `a cat in the yard, ${hours(CAT)}`, of: 'time', so: [cipher('cat', 'isNot', 'gone')], least: CAT },
     ],
     well: (d) => (dry(d)
@@ -84,7 +84,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'It is about the dance. All those have complained who had to sit and watch. So it is to be six of them this time, in one ring: each holds on to the one before it, and none of them comes round again before the other five have. And a fire, as before. Nobody has said what happened when it was out for a moment.'
       : 'They have noticed something about your words. Each of them is made of two signs, and so it has two hands. “Nest” ends with the bird, and “egg” begins with it, and so the one can hold on to the other. They would like to see four of them dance in a ring, all night: each holds on to the one before it, and the first one to the last, and none comes round again before the other three have. Which four is your affair. Only one at a time, or somebody gets trodden on. And there should be a fire. In the dark one never knows whose hand it is.'),
     needs: (d) => [
-      { say: `steps hand in hand, with no word twice among the last ${wide(d) ? 'six' : 'four'}, fifty at least`, of: 'tale', name: 'cipher.heard', least: STEPS },
+      { say: `steps hand in hand, with no word twice among the last ${wide(d) ? 'six' : 'four'}, forty at least`, of: 'tale', name: 'cipher.heard', least: STEPS },
       { say: `a fire that is awake, ${hours(LIGHT)}`, of: 'time', so: [cipher('fire', 'isNot', 'gone'), cipher('fire', 'isNot', 'asleep')], least: LIGHT },
     ],
     well: (d) => (wide(d)
