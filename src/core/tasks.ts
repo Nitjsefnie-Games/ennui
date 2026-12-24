@@ -1,0 +1,53 @@
+import { passes } from './habits.ts';
+import type { Ctx, IfCard, Life, Need, Pastime, Story, Tick } from './types.ts';
+
+/** What is counted of a night while it goes on. What was told in it stands in its story. */
+export interface Tally {
+  /** When the story began that it is of. */
+  from: Tick;
+  looks: number;
+  /** For each need: how often habits have done it, at how many looks it was so, or 1 where it is so. */
+  n: number[];
+}
+export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, looks: 0, n: needs.map(() => 0) });
+
+type Look = (p: string) => Ctx;
+/** What a card asks, of a place that is open. */
+function isSo(card: IfCard, life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): boolean {
+  const [place, sense] = [life.pastimes[card.p], pastimes.get(card.p)?.senses[card.key]];
+  return !!place && !!sense && passes(card, sense.read(place.s, look(card.p)));
+}
+/** One look at how things stand. */
+export function lookAt(tally: Tally, needs: readonly Need[], life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): void {
+  needs.forEach((need, i) => {
+    if (need.of === 'time') tally.n[i]! += need.so.every((c) => isSo(c, life, pastimes, look)) ? 1 : 0;
+    else if (need.of === 'morning' || (need.of === 'evening' && tally.looks === 0)) tally.n[i] = isSo(need.so, life, pastimes, look) ? 1 : 0;
+  });
+  tally.looks += 1;
+}
+/** Habits have done something. */
+export function countDeed(tally: Tally, needs: readonly Need[], name: string): void {
+  needs.forEach((need, i) => { if (need.of === 'deed' && need.name === name) tally.n[i]! += 1; });
+}
+
+/** What one need came to: a number of times, so many of a thousand, or 1 for yes. */
+export interface Came {
+  n: number;
+  ok: boolean;
+}
+export function judgeNight(needs: readonly Need[], { counts }: Pick<Story, 'counts'>, tally: Tally): Came[] {
+  return needs.map((need, i): Came => {
+    const n = tally.n[i]!;
+    switch (need.of) {
+      case 'evening': case 'morning': return { n, ok: n === 1 };
+      case 'time': {
+        const share = Math.floor((n * 1000) / Math.max(1, tally.looks));
+        return { n: share, ok: share >= need.least };
+      }
+      default: {
+        const times = need.of === 'tale' ? counts[need.name] ?? 0 : n;
+        return { n: times, ok: times >= (need.least ?? 0) && times <= (need.most ?? Infinity) };
+      }
+    }
+  });
+}
