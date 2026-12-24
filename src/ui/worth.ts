@@ -6,8 +6,10 @@ import { isLeave, livedWith, placeOf, written } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, drawnAs, nightsOf, sayFared, strips, type Lived } from './again.ts';
+import type { Doer } from './doer.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
+import type { Hand } from './heads.ts';
 import { nightAhead, oddsBetween, tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
@@ -81,6 +83,10 @@ export interface Book {
   came?: -1 | 0 | 1;
   /** The absence as it would have been without any of that. */
   undone?: Night;
+  /** Whose doing the worst of it was, where many had a hand in that. */
+  doer?: Doer;
+  /** Who did most for how many there are, or that nobody did. */
+  hand?: Hand | null;
   /** What the player's own hands had arranged, whatever matters most first. */
   hands?: readonly Arrangement[];
   /** The life as it would have been left without that, by place: no night of it is lived twice. */

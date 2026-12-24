@@ -2,7 +2,8 @@ import type { Game } from '../core/game.ts';
 import { OTHERS } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import type { Outcome } from './foremost.ts';
-import { handsIn, type Hand } from './many.ts';
+import { harmsIn } from './harm.ts';
+import type { Hand } from './many.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
 import type { Book } from './worth.ts';
@@ -21,25 +22,39 @@ export function lackedAt({ was, lacked }: Pick<Book, 'was' | 'lacked'>, { p, kin
   return [...new Set(told.flat())].filter((x) => often(x) >= 0.5).sort((a, b) => often(b) - ever(b) - (often(a) - ever(a)))[0];
 }
 
+/** One that had a hand in it, as it was written that night, and what it did there. */
+export type Had = Required<Pick<Hand, 'x' | 'did'>>;
 /** What is known of whose doing it was. */
 export interface Doer {
   /** All that had a hand in it that night, whoever had it in there oftenest first. */
-  hands: readonly Hand[];
-  /** The first of them without which there is less of it on nights to come, and how often it is told in a night with that one and without. */
+  hands: readonly Had[];
+  /** The one without which there is least of it on nights to come, and how often it is told in a night with that one and without. */
   h?: Habit;
   now: number;
   without: number;
 }
-/** So many of them are asked about. */
-const ASKED = 8;
-/** Finds whoever did most towards it: those who had a hand in it oftenest are asked first, on the nights by which every habit is judged, and one that makes no difference has only been there. */
+/** So many of them are asked about, and so many of those first of whom the page says that they took what is missing at this moment. */
+const [ASKED, MISSED] = [6, 3];
+/** Whether somebody has written a habit anew since that night, or laid it to rest, or forgotten it. */
+export const isSeenTo = ({ life }: Pick<Session, 'life'>, { to }: { to: number }, { id }: Pick<Habit, 'id'>): boolean => { const x = life.habits.find((y) => y.id === id); return !x?.on || x.made >= to; };
+/**
+ * Finds whoever did most towards it, on the nights by which every habit is judged: the one without which there is least of it, and on none of them more. One that makes no difference has only been there. It is found once for a night, and stays
+ * found whatever is done about it. What has been changed before anybody asked cannot be asked about any more.
+ */
 export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds'>): Generator<void, Doer | undefined> {
+  if (book.doer) return book.doer;
   const what = lackedAt(book, m);
   if (what === undefined) return undefined;
-  const hands = handsIn(game, session, { p: m.p, what }).filter(({ x, did }) => did && x.on && !x.nature && x.made < book.was!.to && session.left!.habits.some((y) => y.id === x.id)).sort((a, b) => b.did!.n - a.did!.n);
-  const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
-  for (const { x } of hands.slice(0, ASKED)) {
-    const [now, without]: [Eve, Eve] = [{ life, habits }, { life, habits: habits.filter((y) => y !== x) }];
+  const [{ life }, left, night] = [session, session.left!, book.was!];
+  const hands = [...(book.why.did(m.p, what) ?? [])].flatMap(([id, did]): Had[] => { const x = left.habits.find((y) => y.id === id); return x ? [{ x, did }] : []; }).sort((a, b) => b.did!.n - a.did!.n);
+  if (hands.length === 0) return undefined;
+  const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
+  const asked = [...new Set([...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
+  const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), life];
+  const now: Eve = { life: eve, habits };
+  let most: Pick<Doer, 'h' | 'now' | 'without'> = { now: 0, without: 0 };
+  for (const x of asked) {
+    const without: Eve = { life: eve, habits: habits.filter((y) => y !== x) };
     const times = (n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(({ counts }) => m.kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0)) as [number, number]);
     let n = 0;
     // One night may come to the same, and none to more.
@@ -47,9 +62,9 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
     while (n < OTHERS && may()) yield* liveOthers(game, seconds, [now, without], ++n);
     if (!may()) continue;
     const [a, b] = [0, 1].map((k) => Math.round(times(OTHERS).reduce((sum, pair) => sum + pair[k]!, 0) / OTHERS)) as [number, number];
-    if (b < a) return { hands, h: x, now: a, without: b };
+    if (b < a && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
   }
-  return { hands, now: 0, without: 0 };
+  return (book.doer = { hands, ...most });
 }
 /** In a line, by its `name`. Where nobody alone has made it that is said of the one that the place has named. */
 export const sayDoerOf = (name: string, { h, hands }: Pick<Doer, 'h' | 'hands'>): string =>

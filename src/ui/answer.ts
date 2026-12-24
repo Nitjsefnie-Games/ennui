@@ -37,13 +37,16 @@ export interface Answer {
 const often = (kinds: readonly string[], { counts }: Pick<NonNullable<Book['was']>, 'counts'>): number => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
 
 /** So many habits are gone through, and so many of the ways that did that night good are tried on others. */
-const [HABITS, HELPED] = [3, 2];
+const HABITS = 3;
+const HELPED = 2;
+/** The one that it is about, and those after it that are gone through. */
+export const byTurn = (h: Habit, others: readonly Habit[]): Habit[] => [h, ...others.filter((x) => x.id !== h.id)].slice(0, HABITS);
 /** What somebody would try first who has that night before them: every number on the cards of those that had a hand in it, a step up and a step down, and each of them left out. That night says which of it is worth asking other nights about. */
 function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[], kinds: readonly string[], worth: Worth): Generator<void, { found?: Answer; numbers: number; out: number }> {
   const [{ life }, left, night, was] = [session, session.left!, book.was!, often(kinds, book.was!)];
-  const tries = all.slice(0, HABITS).flatMap((x): { x: Habit; way?: OtherWay; habits: readonly Habit[] }[] => {
-    const old = left.habits.find((y) => y.id === x.id);
-    if (!old?.on || !x.on || x.nature || x.made >= night.to) return [];
+  const tries = all.flatMap(({ id }): { x: Habit; way?: OtherWay; habits: readonly Habit[] }[] => {
+    const [old, x] = [left.habits, life.habits].map((of) => of.find((y) => y.id === id));
+    if (!old?.on || !x?.on || x.nature || x.made >= night.to) return [];
     const numbers = variants(game.pastimes, life, x, { signals: [], senses: [] }).filter((v) => v.card > 0 && v.card <= x.ifs.length && v.draft.ifs.length === x.ifs.length);
     return [...numbers.map((v) => ({ x, way: { at: v.card, draft: v.draft }, habits: withDraft(left, v.draft) })), { x, habits: left.habits.filter((y) => y.id !== x.id) }];
   });
@@ -60,7 +63,11 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
     const odds = yield* oddsBetween(game, seconds, ...both);
     if (odds.better < 0) continue;
     const it: Answer = { worth, word: way ? 'change' : 'rest', ...(way && { way }), of: x, by: odds.by, was, then };
-    if (odds.better > 0 && odds.by >= ACT && !(way && isMostlyIdle(seconds, both[1], x.id)) && mindedOf(game, life, seconds, ...both).every((y) => y.good)) return { found: it, numbers: 0, out: 0 };
+    if (odds.better > 0) {
+      // What is better at a price that somebody minds, or for doing nothing, is no way to help.
+      if (odds.by < ACT || (way && isMostlyIdle(seconds, both[1], x.id)) || mindedOf(game, life, seconds, ...both).some((y) => !y.good)) continue;
+      return { found: it, numbers: 0, out: 0 };
+    }
     once ??= { ...it, once: { by, torn: odds.torn === true } };
   }
   return { ...(once && { found: once }), numbers: tries.filter((x) => x.way).length, out: tries.filter((x) => !x.way).length };
@@ -102,7 +109,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   // What would have spared them the thing itself comes before what is only better.
   const [best] = all.sort((a, b) => Number(b.then < was) - Number(a.then < was) || b.by - a.by);
   if (best) return best;
-  const { found, ...tried } = yield* atHand(game, session, book, [h, ...others.filter((x) => x.id !== h.id)], kinds, worth);
+  const { found, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
   return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
