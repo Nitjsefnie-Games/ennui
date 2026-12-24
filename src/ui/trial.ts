@@ -149,8 +149,8 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
       return who ? { say: `${it} came to an end ${times(perNight([...by.values()].reduce((a, b) => a + b, 0)))} a night, and mostly it was ${name(who[0])} that had just done something.`, by: who[0] } : { say: `${it} hardly ever began.` };
     }
     default: {
-      // Of what is told, and done by nobody, the place itself knows best how it went.
-      if (need.of === 'tale') { const n = Math.round(nights.reduce((sum, x) => sum + x.came[i]!.n, 0) / nights.length); return amiss && { say: amiss(i, n) }; }
+      // Of what is told, and done by nobody, the place itself knows best how it went. It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
+      if (need.of === 'tale') { const n = nights.map((x) => x.came[i]!.n).sort((x, y) => x - y)[nights.length >> 1]!; return amiss && { say: amiss(i, n) }; }
       if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: 'It did not happen often enough.' };
       if (need.most === 0 && who) return { say: `${name(who[0])} does that, ${times(perNight(who[1]))} a night.`, by: who[0] };
       return many ? { say: `${capital(many)}: ${perNight(worst[1])} a night.` } : who ? { say: `Mostly it was ${name(who[0])}.`, by: who[0] } : undefined;

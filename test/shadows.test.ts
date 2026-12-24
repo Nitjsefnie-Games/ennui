@@ -405,6 +405,9 @@ test('no wish is spoilt by what the candle does, or by a habit that looks after 
   for (const by of ['bow', 'hand', 'jump', 'moth'] as const) {
     const play = { n: 4, mood: 'laugh' as const, row: [{ what: 'hen' as const, size: 0 as const, got: 'murmur' as const }, { what: by === 'hand' || by === 'moth' ? by : 'hen' as const, size: 2 as const, got: 'gasp' as const, by }] };
     for (const wish of WISHES) expect(wish.off?.(play) ?? false, `${wish.one}: ${by}`).toBe(false);
+    // Nor is a quiet end one that the candle has had the last word in.
+    const quiet = { ...play, row: [{ what: 'hen' as const, size: 0 as const, got: 'hush' as const }, play.row[1]!] };
+    expect(WISHES.find((x) => x.one === 'that ends quietly')!.is!(quiet), by).toBe(true);
   }
 });
 

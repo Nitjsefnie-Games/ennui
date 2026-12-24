@@ -1,4 +1,4 @@
-import { nightsHad } from '../../core/tasks.ts';
+import { nightsHad, often } from '../../core/tasks.ts';
 import type { TaleData, TaskSpec } from '../../core/types.ts';
 import type { Ember } from './rules.ts';
 
@@ -16,7 +16,6 @@ const [SUPPERS, THUMBS] = [15, 14];
 /** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 150. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
 const BARE = { '': 150, same: 150, bees: 75 } as const;
 const bare = (s: Ember): number | undefined => (BARE as Partial<Record<Ember['kind'], number>>)[s.kind];
-const often = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /** Nights that those on the wall ask for. */
 export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
@@ -62,7 +61,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
         : n === STRIKES - 1 ? 'It has struck twelve. Everybody has waited for one more, and so has whoever counts, who has looked for the number on the door frame and has not found it.'
         : n < STRIKES ? `It has struck ${n}. That is a time like any other, and they have gone to bed by it.` : `It has struck ${n}. At thirteen they held their breath. At fourteen somebody said that it only had a cough, and after that nobody has kept count, on either side of the wall.`),
       (_, n) => `It struck thirteen, and took its time over each. It was light for ${Math.round(n / 10)} of a hundred hours, and nobody can say of the others whether that was the clock.`,
-      () => 'It has struck thirteen, and the last of them is not over yet. They are standing in the street in the dark, and would like to know whether this is it.',
+      () => 'It has struck thirteen, and in the morning it was dark. They are standing in the street, and would like to know whether this is it.',
     ],
     stays: () => ({ p: 'ember', say: 'Over a door on the wall somebody has painted a clock. It has thirteen hours on it and no hands, since for that they have you.' }),
   },
@@ -70,7 +69,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   guests: {
     asks: (s, done, ctx) => (ctx.folded && nightsHad(ctx) >= 4 && 'thief' in s.guests.ends && 'fox' in s.guests.ends && done < 1 ? { n: 0 } : undefined),
     called: () => 'a night on which you have company',
-    say: () => 'It is about those who come to your candle at night. Down there they have made a list of what becomes of them here. The thief is taken out by its ear. The fox is shown a dog as tall as three houses. They would like you to have them in for once, as other people do: a place at the wick for every thief, and for the fox the small dog. It is so fond of that one.',
+    say: () => 'It is about those who come to your candle at night. Down there they have made a list of what can become of one here. A thief can be taken out by its ear. A fox can be shown a dog as tall as three houses. They would like you to have them in for once, as other people do: a place at the wick for every thief, and for the fox the small dog. It is so fond of that one.',
     needs: () => [
       { say: `thieves with a place at the wick, ${SUPPERS} at least`, of: 'tale', name: 'ember.joined', least: SUPPERS },
       { say: `dogs that are too small for the fox, ${THUMBS} at least`, of: 'tale', name: 'ember.thumb', least: THUMBS },
@@ -78,7 +77,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     ],
     well: () => 'They have all been. The thieves have eaten, and have given light for it. The fox has sat before the small dog, and neither of them has said a word all evening. There is a feather on the sill. It is meant kindly.',
     amiss: [
-      (_, n) => n === 0 ? 'Nobody has been asked to supper. They have all gone again, and one or two of them by the ear.' : `${n} of the thieves have had their supper. The others had to go again, or there was not enough in the dish for two, and then they have taken all of it, and the light as well.`,
+      (_, n) => n === 0 ? 'No thief has had a place at the wick all night, and that is what they talk about on the way home.' : `${n} of the thieves have had their supper. The others had to go again, or there was not enough in the dish for two, and then they have taken all of it, and the light as well.`,
       (_, n) => `The fox has seen the small dog ${n === 0 ? 'not once' : often(n)}. ${n === 0 ? 'It has asked after it at the door, and there was nobody, or there was something with teeth.' : 'All the other times it has waited for it, and the flame was so tall that something else came round the corner, or nobody had a hand free.'}`,
       () => 'They have all been, and in the morning it was dark. One of them must have put it out on the way home, so as not to wake you.',
     ],

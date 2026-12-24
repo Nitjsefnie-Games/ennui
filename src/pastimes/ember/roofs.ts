@@ -29,7 +29,7 @@ export const WISHES: readonly Wish[] = [
   { house: 2, who: 3, one: 'without a fright', off: (play) => things(play).some((x) => x.got === 'gasp'), least: 4, lamps: 1 },
   { house: 5, who: 10, one: 'that ends with what it began with', is: (play) => { const all = things(play); return all[0]?.what === all.at(-1)?.what && all.some((x) => x.what !== all[0]!.what); }, least: 5, lamps: 2 },
   { house: 1, who: 4, one: 'that is over before the soup is cold', off: ({ n }) => n > 4, least: 2, lamps: 2 },
-  { house: 4, who: 1, one: 'that ends quietly', is: ({ row }) => row.at(-1)?.got === 'hush', least: 4, lamps: 3 },
+  { house: 4, who: 1, one: 'that ends quietly', is: (play) => things(play).at(-1)?.got === 'hush', least: 4, lamps: 3 },
   { house: 0, who: 9, one: 'with the same thing in it all along', off: (play) => { const all = things(play); return all.some((x) => x.what !== all[0]!.what); }, least: 4, lamps: 1 },
   { house: 6, who: 7, one: 'at which nobody yawns', off: ({ row }) => row.some((x) => x.got === 'yawn' || !!x.bored?.length), least: 6, lamps: 1 },
 ];
