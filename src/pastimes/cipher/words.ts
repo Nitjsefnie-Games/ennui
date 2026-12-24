@@ -1,6 +1,7 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
-import { from, has, serial, when } from '../tongue.ts';
+import { from, has } from '../tongue.ts';
 import { IDEAS } from './ideas.ts';
+import { MADE } from './made.ts';
 import { sayIt, sayOut, the, type Idea, type Made, type Thing, type Word } from './tongue.ts';
 
 /** What is told of the words that there were none for. */
@@ -10,9 +11,11 @@ const idea = (d: TaleData): string => IDEAS[String(d.w)]?.tells ?? 'So there is 
 const W = (d: TaleData): string => cap(d.w ? sayIt(d.w as Word) : 'somebody');
 const by = (d: TaleData): string => (d.by ? the(d.by as Thing) : d.early ? 'somebody behind the wall' : 'somebody down there');
 const By = (d: TaleData): string => cap(by(d));
+/** The word, and what whoever is best at it makes of it. */
+const made = (d: TaleData): string => `“${W(d)}.” ${(MADE[String(d.w)] ?? '{By} does it.').replace('{By}', By(d)).replace('{by}', by(d))}`;
 
-/** For what there is no word, how they come to ask, and what is said when there is one. The easiest first. What nobody does is asked for behind the wall as well, before anybody has been below the floor. */
-export const WANTS: readonly (readonly [w: Made | Idea, asks: string, right: (d: TaleData) => string])[] = [
+/** For what there is no word, how they come to ask, and what is said when there is one. The easiest first. What nobody does is asked for behind the wall as well, before anybody has been below the floor. What one of them leads to is asked for `after` it, and at once when that has only just been found. */
+export const WANTS: readonly (readonly [w: Made | Idea, asks: string, right: (d: TaleData) => string, after?: Made | Idea])[] = [
   ['sleep+sing', 'They have cut “sleep” for years, down there, and it has never said anything about the noise. There is no word for “snore”.', (d) => `${By(d)} does it once for them, and everybody is awake. It goes into the stone at once.`],
   ['fire*water', 'Something is on the boil back there, and the lid goes up and down, and nobody is under it. There is no word for “steam”.', idea],
   ['rise+fall', 'Something small has come to the edge of the crack, gone up, come down, and gone up. They would like to put that on a stone, and there is no word for “hop”.', (d) => `${By(d)} goes up, comes down, and looks round as if it had been somewhere.`],
@@ -64,6 +67,32 @@ export const WANTS: readonly (readonly [w: Made | Idea, asks: string, right: (d:
   ['many*then', 'You do the same thing each time, and they have counted how many of those you have. There is no word for “habit”.', idea],
   ['me*sleep', 'There is a dent in it, and it smells of whoever it belongs to. There is no word for “pillow”.', idea],
   ['not*not', 'They have asked you something, and you have nodded. How does one write that? There is no word for “yes”.', idea],
+  ['me*rise', 'Since there has been a word for boredom somebody has opened their mouth very wide, and then the next one has, and then the chisel was put down. There is no word for “yawn”.', idea, 'me*me'],
+  ['sleep*me', 'It was only to be for a moment, with the head on a stone, they say, and now there is half a sentence printed on the cheek. There is no word for “nap”.', idea, 'me*rise'],
+  ['sleep*then', 'Nobody had meant to be asleep until now, and somebody would have to say so in time. There is no word for “alarm”. They are not sure that they want one.', idea, 'sleep*me'],
+  ['shrink*fire', 'Now they have a candle, and would like to know what one lights it with, and why whoever goes to get that takes so long. There is no word for “match”.', idea, 'fire*shrink'],
+  ['come*not', 'There is a chair on which nobody sits, and everybody walks round it. How does one say what is on it? There is no word for “absence”.', idea, 'shrink*fire'],
+  ['go*not', 'Somebody has sat beside that chair for quite a while by now, and cannot say why. There is no word for “loyalty”.', idea, 'come*not'],
+  ['sleep*not', 'One of them does it all night, and the other one lies beside them. There is no word for what the other one has. “Insomnia.”', idea, 'sleep+sing'],
+  ['sing*fire', 'It is on the boil once more, and has begun to say so, very low at first. Nobody wants to be the one who gets up. There is no word for “kettle”.', idea, 'fire*water'],
+  ['me*come', 'Everybody is awake by now, and they look at each other, and one of them would have to say something. There is no word for “hello”.', idea, 'not*sleep'],
+  ['cat*fire', 'It has begun to make a noise, and one can feel it in the legs of the chair. There is no word for “purr”.', idea, 'cat*me'],
+  ['become*bird', 'Somebody has knocked at that egg, from the inside, and is out, and looks at them as if they had promised something. There is no word for “fledgling”.', idea, 'bird*stone'],
+  ['fire*fall', 'One of the stars has come down. Somebody has wished for something quickly, and will not say what. There is no word for “meteor”.', idea, 'many*fire'],
+  ['door*then', 'They have gone to see who it was that knocked. There was nobody there, and then there was everybody. There is no word for “surprise”.', idea, 'come*door'],
+  ['tree*cat', 'Somebody else has moved in, just below the nest, and keeps very still. There is no word for “ambush”.', idea, 'tree*bird'],
+  ['cat*not', 'They have asked the cat about the jug as well. There is no word for what the cat has said. “Denial.”', idea, 'not*me'],
+  ['wind*bird', 'They would like to go up there as well, or at least to hold on to one end of it. There is no word for “kite”.', idea, 'rise+shrink'],
+  ['then*then', '“Soon,” they have been told. Then it was no longer soon, and they were told something else. There is no word for that. “Later.”', idea, 'then*come'],
+  ['cat*many', 'There was one kitten in that drawer. They have pulled it out a little further. There is no word for “litter”.', idea, 'cat*shrink'],
+  ['grow*water', 'The rain has stopped, and some of it has stayed, just in front of the door. Somebody small has stepped back to take a run at it. There is no word for “puddle”.', idea, 'fall*water'],
+  ['me*then', 'You have said goodbye, and they would like to know what comes after that. It is where you keep everything that you have not done, they say. There is no word for “tomorrow”.', idea, 'me*go'],
+  ['then*sleep', 'Somebody small has been told that the bell was for them. They have never heard anything so unjust, and there is no word for it. “Bedtime.”', idea, 'stone*sing'],
+  ['become*not', 'One of them was to give up a habit. They have a reason why not, another one for each day of the week. There is no word for “stubbornness”.', idea, 'many*then'],
+  ['sleep*cat', 'There is one, and there are two of them. The one has pulled, and then the other one has. There is no word for “blanket”.', idea, 'me*sleep'],
+  ['door*many', 'You have said yes, they say, but there were two questions. There is no word for “choice”.', idea, 'not*not'],
+  ['me*fall', 'Two of them have not asked what anything is called for some days, and have not finished a stone either. Somebody small says that there must be a word for that. “Love.”', idea, 'shrink+sleep'],
+  ['me*moon', 'One of those two has begun to look up while they carve, and what they carve has begun to rhyme. There is no word for “poet”.', idea, 'me*fall'],
 ];
 const asks = Object.fromEntries(WANTS.map(([w, x]) => [w, x]));
 const rights = Object.fromEntries(WANTS.map(([w, , x]) => [w, x]));
@@ -112,23 +141,30 @@ export const coinedTales: Readonly<Record<string, TaleSpec>> = {
   'word-said': { many: WORDS, say: [
     (d) => `“${W(d)}.” So that is what it comes to, the one on top of the other: ${by(d)} has done it before you had got to the end. ${d.early ? 'Behind the wall' : 'Below the floor'} somebody has stopped carving, to listen.`,
   ] },
-  coin: { many: WORDS, say: [
-    (d) => `“${W(d)}.” So that is a word. ${By(d)} has done it before anybody could ask what it means.`,
-    (d) => `They lay the one on the other, hold it up to the lamp, and read out: “${W(d)}.” ${By(d)} has understood it at once.`,
-    when((d) => !d.early, (d) => `“${W(d)}.” Down there somebody says it over a few times, to get used to it, and ${by(d)} has to do it each time.`),
-    when((d, { nth }) => !d.early && nth >= 3, (d) => `“${W(d)}.” There must be a word for everything, somebody says down there, if one only puts enough on top of it.`),
-    has('early', (d) => `“${W(d)}.” Behind the wall somebody says it over a few times, to get used to it, and ${by(d)} has to do it each time.`),
-    has('early', (d) => `“${W(d)}.” There must be a word for everything, somebody says behind the wall, if one only puts enough on top of it.`),
-  ] },
+  coin: { many: WORDS, say: [made] },
   'coin-known': { many: WORDS, say: [
     (d) => `“${W(d)}.” They have that one, they say. ${By(d)} does it again, and is a little bored by it.`,
     (d) => `“${W(d)}.” It still means the same. ${By(d)} has shown them.`,
+    (d) => `“${W(d)}.” ${By(d)} had begun before you had put down the second one.`,
+    (d) => `“${W(d)}.” ${By(d)} does it, more slowly, as one does it for somebody who has not understood.`,
+    (d) => `“${W(d)}.” ${By(d)} would like to know whether there is anything else that it could do for you.`,
+    has('tried', (d) => `“${W(d)}.” ${By(d)} has shown them that already, they say, and it was not that.`),
+    has('tried', (d) => `“${W(d)}.” They look from ${by(d)} to you. It has been no before, and it has stayed no.`),
   ] },
   idea: { many: WORDS, say: [(d) => `“${W(d)}.” ${idea(d)}`] },
   'idea-known': { many: WORDS, say: [
     (d) => `“${W(d)}.” They have that one, they say, and look for it, and hold it up.`,
     (d) => `“${W(d)}.” It has not changed since the last time.`,
     (d) => `“${W(d)}.” Everybody knows by now what comes then, and it comes.`,
+    (d) => `“${W(d)}.” You have had that one. It was better the first time, and it knows that.`,
+    (d) => `“${W(d)}.” Yes.`,
+    (d) => `“${W(d)}.” Somebody small has said it along with you. They have it by heart.`,
+    (d) => `“${W(d)}.” It has come out once more, and has bowed, and nobody had clapped.`,
+    (d) => `“${W(d)}.” They nod, a little sooner than the last time.`,
+    (d) => `“${W(d)}.” One can wear a word out like that, says somebody, and carries it back with both hands.`,
+    has('tried', (d) => `“${W(d)}.” You have tried that one, and it has not become the right one in the meantime.`),
+    has('tried', (d) => `“${W(d)}.” It was not that. They have looked once more, out of kindness, and it is not.`),
+    has('tried', (d) => `“${W(d)}.” They have kept that one lying on top, in case you were going to try it again.`),
   ] },
   'coin-none': { many: 'signs that came to nothing', say: [
     has('turned', (d) => `They have held it up to the light, and nobody can make anything of it. ${d.early ? 'Behind the wall' : 'Down there'} somebody has turned the two of them over, and has begun to nod.`),
@@ -136,6 +172,10 @@ export const coinedTales: Readonly<Record<string, TaleSpec>> = {
     () => 'You have found two that have nothing to say to each other. That is rare. They lie there back to back.',
     () => 'Nobody has ever needed a word for that. They have thought about it for quite a while, and are sorry.',
     () => 'It makes a sound, and that is all it makes. The cat has looked behind it.',
+    () => 'They have tried it from both sides. It is like a door that has been painted on.',
+    () => 'One of the two has got up again, and says that there must be some mistake.',
+    () => 'Somebody small says that it means something, and will not say what. They have asked. It means nothing.',
+    () => 'It was read out twice, and everybody has looked at somebody else.',
   ] },
   untold: { many: 'words that somebody had from you', say: [
     (d) => `${By(d)} has been at it by itself: “${sayIt(d.w as Word)}”. Nobody had told it to. It has that from you.`,
@@ -148,30 +188,8 @@ export const coinedTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `Two of them are talking, back there, and “${sayIt(d.w as Word)}” comes up as if it had always been a word.`,
   ] },
   'coin-right': { many: WORDS, say: [(d) => `“${W(d)}.” ${(rights[String(d.w)] ?? (() => 'That was it.'))(d)}`] },
-  'coin-head': { many: WORDS, say: [
-    (d) => `“${W(d)}.” ${By(d)} does it. It begins like that, they say, and then it goes on differently.`,
-    (d) => `“${W(d)}.” They have kept the first of the two, and have handed back what lay on it. ${By(d)} had done it for nothing.`,
-  ] },
-  'coin-tail': { many: WORDS, say: [
-    (d) => `“${W(d)}.” ${By(d)} does it. That is how it ends, they say. They would like to know how one gets there.`,
-    (d) => `“${W(d)}.” They have kept the second of the two. What was under it, they say, was something else.`,
-  ] },
-  'coin-turned': { many: WORDS, say: [
-    (d) => `“${W(d)}.” ${By(d)} does it, and they shake their heads. Then somebody down there has taken both of them, and is turning them over.`,
-    (d) => `“${W(d)}.” Those are the right two, they say. Only that what comes first there comes last.`,
-  ] },
-  'coin-near': { many: WORDS, say: [
-    (d) => `“${W(d)}.” ${By(d)} does it. There is something in that, they say, but not in that place.`,
-    (d) => `“${W(d)}.” One of the two they would like to keep, and put somewhere else. ${By(d)} waits to hear where.`,
-  ] },
-  'coin-other': { many: WORDS, say: [
-    (d) => `“${W(d)}.” ${By(d)} does it, and they look on with interest. No, they say. But it is a word, and they have put it with the others.`,
-    (d) => `“${W(d)}”, it turns out. Nobody had asked for that, and now they have it.`,
-    ...serial(
-      (d) => `“${W(d)}.” That is not it. Down there somebody small has laughed so much that they had to be taken outside, and there is no outside.`,
-      (d) => `“${W(d)}.” That is not it either. Somebody small has asked whether they could have it, then, and has been given it.`,
-    ),
-  ] },
+  // How near a wrong one comes is said where the riddle stands. These are in the stories of older saves.
+  ...Object.fromEntries(['head', 'tail', 'turned', 'near', 'other'].map((x): [string, TaleSpec] => [`coin-${x}`, { many: WORDS, say: [made] }])),
   want: { many: 'things that there was no word for', say: [(d) => asks[String(d.w)] ?? 'There is something down there that there is no word for.'] },
   'want-name': { say: [() => 'There is a word for everything in the yard, and one for you, at the head of every stone. Down there somebody has gone through all of them twice, by the lamp. There is none for whoever carves.'] },
   'name-you': { many: 'names that would not do', say: [() => 'There is you in that one. They are touched, one can hear it, and have handed it back. It was not supposed to be yours.'] },

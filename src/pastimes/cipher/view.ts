@@ -8,7 +8,7 @@ import type { View } from '../../ui/view.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
 import { isWornOut, leftBelow, PLACES, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
-import { canLay, SAID_ALOUD, sayJoined, sayThem, sayWant } from './coined.ts';
+import { canLay, SAID_ALOUD, sayFound, sayGuess, sayJoined, sayThem, sayWant } from './coined.ts';
 import { agrees, lineRead, lineSeen, reading, sayReading, SHELF, signsOf, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
 import { isDoing, isIdea, isJoined, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
 import { belowPage, newPile } from './under.ts';
@@ -59,7 +59,7 @@ export const cipherView: View = {
   now(life) {
     const s = state(life);
     if (owing(s)) return owing(s);
-    if (s.coined.want) return s.coined.want.w === 'name' ? 'Whoever carves is still waiting for a word for themselves.' : `They are still waiting for a word for “${sayIt(s.coined.want.w)}”, below the floor.`;
+    if (s.coined.want) return s.coined.want.w === 'name' ? 'Whoever carves is still waiting for a word for themselves.' : `They are still waiting to hear which two signs make “${sayIt(s.coined.want.w)}”, ${s.below.been > 0 ? 'below the floor' : 'behind the wall'}.`;
     const there = YARD.filter((w) => s.yard[w].n > 0);
     const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
     const asleep = there.filter((w) => !s.yard[w].awake && w !== 'door').map((w) => `the ${w}`);
@@ -86,7 +86,7 @@ export const cipherView: View = {
     const done = isDone(life, 'cipher');
     if (chiselled(s)) return `${done ? 'Everything on the wall has been said, but' : 'You have not read all that there is, and'} ${s.cut.row.length > 0 ? 'there is a line of your own on it that you have not finished' : 'there is room on it for one more line, and a chisel'}.`;
     if (leftBelow(s) !== '') return leftBelow(s);
-    if (s.coined.want) return s.coined.want.w === 'name' ? 'Somebody below the floor has looked for a word for themselves, and there is none.' : `Somebody below the floor would like a word for “${sayIt(s.coined.want.w)}”, and there is none yet.`;
+    if (s.coined.want) return s.coined.want.w === 'name' ? 'Somebody below the floor has looked for a word for themselves, and there is none.' : `Somebody ${s.below.been > 0 ? 'below the floor' : 'behind the wall'} would like to know which two signs make “${sayIt(s.coined.want.w)}”.`;
     if (s.coined.name && s.coined.visits === 0) return `Somebody is called ${sayIt(s.coined.name)} by now, and nobody has called them.`;
     if (done && s.below.been > 0 && s.below.lines.length < PLACES) return 'Everything on the wall has been said, and below the floor there is room for more of your habits on the one of your next life.';
     if (done) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';
@@ -237,10 +237,11 @@ export const cipherView: View = {
         redraw();
       };
       const found = s.coined.tried.length;
+      const riddle = sayGuess(s) !== '';
       return h('section', { class: `page own-page${lays ? ' lays' : ''}`, 'aria-label': 'Your words' },
         h('div', { class: 'laid', role: 'group', 'aria-label': 'What you are going to say' },
           h('div', { class: 'signs' }, ...(row.length > 0 ? row.map((x, i) => signButton(s, x, `row-${i}`, () => { row.splice(i, 1); redraw(); }, 'Take it out.'))
-            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, sayWant(s)) : h('p', { class: lays && last && happened(last).length > LONG ? 'note much' : 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
+            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, riddle && h('b', {}, 'A riddle. '), sayWant(s), riddle && h('span', {}, sayGuess(s))) : lays && sayFound(s) !== '' ? h('p', { class: 'want' }, sayFound(s)) : h('p', { class: lays && last && happened(last).length > LONG ? 'note much' : 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
           h('div', { class: 'ways' }, lays && h('button', { class: 'main lay', 'data-at': 'lay', 'aria-disabled': String(!two), onclick: () => (two ? lay() : host.hinder('It takes two signs for that, the one and then the other.')) }, two ? mark(row.join('*')) : false, 'One on the other', two && s.coined.want ? h('small', {}, s.coined.want.w === 'name' ? 'a name?' : `“${sayIt(s.coined.want.w)}”?`) : false),
             h('button', { class: lays ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
             been > 0 && h('button', { class: '', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
@@ -390,7 +391,7 @@ export const cipherView: View = {
         if (s.below.down !== (page === 'below')) [page, word] = [s.below.down ? 'below' : 'own', undefined];
         drawn = print;
         const said = s.book[0];
-        if (said && said.id !== last) [last, heard.textContent] = [said.id, happened(said)];
+        if (said && said.id !== last) [last, heard.textContent] = [said.id, `${happened(said)}${said.row.some(isJoined) && sayGuess(s) ? ` ${sayGuess(s)}` : ''}`];
         const light = document.getElementById('game')!.classList;
         const under = page === 'below';
         light.toggle('night', under ? s.below.lamp !== 'moon' : night);

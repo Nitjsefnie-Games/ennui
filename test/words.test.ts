@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
-import { canLay, laidOn, sayWant } from '../src/pastimes/cipher/coined.ts';
+import { type Coin, canLay, laidOn, sayFound, sayGuess, sayWant } from '../src/pastimes/cipher/coined.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { IDEAS } from '../src/pastimes/cipher/ideas.ts';
-import { VERBS } from '../src/pastimes/cipher/made.ts';
+import { MADE, VERBS } from '../src/pastimes/cipher/made.ts';
 import { cipher, reading, sayReading, STEPS, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, isIdea, isMade, makeTongue, parse, partsOf, sayIt, sayOut, signOf, wordOf, WORDS, wordsOf, type Word } from '../src/pastimes/cipher/tongue.ts';
 import { WANTS } from '../src/pastimes/cipher/words.ts';
@@ -96,10 +97,77 @@ test('what is wanted is for a word of either kind, and the page says how near a 
   expect(WANTS.filter(([w]) => isIdea(w)).length).toBeGreaterThan(15);
   let life = altered(before(), (s) => { s.coined.want = { w: 'fire*water', tries: [] }; });
   life = lay(life, 'water', 'fire');
-  expect(sayWant(of(life))).toContain('“Soup”: the right two, the wrong way round.');
+  expect(sayWant(of(life))).toBe('Which two signs make “steam”?');
+  expect(sayGuess(of(life))).toBe('Not “soup”: the right two, the wrong way round.');
   life = lay(life, 'fire', 'water');
   expect(now(life)).toContain('coin-right');
   expect(of(life).coined.want).toBeNull();
+  // It is said what it was for as long as nothing else has been found.
+  life = altered(life, (s) => { s.coined.asked.push('fire*water'); });
+  expect(sayFound(of(life))).toContain('“Fire” on “water” is “steam”.');
+  expect(sayFound(of(lay(life, 'cat', 'me')))).toBe('');
+});
+
+test('one riddle leads to another, soon after it and never before it', () => {
+  const found = (...tried: Coin[]) => altered(before(), (s) => { Object.assign(s.coined, { tried, asked: [...tried], found: 2, at: s.coined.time, night: s.coined.nights, name: 'moon+fire', visits: 1, want: null, up: 0 }); s.below.been = Math.max(1, s.below.been); });
+  const asked = (life: Life) => { for (let i = 0; i < 60; i++) { const { want } = of(life).coined; if (want) return { w: want.w, i }; life = pass(altered(life, everybody), 3); } return undefined; };
+  const plain = asked(found('stone*sing', 'sing+fall'));
+  const next = asked(found('sing+fall', 'me*me'));
+  expect(next!.w).toBe('me*rise');
+  expect(next!.i).toBeLessThan(plain!.i / 2);
+  expect(WANTS.find(([w]) => w === plain!.w)![3]).toBeUndefined();
+  // Each comes of one that is asked for as well, and before it.
+  WANTS.forEach(([w, , , after], i) => { if (after) expect(WANTS.findIndex(([x]) => x === after), w).toSatisfy((n: number) => n >= 0 && n < i); });
+});
+
+test('whatever somebody does by such a word has a sentence of its own, and a hand hears it once more after an hour, or where a friend had found it', () => {
+  expect(Object.keys(MADE).sort()).toEqual(Object.keys(VERBS).sort());
+  expect(new Set(Object.values(MADE)).size).toBe(64);
+  for (const [w, x] of Object.entries(MADE)) {
+    expect(x, w).toMatch(/\{[bB]y\}/);
+    expect(`“${VERBS[w]![0]}.” ${x}`.length, w).toBeLessThanOrEqual(150);
+  }
+  // A save from before that knew two of them, and has not told what they come to since.
+  const old = before();
+  expect(of(old).coined.said).toEqual({});
+  const [known] = of(old).coined.tried.filter((w) => isMade(w));
+  const [a, b] = partsOf(known!);
+  const first = lay(old, a, b);
+  expect(now(first)).toContain('coin');
+  const again = lay(pass(first, 9), a, b);
+  expect(now(again)).toContain('coin-known');
+  const later = altered(again, (s) => { s.voice.company += 2 * 3900; });
+  expect(now(lay(pass(later, 3), a, b))).toContain('coin');
+});
+
+test('a save from the middle of a hunt goes on with it, and tells what its words come to once more', () => {
+  const text = readFileSync(new URL('./saves/v23-pastime-7.json', import.meta.url), 'utf8');
+  const was = JSON.parse(text).life.pastimes.cipher as { v: number; s: Cipher };
+  expect(was.v).toBe(7);
+  const { life } = read(text, game.pastimes);
+  const { coined, voice } = of(life);
+  expect(coined).toEqual({ ...was.s.coined, said: {} });
+  expect(Object.keys(voice.told)).toEqual(Object.keys(was.s.voice.told));
+  expect(sayWant(of(life))).toContain('“sink”');
+  expect(sayGuess(of(life))).toBe('Not “nap”: neither is right.');
+  // The friend who had found it has read it, and whoever goes on from there has not.
+  expect(coined.tried).toContain('rise*cat');
+  expect(now(lay(life, 'rise', 'cat'))).toContain('idea');
+  expect(now(lay(life, 'fall', 'go'))).toContain('coin-right');
+  // What the Chronicle has kept of a wrong guess can be read still.
+  expect(sayTale({ at: 0, p: 'cipher', kind: 'coin-head', d: { w: 'rise+fall', by: 'bird' }, way: 1, w: 12, h: 0, card: 0 }, game.pastimes)).toMatch(/^“Hop.” The bird .*\.$/);
+});
+
+test('in a hunt no two guesses are answered in the same words', () => {
+  let life = altered(before(), (s) => { s.coined.tried = []; s.coined.want = { w: 'rise+shrink', tries: [] }; });
+  const heard: string[] = [];
+  for (const [a, b] of [['rise', 'go'], ['rise', 'sing'], ['rise', 'fall'], ['rise', 'me'], ['go', 'shrink'], ['fall', 'shrink'], ['rise', 'go'], ['rise', 'go'], ['rise', 'go'], ['rise', 'me'], ['rise', 'me'], ['rise', 'me']] as const) {
+    life = lay(pass(altered(life, everybody), 3), a, b);
+    const t = life.lately.findLast((x) => x.p === 'cipher' && x.at === life.now && /^(coin|idea)/.test(x.kind))!;
+    expect(t.quiet).toBeUndefined();
+    heard.push(sayTale(t, game.pastimes).replace(/^“[^”]*” /, '').replace(/[Tt]he (bird|cat|tree|door|moon|water)/g, 'who'));
+  }
+  expect(new Set(heard).size).toBe(heard.length);
 });
 
 test('what somebody has made turns up without them: somebody uses it, and it stands on a stone that was cut for whoever has come back', () => {

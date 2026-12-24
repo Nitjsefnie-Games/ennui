@@ -1,5 +1,5 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
-import { yes } from '../tongue.ts';
+import { byHand, HOUR, yes } from '../tongue.ts';
 import type { Cipher } from './rules.ts';
 import {
   clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, sayIt, saySentence, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
@@ -48,10 +48,12 @@ export interface Coined {
   just: { all: Clause[]; at: number } | null;
   /** When, in seconds of company, one of these words was last heard that nobody had told to be there. */
   heard: number;
+  /** Of which of them it has been told within the last hour what they come to, and when, as `Voice.company` has it. */
+  said: Partial<Record<Coin, number>>;
 }
 /** What two signs come to. */
 export type Coin = Made | Idea;
-export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0 });
+export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0, said: {} });
 
 /** So many of these words there are at a time. Whichever nobody has had a use for goes first. */
 export const ROOM_FOR = 5;
@@ -139,6 +141,15 @@ function shows(s: Cipher, ctx: Ctx, w: Coin): Body | undefined {
 
 /** Nobody has been below the floor yet, and whoever carves is still taken to be behind the wall. */
 const early = (s: Cipher): TaleData => yes({ early: s.below.been === 0 });
+/** What such a word comes to is told in its own sentence, and to a hand once more when an hour has gone by, or when a friend had found it. In between there is only what there is to say of any that is known. */
+export function tellsOf(s: Cipher, ctx: Ctx, w: Coin, weight: number, d: TaleData, known: boolean, right = false) {
+  const { said } = s.coined;
+  const now = s.voice.company;
+  const fresh = right || !known || (byHand(s, ctx) && now - (said[w] ?? -HOUR) >= HOUR);
+  if (fresh) s.coined.said = { ...Object.fromEntries(Object.entries(said).filter(([, at]) => now - at < HOUR)), [w]: now };
+  const of = isIdea(w) ? 'idea' : 'coin';
+  speak(s, ctx, right ? 'coin-right' : fresh ? of : `${of}-known`, weight, d);
+}
 /** Two signs have gone down through the crack, one on top of the other. */
 export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   const { coined } = s;
@@ -150,20 +161,12 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   const right = want?.w === w;
   keeps(s, ctx, w, right || !want);
   ctx.first('rule', `word-${w}`);
-  const d: TaleData = { w, by: by ?? '', ...early(s) };
-  // What somebody has found is worth more than that it was not what was wanted, and the page says that as well.
-  if (!right && isIdea(w)) {
-    if (want && want.w !== 'name') want.tries.push(w);
-    speak(s, ctx, known ? 'idea-known' : 'idea', 12, d);
-  } else if (!want || want.w === 'name') speak(s, ctx, known ? 'coin-known' : 'coin', 12, d);
-  else if (right) {
+  // What somebody has found is worth more than that it was not what was wanted: the page says that where the riddle stands.
+  tellsOf(s, ctx, w, right ? 14 : 12, { w, by: by ?? '', ...early(s), ...yes({ tried: want?.tries.includes(w) }) }, known, right);
+  if (right) {
     Object.assign(coined, { want: null, found: coined.found + 1, at: coined.time, night: coined.nights });
     coined.vogue = { d: w, left: VOGUE };
-    speak(s, ctx, 'coin-right', 14, d);
-  } else {
-    want.tries.push(w);
-    speak(s, ctx, `coin-${nearness(w, want.w)}`, 12, d);
-  }
+  } else if (want && want.w !== 'name') want.tries.push(w);
   if (isIdea(w)) happens(clause('', w));
   else if (by) happens(clause(by, w));
 }
@@ -202,7 +205,7 @@ export function comesTrue(s: Cipher, ctx: Ctx, c: Clause) {
   if (c.o === '' && !c.not) coined.vogue = { d: c.d, left: VOGUE };
   const others = YARD.filter((x) => x !== c.w && x !== 'fire' && up(s.yard, x));
   const by = others[ctx.roll(61, Math.max(1, others.length))];
-  if (isIdea(c.d)) speak(s, ctx, 'idea', 14, { w: c.d });
+  if (isIdea(c.d)) tellsOf(s, ctx, c.d, 14, { w: c.d }, false);
   else if (isMade(c.d)) speak(s, ctx, 'word-said', 14, { w: c.d, by: c.w, ...early(s) });
   else speak(s, ctx, 'true', 14, { w: c.w, d: c.d, o: c.o, ...yes({ by, many: c.many, one: isBody(c.w) && !c.many }) });
 }
@@ -245,7 +248,8 @@ function goesHome(s: Cipher, ctx: Ctx) {
   if (coined.line) return speak(s, ctx, 'home-again', 5, { w: coined.name });
   const w = coined.made.toSorted((a, b) => b.at - a.at)[0]?.w ?? 'rise+fall';
   const who = YARD.filter((x) => x !== 'fire' && present(s.yard, x))[0] ?? 'cat';
-  const [when, all] = [clause(present(s.yard, 'cat') ? 'cat' : who, w), [clause(coined.name as Named, 'come')]];
+  // An idea is nobody's to do, so whoever says it calls them.
+  const [when, all] = [clause(isIdea(w) ? '' : present(s.yard, 'cat') ? 'cat' : who, w), [clause(coined.name as Named, 'come')]];
   const signs = (c: Clause) => wordsOf(c, s.tongue).map((x) => signOf(s.tongue, x));
   coined.line = { row: [...signs(when), signOf(s.tongue, 'then'), ...signs(all[0]!)], says: { when, all, stray: [] } };
   ctx.first('rule', 'their-line');
@@ -287,7 +291,9 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number, ready: boolean):
     if (since >= WAITS && ctx.first('rule', 'waits')) ctx.tell('waits', 14, { w: coined.name });
     return undefined;
   }
-  if (coined.want || coined.step < 2 || since < (coined.found === 0 || coined.nights > coined.night ? SOON : PAUSE)) return undefined;
+  if (coined.want || coined.step < 2 || since < SOON) return undefined;
+  const next = nextWant(s);
+  if (since < PAUSE && coined.found > 0 && coined.nights <= coined.night && !next?.leads) return undefined;
   if (deep && !coined.name && coined.found >= ENOUGH) {
     if (coined.nights === coined.night && since < LONG) return undefined;
     coined.want = { w: 'name', tries: [] };
@@ -295,21 +301,43 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number, ready: boolean):
     ctx.tell('want-name', 16);
     return undefined;
   }
-  // Before anybody has been down there it is only heard through the wall what they have no word for.
-  const [w] = WANTS.find(([x]) => (deep || isIdea(x)) && !coined.asked.includes(x) && !coined.tried.includes(x) && partsOf(x).every((q) => s.words.includes(q))) ?? [];
-  if (!w) return undefined;
+  if (!next) return undefined;
+  const { w } = next;
   coined.asked.push(w);
   coined.want = { w, tries: [] };
   ctx.first('rule', coined.asked.length === 1 ? 'want' : `want-${coined.asked.length}`);
   speak(s, ctx, 'want', 13, { w });
   return undefined;
 }
-/** What whoever looks at their words is told of what there is none for, and of the last thing that was sent down for it. */
+/** What there is no word for next, and whether it comes of the last one that was found. */
+function nextWant(s: Cipher): { w: Coin; leads: boolean } | undefined {
+  const { asked, tried } = s.coined;
+  // Before anybody has been down there it is only heard through the wall what they have no word for.
+  const all = WANTS.filter(([x, , , after]) => (s.below.been > 0 || isIdea(x)) && !asked.includes(x) && !tried.includes(x) && (!after || tried.includes(after)) && partsOf(x).every((q) => s.words.includes(q)));
+  const last = asked.at(-1);
+  const leads = all.find(([, , , after]) => after !== undefined && after === last);
+  const [w] = leads ?? all[0] ?? [];
+  return w && { w, leads: !!leads };
+}
+/** The riddle that whoever looks at their words has before them: what there is no word for. */
 export function sayWant({ coined: { want } }: Cipher): string {
   if (!want) return '';
   if (want.w === 'name') return 'There is no word for whoever carves. Two things out of the yard, one on top of the other.';
+  return `Which two signs make “${sayIt(want.w)}”?`;
+}
+/** What came of the last guess at it. */
+export function sayGuess({ coined: { want } }: Cipher): string {
+  if (!want || want.w === 'name') return '';
   const last = want.tries.at(-1);
-  return `There is no word for “${sayIt(want.w)}”. ${last ? `“${cap(sayIt(last))}”: ${HOW[nearness(last, want.w)]}` : 'Two signs, one on top of the other, might do.'}`;
+  return last ? `Not “${sayIt(last)}”: ${HOW[nearness(last, want.w)]}` : 'Any two will do for a guess.';
+}
+/** What was found last, for as long as nothing else has been. */
+export function sayFound(s: Cipher): string {
+  const { want, asked, tried, found } = s.coined;
+  const last = asked.at(-1);
+  if (want || found === 0 || !last || tried.at(-1) !== last) return '';
+  const [a, b] = partsOf(last);
+  return `“${cap(sayIt(a))}” on “${sayIt(b)}” is “${sayIt(last)}”. That was it${nextWant(s) ? ', and they are looking for the next one' : ''}.`;
 }
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What two signs would be if one lay on top of the other, for whoever has laid them out: only what has been tried is known. */
@@ -324,7 +352,7 @@ function nearness(w: Coin, want: Coin): Near {
   const [[a, b], [x, y]] = [partsOf(w), partsOf(want)];
   return a === y && b === x ? 'turned' : a === x ? 'head' : b === y ? 'tail' : a === y || b === x ? 'near' : 'other';
 }
-const HOW: Readonly<Record<Near, string>> = { head: 'it begins like that.', tail: 'it ends like that.', turned: 'the right two, the wrong way round.', near: 'one of them, but not in that place.', other: 'neither of the two.' };
+const HOW: Readonly<Record<Near, string>> = { head: 'only the first is right.', tail: 'only the second is right.', turned: 'the right two, the wrong way round.', near: 'one is right, in the wrong place.', other: 'neither is right.' };
 /** What the page says of whoever carves, while there is something to say. */
 export const sayThem = ({ coined }: Cipher, now: number): string => (now < coined.up ? `${sayIt(coined.name as Named)} is up here, and so nobody carves.${unseen(coined)}` : '');
 const unseen = ({ met }: Coined): string => { const left = YARD.filter((w) => !met.includes(w)); return left.length === 0 || left.length === YARD.length ? '' : ` They have never seen ${left.map((w) => the(w)).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`; };
