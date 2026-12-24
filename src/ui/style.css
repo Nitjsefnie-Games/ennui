@@ -247,6 +247,10 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .habit.harm > summary .worth { color: #f08a6c; }
 .weighed { border: 1px solid var(--edge); border-radius: 10px; background: #0f0a06; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .weighed p { margin: 0; }
+/* What somebody wants most is a line of its own, in the words that they have chosen. */
+.wanted { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0 0 8px; color: var(--dim); }
+.wanted .in-full { color: var(--paper); }
+.wanted .in-full > span { min-height: 36px; border-color: var(--edge); }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .row { margin: 8px 0 2px; }
 /* Of many habits a few stand out, and the others are folded up by place. */
@@ -289,6 +293,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .kept-night.beaten > summary { color: var(--light); }
 .kept-night p { margin: 8px 0; }
 .asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
+.asleep:empty { display: none; }
 .asleep p { margin: 0; }
 .asleep div + div:not(.row) { margin-top: 10px; }
 .asleep .row { margin: 6px 0 0; }

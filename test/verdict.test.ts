@@ -68,7 +68,7 @@ test('a habit has one number: over its cards before it is kept, in the list afte
   judge(session);
   const after = verdictOf(game, session, session.life.habits.at(-1)!)!;
   // What it says, and whether it has a number at all, is the same as well.
-  const say = (v: Verdict) => [numberOf(v), sayVerdict(game, session.life, mine, v, 2)];
+  const say = (v: Verdict) => [numberOf(game, v), sayVerdict(game, session.life, mine, v, 2)];
   expect(after.odds).toEqual(before.odds);
   expect(say(after)).toEqual(say(before));
   expect(whole(tryAll(game, session))).toEqual(after.odds);
@@ -189,7 +189,7 @@ test('whoever is told to let one rest, or to change a word, has that tried on tw
   for (const { x, v } of words) if (v.word === 'change') expect(good(gain(session, habits, withDraft(session.life, v.way!.draft), SURE)), x.name).toBe(true);
   expect(sayAll(game, session)).toMatch(/^(Let|Change) .*\. The others can stay as they are\.$/);
   // Nobody is told of harm where nothing is to be done about it.
-  for (const { v } of words) if (v.word === 'leave') expect(numberOf(v)).not.toContain('−');
+  for (const { v } of words) if (v.word === 'leave') expect(numberOf(game, v)).not.toContain('−');
 });
 
 test('a habit without which there is less good of what somebody minds is left, whatever the number says, and that good is named', () => {
@@ -203,7 +203,7 @@ test('a habit without which there is less good of what somebody minds is left, w
   judge(session, on);
   const x = named(session, 'drowns');
   const v = verdictOf(on, session, x)!;
-  expect([v.word, v.odds.better, numberOf(v)]).toEqual(['leave', -1, '']);
+  expect([v.word, v.odds.better, numberOf(game, v)]).toEqual(['leave', -1, '']);
   const { many } = on.pastimes.get('ember')!.tales.drowned!;
   expect(v.minded[0]!.good).toBe(true);
   expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night with it, and (none|\\d+) without it\\. That weighs more than this: all in all most nights are worse with it, by \\d+\\.$`));
@@ -240,7 +240,7 @@ test('a verdict says what to do, on which card, and what for, people before what
   const odds = (by: number) => ({ better: Math.sign(by) as 1, by, changes: [{ p: 'ember', key: 'light', by, gone: false }] });
   const births = { say: 'births, 8 a night and 1 without it', good: true, of: 'hamlet.born', often: { say: 'births', was: 1, now: 8 } };
   const fewer = { say: 'fewer people', good: false, else: 'more people' };
-  const say = (more: Partial<Verdict>, most = 1) => { const y = v(more); return `${numberOf(y)} ${sayVerdict(game, life, x, y, most)}`.trim(); };
+  const say = (more: Partial<Verdict>, most = 1) => { const y = v(more); return `${numberOf(game, y)} ${sayVerdict(game, life, x, y, most)}`.trim(); };
   // Nobody has to ask whether that is what there is with it or without it.
   expect(say({ odds: odds(52) })).toBe('+5 Keep it. Without it: less light.');
   expect(say({ odds: odds(52), minded: [births] }, 2)).toBe('+5 Keep it. Births: 8 a night with it, and 1 without it. Without it: less light.');
@@ -359,7 +359,7 @@ test('one that rests or is only offered has the number and the words that the li
   session.send({ do: 'rest', id: x.id, on: true });
   judge(session);
   const after = verdictOf(game, session, session.life.habits.find((y) => y.id === x.id)!)!;
-  expect([numberOf(after), sayVerdict(game, session.life, x, after)]).toEqual([numberOf(before), sayVerdict(game, session.life, x, before)]);
+  expect([numberOf(game, after), sayVerdict(game, session.life, x, after)]).toEqual([numberOf(game, before), sayVerdict(game, session.life, x, before)]);
 });
 
 test('a habit that takes ennui says so where it is only listed, and how much it took in the last night as long as that is remembered', () => {

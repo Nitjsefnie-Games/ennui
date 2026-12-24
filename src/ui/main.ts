@@ -55,7 +55,8 @@ import { introduced } from './why.ts';
 import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { sayLuck } from './purpose.ts';
-import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
+import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { EARNED, isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -662,8 +663,8 @@ function showVerdict(x: Habit, back: () => void) {
   const key = (say: string, input: Input, main = false) => h('button', { class: main ? 'main' : undefined, onclick: () => { session.send(input); back(); refresh(); } }, say);
   const [book, at] = [bookOf(session), v.way?.at ?? (v.word === 'redo' && hurdle(x) || -1)];
   const [then, asked] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
-  open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${numberOf(v).startsWith('−') ? ' harm' : ''}` },
-    h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
+  open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${isBad(v) ? ' harm' : ''}` },
+    h('p', {}, h('b', { class: 'worth-number' }, numberOf(game, v)), sayVerdict(game, life, x, v, 2)),
     cards(game, life, x, at),
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { class: 'wide', onclick: () => showVerdict(other, () => showVerdict(x, back)) }, `Look at “${nameIn(game, life, other)}”`)] : []; }),
@@ -1068,7 +1069,7 @@ function showThanks() {
   const tell = () => {
     for (const x of unthanked(life)) {
       const v = verdictOf(game, session, x);
-      lines.get(x.id)!.textContent = v ? `${numberOf(v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
+      lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
     }
   };
   open('Say thank you', h('div', { class: 'on-offer' },
@@ -1182,7 +1183,7 @@ function asleep(x: Habit, back: () => void): HTMLElement {
   const tried = lateFold('Nobody has tried yet what comes of waking it.', 'cure two');
   cures.push({ draft: x, wakes: true, other() {}, tell(odds, what, _, against) {
     tried.tell(sayWaking(odds, what, 'it', against, sayLuck(game, odds)));
-    wake.hidden = odds.better < 0;
+    wake.hidden = isAgainst(odds);
   } });
   return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), tried.el);
 }
@@ -1199,10 +1200,10 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
   let did = 'did nothing';
   cures.push({ draft, tell(odds, what, idle, against) {
-    did = idle ? 'did nothing' : odds.better < 0 ? 'did harm' : odds.torn ? 'made some nights better, and some worse' : 'made little difference';
+    did = idle ? 'did nothing' : isAgainst(odds) ? 'did harm' : odds.torn ? 'made some nights better, and some worse' : 'made little difference';
     tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
-    if (odds.better < 0 || idle) offer(own, 'Write one yourself');
+    if (isAgainst(odds) || idle) offer(own, 'Write one yourself');
   }, other(found) {
     tried.tell(found ? sayFound(game, life, found) : `Nothing that the page tried did any good. The suggestion ${called(draft)} ${did}.`);
     offer(found?.draft ?? own, found ? 'See to it' : 'Write one yourself');
@@ -1376,6 +1377,9 @@ function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HT
 /** Milliseconds for which nobody can have read what they press. */
 const UNSEEN = 700;
 
+/** What the player wanted most when they left, as they said it. */
+const sayYouWanted = (): string => (session.wished ? `You wanted ${sayWanted(game, subjectOf(session.wished))}.` : '');
+
 /** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. */
 function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = [], lacks: readonly { p: string; say: string }[] = []): HTMLElement {
   const night = session.night();
@@ -1448,13 +1452,15 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     yield* judgeAll(game, session, (x) => { if (!x) mine.tell(); }, session.stayedAt);
     yield* findBetter(game, session, offered);
   };
-  const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); } mine.tell(book); hands?.tell(book); if (answered) kin.tell(book); };
+  const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); wanted?.tell(book); } mine.tell(book); hands?.tell(book); if (answered) kin.tell(book); };
   // Where there is nothing to begin with, as on a first morning, the story is told at once.
   const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
   const doing = h('p', {});
   const range = heads && lateFold('The page counts them through the night once more.', `finest${mineAt(session, heads.p).length > 0 ? ' two' : ''}`, doing);
-  const count = heads && h('section', { class: 'foremost' }, h('p', {}, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
+  /** What was wanted in the evening is answered first of all, and where it is not how many there are it has a line of its own. */
+  const wanted = story === night && !heads?.wanted ? wantedLast(game, session, before(session.life, story)) : undefined;
+  const count = heads && h('section', { class: 'foremost' }, h('p', {}, !!heads.wanted && `${sayYouWanted()} `, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
   let answered = false;
   const soon = function* (book: Book): Generator<void, void> {
     const how = heads && between(game, heads, book);
@@ -1484,7 +1490,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     range!.tell(say, true);
   };
   const page = h('div', { class: 'first-things' },
-    count, most || (!count && mine.count), !later && (finest || mine.finest),
+    wanted?.el, count, most || (!count && mine.count), !later && (finest || mine.finest),
     mine.deeds, (mine.deeds || (!later && !finest && mine.finest)) && numbers(),
     ...(plainly ? linesOf() : []),
     // What belongs together is read in one go.

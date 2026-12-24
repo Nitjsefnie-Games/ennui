@@ -134,7 +134,7 @@ smallest complete example.
   `putByElsewhere` ask all the others, so that nobody asks for two such things at a time. In the `can` of a deed that takes ennui a habit has to leave what `keptElsewhere` says: that is what is put by, and what the player keeps from all habits.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
   that a night called worse says why. It gives the number as its `parts`, each of them something to be seen there, and the core adds them up. `words` says
-  each part in two ways, for a night that had more of it and for one that had less: “more light”, “less light”. Each has to be true whenever the part is
+  each part in two ways, for a night that had more of it and for one that had less: “more light”, “less light”. The first is also what a player can say they want most, after “You want”, once there is some of it. Each has to be true whenever the part is
   larger or smaller, whatever else has changed: “grain for more of them”, where it is counted by the head. So a part depends on no other, and what a limit
   takes from all of them together (a barn that runs low, however many there are) is a part without a key, which is never named. It goes by what somebody sees who looks at the place at that moment, never by
   what comes back by itself alone, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which

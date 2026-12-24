@@ -31,7 +31,7 @@ const same = (a: Keepsake, b: Keepsake) => a.kind === b.kind && a.p === b.p && a
 /** What nights are with a habit and without it, for whoever may take it along: the same number and the same facts as in the list, and nothing of what is to be done about it. */
 export function sayKept(game: Game, life: Life, x: Habit, v: Verdict): string {
   if (side(game, v) === 0 && !v.purpose?.differs) return sayUndone(game, life, x.id, v) || sayLittle(v);
-  return `${numberOf(v)} ${sayFacts(game, life, x, v)}`.trim();
+  return `${numberOf(game, v)} ${sayFacts(game, life, x, v)}`.trim();
 }
 
 /** The end of a life: everything there is to keep, how much of it has been chosen, and what the rest has to say. */

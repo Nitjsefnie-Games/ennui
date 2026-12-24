@@ -6,9 +6,10 @@ import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
-import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, type Verdict, type Without } from './verdict.ts';
+import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
-import { capital, sayTime } from './words.ts';
+import { capital, sayTime, sayWhen } from './words.ts';
+import { isSameAsWish, sayWanted, sayWished, subjectOf } from './wish.ts';
 import { bookOf } from './worth.ts';
 
 /** So many stand out for the good they do. */
@@ -23,7 +24,7 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
     ...toDo(awake, verdict),
     ...awake.filter((x) => verdict(x)?.blamed),
     // Which are the best is known once all of them are.
-    ...(known.length === awake.length ? known.filter(({ v }) => v.odds.better > 0).sort((a, b) => b.v.odds.by - a.v.odds.by).slice(0, GOOD).map(({ x }) => x) : []),
+    ...(known.length === awake.length ? known.filter(({ v }) => weightOf(v) > 0).sort((a, b) => weightOf(b.v) - weightOf(a.v)).slice(0, GOOD).map(({ x }) => x) : []),
   ])];
 }
 
@@ -44,6 +45,8 @@ export interface Lot {
   good: readonly Habit[];
   /** It stands where somebody looks first: a place has something to say about it. */
   loud: boolean;
+  /** Each of them stands where it would stand without that, and is only named here. */
+  named?: true;
 }
 const LOUD = 2;
 /** Those that have done the same too often for one and the same place, by what it says to that. One alone says so itself. */
@@ -59,6 +62,15 @@ export function wornLots(game: Game, session: Session, verdict: (x: Habit) => Ve
     return all.length < LOUD ? [] : [{ key: `${kind.p}.${kind.kind}`, all, good, loud: true, say: `The ${game.pastimes.get(kind.p)!.name} has the same to say of ${all.length + good.length} of your habits: “${sayTale(tale!, game.pastimes)}”` }];
   });
 }
+/** Those that wait for the same thing and are together in the way of what is wanted, but for those of which something else is said already (`but`). */
+export function wishLots(game: Game, session: Session, but: readonly Habit[]): Lot[] {
+  const { wish, life } = session;
+  if (!wish) return [];
+  return lotsInTheWay(game, session).filter(({ all }) => !all.some((x) => but.includes(x))).slice(0, WAYS)
+    .map(({ all }) => ({ key: `wish ${all[0]!.when.p}.${all[0]!.when.key}`, all, good: [], loud: true, named: true as const, say: `${all.length} habits wait for the same thing, “${sayWhen(game, all[0]!.when, life).replace(/^When /, '')}”, and are together in the way of ${sayWanted(game, subjectOf(wish))}.` }));
+}
+/** So many of those lots are named. */
+const WAYS = 2;
 /** Of the others those whose work another one takes back at once, and those that never do anything on nights like this one. */
 export function quietLots(game: Game, session: Session, quiet: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Lot[] {
   const crossed = sparedOnes(game, session, verdict).filter((x) => quiet.includes(x));
@@ -70,17 +82,24 @@ export function quietLots(game: Game, session: Session, quiet: readonly Habit[],
   ];
 }
 /** What nights are without all of them, and what is to be done for it. Nothing is known of one alone but what it says itself. */
-export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined): string {
+export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined, life?: Life): string {
   if (all.length < 2) return 'It can rest.';
   if (!x) return 'The page goes through a few nights without them.';
-  const { odds, lost } = x;
+  const { odds, lost, wish } = x;
+  // What is wanted comes first, and what else it costs is said with it.
+  if (wish && life) {
+    const [other] = sayFor(game, odds.changes.filter((c) => c.p !== wish.of.p || c.key !== wish.part), odds.better);
+    const nights = odds.better === 0 ? '' : ` All in all most nights are ${odds.better > 0 ? 'better' : 'worse'} without them, by ${points(odds.by)}${other ? `: ${other}` : ''}.`;
+    const missed = lost.find((y) => !y.of || !isSameAsWish(wish, [y.of]));
+    return `${sayWished(game, life, wish, undefined, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${wish.way > 0 ? 'Some of them have to stay.' : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
+  }
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
   if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} Some of them have to stay.`;
   return `${odds.torn ? `All in all no difference is certain. ${odds.split ? saySplit(game, odds, undefined, 'without them') : ''}`.trim() : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
-export const quoteLot = (game: Game, lot: Lot, x: Without | undefined): string => quoted([lot.say, sayLot(game, lot, x), sayGoodOnes(lot)].filter(Boolean).join(' '));
+export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
@@ -198,11 +217,13 @@ export function skyline(places: readonly { all: readonly Habit[] }[]): { el: HTM
     el: h('div', { class: 'skyline', 'aria-hidden': 'true' }, ...places.map(({ all }) => h('div', { style: `flex-grow:${all.length};max-width:${all.length * 14}px` }, ...all.map((x) => marks.get(x))))),
     tell(verdict) {
       const known = [...marks].flatMap(([x, el]) => { const v = verdict(x); return v ? [{ el, v }] : []; });
-      const top = Math.max(1, ...known.map(({ v }) => Math.abs(v.odds.by)));
+      // What does something for a wish is held against its like, and everything else against the nights.
+      const much = ({ odds, wish }: Verdict) => (wish ? wish.by : Math.abs(odds.by));
+      const topOf = (v: Verdict) => Math.max(1, ...known.filter((y) => !y.v.wish === !v.wish).map((y) => much(y.v)));
       for (const { el, v } of known) {
-        el.className = v.odds.better > 0 ? 'good' : v.word === 'rest' || v.word === 'change' ? 'harm' : 'same';
+        el.className = weightOf(v) > 0 ? 'good' : v.word === 'rest' || v.word === 'change' || v.wish ? 'harm' : 'same';
         // Most of them are small beside the best, and are to be seen all the same.
-        el.style.setProperty('--much', String(Math.sqrt(Math.abs(v.odds.by) / top)));
+        el.style.setProperty('--much', String(Math.sqrt(much(v) / topOf(v))));
       }
     },
   };

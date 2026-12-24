@@ -10,6 +10,7 @@ import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, sai
 import { countedBy, helps, nameSubject, outweighs, sayLuck, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
+import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
 import { capital } from './words.ts';
 
 /** Milliseconds of each frame: the page that this stands on goes through the habits one by one meanwhile. */
@@ -26,16 +27,26 @@ export interface Clear {
   way: -1 | 0 | 1;
 }
 const inBrief = ({ say, was, now }: Often): string => `${now > was ? 'more' : 'fewer'} ${say.charAt(0).toLowerCase()}${say.slice(1)}`;
+/** What comes of an evening for what is wanted most, in the fewest words, and whether there is more of it (1) or less (-1). Nothing is said where that is not clear. */
+export interface Aim {
+  say?: string;
+  way: -1 | 0 | 1;
+}
 /** So many letters are one line on any phone. What is longer than that has nothing but its end cut off, and a number stands alone rather than with half a reason. */
 const LINE = 43;
 /**
- * What most nights make of everything that was changed in an evening, before anybody goes to bed, in one line. What is behind it says the rest. `n` is how many habits that was, and `clear` what is clearly another for it, what counts most first.
+ * What most nights make of everything that was changed in an evening, before anybody goes to bed, in one line. What is behind it says the rest. `n` is how many habits that was, `aim` what comes of it for what is wanted, which goes before all else, and `clear` what is clearly another for it, what counts most first.
  * A number has beside it what speaks against it, by its name, where there is room for that, and nothing where there is none. Where there is no number the first thing that is clear is the answer: that it goes either way is so only of the rest.
  */
-export function sayPromiseShort(n: number, { better, by, torn, split }: Pick<Odds, 'better' | 'by' | 'torn' | 'split'>, clear: readonly Clear[] = []): string {
+export function sayPromiseShort(n: number, { better, by, torn, split }: Pick<Odds, 'better' | 'by' | 'torn' | 'split'>, clear: readonly Clear[] = [], aim?: Aim): string {
   /** Whose doing it is can go without saying sooner than what it is. */
   const ways = (say: string): [string, string] => [`Your change${n === 1 ? '' : 's'}: ${say}.`, `${capital(say)}.`];
   const fits = (say: string) => ways(say).find((x) => x.length <= LINE);
+  if (aim) {
+    const all = better === 0 ? '' : `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
+    const says = aim.say ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say] : [all ? `not for what you want, ${better > 0 ? 'but' : 'and'} ${all}` : 'nothing clear for what you want'];
+    return says.map(fits).find((x) => x !== undefined) ?? ways(says.at(-1)!)[1];
+  }
   if (better === 0) { const say = clear[0]?.say ?? (!torn ? 'much the same' : split?.worse.n === 0 ? 'some nights better, none worse' : split?.better.n === 0 ? 'some nights worse, none better' : 'it goes either way'); return fits(say) ?? ways(say)[1]; }
   const said = `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
   return clear.filter((x) => x.way === -better).map((x) => fits(`${said}, but ${x.say}`)).find((x) => x !== undefined) ?? ways(said)[0];
@@ -62,8 +73,8 @@ export const clearOf = (minded: readonly Minded[], more?: Often, first?: Often, 
   ...(!first && minded.length === 0 && more ? [{ say: inBrief(more), way: 0 as const }] : []),
 ];
 /** The first of that which had a number: the morning gives it another one. */
-export const promisedIn = (minded: readonly Minded[], more?: Often, first?: Often): Clearly | undefined =>
-  [first, ...minded.map((x) => x.often && { ...x.often, of: [x.of!] }), minded.length === 0 ? more : undefined].flatMap((x) => (x?.of ? [{ say: x.say, of: x.of, was: x.was, now: x.now, ...(x.there && { there: true as const }) }] : []))[0];
+export const promisedIn = (minded: readonly Minded[], more?: Often, first?: Often, wanted?: Clearly): Clearly | undefined =>
+  wanted ?? [first, ...minded.map((x) => x.often && { ...x.often, of: [x.of!] }), minded.length === 0 ? more : undefined].flatMap((x) => (x?.of ? [{ say: x.say, of: x.of, was: x.was, now: x.now, ...(x.there && { there: true as const }) }] : []))[0];
 
 /**
  * Tries all of it on a few nights as long as the last one, whatever short breaks came after that, and keeps what they say as the promise of the evening. Before the first night a small number is not to be counted on, and is
@@ -73,6 +84,17 @@ export function* tryAll(game: Game, session: Session): Generator<void, Odds> {
   const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), ...both(game, session)));
   session.promises(saidOfOdds(lastNight(session.life)?.to ?? 0, odds));
   return odds;
+}
+/** What comes of the evening for what is wanted, or that it is not clear that anything does. Nothing where nothing in particular is wanted. */
+export const sayAim = (game: Game, { wish }: Pick<Session, 'wish'>, x: Wished | undefined): string => {
+  if (!wish) return '';
+  const clear = x && asClear(game, x);
+  return !x ? `For ${sayWanted(game, subjectOf(wish))} it makes no clear difference.` : clear ? sayOften(clear) : `${capital(sayMuch(game, x))}.`;
+};
+/** The same with its number, for the morning to answer. Of what nobody can count there is none. */
+function asClear(game: Game, x: Wished): Clearly | undefined {
+  const { counted } = game.pastimes.get(x.of.p)!.fares!;
+  return x.part !== undefined && !counted?.[x.part] ? undefined : { say: nameSubject(game, undefined, x), of: countedBy(x), was: x.was, now: x.now, wanted: true, ...(x.part !== undefined && { there: true as const }) };
 }
 /** This evening as it is, without anything that was changed in it, and with that. */
 function both(game: Game, session: Session): [Eve, Eve] {
@@ -92,19 +114,20 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
   const nights = (function* (): Generator<void, void> {
     const odds = yield* tryAll(game, session);
     const seconds = nightAhead(session);
+    const wished = yield* wishBetween(game, session, was, now);
     const [minded, more] = [mindedOf(game, session.life, seconds, was, now), moreSoFar(game, session.life, seconds, was, now)];
     const [only] = n === 1 ? changed(session.life.habits, evening) : [];
     // One that is gone is known as it was.
     const habit = only && [...now.habits, ...was.habits].find((x) => x.id === only.id);
     const purpose = habit && purposeSoFar(game, seconds, was, now, habit);
-    const first = mainly(game, session.life, purpose);
-    // What it is for is said once.
-    const others = minded.filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
+    const first = purpose && !isSameAsWish(wished, countedBy(purpose)) ? mainly(game, session.life, purpose) : undefined;
+    // What it is for is said once, and so is what is wanted.
+    const others = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
     const way = first ? helps(game, purpose!) : 0;
-    const clear = promisedIn(others, more, first);
+    const clear = promisedIn(others, more, first, wished && asClear(game, wished));
     if (clear) session.promises({ ...saidOfOdds(lastNight(session.life)?.to ?? 0, odds), clear });
-    all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way);
-    line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way)));
+    all.textContent = [sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way)].filter(Boolean).join(' ');
+    line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way), session.wish && (wished ? { say: sayMuch(game, wished), way: wished.way } : { way: 0 })));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

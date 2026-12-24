@@ -5,7 +5,7 @@ import type { Habit, HabitDraft } from '../core/types.ts';
 import { athome } from '../twists/past.ts';
 import { lateFold } from './late.ts';
 import type { Session } from './session.ts';
-import { inFrames, judgeWhole, numberOf, sayVerdict, type Verdict } from './verdict.ts';
+import { doesHarm, inFrames, judgeWhole, numberOf, sayVerdict, type Verdict } from './verdict.ts';
 
 /** What there is to do with something that is offered, where the list says of one that is there to keep it, and where it says to let it rest. */
 export type Answers = readonly [yes: string, no: string];
@@ -21,7 +21,7 @@ export function withIt(session: Pick<Session, 'life'>, draft: HabitDraft): { x: 
 }
 /** What the list says of one, for whoever has still to say whether they want it: first what to do, so that it stands there also where the rest is cut off. Of one that does nothing only that is said, since what it has done before now is not known here. */
 export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit, v: Verdict, [yes, no]: Answers): string => v.idle && v.word === 'leave' ? `${v.asked ? 'It does nothing' : 'Nothing calls it'} on nights like this one.`
-  : `${numberOf(v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it\./, yes).replace(/^Let it rest\./, no).replace(/^It can stay\./, 'It makes little difference.').replace(/^Nothing hangs on it\./, 'It makes no difference, with it or without it.')}`.trim();
+  : `${numberOf(game, v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it(?=[.,])/, yes.replace(/\.$/, '')).replace(/^Let it rest(?=[.,])/, no.replace(/\.$/, '')).replace(/^It can stay\./, 'It makes little difference.').replace(/^Nothing hangs on it\./, 'It makes no difference, with it or without it.')}`.trim();
 
 /** A line beside something that is offered, with the same number and the same words that it has in the list once it is there. Nothing where nobody can know. `work` finds out. */
 export function foretold(game: Game, session: Session, draft: HabitDraft, answers: Answers): { el: HTMLElement; work: Generator<void, void> } | undefined {
@@ -29,7 +29,7 @@ export function foretold(game: Game, session: Session, draft: HabitDraft, answer
   const { x, habits } = withIt(session, draft);
   const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
   const tell = (v: Verdict) => line.tell(sayOffered(game, session, x, v, answers));
-  return { el: line.el, work: (function* (): Generator<void, void> { tell(yield* judgeWhole(game, session, habits, x, (v) => { if (v.odds.better < 0) tell(v); })); })() };
+  return { el: line.el, work: (function* (): Generator<void, void> { tell(yield* judgeWhole(game, session, habits, x, (v) => { if (doesHarm(v)) tell(v); })); })() };
 }
 /** The same for a sheet on which nothing else is found out. */
 export function foretoldAlone(game: Game, session: Session, draft: HabitDraft, answers: Answers): HTMLElement | false {

@@ -53,10 +53,12 @@ export const isSameCount = (a: Subject, b: Subject): boolean => isCounted(a) && 
 export function timesOf(game: Pick<Game, 'pastimes'>, { of: { p }, shows = [], part }: Subject, { counts, parts }: Counted): number {
   return part === undefined ? shows.reduce((n, key) => n + (counts[`${p}.${key}`] ?? 0), 0) : headsIn(game, p, part, parts);
 }
+/** Of a part that nobody can count that is how much of it there is, in hundredths of what a place can come to. */
+const HUNDREDTH = 10;
 /** How many there are of what a part counts, on average over a night. */
 export function headsIn(game: Pick<Game, 'pastimes'>, p: string, part: string, parts: Counted['parts']): number {
   const all = parts[p]?.[part] ?? [];
-  return all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length) / game.pastimes.get(p)!.fares!.counted![part]!.each;
+  return all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length) / (game.pastimes.get(p)!.fares!.counted?.[part]?.each ?? HUNDREDTH);
 }
 /** So many more or fewer of them are worth a word: one alone comes and goes. */
 const HEADS = 1.25;
