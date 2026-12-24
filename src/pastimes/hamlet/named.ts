@@ -44,7 +44,7 @@ export const isCounting = (s: Hamlet): boolean => s.company - s.calendar.open < 
 export const wonders = (s: Hamlet): boolean => nameless(s) && (s.calendar.put > 0 || s.company - s.calendar.open < POLITE);
 /** What no habit touches. */
 export const setAside = (s: Hamlet): number => (nameless(s) ? s.calendar.put : 0);
-export const willAsk = (s: Hamlet): boolean => s.bucket.whose !== '' && s.calendar.open < 0;
+export const willAsk = (s: Hamlet): boolean => s.bucket.whose !== '' && s.calendar.open < 0 && s.calendar.days.length < MOST;
 /** Whose day it is, or whose it is tomorrow. */
 export const dayOf = (s: Hamlet, ahead = 0): Named | undefined => s.calendar.days.find((x) => x.on === (s.day + ahead) % YEAR);
 const dayIn = (d: Dead): number => (d.day ?? 12) % YEAR;
@@ -58,7 +58,7 @@ const bare = (s: Hamlet): boolean => s.grain < s.people.length * 30;
 const grownUps = (s: Hamlet): Person[] => s.people.filter((p) => p.trait !== 'goat' && p.at !== 'edge');
 const WAYS: Partial<Record<Trait, Way>> = {
   thrifty: { note: 'On that day nobody would eat anything. They would wrap it up.', keep: (s) => { s.grain += s.people.length * 10; } },
-  counts: { note: 'On that day they would count each other. Nobody would die in the week before it, so as not to be missing.', keep() {} },
+  counts: { note: 'On that day they would count each other. Nobody would die of old age in the week before it, so as not to be missing.', keep() {} },
   afraid: { note: 'On that day everybody would put a light outside. Some of the tallow is yours, and some of the wood is gone.', keep(s, ctx, counts) { s.fuel = Math.max(0, s.fuel - 30); if (counts) ctx.send('tallow', 200); } },
   hungry: { note: 'On that day everybody would have a second helping, if there is one, and be two days the younger for it.', keep(s) {
     if (bare(s)) return;

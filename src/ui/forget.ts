@@ -6,6 +6,7 @@ import type { Habit, Keepsake, Life } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
 import { byHeart, NUMBERS } from './ennui.ts';
+import { CAT } from '../twists/cat.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
 import { clashes, inFrames, judgeOne, numberOf, sayFacts, sayNeither, sayUndone, settled, side, type Verdict } from './verdict.ts';
@@ -124,7 +125,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     const of = new Map<string, Keepsake[]>();
     for (const k of mine?.all ?? []) of.set(k.p, [...(of.get(k.p) ?? []), k]);
     const done = (k: Keepsake) => life.habits.find((x) => String(x.id) === k.key)?.done ?? 0;
-    const order = [...life.deal, ...life.twists, MIND, OWN, HEART].filter((p) => of.has(p));
+    const order = [...life.deal, ...life.twists, MIND, OWN, HEART, CAT].filter((p) => of.has(p));
     list.replaceChildren(
       h('div', { class: 'row kinds', role: 'group', 'aria-label': 'What to look through' }, ...kinds.map((x) => h('button', {
         'aria-pressed': String(x.name === kind),

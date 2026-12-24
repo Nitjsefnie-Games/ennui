@@ -55,6 +55,8 @@ export interface Right {
   eager?: Tick;
   /** When it was last said that there is no more in spoiling something for a habit to put right. */
   fidget?: Tick;
+  /** What a hand has just spoilt once too often, until a habit has put it right. */
+  spoilt?: { at: Tick; p: string };
 }
 /** What tells a tale from the others of its moment. */
 export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string => JSON.stringify([p, kind, d]);
@@ -124,11 +126,16 @@ export const right: Room<Right> = {
 
   did(s, { h, cards, good, touches }, ctx) {
     if (!h) {
-      if (!good && ctx.now - (s.fidget ?? -FIDGETS) >= FIDGETS && isSpoiling(ctx.mind!.life, cards[0]!.p)) {
+      const [{ p, args }] = cards as [DoCard];
+      if (!good && Object.keys(args).length === 0 && isSpoiling(ctx.mind!.life, p)) s.spoilt = { at: ctx.now, p };
+      return hurries(s, ctx, cards);
+    }
+    if (s.spoilt && good && s.spoilt.at === ctx.now && h.when.p === s.spoilt.p) {
+      delete s.spoilt;
+      if (ctx.now - (s.fidget ?? -FIDGETS) >= FIDGETS) {
         s.fidget = ctx.now;
         ctx.tell('spoilt', 12);
       }
-      return hurries(s, ctx, cards);
     }
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
