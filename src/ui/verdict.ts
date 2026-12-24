@@ -487,6 +487,8 @@ export function* judgeWhole(game: Game, session: Session, habits: readonly Habit
   tell(worth);
   return settled({ ...worth, ...(yield* clashes(game, session, habits)).get(x.id), ...(doesHarm(worth) ? yield* wordFor(game, session, habits, x, worth) : { word: 'leave' as const }) });
 }
+/** By its number: whoever was named a while ago has done something since, and is no longer the very same object. */
+const isAmong = (all: readonly Pick<Habit, 'id'>[], { id }: Pick<Habit, 'id'>): boolean => all.some((x) => x.id === id);
 /** What comes of waking these all at once. It stays said for the evening, whatever is changed beside them, like the number of a habit. */
 export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): Generator<void, Told> {
   const [{ life }, { waking }] = [session, courtOf(game, session)];
@@ -494,7 +496,7 @@ export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): G
   const known = waking.get(key);
   if (known) return known;
   const eve = tonight(game, session);
-  const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: life.habits.map((x) => (all.includes(x) ? { ...x, on: true } : x)) }];
+  const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: life.habits.map((x) => (isAmong(all, x) ? { ...x, on: true } : x)) }];
   const odds: Told = { ...asTold(life, yield* oddsBetween(game, nightAhead(session), ...both)), wish: yield* wishBetween(game, session, ...both) };
   waking.set(key, odds);
   return odds;
@@ -524,7 +526,7 @@ export function* ifWithout(game: Game, session: Session, all: readonly Habit[]):
   if (known) return known;
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
-  const [without, has]: [Eve, Eve] = [{ life: eve, habits: life.habits.filter((x) => !all.includes(x)) }, { life: eve, habits: life.habits }];
+  const [without, has]: [Eve, Eve] = [{ life: eve, habits: life.habits.filter((x) => !isAmong(all, x)) }, { life: eve, habits: life.habits }];
   const odds = asTold(life, yield* oddsBetween(game, seconds, has, without));
   const minded = mindedOf(game, life, seconds, without, has);
   const found = { odds, minded, lost: minded.filter((x) => x.good), wish: yield* wishBetween(game, session, without, has) };
