@@ -8,7 +8,7 @@ import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
-import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { isOutdatedPromise, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { asClearly, countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
@@ -174,14 +174,14 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
   const watch = () => {
     const at = setInterval(() => {
       if (!line.el.isConnected || session.evening !== evening) return clearInterval(at);
-      if (document.hidden || session.promise !== undefined) return;
+      if (document.hidden || !isOutdatedPromise(session)) return;
       clearInterval(at);
       line.tell('Things have changed since. The page tries what you have changed on a few nights like this one again.');
       ask();
     }, 1000);
   };
   // What has been read stays so until something is changed, or lent.
-  if (promise?.say && !!promise.lent === !!lentTonight(session.life)) {
+  if (promise?.say && !isOutdatedPromise(session) && !!promise.lent === !!lentTonight(session.life)) {
     all.textContent = inFull.get(promise) ?? '';
     line.tell(promise.say, all.textContent !== '' || n > 1);
     watch();

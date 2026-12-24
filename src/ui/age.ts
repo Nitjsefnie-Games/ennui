@@ -74,12 +74,16 @@ export const askingOf = (game: Pick<Game, 'pastimes'>, eve: Life, habits: readon
 /** What has become of those beside it, by the first that is another one: `was` are all habits that there were. */
 function sayBeside(game: Game, life: Life, was: readonly Habit[] | undefined, habits: readonly Habit[], x: Habit): string {
   const [then, now] = [was ? besides(was, x) : [], besides(habits, x)];
-  const [other, gone, more] = [now.filter((y) => then.some((z) => z.id === y.id && cardsOf(z) !== cardsOf(y))), then.filter((y) => !now.some((z) => z.id === y.id)), now.filter((y) => !then.some((z) => z.id === y.id))];
+  const isIn = (all: readonly Habit[], y: Habit) => all.some((z) => z.id === y.id);
+  // One that was written for another place has other words, and has neither come nor gone.
+  const stays = (y: Habit) => habits.some((z) => z.id === y.id && z.on) && !!was?.some((z) => z.id === y.id && z.on);
+  const other = [...now, ...then.filter((y) => !isIn(now, y))].filter((y) => stays(y) && cardsOf(was!.find((z) => z.id === y.id)!) !== cardsOf(habits.find((z) => z.id === y.id)!));
+  const [gone, more] = [then.filter((y) => !isIn(now, y) && !stays(y)), now.filter((y) => !isIn(then, y) && !stays(y))];
   const n = other.length + gone.length + more.length;
   const name = (y: Habit) => `“${nameIn(game, life, y)}”`;
   const others = n > 1 ? `, and ${n === 2 ? 'one more change' : `${n - 1} more changes`}` : '';
   if (!was || n === 0) return 'From before other habits were changed.';
-  return `From before ${other[0] ? `${name(other[0])} had other words` : gone[0] ? `${name(gone[0])} ${habits.some((y) => y.id === gone[0]!.id) ? 'was laid to rest' : 'was gone'}` : `${name(more[0]!)} was ${then.length > 0 && was.some((y) => y.id === more[0]!.id) ? 'awake' : 'there'}`}${others}.`;
+  return `From before ${other[0] ? `${name(other[0])} had other words` : gone[0] ? `${name(gone[0])} ${habits.some((y) => y.id === gone[0]!.id) ? 'was laid to rest' : 'was gone'}` : `${name(more[0]!)} was ${isIn(was, more[0]!) ? 'awake' : 'there'}`}${others}.`;
 }
 /** Why the number that was asked of that is not of now, beside these `habits`: nothing where it is. `was` are all that there were then, where that is known, and `since` is when a place became another one for good. */
 export function ageOf(game: Game, life: Life, habits: readonly Habit[], x: Habit, of: Asking | undefined, was?: readonly Habit[], since = -Infinity): Age | undefined {
