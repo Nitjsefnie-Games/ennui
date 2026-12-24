@@ -14,6 +14,9 @@ export interface Hunger {
   /** What they have been told it comes from, and how many times it had come to that by then. */
   why: Why | '';
   told: number;
+  /** Since which day they have lived by it, and whether it has been said what came of that. */
+  since: number;
+  weighed: boolean;
   /** The days on which the Field gives so many tenths of what it would, for the seed that was eaten, or was not. */
   sown: { from: number; till: number; of: number };
   /** Days since anybody went without, with somebody there. */
@@ -22,8 +25,9 @@ export interface Hunger {
   goat: number;
 }
 export type Why = 'mouths' | 'hands' | 'winter' | 'goat';
-export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, sown: { from: 0, till: 0, of: 10 }, fed: 0, goat: -99 });
+export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, goat: -99 });
 
+const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 /** What they were told, as they repeat it. */
 const SAID: Record<Why, string> = { mouths: 'there were too many of them', hands: 'too few of them dug', winter: 'it was the winter', goat: 'it was the goat' };
 export const saidWhy = (why: Why | ''): string => (why === '' ? '' : SAID[why]);
@@ -63,9 +67,9 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
     () => '“It is the goat,” you said. The goat did not deny it. From now on, whenever the grain runs low, it is sent out to the post to see to it. It has been told that it knows what it did.',
   ] },
   'why-went': { many: 'springs in which they went to the Field by themselves', say: [
-    (d) => `The snow has gone, and ${d.n} of them have gone to the Field without being told. ${d.from ? `At ${d.from} the door is still open.` : 'They had put the spades by the bed.'}`,
-    (d) => `They have counted the empty bowls, and ${d.n} have gone to the Field over it. You had said so once. They have not needed to hear it again.`,
-    from(3, (d) => `${d.n} to the Field, by themselves, as in every spring. It has become a sort of holiday, with work in it.`),
+    (d) => `The snow has gone, and ${d.n} of them ${d.n === 'one' ? 'has' : 'have'} gone to the Field without being told. ${d.from ? `At ${d.from} the door is still open.` : `${d.n === 'one' ? 'The spade had stood' : 'They had put the spades'} by the bed.`}`,
+    (d) => `They have counted the empty bowls, and ${d.n} ${d.n === 'one' ? 'has' : 'have'} gone to the Field over it. You had said so once. They have not needed to hear it again.`,
+    from(3, (d) => `${cap(d.n)} to the Field, by themselves, as in every spring. It has become a sort of holiday, with work in it.`),
   ] },
   'why-bed': { many: 'winters spent in bed', say: [
     () => 'It is snowing. They have shut the doors, blown on the fire, and gone to bed. They will be up again when there is something to be up for.',
@@ -77,13 +81,17 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
     () => 'The goat was sent out over the grain. It came back in the morning with some of it, and would not say whose.',
     from(3, () => 'The goat has gone to the post before anybody had told it. The grain was low. It has begun to keep an eye on that.'),
   ] },
+  'why-worth': { many: 'times that they went over what you had said', say: [
+    (d) => `It is a year since you said that ${d.was}, and ${d.who} has gone over it. ${d.so}`,
+    (d) => `They have lived for a year by what you said. ${d.so} ${d.who} thought that you might like to know.`,
+  ] },
   fed: { say: [
     (d) => `It has been a whole year, with a winter in it, and nobody has gone without. ${d.who} noticed it first, and did not like to say so. They have taken the stone out of the soup and put it on the Hill, with a date on.`,
   ] },
   fewer: { many: 'times that there were a good many fewer of them', help: () => '', bad: true, say: [
     (d) => `They have counted themselves, and there are ${d.n}. In ${d.year} there were ${d.most}. Nobody had said anything. It was never more than one at a time.`,
     (d) => `There are ${d.n} of them round the table, and it was made for ${d.most}. They have all moved up to one end of it, so that it does not show.`,
-    has('bowls', (d) => `There were ${d.most} of them, in ${d.year}, and there are ${d.n}. They still put out all the bowls. ${d.bowls} of them get filled.`),
+    has('bowls', (d) => `There were ${d.most} of them, in ${d.year}, and there are ${d.n}. They still put out all the bowls, and fill ${String(d.bowls).toLowerCase()}.`),
   ] },
   thinly: { many: 'people sent to where there was room, and not to where there was bread to be made', say: [
     (d) => `${d.who} was sent to ${d.at}, since that was the emptiest place. That was well said, as long as there were fewer places. There are ${d.places} now, and one of them makes the bread. They miss ${d.who} in the Field.`,

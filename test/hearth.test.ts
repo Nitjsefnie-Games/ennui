@@ -76,7 +76,7 @@ test('a village from before that was told apart knows which habit had done more 
   expect(village(days(life, 30)).day).toBe(was.day + 30);
 });
 
-test('that they are getting fewer is said for as long as they are, with how long that takes and what would help most, and not after that', () => {
+test('that they are getting fewer is said for as long as they are, with what would help most, and not after that', () => {
   const life = town([...of('field', 1), ...of('hill', 4), ...of('school', 4)]);
   const s = village(life);
   expect(wanes(s)).toBeUndefined();
@@ -86,7 +86,7 @@ test('that they are getting fewer is said for as long as they are, with how long
   const help = helps(s, 700)!;
   expect(help).toMatchObject({ to: 'field', over: true });
   expect(help.who.length).toBeGreaterThan(1);
-  expect(sayWanes(s, 10, 700)).toMatch(/^Nine of them, and there were fifteen\. (Two|Three) more in the Field would help most\. At this rate it is four in ten days\.$/);
+  expect(sayWanes(s, 700)).toMatch(/^Nine of them, and there were fifteen\. Why\? (Two|Three) more in the Field would help most\.$/);
   // Each press sends one, until a bowl is over for a child.
   let now = life;
   for (let i = 0; i < 5; i++) {

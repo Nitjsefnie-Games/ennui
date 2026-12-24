@@ -1,5 +1,6 @@
 import { folk, HANDFUL, isAble, mayStand, rooted, season, spelt, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Remedy } from './short.ts';
+import { because } from './since.ts';
 import { isFewer, later, moved, table } from './table.ts';
 
 /** From so few on somebody comes by every day, and there are hardly ever fewer. */
@@ -53,13 +54,12 @@ export function sayHelp(s: Hamlet, light: number): string {
 }
 const heads = (s: Hamlet): string => `${spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())} of them`;
 const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);
-/** On the page, for as long as it goes on: what helps before what is to come, since a phone has room for three lines or four. */
-export const sayWanes = (s: Hamlet, days: number, light: number): string => {
-  const help = sayHelp(s, light);
-  return `${heads(s)}, and there were ${spelt(s.most.n)}. ${help && `${help} `}At this rate it is ${spelt(LEAST)} in ${inDays(days)}.${help ? '' : ' Why?'}`;
-};
-/** The same in few words, where something else is lacking as well and leads to what can be done about it. */
-export const sayFewer = (s: Hamlet, days: number): string => `${heads(s)}, and at this rate ${spelt(LEAST)} in ${inDays(days)}. Why?`;
+/** What becomes of them if it goes on like that, for whoever has pressed what the page says. */
+export const sayRate = (days: number): string => `At this rate it is ${spelt(LEAST)} in ${inDays(days)}.`;
+/** On the page, for as long as it goes on: what they are fewer for, and what helps, since a phone has room for three lines or four. */
+export const sayWanes = (s: Hamlet, light: number): string => `${sayFewer(s)} ${sayHelp(s, light)}`.trim();
+/** The same where something else is lacking as well and leads to what can be done about it. */
+export const sayFewer = (s: Hamlet): string => `${heads(s)}, and there were ${spelt(s.most.n)}. ${because(s) || 'Why?'}`;
 
 /** What can be pressed for it: one of them at a time. */
 export function sends(s: Hamlet, light: number): Remedy[] {
