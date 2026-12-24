@@ -1880,7 +1880,7 @@ export const bazaar: Pastime<Bazaar> = {
         const place = carries(s, args.what ?? '', (i) => kept(s, i));
         const thing = s.table[place]!;
         const good = carry(s, ctx, place, lacking(s, s.over!.card.gives));
-        if (ctx.habit !== 0 && good) gives(s, ctx, thing, { who: 'the table across the road', id: -1, paid: [s.over!.card.gives] });
+        if (ctx.habit !== 0 && good) gives(s, ctx, thing, { who: 'whoever keeps the other table', id: -1, paid: [s.over!.card.gives] });
         ready(s, ctx);
         return good;
       },

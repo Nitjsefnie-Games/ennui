@@ -1114,6 +1114,44 @@ describe('what a habit gives away of a hand’s while they look elsewhere', () =
     expect(at(after).snatch!.kind).toBe('cow');
     expect(panel(after)).toContain('Gone as well: wool, to Oda.');
   });
+  test('nobody gets what was given for it before they have said something about it, also once they are back', () => {
+    const drum = (life: Life) => { const next = structuredClone(life); stands('egg', 'drum', 95)(at(next)); return game.step(next, { do: 'write', habit: { ...act('drum'), name: 'Give a drum' } }); };
+    const back = looks(drum(gone()), 12);
+    expect(lies(back)).toContain('drum');
+    expect(canReturn(at(back))).toBe(true);
+    expect(lies(looks(does(back, 'letgo', { what: 'cow' }), 12))).not.toContain('drum');
+    // Whoever goes for the night in between holds up nothing by it, although the one who has the cow keeps what came of it for somebody to tell.
+    const night = drum(gone());
+    expect(at(night).known).not.toContain('cow');
+    expect(lies(pass(night, 7200))).not.toContain('drum');
+  });
+  test('what can still be had back comes before what was better and cannot any more', () => {
+    const late = structuredClone(other(gone(), 700));
+    expect(canReturn(at(late))).toBe(false);
+    Object.assign(at(late), { guests: [] });
+    stands('egg', 'ring', 97)(at(late));
+    const life = other(game.step(late, { do: 'write', habit: { ...act('ring'), name: 'Give a ring' } }), 8);
+    expect(at(life).snatch).toMatchObject({ kind: 'ring', open: true });
+    expect(canReturn(at(life))).toBe(true);
+    expect(goneAsWell(at(life)).map((x) => x.kind)).toEqual(['cow']);
+  });
+  test('a line about somebody at the bend is not said once they have gone on', () => {
+    const { so } = bazaar.tales['gone-away']!;
+    const life = gone();
+    const { d } = life.lately.findLast((x) => x.kind === 'gone-away')!;
+    expect(d.waits).toBe(1);
+    expect([so!(at(life), d), so!(at(other(life, 700)), d)]).toEqual([true, false]);
+  });
+  test('before their eyes something large is asked about however long it had lain there', () => {
+    const goes = (kind: Kind) => {
+      const life = known(pencil([kind, 'wool'], {}, (s) => { s.roads = ['village']; Object.assign(s.table[0]!, { since: s.n - 99, gift: true }); s.snatch = { kind: 'egg', who: 'Bram', id: 1, paid: [], why: 'hand', got: 0, at: s.n - 60, said: { hand: s.n - 60 }, open: false }; }));
+      stands('drum', kind)(at(life));
+      return looks(game.step(life, { do: 'write', habit: act(kind) }), 4);
+    };
+    expect(isOpen(at(goes('cow')))).toBe(true);
+    expect(sayTaken(at(goes('cow'))).join(' ')).not.toContain('only just');
+    expect(isOpen(at(goes('hen')))).toBe(false);
+  });
   test('of a night it is only said, nobody waits, and the morning begins with it', () => {
     const life = gone(false);
     expect(at(life).lost.map((x) => x.kind)).toEqual(['cow']);

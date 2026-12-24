@@ -1,6 +1,7 @@
 import type { Ctx, DeedSpec, TaleSpec, Tick } from '../../core/types.ts';
 import { has } from '../tongue.ts';
 import { GOODS, type Kind, type Quality } from './goods.ts';
+import { isLarge, isTheirs } from './lost.ts';
 import type { Bazaar, Thing } from './rules.ts';
 import { check, isLike, sortOf } from './signs.ts';
 import { ASKED, tell } from './tongue.ts';
@@ -23,6 +24,8 @@ export interface Snatch {
   at: number;
   said: Record<string, number>;
   open: boolean;
+  /** It had lain there for a while: only what is large is asked about then. */
+  old?: true;
   /** The habit that has given it away, by its number. It is missing in a save from before anybody wrote that down. */
   by?: number;
   /** Nobody has looked at the table since: whoever keeps it was on another page, or was not there at all. Until when somebody waits at the bend for them. */
@@ -42,15 +45,18 @@ const endsRow = (s: Bazaar, kind: Kind): boolean => { const { aim, wet, got } = 
 /** Whether what is gone has ended one, and the same sentence stands there still. */
 const hasEnded = ({ snatch, signs }: Bazaar): boolean => sortOf(signs.aim) === 'for' && snatch!.said[signs.aim] === snatch!.at;
 /** What a hand was after with that thing, and by which name that is remembered. */
-const after = (s: Bazaar, { kind, gift, since }: Thing): { why: Snatch['why']; key: string } | undefined =>
-  (gift && s.n - since < LATELY ? { why: 'hand', key: 'hand' } : endsRow(s, kind) ? { why: 'row', key: s.signs.aim } : undefined);
+const after = (s: Bazaar, thing: Thing): { why: Snatch['why']; key: string } | undefined => {
+  const { kind, gift, since } = thing;
+  const lately = gift && s.n - since < LATELY;
+  return lately || (isTheirs(thing) && isLarge(kind)) ? { why: 'hand', key: 'hand' } : endsRow(s, kind) ? { why: 'row', key: s.signs.aim } : undefined;
+};
 /** A habit has given this away, and somebody is looking. */
 export function snatched(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' | 'id' | 'paid'>) {
   const it = after(s, thing);
   const said = Object.fromEntries(Object.entries(s.snatch?.said ?? {}).filter(([, at]) => s.n - at < AGAIN));
   // A row that is gone is said each time: it takes a while until there is one again.
-  if (!it || isOpen(s) || (it.why !== 'row' && it.key in said)) return;
-  s.snatch = { kind: thing.kind, ...by, why: it.why, by: ctx.habit, got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n, ...(endsRow(s, thing.kind) && { [s.signs.aim]: s.n }) }, open: true };
+  if (!it || isOpen(s) || (it.why !== 'row' && it.key in said && !isLarge(thing.kind))) return;
+  s.snatch = { kind: thing.kind, ...by, why: it.why, by: ctx.habit, ...(s.n - thing.since >= LATELY && { old: true as const }), got: s.signs.got, at: s.n, said: { ...said, [it.key]: s.n, ...(endsRow(s, thing.kind) && { [s.signs.aim]: s.n }) }, open: true };
   const on = onTheRoad(s);
   if (on) on.at = Math.max(on.at, s.n + STANDS);
   // By now it has occurred to anybody that a hand can be laid on things.
@@ -64,6 +70,8 @@ export const onTheRoad = ({ snatch, due }: Bazaar) => due.find((d) => d.id === s
 function settles(s: Bazaar) {
   const snatch = s.snatch!;
   snatch.open = false;
+  // What was kept for them until then is anybody's again, and whoever stands there is asked about once more.
+  s.asked = '';
   const on = onTheRoad(s);
   if (on && (snatch.till !== undefined || on.at === snatch.at + STANDS)) on.at = Math.min(on.at, s.n + 3);
 }
@@ -75,12 +83,12 @@ export function canReturn(s: Bazaar): boolean {
 }
 /** What is said of it: what has gone, to whom, by the `name` of the habit where that is known, and what there is to be known of it. `more` has gone as well since somebody last looked. */
 export function sayTaken(s: Bazaar, name?: string, more: readonly Pick<Snatch, 'kind' | 'who'>[] = []): [gone: string, how: string, then: string] {
-  const { kind, who, paid, why, since } = s.snatch!;
+  const { kind, who, paid, why, since, old } = s.snatch!;
   const { say } = GOODS[kind];
   // Of all the things there are only these are several.
   const [is, it] = kind === 'flowers' ? ['are', 'them'] : ['is', 'it'];
   const back = canReturn(s);
-  const so = since !== undefined ? '' : why === 'hand' ? `You had only just got ${it}.` : '';
+  const so = since !== undefined || old ? '' : why === 'hand' ? `You had only just got ${it}.` : '';
   const others = more.slice(0, OTHERS).map((x) => `${GOODS[x.kind].say}, to ${x.who.replace(/^The /, 'the ')}`);
   const rest = more.length - others.length;
   const also = others.length === 0 ? '' : `Gone as well: ${others.join('; ')}${rest > 0 ? `; and ${rest === 1 ? 'one more thing' : `${rest} more things`}` : ''}.`;
@@ -108,7 +116,7 @@ export const snatchDeeds = (ready: (s: Bazaar, ctx: Ctx) => void): Readonly<Reco
       // A hand is on it from now on, or the next habit would have it.
       s.table[place] = { kind, since: s.n, mine: true };
       // Whoever has given it back has not been given anything.
-      if (!ended && s.signs.got === got + 1 && ['leaves', 'for'].includes(sortOf(s.signs.aim))) s.signs.got -= 1;
+      if (!ended && when === undefined && s.signs.got === got + 1 && ['leaves', 'for'].includes(sortOf(s.signs.aim))) s.signs.got -= 1;
       // Those that were counted before it are counted again, with whoever has come since.
       if (ended) s.signs.got += got;
       s.asked = '';

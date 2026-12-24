@@ -2,7 +2,7 @@ import type { Ctx, TaleData, TaleSpec, Tick } from '../../core/types.ts';
 import { from, has, hears, yes } from '../tongue.ts';
 import { CARRIED, GOODS, type Kind } from './goods.ts';
 import type { Bazaar, Thing } from './rules.ts';
-import { canReturn, onTheRoad, type Snatch } from './snatch.ts';
+import { canReturn, isOpen, onTheRoad, type Snatch } from './snatch.ts';
 import { tell } from './tongue.ts';
 
 /**
@@ -37,7 +37,7 @@ export const isLarge = (kind: Kind): boolean => worth(kind) >= 2;
 export const bestOf = <T extends Pick<Lost, 'kind'>>(all: readonly T[]): T | undefined => all.reduce<T | undefined>((a, b) => (a && worth(a.kind) >= worth(b.kind) ? a : b), undefined);
 
 /** Whether it was a hand's. A cow is, whoever has fetched it. */
-const isTheirs = ({ kind, gift }: Thing): boolean => !!gift || !STEPS.has(kind);
+export const isTheirs = ({ kind, gift }: Thing): boolean => !!gift || !STEPS.has(kind);
 const list = (all: readonly Kind[]) => all.map((k) => GOODS[k].say).join(' and ');
 
 /** A habit has given this away. Nobody has to be told twice of what they see. */
@@ -48,7 +48,9 @@ export function gives(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' 
   if (!s.eyes) {
     const there = hears(ctx);
     const was = s.snatch?.elsewhere ? s.snatch : undefined;
-    if (!was || worth(kind) > worth(was.kind)) s.snatch = {
+    // What can still be had back is asked about before what cannot any more, however good that was.
+    const over = there && !!was && !(isHeldUp(s, was.id, ctx.now) && canReturn(s)) && s.due.some((d) => d.id === by.id);
+    if (!was || over || worth(kind) > worth(was.kind)) s.snatch = {
       kind, ...by, by: ctx.habit, why: 'hand', got: s.signs.got, at: s.n, said: s.snatch?.said ?? {}, open: true, elsewhere: there ? 'there' : 'gone', when: ctx.now, since: was?.since ?? s.away.at, ...(there && { till: ctx.now + WAITS }),
     };
     // By now it has occurred to anybody that a hand can be laid on things.
@@ -74,8 +76,12 @@ export function seesAgain(s: Bazaar, beats: number): void {
 }
 /** Whether this one waits at the bend until somebody looks at the table. */
 export const isHeldUp = ({ snatch }: Bazaar, id: number, now: Tick): boolean => !!snatch?.open && snatch.id === id && snatch.till !== undefined && now < snatch.till;
-/** Where what they gave for it lies: as long as they wait for an answer no habit has that. */
-export const pledged = (s: Bazaar): number[] => (s.snatch?.open && s.snatch.till !== undefined && onTheRoad(s) ? s.snatch.paid.flatMap((k) => { const i = s.table.findIndex((t) => t?.kind === k && !t.mine); return i < 0 ? [] : [i]; }) : []);
+/** Where what they gave for it lies: no habit has that for as long as they wait at the bend, nor once somebody is back and is asked about it. A night is not held up by it. */
+export function pledged(s: Bazaar): number[] {
+  const { snatch } = s;
+  if (!snatch || snatch.since === undefined || !isOpen(s) || (snatch.elsewhere && !(snatch.till !== undefined && (s.last ?? 0) < snatch.till)) || !onTheRoad(s)) return [];
+  return snatch.paid.flatMap((k) => { const i = s.table.findIndex((t) => t?.kind === k && !t.mine); return i < 0 ? [] : [i]; });
+}
 /** For how many seconds something large can be had back that has gone while they look elsewhere. */
 export const returnable = (s: Bazaar, now: Tick): number | undefined => (s.snatch?.till !== undefined && s.snatch.till > now && isLarge(s.snatch.kind) && canReturn(s) ? s.snatch.till - now : undefined);
 
@@ -86,20 +92,21 @@ const by = (d: TaleData) => d.by ?? 'a habit of yours';
 const paid = (d: TaleData) => (d.paid ? `, for ${d.paid}` : '');
 /** Those of the words for it that are as true afterwards. Whoever reads of several one after the other reads each in others. */
 export const ALWAYS_SO = [2, 3, 4] as const;
+const canHave = (s: Bazaar, d: TaleData): boolean => GOODS[s.snatch!.kind].say === d.what && canReturn(s);
 export const lostTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'gone-away': {
     many: 'things of yours that a habit gave away',
     // As soon as they look at the table it is said there, with what can be done about it.
-    so: (s) => s.snatch?.elsewhere !== undefined,
+    so: (s, d) => s.snatch?.elsewhere !== undefined && (!d.waits || canHave(s, d)),
     // For as long as whoever has it can be seen from the table there is something to be done about it.
-    help: (s, d) => (s.snatch?.elsewhere && GOODS[s.snatch.kind].say === d.what && canReturn(s) ? '' : undefined),
+    help: (s, d) => (s.snatch?.elsewhere && canHave(s, d) ? '' : undefined),
     say: [
       has('waits', (d) => `${cap(by(d))} has given ${d.what} to ${d.who}${paid(d)}, while you were looking at something else. They have got as far as the bend, and are walking very slowly.`),
       has('waits', (d) => `${cap(by(d))} has given away ${d.what}, and nobody had asked you. ${d.who} is standing at the bend with ${it(d)}, and would like to know whether that was meant${d.paid ? `. ${cap(d.paid)} came for it` : ''}.`),
       (d) => `${cap(by(d))} has given ${d.what} to ${d.who}${paid(d)}. Nobody had told it that you had got ${it(d)} yourself.`,
-      (d) => `${cap(d.what)} ${have(d)} gone down the road with ${d.who}. ${cap(by(d))} has seen to that, and ${d.paid ? `has put ${d.paid} where ${it(d)} had been` : 'has been told that they will pay for it one day'}.`,
+      (d) => `${cap(d.what)} ${have(d)} gone off with ${d.who}. ${cap(by(d))} has seen to that, and ${d.paid ? `has put ${d.paid} where ${it(d)} had been` : 'has been told that they will pay for it one day'}.`,
       (d) => `${cap(by(d))} has parted with ${d.what}. It was yours, and ${d.who} said please${d.paid ? `, and had ${d.paid}` : ''}.`,
-      from(3, (d) => `${d.who} went by, and ${by(d)} has let them have ${d.what}${paid(d)}. It has got into the way of thinking that what is yours is on the table.`),
+      from(3, (d) => `${cap(d.who)} went by, and ${by(d)} has let them have ${d.what}${paid(d)}. It has got into the way of thinking that what is yours is on the table.`),
     ],
   },
 };
