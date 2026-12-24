@@ -80,17 +80,17 @@ export function ended(text: string, fits: (text: string) => boolean): string {
     if (/\d/.test(text.slice(0, part)) && !/\d/.test(text.slice(part))) return cut(text, fits);
     return most(before.length + 1, (n) => `${begun(before, n)} ${text.slice(part + 2)}`, fits) || cut(text, fits);
   }
-  const first = words.slice(0, name || 1).join(' ');
+  const head = name || 1;
   // What is said behind a name is said whole.
   const end = words.findLastIndex((x) => x.includes('”'));
   const least = end < 0 ? 1 : Math.max(1, words.length - 1 - end);
-  return most(words.length - (name || 1) - least + 1, (n) => {
-    const from = words.length - least - n + 1;
-    const [left, last] = [words.slice(name || 1, from).join(' '), words.slice(from)];
-    // Of two names the beginning of one and the end of the other are none.
-    while (left.includes('”') && /^[^“]*”/.test(last.join(' '))) last.shift();
-    const said = last.join(' ');
-    return `${first} …${first.includes('“') && !/^[^“]*”/.test(said) ? '”' : ''} ${said}`.trim();
+  /** How many names, one within the other, are open before each word. */
+  const open = words.reduce((all, x) => [...all, all.at(-1)! + x.split('“').length - x.split('”').length], [0]);
+  return most(words.length - head - least + 1, (n) => {
+    let from = words.length - least - n + 1;
+    // The beginning of one name and the end of another are none.
+    while (open[from]! > 0 && (open[from] !== open[head] || Math.min(...open.slice(head, from)) < open[head]!)) from++;
+    return `${words.slice(0, head).join(' ')} …${'”'.repeat(open[from] === 0 ? open[head]! : 0)} ${words.slice(from).join(' ')}`.trim();
   }, fits) || cut(text, fits);
 }
 /** A sentence that says that a habit has done something, with its `name` in the place of that. */
