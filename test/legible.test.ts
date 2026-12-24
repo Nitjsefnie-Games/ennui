@@ -14,6 +14,8 @@ import { unreadable } from './legible.ts';
 
 /** What a phone's own bars leave, and all of it. */
 const SIZES = [[390, 664], [390, 844]] as const;
+/** What the page would say of how the cloth lies waits under what is told there, in the same place, and is seen as soon as that has gone. */
+const WAITS = /\.verdict\S*$/;
 /** So many pages are open side by side. */
 const AT_ONCE = 4;
 const game = createGame(pastimes, twists, rooms);
@@ -46,18 +48,24 @@ const SIGHTS: readonly Sight[] = [
   { name: 'a habit for a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for', 'Write one for it'] },
 ];
 
-/** The save as text, and the time at which it was written. */
-function text({ save, change }: Sight): [string, number] {
+/** The save as text. */
+function text({ save, change }: Sight): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
   change?.(life.pastimes.hamlet!.s as Hamlet);
-  return [write({ ...it, life }), it.wall];
+  return write({ ...it, life });
 }
 
+/** On a page before the game begins: it is a moment after the save was written. */
+function soon(): void {
+  const now = Date.now.bind(Date);
+  const by = JSON.parse(localStorage.getItem('ennui')!).wall + 5000 - now();
+  Date.now = () => now() + by;
+}
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** Waits until something on the page is so. */
+/** Waits until something on the page is so. A page that is on its way to another has no answer. */
 async function until(page: Page, is: () => boolean): Promise<void> {
-  for (let n = 0; n < 100 && !(await on(page, is)); n++) await pause(100);
+  for (let n = 0; n < 100 && !(await on(page, is).catch(() => false)); n++) await pause(100);
 }
 const press = (page: Page, name: string) => on(page, (name) => {
   const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document;
@@ -70,8 +78,13 @@ let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefi
 const found = new Map<string, string[]>();
 
 async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Promise<string[]> {
-  const [save, wall] = text(sight);
-  const page = await chrome!.page(url, size, `{ const now = Date.now.bind(Date), by = ${wall + 5000} - now(); Date.now = () => now() + by; if (location.protocol !== 'about:') localStorage.setItem('ennui', ${JSON.stringify(save)}); }`);
+  const page = await chrome!.page(size);
+  // What is kept for the game is put where nothing of it runs yet.
+  await page.ask('Page.navigate', { url: `${url}icon.svg` });
+  await until(page, () => location.pathname.endsWith('.svg') && document.readyState === 'complete');
+  await on(page, (save) => localStorage.setItem('ennui', save), text(sight));
+  await page.ask('Page.addScriptToEvaluateOnNewDocument', { source: `(${soon})()` });
+  await page.ask('Page.navigate', { url });
   await until(page, () => !!document.querySelector('.tabs button'));
   await pause(500);
   // Whoever comes back is greeted.
@@ -83,7 +96,7 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
     else if (!(await press(page, x))) missing.push(`There is no “${x}” to press.`);
   }
   await pause(900);
-  const lines = (await on(page, unreadable)).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
+  const lines = (await on(page, unreadable)).filter((x) => !(x.how === 'covered' && WAITS.test(x.at))).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
   if (process.env.ENNUI_PICTURES) {
     const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(process.env.ENNUI_PICTURES, `${sight.name}-${size.join('x')}.png`), Buffer.from(String(data), 'base64'));
@@ -105,7 +118,7 @@ beforeAll(async () => {
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let next; (next = left.shift());) found.set(`${next[0].name} ${next[1].join('x')}`, await look(...next, url));
   }));
-});
+}, 300_000);
 afterAll(async () => {
   await chrome?.close();
   await server?.close();
@@ -116,13 +129,13 @@ for (const size of SIZES) for (const { name } of SIGHTS)
   seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
 
 seen('what cannot be read is found', async () => {
-  const page = await chrome!.page('about:blank', SIZES[0], '');
+  const page = await chrome!.page(SIZES[0]);
   await on(page, () => {
     document.body.innerHTML = `<div id="game" style="background: #fff; color: #000; font: 16px/20px serif">
       <p class="fine">All of this can be read.</p>
       <p class="short" style="height: 26px; overflow: hidden; width: 90px; margin: 0">Two lines of a text, of which one is cut through.</p>
       <p class="under" style="margin: 0">What lies below.</p><i class="lid" style="position: relative; top: -20px; display: block; height: 14px; width: 60px; background: #ccc"></i>
-      <p class="wide" style="position: absolute; top: 200px; left: 350px; white-space: nowrap">It goes on over the edge.</p>
+      <p class="wide" style="position: absolute; top: 200px; left: ${innerWidth - 40}px; white-space: nowrap">It goes on over the edge.</p>
       <b style="position: absolute; top: 300px; left: 10px">One text</b><b style="position: absolute; top: 304px; left: 20px">and another</b>
       <div style="background: #fff"><p class="faint" style="color: #aaa">It is too pale.</p></div></div>`;
   });
