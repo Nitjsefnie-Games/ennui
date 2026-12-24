@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, TaleSpec, Tick } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
 
@@ -7,35 +7,37 @@ import type { Cipher } from './rules.ts';
  * is on the wall still. What it does out there is in `src/twists/cat.ts`.
  */
 export interface Latch {
-  /** Seconds of company when it began to scratch, or -1, and those since anything else that takes a great deal was settled. */
-  open: number;
+  /** When it began to scratch, or -1, and seconds of somebody looking since anything else that takes a great deal was settled. */
+  open: Tick;
   rest: number;
   put: boolean;
+  /** The hinges are cut. */
+  hinged: boolean;
   out: boolean;
 }
-export const noLatch = (): Latch => ({ open: -1, rest: 0, put: false, out: false });
+export const noLatch = (): Latch => ({ open: -1, rest: 0, put: false, hinged: false, out: false });
 
 /** What it takes to hold a door until it is light. */
 export const HOLDS = 100;
-const [PAUSE, POLITE] = [300, 900];
-/** For so long somebody cuts hinges. */
+const PAUSE = 120;
+/** For so long somebody cuts hinges, by the clock, since nothing goes on here while nobody looks. Others wait with theirs until that is done. */
 const HINGES = 600;
 
 export const scratches = ({ latch }: Cipher): boolean => latch.open >= 0 && !latch.out;
-export const isHinged = (s: Cipher): boolean => s.time - s.latch.open >= HINGES;
-export const begs = (s: Cipher): boolean => scratches(s) && (s.latch.put || s.time - s.latch.open < POLITE);
+export const begs = (s: Cipher): boolean => scratches(s) && (s.latch.put || !s.latch.hinged);
 /** What no habit touches. */
 export const reserved = (s: Cipher): number => (scratches(s) && s.latch.put ? HOLDS : 0);
 /** One more beat with somebody there. `done`: they have been through all that the wall has to say. */
 export function mews(s: Cipher, ctx: Ctx, ticks: number, done: boolean): void {
   const { latch } = s;
+  if (latch.open >= 0) latch.hinged ||= ctx.now - latch.open >= HINGES;
   if (latch.open >= 0 || latch.out || !done || !s.own) return;
   // In another life somebody may have held it for it already.
   if (ctx.world('loose', false)) return void (latch.out = true);
   const saves = putByElsewhere(ctx, 'chalked') > 0;
   latch.rest = saves || busyElsewhere(ctx, 'carving') ? 0 : latch.rest + ticks;
   if (saves || latch.rest < PAUSE || s.yard.cat.n === 0) return;
-  latch.open = s.time;
+  latch.open = ctx.now;
   ctx.tell('scratches', 14);
 }
 
@@ -59,7 +61,7 @@ export const latchDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
     say: 'hold {what} until it is light', handOnly: true, light: true, needs: scratches,
     costs: () => `${HOLDS} ennui`,
     slots: [{ name: 'what', options: (s) => (scratches(s) ? DOOR : NONE) }],
-    can: (s, { what }, ctx) => scratches(s) && isHinged(s) && what === 'door' && ctx.ennui >= HOLDS,
+    can: (s, { what }, ctx) => scratches(s) && s.latch.hinged && what === 'door' && ctx.ennui >= HOLDS,
     act(s, _, ctx) {
       ctx.spend(HOLDS, 'to hold a door');
       Object.assign(s.latch, { out: true, put: false });

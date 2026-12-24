@@ -117,7 +117,7 @@ test('each is spoken of by itself, once nothing else that takes a great deal is 
   };
   const far = (l: Life) => [ember(l).post.open >= 0, hamlet(l).calendar.open >= 0, cipher(l).latch.open >= 0].filter(Boolean).length;
   settle(life);
-  life = watch(life, 200, 'cipher');
+  life = watch(life, 100, 'cipher');
   expect(far(life)).toBe(0);
   const when: number[] = [];
   for (let i = 0; i < 40 && far(life) < 3; i++) {
@@ -128,7 +128,7 @@ test('each is spoken of by itself, once nothing else that takes a great deal is 
   }
   expect(when).toHaveLength(3);
   // While one of them is new the others wait.
-  expect(when[1]! - when[0]!).toBeGreaterThanOrEqual(8);
+  expect(when[1]! - when[0]!).toBeGreaterThanOrEqual(6);
   // The bench is made in the first weeks of a village.
   const young = game.begin(3, ['hamlet']);
   Object.assign(hamlet(young), { story: 39 });
@@ -175,11 +175,14 @@ test('nobody falls out beside the bench, and it stands where somebody has said',
 
 test('a habit does nothing under the cat while somebody is there, all of its work in a night, and the cat is there in the next life', () => {
   let life = old();
-  cipher(life).latch.open = cipher(life).time;
+  cipher(life).latch.open = life.now;
   life.ennui = 100;
   expect(want(life, 'cipher', 'cat')).toMatchObject({ n: 100, due: expect.any(String) });
   expect(does(life, 'cipher', 'hold', { what: 'door' })).toBe(life);
-  cipher(life).latch.open -= 600;
+  life.shut = true;
+  life = watch(life, 620, 'cipher');
+  expect(want(life, 'cipher', 'cat')).not.toHaveProperty('due');
+  life.ennui = 100;
   life = watch(does(life, 'cipher', 'hold', { what: 'door' }), 90, 'hamlet');
   expect(life.ennui).toBe(0);
   expect(catOf(life)).toMatchObject({ life: 1 });
