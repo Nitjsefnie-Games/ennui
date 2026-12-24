@@ -3,6 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went, type Wish } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
+import { rightOf } from '../twists/right.ts';
 import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
 import { Theirs } from './theirs.ts';
@@ -212,7 +213,7 @@ export class Session {
     if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
     else {
       this.theirs.comes(told);
-      if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);
+      if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told, rightOf(next)?.last);
       else if (changed && input.do === 'deed') this.theirs.waits(input.p, this.#game.pastimes.get(input.p)!.deeds[input.key]!.comes?.(input.args ?? {}) ?? [], next.now);
     }
     // What habits do to each other while time passes is not the player's doing.

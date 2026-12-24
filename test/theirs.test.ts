@@ -7,6 +7,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { rightOf } from '../src/twists/right.ts';
 import { dearly, isDear } from '../src/ui/ennui.ts';
 import { Session } from '../src/ui/session.ts';
 import { concerns, sayFirst } from '../src/ui/theirs.ts';
@@ -82,6 +83,7 @@ const bell: Pastime<{ n: number; sent: number }> = {
   },
 };
 const game = createGame([bell as Pastime]);
+const whole = createGame([bell as Pastime], [], rooms);
 const habit = (key: string, deed: string): HabitDraft => ({ name: deed, when: { p: 'bell', key }, ifs: [], dos: [{ p: 'bell', key: deed, args: {} }] });
 const writes = (session: Session, h: HabitDraft & { id?: number }) => { session.life = { ...session.life, ennui: 50 }; session.send({ do: 'write', habit: h }); return h.id ?? session.life.habits.at(-1)!.id; };
 
@@ -119,6 +121,18 @@ test('where something is to come of it, it has done what it is for once that has
   passes(session, 20, 'bell');
   const known = session.life.lately.filter((t) => t.kind === 'knows');
   expect(known.map((t) => session.theirs.of(t)?.by)).toEqual([undefined, id, undefined]);
+});
+
+test('what a habit was right about is said by its name, also when the page was opened anew in between', () => {
+  const first = sits(whole);
+  passes(first, 9, 'bell');
+  const id = writes(first, habit('forgot', 'send'));
+  passes(first, 5, 'bell');
+  const session = sits(whole, first.life);
+  passes(session, 20, 'bell');
+  const [known] = session.life.lately.filter((t) => t.kind === 'knows' && t.d.who === 'Osk');
+  expect(session.theirs.of(known!)?.by).toBe(id);
+  expect(rightOf(session.life)!.last!.all).toEqual([{ id, say: 'sent Osk there' }]);
 });
 
 /** Somebody goes out to look, and is back after a while, whoever has sent them. */
