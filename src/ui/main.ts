@@ -764,7 +764,11 @@ function takeIn(): Tale[] {
   if (news.length > 0) troubles = [...troubles, ...news.filter((t) => t.p !== shown)].filter((t) => helpAt(t) !== undefined);
   spoken = session.life.lately.at(-1) ?? spoken;
   const all = news.flatMap(hear);
-  for (const t of all) if (helpAt(t) !== undefined) helpable.add(t);
+  for (const t of all) {
+    if (helpAt(t) !== undefined) helpable.add(t);
+    // What a hand has kept from happening is an answer to it.
+    if (t.p === 'foretold' && t.kind === 'crossed') answers.add(t);
+  }
   waiting.push(...all);
   return all;
 }
@@ -817,7 +821,8 @@ function speak() {
   waiting.splice(0, waiting.length, ...rest);
   const theirs = session.theirs.of(tale);
   const by = theirs?.by !== undefined && session.life.habits.find((x) => x.id === theirs.by);
-  const told = tellers.aloud(tale, sayHere(tale));
+  // Whom they have to do with themselves nobody introduces to them.
+  const told = tellers.aloud(tale, theirs ? sayTale(tale, game.pastimes) : sayHere(tale));
   const more = by ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
   const text = told && more ? `${told} ${more}` : told;
   if (!text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
@@ -1721,7 +1726,7 @@ function welcomeBack() {
   waiting.splice(0, waiting.length, ...waiting.filter((t) => stays(t) && away < 3600));
   if (away >= 3600) forgets();
   // What came meanwhile of something that they had set going they hear of in any case.
-  waiting.push(...session.life.lately.filter((t) => t.at > (session.left?.now ?? 0) && session.theirs.of(t)?.out).flatMap(hear));
+  waiting.push(...session.theirs.came(session.left?.now ?? 0).flatMap(hear));
   const { unbored } = session;
   if (unbored) session.told();
   const ready = readyFor(session.life, session.night()!, session.said);
