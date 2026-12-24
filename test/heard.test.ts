@@ -460,9 +460,11 @@ const ON_BOARD: readonly [says: RegExp, so: (s: Statute, d: Tale['d'], before: S
   [/^You have said no/, (_, __, before) => before.day % 2 === 1],
 ];
 /** And for the yard. */
-const IN_YARD: readonly [says: RegExp, so: (s: Cipher, d: Tale['d'], before: Cipher) => boolean][] = [
+type InYard = [says: RegExp, so: (s: Cipher, d: Tale['d'], before: Cipher) => boolean];
+const THERE: InYard = [/The (cat had heard it|bird knows it by heart|tree is going to think|door has creaked, quite softly|fire nods|wind has carried it out|moon has further)/, (s, d, before) => [s, before].some((x) => x.yard[d.there as 'cat'].n > 0 && (d.there !== 'moon' || x.yard.moon.up))];
+const IN_YARD: readonly InYard[] = [
   [/In that time the cat has changed places/, (s, _, before) => [s, before].some((x) => x.yard.cat.n > 0)],
-  [/The (cat had heard it|bird knows it by heart|tree is going to think|door has creaked, quite softly|fire nods|wind has carried it out|moon has further)/, (s, d, before) => [s, before].some((x) => x.yard[d.there as 'cat'].n > 0 && (d.there !== 'moon' || x.yard.moon.up))],
+  THERE,
   [/There were five of them/, (s, _, before) => before.shelf.length === 4 || s.shelf.length === 4],
   [/It used to say|has come down from its nail, to make room/, (s, _, before) => before.nails.length > 0 && !s.nails.some((n) => n.id === before.nails[0]!.id)],
 ];
@@ -479,8 +481,11 @@ test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 1], ['ciph
       }
     };
     if (p === 'statute') check(ON_BOARD, board(life), board(was));
-    // Whoever was sent away after it was told, in the same second, was there for it.
-    else if (!life.lately.slice(life.lately.indexOf(t) + 1).some((x) => x.at === t.at && x.kind === 'done' && x.d.d === 'go' && x.d.w === t.d.there)) check(IN_YARD, yard(life), yard(was));
+    else {
+      // Whoever was sent away after it was told, in the same second, was there for it.
+      const sent = life.lately.slice(life.lately.indexOf(t) + 1).some((x) => x.at === t.at && x.kind === 'done' && x.d.d === 'go' && x.d.w === t.d.there);
+      check(sent ? IN_YARD.filter((x) => x !== THERE) : IN_YARD, yard(life), yard(was));
+    }
   });
   expect(met.size).toBeGreaterThan(least);
 });

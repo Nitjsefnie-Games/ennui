@@ -3,6 +3,8 @@ import type { Ctx, Life } from '../../core/types.ts';
 import { against, BUSY, clanOf, same, shape, skirmish, type Past, type Skirmish, type Spot } from './rules.ts';
 
 const mine = (p: string) => p === 'skirmish';
+/** What changes how ours stand, and asks nothing of the life around it. */
+const MOVES = new Set(['stand', 'place', 'tell', 'same', 'flip']);
 /** The habits that have their say when somebody is at the edge of the light. */
 export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.when.p) && h.when.key === 'edge');
 
@@ -13,7 +15,7 @@ export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.wh
 export function answered(life: Life, past: Past): readonly Spot[] | undefined {
   const real = life.pastimes.skirmish!.s as Skirmish;
   const all = asked(life);
-  if (!all.some((h) => h.dos.some((d) => mine(d.p) && d.key !== 'come'))) return real.line;
+  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return real.line;
   const s = structuredClone(real);
   Object.assign(s, { banner: past.banner, phase: 'edge', hand: -BUSY, dark: false });
   delete s.plan;
@@ -28,6 +30,7 @@ export function answered(life: Life, past: Past): readonly Spot[] | undefined {
       if (!mine(p)) continue;
       // From then on it is too late for anybody to stand elsewhere.
       if (key === 'come') return s.line;
+      if (!MOVES.has(key)) continue;
       const deed = skirmish.deeds[key]!;
       if (deed.can(s, args, ctx)) deed.act(s, args, ctx);
     }
@@ -48,6 +51,7 @@ export function unless(life: Life, past: Past): string {
 /** Whether this visit would come to nothing if it came once more, and whether a habit has had its say in that. */
 export function would(life: Life, past: Past): { holds: boolean; habit: boolean } {
   const s = life.pastimes.skirmish!.s as Skirmish;
-  const line = byHand(life) ? s.line : answered(life, past);
+  // At the other light no habit is asked how anybody is to stand.
+  const line = past.far || byHand(life) ? s.line : answered(life, past);
   return { holds: against(s, past, line ?? s.line), habit: !!line && !same(line, s.line) };
 }

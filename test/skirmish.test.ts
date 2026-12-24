@@ -699,7 +699,7 @@ test('one habit is better than none, two that work together are better than one,
     expect(mean(one)).toBeGreaterThan(mean(none) + 3);
     expect(mean(both)).toBeGreaterThan(mean(one) + 5);
   }
-  for (const [soon, later] of [none, last, both]) expect(later).toBeLessThan(soon);
+  for (const [soon, later] of [none, long, last, mend, both]) expect(later).toBeLessThan(soon);
   // Worn, and not ruined.
   expect(Math.min(...none)).toBeGreaterThan(15);
 });
@@ -756,6 +756,10 @@ test('what a flag promises is how it goes if that band comes as it did the last 
       turned += Number(said.holds !== against(of(life), past!));
     }
   }
+  // Nobody is told anything at the other light, whatever the cards say, and a card that asks them all is no answer to anybody.
+  const life = its(LONG, ['edge', 'all', {}]);
+  for (const { past } of of(life).clans.filter((c) => c.past)) if (past!.far) expect(would(life, past!)).toEqual({ holds: against(of(life), past!), habit: false });
+  expect(of(life).clans.some((c) => c.past?.far)).toBe(true);
   expect(asked).toBeGreaterThan(20);
   // It would be no use if the habits never made a difference.
   expect(turned).toBeGreaterThan(3);

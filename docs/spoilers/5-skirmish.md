@@ -97,6 +97,7 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
     | somebody put where they got through | 50 | 40 |
     | that night, and somebody in the gap for whoever comes as before | 55 | 48 |
     | that night for whoever stands in a new way, and somebody in the gap when they have got through | 58 | 48 |
+
   Two hold together because each sees to what the other cannot: the night that sent these home last is for whoever stands in a new way, and somebody in the gap is for whoever comes as before. A third one that calls another night undoes the second. There is
   more than one good answer: another night whenever they have got through is worth as much, and so is nearly anything that asks whether the candle is still burning. With somebody there the order is the same, at 30 for none, 40 for one card and 50 for two.
 - **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to

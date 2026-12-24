@@ -1306,6 +1306,7 @@ export const skirmish: Pastime<Skirmish> = {
       touches: (s, { who, as }) => (s.people[seatOf(s, as ?? '')] ? one(s, who, `told them the same as ${nameOf(s, as)}`) : []),
       act(s, args, ctx) {
         s.line[seatOf(s, args.who ?? '')]!.order = { ...s.line[seatOf(s, args.as ?? '')]!.order };
+        if (ctx.habit !== 0) wear(s, `+same ${args.who} ${args.as}`);
         think(s, ctx);
         sound(s, ctx);
         return true;
@@ -1346,13 +1347,13 @@ export const skirmish: Pastime<Skirmish> = {
       },
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
+        if (ctx.habit !== 0) wear(s, `+place ${args.who} ${args.to}`);
         if (args.to === 'wall') {
           spot.on = false;
           think(s, ctx);
           sound(s, ctx);
           return true;
         }
-        if (ctx.habit !== 0) wear(s, `+place ${args.who} ${args.to}`);
         const [x, y] = cellOf(s, args.to ?? '');
         const other = s.line.find((p) => p.on && p.x === x && p.y === y);
         // Whoever stood there takes the place that is left.
@@ -1415,6 +1416,7 @@ export const skirmish: Pastime<Skirmish> = {
       touches: (s) => s.people.flatMap((_, i) => one(s, `s${i}`, 'had everybody stand the other way round')),
       act(s, _, ctx) {
         s.line = flipped(s.line);
+        if (ctx.habit !== 0) wear(s, '+flip');
         think(s, ctx);
         sound(s, ctx);
         if (ctx.first('rule', 'flip')) ctx.tell('flip', 8);
