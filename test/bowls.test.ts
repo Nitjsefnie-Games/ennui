@@ -218,10 +218,11 @@ test('who goes without is asked for some days before anybody does, and for as lo
   life = day(life);
   expect(paid(life)).toBe(1);
   expect(questions(village(life), undefined, 700, 0).map((x) => x.key)).toContain('without');
-  // Whoever is on another page has not been asked.
+  // Whoever is on another page is asked as well, and named there with how long they wait. Nobody asks an empty room.
   const elsewhere = game.step(start, { do: 'pass', to: start.now + 20, here: true, at: 'ember' });
-  expect(patient(village(elsewhere))).toBe(0);
-  expect(paid(elsewhere)).toBe(1);
+  expect(patient(village(elsewhere))).toBe(PATIENT);
+  expect(paid(elsewhere)).toBe(0);
+  expect(game.pastimes.get('hamlet')!.waits!(village(elsewhere), game.look(elsewhere, 'hamlet')).map(({ say, left }) => [say, left])).toEqual([['Somebody has to go without', `${PATIENT} days`]]);
   // Once it has been said nobody waits any more.
   expect(patient(village(hand(day(start), 'without', { who: '@all' })))).toBe(0);
 });

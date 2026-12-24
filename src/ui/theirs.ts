@@ -96,6 +96,10 @@ export class Theirs {
       this.#keeps({ t, out: true });
     }
   }
+  /** What has come of it since then. */
+  came(since: Tick): Tale[] {
+    return this.#tales.flatMap(({ t, out }) => (out && t.at > since ? [t] : []));
+  }
   #keeps(it: Concern): void {
     this.#tales = [...this.#tales, it].slice(-REMEMBERED);
   }
@@ -124,9 +128,8 @@ export class Theirs {
   of(t: Pick<Tale, 'at' | 'p' | 'kind' | 'd'>): Concern | undefined {
     return this.#tales.find((x) => isSame(x.t, t) && JSON.stringify(x.t.d) === JSON.stringify(t.d));
   }
-  /** An absence has gone by, and what habits did in it is told by whoever tells of it. After a `long` one the evening before is over as well. What came of whatever was set going is among the last that was `told` in it, if it is known still. */
-  slept(habits: readonly Habit[], long: boolean, told: readonly Tale[]): void {
-    this.comes(told);
+  /** An absence has gone by, and what habits did in it is told by whoever tells of it. After a `long` one the evening before is over as well. */
+  slept(habits: readonly Habit[], long: boolean): void {
     if (long) this.first = [];
     for (const h of habits) if (h.done > 0 && this.#new.has(h.id)) this.#proves(h);
   }

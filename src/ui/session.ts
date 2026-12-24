@@ -198,7 +198,9 @@ export class Session {
       this.theirs.touched(h, at, all);
       if (this.worked.habit(p, all, at)) last.push({ h: h.id, at });
     } };
-    const next = this.#game.step(this.life, input, alone ? undefined : witness);
+    // What came of something that they have set going is all that is asked of an absence, and nothing once that is known.
+    const waits: Witness = { call() {}, tale: (t, w) => { if (this.theirs.sent.length > 0) this.theirs.comes([{ ...t, w }]); } };
+    const next = this.#game.step(this.life, input, !alone ? witness : this.theirs.sent.length > 0 ? waits : undefined);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
@@ -207,7 +209,7 @@ export class Session {
       for (const h of next.habits) if (h.id === id) this.theirs.wrote(h, this.life.habits.some((x) => x.id === id));
     }
     // What a hand has just done is answered in any case.
-    if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600, next.lately.filter((t) => t.at > this.life.now));
+    if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
     else {
       this.theirs.comes(told);
       if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);

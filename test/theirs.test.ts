@@ -156,7 +156,8 @@ test('it is still theirs when the page has been closed over it, and a save from 
   vi.stubGlobal('localStorage', { getItem: () => saved, setItem() {} });
   vi.setSystemTime(1e12 + 300_000);
   session = new Session(roads);
-  expect([session.away, comesOf(session)]).toEqual([300, ['back']]);
+  expect([session.away, session.theirs.came(session.left!.now).map((t) => t.kind), session.theirs.sent]).toEqual([300, ['back'], []]);
+  expect(session.theirs.came(session.life.now)).toEqual([]);
   const { sent, ...before } = JSON.parse(saved);
   expect(sent).toHaveLength(1);
   expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();
