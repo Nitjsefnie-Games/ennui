@@ -1216,7 +1216,7 @@ test('what is said of a shortage is so: who is there and who can work, what is l
   expect(says('field', SUMMER, 0, [{}, {}, {}])).toMatch(/bring in more than is eaten\. There is something over again in .*Nobody goes without for as long as/);
   // With something left in the winter it is said how long that lasts, and nothing is over again before it has run out.
   expect(says('field', WINTER, n * 20, [{}, {}, {}])).toMatch(/^What there is will be gone in a few days, and nothing grows until the snow goes/);
-  expect(says('field', LAST, n * 25, [{}, {}, {}])).toMatch(/^What there is lasts until the snow goes, in a day or two\. Then .* more than is eaten\./);
+  expect(says('field', LAST, n * 25, [{}, {}, {}])).toMatch(/^What there is lasts until the snow goes, in a day or two\. Then the Field feeds all of them\./);
   // The pile and what is cut are burnt together, and what is left when the snow goes is not said to run out.
   expect(says('wood', WINTER, n * 14, [])).toContain('What there is will be gone in a few days. Nobody is in the Wood.');
   expect(says('wood', LAST, n * 14, [])).toContain('What there is lasts until then.');

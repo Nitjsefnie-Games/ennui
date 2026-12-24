@@ -45,7 +45,7 @@ function told(draft: HabitDraft): string {
   return said;
 }
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
-const cradle = write(on('died'), [], does('cradle', { who: '@youngest' }));
+const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
 
 test('what comes of a habit of which most nights come to the same is told in the words of its place, before that is said', () => {
   expect(told(cradle)).toMatch(/^Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same\./);
@@ -55,7 +55,7 @@ test('what comes of a habit of which most nights come to the same is told in the
 });
 
 test('a price that has no part in the number is told as one', () => {
-  expect(told(write(on('died'), [], does('put', { who: '@youngest', to: 'wood' })))).toMatch(/^It helps, on each of 4 nights tried\. Days on which work was left undone: .*That weighs more than this: days without bread: \d+ a night with it, and \d+ without it\./);
+  expect(told(write(on('grown'), [], does('put', { who: '@youngest', to: 'wood' })))).toMatch(/^It helps, on each of 4 nights tried\. Days on which work was left undone: .*That weighs more than this: days without bread: \d+ a night with it, and \d+ without it\./);
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
   expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);

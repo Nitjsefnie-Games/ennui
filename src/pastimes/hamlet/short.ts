@@ -26,14 +26,14 @@ function foraged(s: Hamlet): string {
   return fed === 0 ? '' : `What ${some(all)} find in the Wood feeds ${NUMBER[fed]}. `;
 }
 /** Whether what is brought in is enough, and until when it goes on like that. */
-function grain(s: Hamlet, o: Outlook, none: boolean): string {
+function grain(s: Hamlet, o: Outlook, none: boolean, light: number): string {
   const { all, one, nobody } = workers(s, 'field');
   const enough = o.share >= 100;
   const more = o.share >= 115 ? 'more than is eaten' : 'just about what is eaten';
   const gone = o.out === undefined ? 'will do for a good while' : `will be gone ${inDays(o.out)}`;
   if (o.winter) {
     const goes = `the snow goes, ${inDays(o.till)}`;
-    const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : lasting(s, 'grain')!.short > 0 ? `What there is will be gone just before the snow is, ${inDays(o.till)}.` : `What there is lasts until ${goes}${bareAfter(s) ? ', and no longer' : ''}.`;
+    const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : lasting(s, 'grain', 0, light)!.short > 0 ? `What there is will be gone just before the snow is, ${inDays(o.till)}.` : `What there is lasts until ${goes}${bareAfter(s, light) ? ', and no longer' : ''}.`;
     const found = none ? foraged(s) : '';
     if (all.length === 0) return `${now} ${found}${nobody}`;
     return `${now} ${found}Then the Field ${enough ? 'feeds all of them' : `will feed ${part(o.share)}`}.`;
@@ -49,17 +49,17 @@ const FEW = 4;
 /** For how long it holds what was said about that. */
 const HOLDS = (s: Hamlet) => (s.without.who === 'all' && season(s.day) >= 2 ? 'That is until the snow goes.' : `That is until there is something over again${season(s.day) === 3 ? ', or the snow goes' : ''}.`);
 /** Whether what there is will not last until the snow goes, or only just, so that it can be seen before there is none. */
-function falls(s: Hamlet): boolean {
-  const lasts = lasting(s, 'grain');
-  return !!lasts && (lasts.short > 0 || lasts.just || bareAfter(s));
+function falls(s: Hamlet, light: number): boolean {
+  const lasts = lasting(s, 'grain', 0, light);
+  return !!lasts && (lasts.short > 0 || lasts.just || bareAfter(s, light));
 }
 /** What the winter is going to eat, and what there will be of it, for whoever asks the Field from summer on. */
-export function winterEats(s: Hamlet): string {
-  const lasts = lasting(s, 'grain');
-  const but = lasts && lasts.short > 0 && broke(s) ? `It would have lasted, but ${broke(s)}.` : '';
+export function winterEats(s: Hamlet, light = 700): string {
+  const lasts = lasting(s, 'grain', 0, light);
+  const but = lasts && lasts.short > 0 && broke(s, light) ? `It would have lasted, but ${broke(s, light)}.` : '';
   if (season(s.day) === 0 || season(s.day) === 3) return but;
   const eats = `The winter eats ${wintering(s)} sacks with so many of them${s.without.who === 'all' ? ', or half of that as thin soup' : ''}`;
-  return !lasts ? `${eats}.` : lasts.short > 0 ? `${eats}, and with everybody where they are now it is ${lasts.short} short.${but && ` ${but}`}` : bareAfter(s) ? `${eats}, and with everybody where they are now that is all there is: it is gone when the snow is.` : lasts.just ? `${eats}, and with everybody where they are now it is only just enough.` : `${eats}, and there will be enough.`;
+  return !lasts ? `${eats}.` : lasts.short > 0 ? `${eats}, and with everybody where they are now it is ${lasts.short} short.${but && ` ${but}`}` : bareAfter(s, light) ? `${eats}, and with everybody where they are now that is all there is: it is gone when the snow is.` : lasts.just ? `${eats}, and with everybody where they are now it is only just enough.` : `${eats}, and there will be enough.`;
 }
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
@@ -67,7 +67,7 @@ function hunger(s: Hamlet, o: Outlook): string {
   const told = faster(s);
   // Whatever has been said about it stands under this, so it says until when nobody has to.
   if (s.without.who === 'all' && o.winter) return `They have thin soup, so that it lasts twice as long. For as long as it would not last otherwise each of them is two days older every evening, and not one. ${HOLDS(s)} Nobody has a child.`;
-  if (!goesShort(o)) return 'Nobody goes without as yet, but nobody has a child either.';
+  if (!goesShort(o)) return 'Nobody goes without for as long as that is enough for the day, but nobody has a child either.';
   if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
   if (patient(s) > 0) return `Nobody goes without yet. They wait ${NUMBER[patient(s)]} ${patient(s) === 1 ? 'day' : 'days'} more to be told who. Nobody has a child.`;
   const p = told ?? eldest(s)!;
@@ -91,9 +91,9 @@ const runsOut = (o: Outlook) => o.out !== undefined && o.out < o.till;
 /** What a place says of itself that has run out of what everybody needs, or soon will have: whether what is done there is enough, until when, and what the lack does to whom. */
 export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [string, string] | undefined {
   const n = Math.max(1, s.people.length);
-  if (at === 'field' && (s.grain < n * 10 * LOW || falls(s))) {
+  if (at === 'field' && (s.grain < n * 10 * LOW || falls(s, light))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [[none && 'There is no grain.', falls(s) && winterEats(s), grain(s, o, none)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
+    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
@@ -135,7 +135,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const most = s.open.filter((x) => x !== 'edge' && x !== 'field' && x !== 'wood').sort((a, b) => working(s, b) - working(s, a)).filter((x) => working(s, x) > 1);
   const to: Place = at === 'wood' || winter ? 'wood' : 'field';
   // More than is eaten can be too little for the winter all the same.
-  const early = at === 'field' && falls(s);
+  const early = at === 'field' && falls(s, light);
   const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
   const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
