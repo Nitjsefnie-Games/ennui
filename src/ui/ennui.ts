@@ -6,7 +6,8 @@ import { putByElsewhere } from '../pastimes/gifts.ts';
 import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
 import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
-import { h } from './dom.ts';
+import { sayAge } from './ahead.ts';
+import { h, isSeen } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
@@ -326,7 +327,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const tell = () => {
       for (const x of all) {
         const v = verdictOf(game, session, x);
-        lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
+        lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayAge(v)} ${sayVerdict(game, life, x, v)}`.replace(/ {2,}/g, ' ').trim() : '…';
       }
     };
     draw(h('div', { class: 'on-offer' },
@@ -347,7 +348,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     box.closest('dialog')?.scrollTo(0, 0);
     box.querySelector<HTMLElement>('[data-key="keep"]')!.focus();
     tell();
-    inFrames(judgeAll(game, session, tell, shown), () => [...lines.values()].some((x) => x.isConnected));
+    inFrames(judgeAll(game, session, tell, shown, (x) => isSeen(lines.get(x.id))), () => [...lines.values()].some((x) => x.isConnected));
   }
 
   function main() {

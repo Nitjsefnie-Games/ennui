@@ -544,7 +544,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .worth-number.asked, .figure.asked { animation: asked 1.6s ease-in-out infinite alternate; }
 @keyframes asked { from { opacity: 1; } to { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) { .worth-number.asked, .figure.asked { animation: none; } }
-.of-then, .not-known { font-style: italic; color: var(--dim); }
+.of-then, .not-known:not(.nights-asked), .nights-asked.not-known .came-of-it { font-style: italic; color: var(--dim); }
 .what-changed { margin: 4px 0 8px; padding-left: 1.1em; }
 .note.not-yet { visibility: hidden; }
 @media (max-width: 379px) { .ahead { min-height: 104px; } }

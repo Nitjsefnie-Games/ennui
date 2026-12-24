@@ -184,11 +184,12 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   let last: Parameters<Ahead['live']> | undefined;
   /** The evening that all of it here has been asked of. */
   let asked: Life | undefined;
+  let watch: number | undefined;
   /** What stands here is asked again by itself once it is another evening. */
-  const watch = setInterval(() => {
-    if (asked && !el.isConnected) return clearInterval(watch);
-    if (!document.hidden && ready && last && asked && (moveOn(game, session) || tonight(game, session) !== asked)) live(last, true);
-  }, 1000);
+  function looks(): void {
+    if (!el.isConnected) watch = void clearInterval(watch);
+    else if (!document.hidden && ready && last && (moveOn(game, session) || tonight(game, session) !== asked)) live(last, true);
+  }
   /** `again`: the same words are asked of another evening, and what was said of them stands until that is known. */
   function live([it, habits, changed, had]: Parameters<Ahead['live']>, again = false) {
     const mine = ++turn;
@@ -218,6 +219,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     }
     asked = tonight(game, session);
     ready = false;
+    watch ??= window.setInterval(looks, 1000);
     when.replaceChildren(ofWhen(session) || '');
     const old = changed ? undefined : verdictOf(game, session, it);
     const waiting = () => `${NOT_YET} ${livedOf(nightAhead(session), [{ life: asked!, habits }, { life: asked!, habits: habits.filter((x) => x.id !== it.id) }])} of ${2 * OTHERS}.`;
@@ -269,7 +271,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       }
       // What no night can say is no matter of words.
       if (v.odds.better === 0 && v.word === 'leave' && !v.idle && side(game, v) === 0 && !v.tells?.length && !v.purpose?.differs && !(v.purpose && isOfDays(life, v.purpose))) {
-        others.append(tries);
+        others.replaceChildren(tries);
         const { say, way } = yield* otherWord(game, session, habits, it, v);
         tries.remove();
         if (say) others.append(h('p', { class: 'note' }, say, ' ', way && put && h('button', { onclick: () => put(way.draft) }, 'Show me')));

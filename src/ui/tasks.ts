@@ -232,7 +232,13 @@ export class Nights {
       const { life } = session;
       const [habits, had] = [withSlate(life.habits, slate, life.now), old && withSlate(life.habits, old, life.now)];
       for (const row of cells) for (const cell of row) cell.el.className = 'waits';
-      const tell = (all: readonly Tried[]) => all.forEach(({ came }, k) => came.forEach((x, i) => {
+      // What was said of other cards is no answer to these.
+      const far = (n: number) => { said.textContent = `No answer yet. ${n} of the four nights ${n === 1 ? 'has' : 'have'} been tried.`; };
+      far(0);
+      more.hidden = true;
+      el.classList.remove('all-met');
+      el.classList.add('not-known');
+      const tell = (all: readonly Tried[]) => (far(all.length), all).forEach(({ came }, k) => came.forEach((x, i) => {
         const cell = cells[i]![k]!;
         const { n } = cell.was.dataset;
         cell.was.textContent = n === undefined || n === sayCame(needs[i]!, x) ? '' : n;
@@ -270,6 +276,7 @@ export class Nights {
         };
         const same = !!old && isSlate(old, slate);
         const still = !same && id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
+        el.classList.remove('not-known');
         el.classList.toggle('all-met', good === OTHERS);
         caption.textContent = good === OTHERS ? four : `${four}. Press one that is none`;
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
