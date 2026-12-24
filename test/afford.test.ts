@@ -72,14 +72,14 @@ test('a letter that nobody has opened comes back a word at a time', () => {
   expect(told.find((t) => t.kind === 'letter-read')!.d.all).toBe(`${said.join(' ')}.`);
 });
 
-test('what is grave is said as it happens, also where it had been written beforehand', () => {
-  // The twentieth player's kind of life: everything is written a minute before.
+test('what happens is told as it does, also where it had been written beforehand: only the page knows whether anybody has read it there', () => {
+  // Everything is written a minute before.
   const life = deed({ ...start('ember'), twists: ['foretold'] }, 'ember', 'burn', { what: 'letter' });
   const { told } = twists.find((t) => t.id === 'foretold')!;
   const tale = { at: life.now, p: 'ember', kind: 'word-1', d: {}, w: 12, h: 0, card: 0 } as Tale;
   const text = sayTale(tale, game.pastimes);
   const says = (w: number) => told!({ written: [{ at: life.now, p: 'ember', kind: 'word-1', text, bad: false, warned: false }], right: 0 }, { ...tale, w }, () => text, { mind: { pastimes: game.pastimes } } as never);
-  expect([says(12), says(8)]).toEqual([true, false]);
+  expect([says(12), says(8)]).toEqual([true, true]);
 });
 
 test('without the almanac the season stays as it is for a day and a night, and then goes on', () => {
