@@ -128,7 +128,7 @@ function leads(s: Statute, x: Which, n = FAR_ENOUGH): boolean {
   if (far(now, s) === 0) return true;
   if (n === 0) return false;
   const q = s.sides.open!;
-  const id = [markOf(s), s.how, x, q.key, q.round, q[x].step, now.p.trait, now.o.way.at, free(s), s.words.length, s.street, q.tried.map((t) => t.was)].join(' ');
+  const id = [markOf(s), s.how, x, q.key, q.round, q[x].step, now.p.trait, now.o.way.at, free(s), s.room, s.can.when, s.last.dark, s.last.keen, now.p.wit, s.words.length, s.street, q.tried.map((t) => t.was)].join(' ');
   let yes = known.get(id);
   if (yes === undefined) {
     yes = steps(s, x).filter((y) => !y.again).slice(0, 2).some((y) => leads(after_(s, y.moves, now.p.name), x, n - 1));
@@ -157,7 +157,7 @@ let latest: { id: string; is: Advice } | undefined;
 /** What can be said about it. What leads there has been tried to the end. It goes by the board alone, so it stays the same until that has changed. */
 export function advice(s: Statute, x: Which): Advice {
   // The page asks several times about the same moment.
-  const id = JSON.stringify([s.laws, s.amends, s.customs, s.last, s.how, s.street, s.words.length, s.sides.open, x, free(s)]);
+  const id = JSON.stringify([s.laws, s.amends, s.customs, s.last, s.how, s.street, s.words.length, s.sides.open, x, free(s), s.room, s.can.when]);
   if (latest?.id !== id) latest = { id, is: advise(s, x) };
   return latest.is;
 }
@@ -181,7 +181,7 @@ function shutting(s: Statute, x: Which): Step[] {
   return closing(s, now, first).filter((e) => e.every((m) => m.do === 'count')).flatMap((moves): Step[] => {
     const then = taken(s, moves, now.p.name);
     const left = then && missing(then, x);
-    return left && forbidder(boardOf(then), now.way) && !tried.has(markOf(then)) ? [{ moves, left, again: false }] : [];
+    return left && left.laws.length > 0 && forbidder(boardOf(then), now.way) && !tried.has(markOf(then)) ? [{ moves, left, again: false }] : [];
   }).sort((a, b) => a.moves.length - b.moves.length).slice(0, WRONG);
 }
 

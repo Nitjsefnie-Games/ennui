@@ -725,6 +725,8 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
   if (s.last.fest) {
     if (!s.last.shy) for (const { way } of all) learn(s, way.act, way.thing);
     s.recent = [1000, ...s.recent].slice(0, LATELY);
+    // On the morning after it a word is as free as on any other.
+    for (const x of [s.sides.open, s.dares.open]) if (x) x.said = 0;
     return tellsHead(s, ctx, all);
   }
   // While the board is a matter between them and you, those two wait.
@@ -917,7 +919,7 @@ function bring(s: Statute, ctx: Ctx) {
   // What has been answered lately stands, whoever asks, and so does the opposite of what has been granted. What makes no difference to anybody is not worth a sheet of paper, and what helps one
   // and hurts another is worth more than what only helps.
   const answered = new Set(s.asked.map((x) => x.what));
-  const stands = ({ edit }: Petition) => answered.has(sayEdit(s, edit)) || (edit.do === 'count' && answered.has(sayCount(edit.atom, edit.word, !edit.on)));
+  const stands = ({ edit }: Petition) => answered.has(sayEdit(s, edit)) || (edit.do === 'count' && answered.has(sayCount(edit.atom, edit.word, !edit.on))) || (edit.do === 'law' && answered.has(`No longer: ${lower(sayLaw(edit.law))}`));
   const [petition] = [...some.slice(at), ...some.slice(0, at)].flatMap((x) => {
     if (stands(x) || against(s, x)) return [];
     const { better, worse, other } = wouldBe(s, x);
@@ -1025,11 +1027,10 @@ function makeRoom(s: Statute, ctx: Ctx, edit: Edit, out = idlest(s)) {
   if (edit.do !== 'law' || free(s) > 0 || !out) return;
   s.laws = s.laws.filter((l) => l !== out);
   ctx.first('failure', 'room');
-  speak(s, ctx, 'room', 7, { law: sayLaw(out), other: sayLaw(edit.law) });
+  speak(s, ctx, 'room', 7, { law: sayLaw(out), other: sayLaw(edit.law), ...yes({ habit: nameOf(ctx) }) });
 }
 function grant(s: Statute, ctx: Ctx) {
   const { edit } = s.petition!;
-  leaves(s, ctx);
   makeRoom(s, ctx, edit);
   // What they ask for on the new board they write down themselves.
   set(s, edit, s.end >= WASHED ? 'them' : 'you');
@@ -1563,6 +1564,7 @@ export const statute: Pastime<Statute> = {
         const what = sayEdit(s, edit);
         if (ctx.habit === 0) [s.hand, s.same] = [ctx.now, 0];
         unheard(s, ctx, 'granted');
+        leaves(s, ctx);
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');

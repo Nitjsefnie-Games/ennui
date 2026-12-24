@@ -6,7 +6,8 @@ import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
 import { challenges, guesses, NEED, noDares } from '../src/pastimes/statute/dare.ts';
 import type { Law, Person } from '../src/pastimes/statute/law.ts';
-import { goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statute/sides.ts';
+import { advice, sayStep } from '../src/pastimes/statute/near.ts';
+import { due, goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { sayCount } from '../src/pastimes/statute/words.ts';
@@ -35,7 +36,7 @@ const dared = (pace = 3): Life => staged((s) => {
   Object.assign(s, { laws: [law(70, 'sit', 'chair')], amends: [], customs: [], street: [], wish: [], nextLaw: 71 });
   const p = s.cast.find((q) => !q.want.startsWith('g') && q.want !== 'kid')!;
   Object.assign(p, { want: 'seat', trait: 'none', wit: 7, dares: true });
-  s.dares = { ...noDares(), open: { who: p.name, line: 70, on: false, day: s.day, from: 7, pace, marks: '', said: 0, at: 0, more: 0, last: '' } };
+  s.dares = { ...noDares(), open: { who: p.name, line: 70, on: false, day: s.day, from: 7, pace, marks: '', said: 0, at: 0, more: 0, last: '', did: '' } };
   s.last = { n: s.day, cast: s.cast.map((q) => ({ ...q })), dark: false, shy: false, keen: false, still: false };
 });
 const says = (life: Life): string[] => guesses(of(life)).map((g) => sayCount(g.atom, g.word, g.on));
@@ -170,4 +171,54 @@ test('where nobody will ever wait for a favour again, whoever has lost means no 
   for (const atom of ['act:lie', 'thing:bed', 'act:lean', 'act:fall']) if (of(life).dares.open) life = morning(say(life, atom));
   expect(of(life).dares.owes).toEqual([]);
   expect(WANTS[of(life).cast.find((p) => p.name === who)!.want]!.nice).toBe(true);
+});
+
+const racing = (more: (s: Statute) => void = () => {}) => staged((s) => { Object.assign(s.sides.open!, { a: { ...s.sides.open!.a, step: 0 }, b: { ...s.sides.open!.b, step: 0 }, mine: 'a', rush: 0, said: 0, at: 0 }); s.laws = [law(70, 'take', 'goose')]; s.amends = []; more(s); });
+
+test('the other one has the next of it on the morning that was said', () => {
+  for (const rush of [0, RUSH - 3, RUSH - 2, RUSH - 1]) {
+    let life = racing((s) => { s.sides.open!.rush = rush; });
+    const said = due(of(life).sides.open!);
+    for (let n = 1; n <= said; n++) {
+      expect(of(life).sides.open!.b.step, `${rush}: ${n}`).toBe(0);
+      life = morning(life);
+    }
+    expect(of(life).sides.open!.b.step, `${rush}`).toBe(1);
+  }
+});
+
+test('a petition that is granted because nobody has said anything is no word of the player', () => {
+  const start = racing((s) => { s.petition = { by: s.cast[0]!.name, day: s.day - 9, seen: true, edit: { do: 'count', atom: 'thing:duck', word: 'thing:goose', on: true } }; s.sides.open!.said = 1; });
+  const next = pass(deed(start, 'morning'), 9);
+  expect(of(next).petition).toBeNull();
+  expect(of(next).asked.at(-1)).toMatchObject({ how: 'granted' });
+  expect(of(next).sides.open).toMatchObject({ rush: 1, tried: [] });
+});
+
+test('nothing is offered twice, and what is said to shut it out does', () => {
+  for (const x of ['a', 'b'] as const) {
+    let life = racing((s) => { s.sides.open!.mine = x; });
+    for (let i = 0; i < 15 && of(life).sides.open; i++) {
+      const { fresh, shuts } = advice(of(life), x);
+      const all = [...fresh, ...shuts].map((y) => sayStep(of(life), y));
+      expect(new Set(all).size, all.join('; ')).toBe(all.length);
+      for (const y of shuts) expect(y.left.laws.length).toBeGreaterThan(0);
+      life = morning(life);
+    }
+  }
+});
+
+test('nobody is asked to do a favour for themselves', () => {
+  const life = racing((s) => { s.dares.owes = [s.sides.open!.a.who]; });
+  expect(game.step(life, { do: 'deed', p: 'statute', key: 'favour' })).toBe(life);
+  const two = racing((s) => { s.dares.owes = [s.sides.open!.a.who, 'Thane']; });
+  expect(of(deed(two, 'favour'))).toMatchObject({ sides: { open: { help: { who: 'Thane' } } }, dares: { owes: [of(two).sides.open!.a.who] } });
+});
+
+test('what somebody has got past with is told as it was, whatever has been said since', () => {
+  let life = morning(deed(dared(9), 'dare', { what: 'yes' }));
+  const { did } = of(life).dares.open!;
+  expect(did).not.toBe('');
+  life = say(life, guesses(of(life))[0]!.atom);
+  expect(of(life).dares.open!.did).toBe(did);
 });

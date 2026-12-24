@@ -223,10 +223,10 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(3, () => 'The candle was out again, and so was everybody else. They met in the middle of the road, each of them carrying something.'),
   ] },
   room: { many: 'lines that had to make room', say: [
-    (d) => `“${d.law}.” It had to make room: “${d.other}.”`,
-    (d) => `The board was full, and “${d.law}” has had to go, for this: “${d.other}.”`,
-    (d) => `Where it said “${d.law}”, it now says “${d.other}”. The one shines through the other.`,
-    from(3, (d) => `“${d.other}.” For that it took a sleeve, and all of this: “${d.law}.”`),
+    (d) => `“${d.law}.” It had to make room: “${d.other}.”${d.habit ? ` ${yours(d)} has seen to that.` : ''}`,
+    (d) => `The board was full, and “${d.law}” has had to go, for this: “${d.other}.”${typeof d.habit === 'string' ? ` It was “${d.habit}” that saw to it.` : ''}`,
+    (d) => `Where it said “${d.law}”, it now says “${d.other}”. The one shines through the other.${typeof d.habit === 'string' ? ` “${d.habit}” does not press hard.` : ''}`,
+    from(3, (d) => `“${d.other}.” For that it took a sleeve, ${typeof d.habit === 'string' ? `that of “${d.habit}”, ` : ''}and all of this: “${d.law}.”`),
   ] },
   scrawl: { bad: true, many: 'things written on the board by nobody', say: [
     (d) => `Somebody has written on the board in the night. “${d.what}.” Nobody knows who it was. Everybody has kept to it since, to the letter.`,
