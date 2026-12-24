@@ -1371,7 +1371,7 @@ function tendTo(of: Behind, id: number, back = () => sheet.close()) {
   if (!habit) return back();
   edit(habit, -1, back);
   const draft = habit.nature ? undefined : of.gentler?.draft;
-  const say = of.who.length > 1 ? `There are getting fewer of them, and this has a hand in it, with ${of.who.length - 1} more. Without any one of them alone it is much the same.` : sayTried(of, draft && capital(sayCard(game, session.life, draft, draft.ifs.length)));
+  const say = of.who.length > 1 ? `There are fewer of them than there were, and this has a hand in it, with ${of.who.length - 1} more. Without any one of them alone it is much the same.` : sayTried(of, draft && capital(sayCard(game, session.life, draft, draft.ifs.length)));
   sheet.querySelector('.editor')!.before(h('p', {}, say), draft ? h('button', { onclick: () => edit(habit, draft.ifs.length, back, back, undefined, undefined, draft) }, 'try it like that') : '');
 }
 /** All of them, where there are more than can be named. */

@@ -28,11 +28,14 @@ export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]
   if (s.day - s.just.day > (folded ? 0 : 1)) return all;
   const away = takenAway(s, folded);
   const others = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
-  const to = [...new Set(others.map((m) => m.to))].map((x) => `${some(others.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`);
+  // In a life in which the hand does everything once more it is the hand that was there, and no habit.
+  const again = (who: string) => s.people.some((p) => p.name === who && p.by < 0);
+  const sent = (all: readonly Moved[], how: string) => { const to = [...new Set(all.map((m) => m.to))].map((x) => `${some(all.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`); return to.length > 0 ? [`${to.join(', ')}, ${how}.`] : []; };
+  const to = [...sent(others.filter((m) => !again(m.who)), 'out of habit'), ...sent(others.filter((m) => again(m.who)), 'by your hand, once more')];
   // Whoever is spoken of as somebody the player knew is not counted among the others.
   const died = s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`);
-  const taken = away.map(({ p, from, to: there }, i) => { const [put, how] = [`You had put ${p.name} at ${PLACE_SAY[from]}`, by(p)]; return leads && i === away.length - 1 ? `${put}.` : how ? `${put}. ${how}` : `${put}, and a habit has moved them to ${PLACE_SAY[there]}.`; });
+  const taken = away.map(({ p, from, to: there }, i) => { const [put, how] = [`You had put ${p.name} at ${PLACE_SAY[from]}`, by(p)]; return p.by < 0 ? `${put}. Then your hand did that once more, by itself, and it was ${p.name}, who is at ${PLACE_SAY[there]} now.` : leads && i === away.length - 1 ? `${put}.` : how ? `${put}. ${how}` : `${put}, and a habit has moved them to ${PLACE_SAY[there]}.`; });
   // What is new today comes first: they have been gone for longer.
-  return [...(died.length > 0 ? [{ what: 'died' as const, says: died.join(' ') }] : []), ...(taken.length > 0 ? [{ what: 'away' as const, says: taken.join(' ') }] : []), ...(to.length > 0 ? [{ what: 'moved' as const, says: `${to.join(', ')}, out of habit.` }] : []), ...all];
+  return [...(died.length > 0 ? [{ what: 'died' as const, says: died.join(' ') }] : []), ...(taken.length > 0 ? [{ what: 'away' as const, says: taken.join(' ') }] : []), ...(to.length > 0 ? [{ what: 'moved' as const, says: to.join(' ') }] : []), ...all];
 }
 export const lately = (...x: Parameters<typeof befell>): string => befell(...x).map(({ says }) => says).join(' ');

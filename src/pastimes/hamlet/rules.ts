@@ -17,7 +17,7 @@ import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
-import { wanes, wantsHands } from './wanes.ts';
+import { few, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -1334,7 +1334,7 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
 }
 
 /** Whether two people take to each other. Fixed by who they are, so it can be learnt. */
-function suits(a: Person, b: Person): boolean {
+export function suits(a: Person, b: Person): boolean {
   if (a.trait === b.trait) return false;
   return (TRAITS.indexOf(a.trait) * 7 + TRAITS.indexOf(b.trait) * 7 + TRAITS.indexOf(a.trait) * TRAITS.indexOf(b.trait)) % 5 !== 2;
 }
@@ -3762,7 +3762,7 @@ export const hamlet: Pastime<Hamlet> = {
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
-    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined } },
+    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || ['bread', 'apart'].includes(few(s) ?? '') } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
