@@ -333,8 +333,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       // The last absence has been answered, and now the one that was kept is asked the same.
       const rest = (function* (): Generator<void, void> {
         let short = '';
-        // One night is a story, and there is one answer to what a change is worth.
-        if (!stretch && !sentence && e) {
+        // One night is a story, and there is one answer to what a change is worth. What was lent is gone: it is worth what it was on the evening on which it was lent, and whoever comes from there has read that.
+        if (!stretch && !sentence && !lent && e) {
           const life = tonight(game, session);
           const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), { life, habits: shown.at(-2)!.with }, { life, habits }));
           // Over the cards it stands already what most nights say.
