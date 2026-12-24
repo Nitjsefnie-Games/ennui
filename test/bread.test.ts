@@ -133,7 +133,7 @@ test('what is said of the winter holds, unless something happens, and then it is
   expect(String(tale!.d.why)).toContain('feast');
   expect(winterEats(village(after))).toContain('It would have lasted, but there has been a feast.');
   // Whoever finds something in the Wood is missed as well.
-  const wood = day(town([...of('wood', 6), ...of('field', 1), ...of('hill', 1)], 17, { grain: 404 }));
+  const wood = day(town([...of('wood', 6), ...of('field', 1), ...of('hill', 1)], 17, { grain: 490 }));
   expect(village(wood).vow.holds).toBe(true);
   village(wood).people.forEach((p) => { if (p.at === 'wood') p.at = 'hill'; });
   expect(village(day(wood)).vow.why).toMatch(/is not at the Wood any more$/);
