@@ -495,7 +495,7 @@ export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' |
   const [good, bad] = [own(better, worse, 1), own(worse, better, -1)];
   const is = (n: number) => `${n} ${n === 1 ? 'is' : 'are'}`;
   const of = (n: number) => `${n} of ${nights} nights ${n === 1 ? 'is' : 'are'}`;
-  const by = (x: Side, way: 1 | -1) => { const what = sayFor(game, x.changes, way, p, 2); return `, by ${points(x.by)}${what.length > 0 ? `: ${listed(what)}` : ''}.`; };
+  const by = (x: Side, way: 1 | -1) => { const what = sayFor(game, x.changes, way, p, 2); return `, by ${points(x.by)}${what.length > 0 ? `: ${listed(what)}` : way < 0 && good.changes.length > 0 && worse.changes.some((c) => c.by < 0) ? ', in the same things' : ''}.`; };
   const same = nights - good.n - bad.n;
   return [good.n > 0 && `${of(good.n)} better ${who}${by(good, 1)}`,
     bad.n > 0 && `${good.n > 0 ? `${is(bad.n)} worse` : `${of(bad.n)} worse ${who}`}${by(bad, -1)}`,
