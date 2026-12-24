@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom.ts';
+import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { answers, called, heardOf, IN, loud, near, OUT, outward, speaker, speech, STEP, wants, whole, type Speaker } from './off.ts';
 import type { Tide } from './rules.ts';
@@ -67,7 +68,7 @@ export function filling(host: Host, close: () => void): { el: HTMLElement; updat
       ]];
     }
     if (off.bare && !bent) return ['It is asleep.', [], [h('button', { class: 'go', onclick: () => { bent = true; update(host.life().pastimes.tide!.s as Tide, 0); } }, 'Bend down to it')]];
-    if (off.bare) return ['What are you going to tell it?', [], answers.map(({ value, say, more }) => h('button', { class: 'choice', onclick: () => { host.deed('ask', { how: value }); close(); } }, h('b', {}, `${cap(say)}.`), ' ', h('small', {}, more)))];
+    if (off.bare) return ['What are you going to tell it?', [], forLife(answers.map(({ value, say, more }) => ({ value, say: cap(say), then: more })), 'choice', (how) => { host.deed('ask', { how }); close(); })];
     if (outward(s)) return ['Nobody else has come. Now out again, as far as you can.', spoken(s), []];
     const x = speaker(s);
     if (x && (heardOf(x) > 0 || last < 0)) last = off.no;

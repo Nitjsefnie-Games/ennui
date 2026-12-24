@@ -58,6 +58,7 @@ import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { sayFirst, sayFor } from './theirs.ts';
+import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
@@ -121,7 +122,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate.put, then: back, at: slate.at }), done: () => refresh() });
+const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -530,6 +531,7 @@ function refresh() {
   tellEbb();
   tellSpent(DEAR);
   tellRight();
+  tellVows();
   tellFirst();
   tellUndone();
   speak();
@@ -886,6 +888,17 @@ function tellUndone() {
   if (!news || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
   stand(quoted(news), false, () => nights.show());
   nights.told();
+}
+/** What a habit has promised is said as it does so, on whatever page somebody is, and stands there until it has been read. The line leads to the habit, which can be laid to rest there. */
+function tellVows() {
+  const { vows, life } = session;
+  const [vow] = vows;
+  if (!vow || sheet.open || session.away > 0 || pressing || resting() || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  vows.shift();
+  const { text, of } = sayVow(game, life, vow);
+  const { told } = vow;
+  if (told) waiting.splice(0, waiting.length, ...waiting.filter((t) => t.at !== told.at || t.p !== told.p || t.kind !== told.kind));
+  stand(quoted(text), false, of && (() => showTook(of)));
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
 const reminded = new Set<string>();
@@ -1251,7 +1264,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     // The first habit written after an absence is what makes somebody think of living it again.
     const [then, made] = [leave ?? price?.then ?? back, session.life.habits.find((x) => x.id === (habit.id ?? session.life.nextHabit - 1))];
     // It is for something that the last absence knows nothing of where there was no such place yet.
-    if (saved && made && !notThen(game, session, made) && session.night() && hasSlept(session.life) && (leave || !canLookBack(session))) showAgain(then, before, made.id);
+    if (saved && made && price?.at === undefined && !notThen(game, session, made) && session.night() && hasSlept(session.life) && (leave || !canLookBack(session))) showAgain(then, before, made.id);
     else if (saved) then();
     else back();
     refresh();
@@ -1260,7 +1273,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);
-    asked.live(habit.id === undefined || as ? withDraft(session.life, as ?? habit) : session.life.habits);
+    asked.live(habit.id === undefined || as || price?.at !== undefined ? withDraft(session.life, as ?? habit) : session.life.habits);
     box.addEventListener('tries', (e) => asked.live((e as CustomEvent<Habit[]>).detail));
   }
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
@@ -1347,7 +1360,7 @@ function asleep(x: Habit, back: () => void): HTMLElement {
     wake.hidden = isAgainst(odds);
   } };
   cures.push(cure);
-  return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), tried.el);
+  return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), h('p', { class: 'in-your-name' }, sayGivers(game, session.life, giversIn(game, session.life, [x]))), tried.el);
 }
 /** Offers to write a habit, or says why there cannot be one now. The game has thought of it, so it says as well what comes of it, or that nobody knows. */
 function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {

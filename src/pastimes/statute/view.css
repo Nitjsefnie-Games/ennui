@@ -182,6 +182,11 @@
 .walk .guess small { font-size: inherit; }
 .walk.asks .walk-picture { display: none; }
 .walk.asks { justify-content: safe center; }
+.walk .for-life { position: sticky; bottom: 0; }
+@media (max-height: 46rem) {
+  .walk.asks .walk-told { font-size: 0.88rem; line-height: 1.26; }
+  .walk.asks .guess { font-size: 0.79rem; line-height: 1.2; }
+}
 @media (min-width: 60rem) { .walk { width: min(46rem, 100%); margin: 0 auto; } }
 
 @media (max-width: 59.99rem) {

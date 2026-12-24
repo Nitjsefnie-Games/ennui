@@ -179,7 +179,34 @@ test('whoever changes something on the slate has not tried that yet, and a break
 
 test('nothing goes on the slate that has not been met, or that cannot be read', () => {
   const life = evening(everybody);
-  for (const draft of ['', '{', '{}', JSON.stringify({ ...careful[3], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'ring', who: '@any' } }] }), JSON.stringify({ ...careful[3], id: 900 })]) expect(deed(life, 'note', { draft })).toBe(life);
+  for (const draft of ['', '{', '{}', JSON.stringify({ ...careful[3], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'ring', who: '@any' } }] }), JSON.stringify({ ...careful[3], id: 777 })]) expect(deed(life, 'note', { draft })).toBe(life);
+  // One and the same habit has nobody else in its place, and what nobody can change has none.
+  const placed = deed(life, 'note', { draft: JSON.stringify({ ...careful[3], id: 903 }) });
+  expect(deed(placed, 'note', { draft: JSON.stringify({ ...everybody[3], id: 903 }) })).toBe(placed);
+  const noticed: Life = { ...life, habits: life.habits.map((x) => (x.id === 903 ? { ...x, nature: true } : x)) };
+  expect(deed(noticed, 'note', { draft: JSON.stringify({ ...careful[3], id: 903 }) })).toBe(noticed);
+});
+
+test('a habit of one’s own is tried in other words without being changed, and has its place back in the morning', () => {
+  const life = evening(everybody);
+  const noted = deed(life, 'note', { draft: JSON.stringify({ ...careful[3], id: 903 }) });
+  expect(noted.habits).toEqual(life.habits);
+  // On the nights that are tried it stands where the other one stood, which rests.
+  const tried = withSlate(noted.habits, tasksOf(noted)!.slate, noted.now);
+  expect(tried.map((x) => [x.when.key, x.ifs.length, x.on])).toEqual([['dark', 0, true], ['smoke', 0, true], ['low', 0, true], ['draught', 0, false], ['draught', 1, true], ['door', 0, true]]);
+  const lent = game.step(deed(noted, 'lend'), { do: 'leave' });
+  expect(lent.habits.map((x) => [x.when.key, x.ifs.length, x.on])).toEqual(tried.map((x) => [x.when.key, x.ifs.length, x.on]));
+  const back = sleep(deed(noted, 'lend'));
+  expect(tasksOf(back)!.last).toMatchObject({ ok: true });
+  expect(back.habits.map((x) => [x.id, x.ifs.length, x.on])).toEqual(life.habits.map((x) => [x.id, x.ifs.length, x.on]));
+  // It can be had like that from then on, for nothing, and the next slate knows whose place it takes.
+  const [loan] = tasksOf(back)!.loan;
+  const mine = game.step(back, { do: 'write', habit: loan! });
+  expect([mine.ennui, mine.habits.find((x) => x.id === 903)!.ifs.length]).toEqual([back.ennui, 1]);
+  const later = pass(back, 900);
+  expect(tasksOf(deed(later, 'again'))!.slate.drafts).toMatchObject([{ id: 903 }]);
+  const gone: Life = { ...later, habits: later.habits.filter((x) => x.id !== 903) };
+  expect(tasksOf(deed(gone, 'again'))!.slate.drafts[0]).not.toHaveProperty('id');
 });
 
 test('what is lent for a night that is none is not lent for the next one before it has been tried again', () => {

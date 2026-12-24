@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom.ts';
+import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { ending, MOST, PARTS, rest, share, WATCHED, whole } from './end.ts';
 import type { Ember } from './rules.ts';
@@ -70,7 +71,7 @@ export function vigil(host: Host, close: () => void): { el: HTMLElement; update(
     }
     if (!next) return [how, [say], [h('button', { class: 'sit', onclick: () => { next = true; update(state(), 0); focus(); } }, yes), up('Get up for a moment')]];
     return ['It is dark. There is no hurry.', ['What kind of candle is it going to be? Your habits will go on doing what they have always done, and for most kinds that is not quite right any more.'],
-      [...GUESSES.map(({ what, say: name, then }) => h('button', { class: 'kind', onclick: () => { host.deed('pour', { what }); close(); } }, h('b', {}, `${name}.`), ' ', h('small', {}, then))), up('Sit in the dark a little longer')]];
+      [...forLife(GUESSES.map(({ what, ...x }) => ({ value: what, ...x })), 'kind', (what) => { host.deed('pour', { what }); close(); }), up('Sit in the dark a little longer')]];
   }
 
   function update(s: Ember, ennui: number) {

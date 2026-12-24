@@ -29,6 +29,8 @@ function sayMet(needs: readonly Need[], tried: readonly Tried[]): string {
   }).join(' ');
 }
 
+/** What there is on the slate is only tried, whatever is done there. */
+const TRIED = 'All of this is only tried, on these four nights. Everywhere else your habits go on as they are, also those that are struck out here.';
 const LENT = 'All of this is lent to you for the night, for nothing. In the morning it is gone, but for what you want to keep.';
 const COUNT = ['none', 'one', 'two', 'three', 'all'] as const;
 const GIFT: Readonly<Record<Gift, string>> = {
@@ -46,8 +48,8 @@ export interface Around {
   /** What a place looks like, in a sentence. */
   describe(p: string, life: Life): string;
   deed(key: string, args?: Record<string, string>): boolean;
-  /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. */
-  edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean }): void;
+  /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. A habit of one's own can be changed by it as well, from now on (`real`). */
+  edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean; real?(draft: HabitDraft): boolean }): void;
   /** Something has been changed. */
   done(): void;
 }
@@ -96,9 +98,24 @@ export class Nights {
     this.#take();
     const { drafts } = this.#slate;
     const at = place ?? drafts.length;
-    edit(drafts[at] ?? blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
+    const { id: of, ...old } = drafts[at] ?? {};
+    if (session.life.habits.some((x) => x.id === of)) return this.#change(drafts[at]!, back);
+    // Whoever it stood for has been forgotten since: then it is one like any other.
+    edit(drafts[at] ? old as HabitDraft : blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
       return deed('note', { at: place === undefined ? '' : String(at), draft: JSON.stringify(mine) });
     } });
+  }
+
+  /** One's own habit in other words, which stand on the slate in its place: it is not touched by that, unless somebody says that it is to be so from now on. */
+  #change(x: HabitDraft, back: () => void): void {
+    const { session, edit, deed } = this.#to;
+    this.#take();
+    const { drafts } = this.#slate;
+    const [known, own] = [drafts.findIndex((y) => y.id === x.id), session.life.habits.find((y) => y.id === x.id)!];
+    if (own.nature || (known < 0 && drafts.length >= MOST)) return edit(own, back);
+    const gone = () => known < 0 || deed('rub', { at: String(known) });
+    edit(x, back, { at: known < 0 ? drafts.length : known, put: ({ id, name, when, ifs, dos }) => (isAlike(own, { when, ifs, dos }) ? gone() : deed('note', { at: known < 0 ? '' : String(known), draft: JSON.stringify({ id, name, when, ifs, dos }) })),
+      real: (draft) => session.send({ do: 'write', habit: draft }) && gone() });
   }
 
   /** The evening `of` with what is asked for in it, and nothing of the slate: what is lent is among the habits that are tried, and not to be there twice. */
@@ -274,7 +291,7 @@ export class Nights {
   }
 
   show(): void {
-    const { game, session, open, close, deed, edit } = this.#to;
+    const { game, session, open, close, deed } = this.#to;
     const task = this.#task;
     const spec = task && specOf(game.pastimes, task);
     this.#heard = task?.at ?? -1;
@@ -290,8 +307,8 @@ export class Nights {
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
       const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all, life.habits)?.by : undefined;
-      const mine = life.habits.filter((x) => x.on && !out.includes(x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
-      const row = (x: Habit) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => { this.#take(); edit(x, back); } }, h('span', {}, `“${nameIn(game, life, x)}”`),
+      const mine = life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
+      const row = (x: Habit) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => this.#change(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`),
         h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night')),
         !x.nature && h('button', { class: 'strike', 'aria-label': `Try it without “${nameIn(game, life, x)}”`, onclick: () => { deed('strike', { id: String(x.id) }); back(); } }, 'without'));
       those.replaceChildren(...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
@@ -300,10 +317,10 @@ export class Nights {
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
       const again = () => { deed('strike', { id: String(x.id) }); this.#to.done(); back(); };
       return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
-        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest'), h('button', { onclick: again }, 'Have it back')));
+        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, 'Have it back')));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
-    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, `${cardsIn(x)} cards. Not yours yet`)),
+    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, !life.habits.some((y) => y.id === x.id) ? `${cardsIn(x)} cards. Not yours yet` : 'In other words. Yours goes on as you wrote it')),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : 'Once all four nights are what they want, everything here is lent to you for the night, for nothing.');
@@ -312,10 +329,10 @@ export class Nights {
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       h('p', { class: 'they-say' }, spec.say(task.d)), undone, table.el,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), ...slate, ...struck, slate.length + struck.length > 0 && loan,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && h('p', { class: 'note' }, TRIED), ...slate, ...struck, slate.length + struck.length > 0 && loan,
       !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
       drafts.length < MOST && h('button', { class: 'wide', onclick: () => this.#write(undefined, back) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
-      h('h3', {}, 'Who would have a hand in it'), those,
+      h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words. That goes on the slate as well.' : 'The slate is full. Whoever changes one of these now changes it from now on.'), those,
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
       !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', close))));
     table.live(withSlate(life.habits, this.#slate, life.now), (all) => {
@@ -357,7 +374,9 @@ export class Nights {
     const live = (habits: readonly Habit[]) => {
       last = habits;
       const { life } = this.#to.session;
-      const [it, slate] = [id ?? life.nextHabit, this.#slate];
+      const it = id ?? life.nextHabit;
+      // Whoever changes the habit itself sees what comes of that, and not of what stands for it on the slate.
+      const slate = at === undefined ? { ...this.#slate, drafts: this.#slate.drafts.filter((x) => x.id !== it) } : this.#slate;
       const mine = habits.find((x) => x.id === it)!;
       const aside = at === undefined && !isFor(needsOf(pastimes, task), mine);
       line.setAttribute('aria-expanded', String(open));
@@ -369,15 +388,21 @@ export class Nights {
       const was = withSlate(life.habits, slate, life.now);
       if (at === undefined) return table.live(withSlate(habits, slate, life.now), undefined, was, it);
       const { name: title, when, ifs, dos } = mine;
-      table.live(withSlate(life.habits, { ...slate, drafts: slate.drafts.toSpliced(at, 1, { name: title, when, ifs, dos }) }, life.now), undefined, was, SLATE + at);
+      table.live(withSlate(life.habits, { ...slate, drafts: slate.drafts.toSpliced(at, 1, { ...(id !== undefined && { id }), name: title, when, ifs, dos }) }, life.now), undefined, was, SLATE + at);
     };
     return { el, live };
   }
 
   /** What one takes that is nobody's yet, and what is in the way of it. */
-  #pay(x: HabitDraft, gone: () => void, or: string): HTMLElement {
+  #pay({ id, ...x }: HabitDraft, gone: () => void, or: string): HTMLElement {
     const { game, session, done } = this.#to;
     const { life } = session;
+    // To say one's own in other words takes nothing.
+    if (life.habits.some((y) => y.id === id && !y.nature)) {
+      const no = refusal(life, game.pastimes, { ...x, id: id! });
+      return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: { ...x, id: id! } })) { gone(); done(); } } }, 'Have it like that from now on'),
+        h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
+    }
     const no = life.ennui < BLANK_COST ? `It takes ${BLANK_COST} ennui, and you have ${life.ennui}.` : refusal(life, game.pastimes, x);
     return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: x })) { gone(); done(); } } }, `Keep it (${BLANK_COST} ennui)`),
       h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
@@ -448,5 +473,7 @@ export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?
   return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights go either way.`) : better === 0 ? `${capital(it)} most nights come to the same.` : `${capital(it)} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
     lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
 }
+/** Whether both say the same, whatever they are called. */
+const isAlike = (a: Pick<Habit, 'when' | 'ifs' | 'dos'>, b: Pick<Habit, 'when' | 'ifs' | 'dos'>): boolean => JSON.stringify([a.when, a.ifs, a.dos]) === JSON.stringify([b.when, b.ifs, b.dos]);
 /** So many habits are named before the rest. */
 const FEW = 6;

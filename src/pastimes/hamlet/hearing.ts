@@ -1,5 +1,6 @@
 import type { Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
+import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { matters, MOST, PARTS, rest, share, TELLING, whole, type Side } from './bucket.ts';
 import { keeping, PLACE_SAY, promised, TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
@@ -71,7 +72,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
       return [time, [say(m)], [h('button', { class: 'telling', 'aria-disabled': String(ennui < next), onclick: () => (ennui < next ? host.hinder(`The next of it takes ${next} ennui.`) : on()) }, ennui < next ? 'You are not bored enough for the rest' : yes), bed('Get up for a moment')]];
     }
     if (!asked) return [time, [say(m)], [h('button', { class: 'telling', onclick: () => { asked = true; update(state(host.life()), 0); } }, 'So whose is it?'), bed('Get up for a moment')]];
-    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s whoever ${TRAIT_SAY[b.trait]}. What you say now holds for as long as this life does.`], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then))).concat(bed('They will have to wait for that'))];
+    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s whoever ${TRAIT_SAY[b.trait]}. What you say now holds for as long as this life does.`], [...forLife(guesses(a, b).map(({ whose, ...x }) => ({ value: whose, ...x })), 'verdict', (whose) => { host.deed('judge', { whose }); close(); }, true), bed('They will have to wait for that')]];
   }
 
   function update(s: Hamlet, ennui: number) {

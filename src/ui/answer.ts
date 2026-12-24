@@ -8,6 +8,7 @@ import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
 import { isMostlyIdle, mindedOf, nightAhead, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
+import { giversIn, sayGivers } from './inname.ts';
 import type { Session } from './session.ts';
 import { isAdvised, judgeOne, looksInto, sayTurnedBack, weightOf, wordFor, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn, sayWhen } from './words.ts';
@@ -190,5 +191,6 @@ export function sayMost(game: Game, life: Life, most: Most): string {
   // One of the same name waits for something else.
   const when = !wakes && life.habits.some((x) => `“${nameIn(game, life, x)}”` === name) ? `, ${sayWhen(game, draft.when, life).replace(/^W/, 'w')}` : '';
   const what = there ? `something that can be done in the ${game.pastimes.get(placeOf(there))!.name}` : wakes ? `${name} awake` : `a new habit, ${name}${when}`;
-  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}.`;
+  const old = wakes && life.habits.find((x) => x.id === draft.id);
+  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}. ${old ? sayGivers(game, life, giversIn(game, life, [old])) : ''}`.trim();
 }
