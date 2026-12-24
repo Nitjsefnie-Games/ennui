@@ -589,7 +589,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
       const idle = idling(clan);
       if (clan.easy.length > 2) clan.easy.pop();
       if (clan.easy.length > 0) clan.line = clan.easy.map((f) => ({ ...f }));
-      // Two who have won like that as well do not lift a finger any more, one after the other: or the same two would get in for days.
+      // Where nobody else can stay at home and they win like that as well, they do not lift a finger any more, one after the other: or the same two would get in for days.
       const still = idle >= 0 && clan.line.length === were ? clan.line.slice(-1 - idle) : [];
       for (const f of still) [f.order, f.read] = [{ ...WAITS }, false];
       clan.wins = 0;
@@ -941,14 +941,17 @@ const WHICH: Record<string, { say: string; pick(s: Skirmish, clan: Clan | undefi
 };
 const nightOf = (s: Skirmish, as: string, clan = clanOf(s, s.banner)): Night | undefined => (as.startsWith('n') ? s.nights.find((n) => n.id === Number.parseInt(as.slice(1), 10)) : WHICH[as]?.pick(s, clan));
 
-/** The one card that has stood everybody somewhere on most of the visits that nobody saw, if they know by now what it says, and what a second card could say, and to whom. */
-function learnt(s: Skirmish): TaleData {
-  const [card, use] = Object.entries(s.uses).filter(([, { at }]) => at >= s.raids - s.alone).sort((a, b) => b[1].n - a[1].n)[0] ?? ['', { n: 0 }];
-  // Before that they come out about even, and no other card would do any better.
-  if (use.n < WISE || use.n * 2 <= s.alone) return {};
+/** The card behind it that they got in so often: the only one that has stood everybody somewhere since anybody was there, for every band that came, if they know by now what it says. With it, what a second card could say, and to whom. */
+function foundOut(s: Skirmish): TaleData {
+  const since = s.raids - s.alone;
+  const [one, other] = Object.entries(s.uses).filter(([, { at }]) => at >= since);
+  // Before they know it they come out about even, and no other card would do any better.
+  if (!one || other || one[1].n < WISE || one[1].n * 2 <= s.alone) return {};
+  const [card] = one;
+  if (foes(s).some((c) => c.past && c.past.id > since && c.card !== card)) return {};
   const night = card.startsWith('n') ? nightOf(s, card) : undefined;
-  const [who, other] = card === '@last' ? ['stands as they did the last time', '@long'] : ['stands in a new way', '@last'];
-  return { card: night ? sayNight(night) : (WHICH[card]?.say ?? card.slice(card.indexOf(':') + 1)), whoever: who!, other: WHICH[other!]!.say };
+  const [whoever, second] = card === '@last' ? ['stands as they did the last time', '@long'] : ['stands in a new way', '@last'];
+  return { card: night ? sayNight(night) : (WHICH[card]?.say ?? card.slice(card.indexOf(':') + 1)), whoever: whoever!, other: WHICH[second!]!.say };
 }
 
 const again = (s: Skirmish) => {
@@ -1113,7 +1116,7 @@ export const skirmish: Pastime<Skirmish> = {
         // Whatever was going on without them is over first.
         if (s.phase === 'fight') after(s, ctx);
         const lost = s.lost ?? 0;
-        const why = lost * 2 > s.alone ? learnt(s) : {};
+        const why = lost * 2 > s.alone ? foundOut(s) : {};
         // With a reason to tell it is not to be lost among all that is told to whoever comes back.
         tell(s, ctx, 'morning', why.card ? 12 : 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '', ...why }, 'edge');
         [s.phase, s.until] = ['quiet', ctx.now];
