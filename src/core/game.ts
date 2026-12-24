@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, pay, priceOf, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
+import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, isSpoiling, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, pay, priceOf, refusal, REST, rest, roomFor, spoils, titleOf, watch, wordsOn, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
@@ -204,6 +204,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     let sounded = 0;
     /** A hand has just done something, and all that is signalled comes of that. */
     let handled = false;
+    /** A habit has done something good about that. */
+    let righted = false;
     const untold: Tale[] = [];
     let passing = false;
     const homes = new Map<string, Home>();
@@ -676,12 +678,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, ctxOf(p)) ?? []) : [];
       const { ennui } = life;
       const good = act(p, key, args) === true;
-      if (tires) bores(life, id, asked, life.ennui < ennui);
+      if (tires) bores(life, id, asked, life.ennui < ennui || (!good && isSpoiling(life, p)));
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits, touches: NONE });
       first('deed', id);
-      handled = true;
+      [handled, righted] = [true, false];
       settle();
       handled = false;
+      // It is one of the habits of that page that has done it, or it would have been about something else.
+      if (!good && righted) spoils(life, p);
       noticeDeeds(homeOf(p)!);
       return true;
     }
@@ -715,6 +719,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (h.owed?.own) traces = [];
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
+      if (handled && cards.length > 0 && call.card === 0) righted = true;
       if (cards.length > 0 && rules.did.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed?.own ? traces : NONE });
       return cards;
     }

@@ -186,7 +186,7 @@ export const REST = 3600;
 export function rest(life: Life): void {
   delete life.tired[GIVEN];
   delete life.tired[UNASKED];
-  for (const id of Object.keys(life.tired)) if (id.startsWith(HAD)) delete life.tired[id];
+  for (const id of Object.keys(life.tired)) if (id.startsWith(HAD) || id.startsWith(SPOILT)) delete life.tired[id];
   for (const id of Object.keys(life.tired)) if (felt(life, id) > NUMB) life.rested[id] = weary(life, id) - 3;
 }
 /** How often a hand feels that it has done it. */
@@ -224,6 +224,15 @@ export function fedUp(life: Life, p: string): 0 | 1 | 2 {
   const had = hadFrom(life, p);
   if (had < AT_ONCE || life.deal.filter((id) => life.pastimes[id]).length < SEVERAL) return 0;
   return had < 2 * AT_ONCE ? 1 : 2;
+}
+/** Whoever spoils something on one page for a habit to put right is bored by that so many times, and then no more until so many seconds have gone by for each. */
+const [SPOILS, FORGIVES] = [2, 240];
+const SPOILT = `${MIND}.spoilt `;
+/** Whether they have done so too often of late. */
+export const isSpoiling = (life: Life, p: string): boolean => (life.tired[SPOILT + p] ?? 0) - life.now > (SPOILS - 1) * FORGIVES;
+/** A hand has done something that did no good, and a habit has put it right at once. */
+export function spoils(life: Life, p: string): void {
+  life.tired[SPOILT + p] = Math.min(Math.max(life.tired[SPOILT + p] ?? 0, life.now) + FORGIVES, life.now + SPOILS * FORGIVES);
 }
 /** Ennui that there is in doing this now, for the nth time, on this page. */
 export function boredom(life: Life, n: number, asked: boolean, p: string): number {
