@@ -251,7 +251,7 @@ function pending(s: Hamlet): string {
 function asking(s: Hamlet): string {
   const name = (id: number) => s.people.find((p) => p.id === id)?.name;
   switch (s.choice) {
-    case 'bees': return `There are bees at ${PLACE_SAY[s.spot]}.`;
+    case 'bees': return `There are bees at ${PLACE_SAY[s.spot]}${season(s.day) === 3 ? ', in the snow' : ''}.`;
     case 'flood': return 'There is a river at the end of the Field, waiting to be told.';
     case 'stone': return `There is a stone with writing on it at ${PLACE_SAY[s.spot]}.`;
     case 'theatre': return 'They are playing you, in shadows, and it is nearly the end.';
@@ -312,7 +312,8 @@ function lostWith(s: Hamlet, d: Dead): string {
 }
 /** Whoever is told, and what is lost and gained by it. */
 export const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and nobody else is like that'}.`
-  + (d && d.trait !== p.trait ? ` Would then take after ${d.name}${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}${d.id === s.word.who && s.word.given ? '' : ', and know no more than before: only with your word does what somebody knew go along'}.${twinOf(s, p) ? ` So would ${twinOf(s, p)!.name}, whom nobody can tell from ${p.name}.` : ''}` : '');
+  + (d && d.trait !== p.trait ? ` Would then take after ${d.name}${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}${d.id === s.word.who && s.word.given ? '' : ', and know no more than before: only with your word does what somebody knew go along'}.` : '')
+  + (d && news(p, d) && twinOf(s, p) && !heardAll(twinOf(s, p)!, d) ? ` That goes for ${p.name} alone: ${twinOf(s, p)!.name} will not have heard it.` : '');
 
 /** What somebody would come up with if they stood in the right place. */
 const ITCH: Record<Craft, string> = {

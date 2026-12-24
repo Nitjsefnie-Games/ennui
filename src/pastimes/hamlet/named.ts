@@ -1,7 +1,7 @@
 import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
-import { FINDINGS, gets, isAble, isHeld, kin, mayStand, rooted, season, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
+import { FINDINGS, isAble, isHeld, kin, mayStand, rooted, season, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
 
 /**
@@ -80,20 +80,20 @@ const WAYS: Partial<Record<Trait, Way>> = {
       if (at >= 0) { const [b] = free.splice(at, 1) as [Person]; [a.love, b.love] = [b.id, a.id]; }
     }
   } },
-  why: { note: 'On that day everybody would ask, and nobody could get away without an answer: each of them would learn something from whoever stands beside them.', keep(s, ctx) {
+  why: { note: 'On that day everybody would ask, and nobody could get away without an answer: each of them would learn something from whoever stands beside them.', keep(s) {
     const was = new Map(s.people.map((p) => [p, p.knows]));
     for (const p of grownUps(s)) if (p.at !== '') {
       const there = s.people.reduce((all, t) => (t !== p && t.at === p.at ? all | was.get(t)! : all), 0) & ~p.knows;
       const f = FINDINGS.find((x) => there & x.bit);
-      if (f) gets(s, ctx, p, f.bit);
+      if (f) p.knows |= f.bit;
     }
     return s.people.some((p) => p.knows !== was.get(p));
   } },
-  tells: { note: 'On that day nobody could keep anything to themselves: whatever only one of them knows somebody else would know as well.', keep(s, ctx) {
+  tells: { note: 'On that day nobody could keep anything to themselves: whatever only one of them knows somebody else would know as well.', keep(s) {
     for (const f of FINDINGS) {
       const all = s.people.filter((p) => p.knows & f.bit);
       const p = all.length === 1 && grownUps(s).filter((x) => x !== all[0] && x.name !== s.soul).reduce<Person | undefined>((a, b) => (a && a.born >= b.born ? a : b), undefined);
-      if (p) gets(s, ctx, p, f.bit);
+      if (p) p.knows |= f.bit;
     }
   } },
   restless: { note: 'On that day everybody would get up, and go where they would like to be.', keep(s) {
