@@ -722,7 +722,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
     const what = row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when';
-    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
+    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(life) ?? [] : [])
     all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, go: () => decide(shown, x) });

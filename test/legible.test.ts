@@ -5,6 +5,8 @@ import { build, preview, type PreviewServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
+import type { Life } from '../src/core/types.ts';
+import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -25,20 +27,26 @@ const game = createGame(pastimes, twists, rooms);
 interface Sight {
   name: string;
   save: string;
-  change?(s: Hamlet): void;
+  change?(life: Life): void;
   press: readonly (string | number)[];
 }
+const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
-const word = (s: Hamlet) => {
+const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
+const word = (life: Life) => {
+  const s = village(life);
   const [first] = s.dead;
   s.word = { ...s.word, who: first!.id, given: true, till: s.day + 20 };
   s.people = s.people.filter((p) => p.at !== '').slice(0, 8);
 };
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
-  ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: 'v20-pastimes-2-6-and-8', press: [x] })),
+  ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
+  { name: 'the player’s own wall in pastime 8', save: ALL, press: ['Understudy', 'Your wall'] },
+  { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
+  { name: 'below in pastime 7', save: ALL, change: (life) => { (life.pastimes.cipher!.s as Cipher).below.down = true; }, press: ['Cipher'] },
   { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
-  { name: 'three answers', save: VILLAGE, change: (s) => { Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
+  { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'Sit up'] },
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
   ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', 'All your habits', down] })),
@@ -53,7 +61,7 @@ const SIGHTS: readonly Sight[] = [
 function text({ save, change }: Sight): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
-  change?.(life.pastimes.hamlet!.s as Hamlet);
+  change?.(life);
   return write({ ...it, life });
 }
 
@@ -66,7 +74,10 @@ function soon(): void {
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** Waits until something on the page is so. A page that is on its way to another has no answer. */
 async function until(page: Page, is: () => boolean): Promise<void> {
-  for (let n = 0; n < 100 && !(await on(page, is).catch(() => false)); n++) await pause(100);
+  for (let n = 0; !(await on(page, is).catch(() => false)); n++) {
+    if (n === 300) throw new Error(`It has never been so: ${is}`);
+    await pause(100);
+  }
 }
 const press = (page: Page, name: string) => on(page, (name) => {
   const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document;

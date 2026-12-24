@@ -74,8 +74,9 @@ export function wholeRows(sheet: HTMLElement): (body: HTMLElement) => void {
     if (!foot) return;
     const { top, left, width } = foot.getBoundingClientRect();
     const there = new Set(ACROSS.flatMap((x) => [2, 9].map((y) => document.elementFromPoint(left + width * x, top - y))).filter((x) => x && x !== sheet && sheet.contains(x) && !foot.contains(x)) as Element[]);
-    const rows = [...there].flatMap((x) => [...[x.closest('button, .in-full, input, canvas') ?? []].flat(), ...([...x.childNodes].some((y) => y.nodeType === 3) ? rowsOf(x) : [])]).map((x) => x.getBoundingClientRect());
-    const cut = rows.filter((x) => x.height < KEY && x.top < top && x.bottom > top + EDGE);
+    const keys = [...there].flatMap((x) => x.closest('button, .in-full, input, canvas') ?? []);
+    const lines = [...there].filter((x) => [...x.childNodes].some((y) => y.nodeType === 3)).flatMap(rowsOf);
+    const cut = [...keys, ...lines].map((x) => x.getBoundingClientRect()).filter((x) => x.height < KEY && x.top < top && x.bottom > top + EDGE);
     foot.style.setProperty('--uncut', `${Math.ceil(Math.max(0, ...cut.map((x) => top - x.top + EDGE)))}px`);
   };
   sheet.addEventListener('scroll', look, { passive: true });
