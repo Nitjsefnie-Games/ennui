@@ -646,12 +646,15 @@ ul.came-to .met b { color: #e9c46a; }
 .sheet .tried-before > summary { min-height: 0; margin: 0; padding: 3px 0; font-size: 0.86rem; color: var(--dim); }
 .tried-before[open] .tries { max-height: 40vh; overflow-y: auto; margin-top: 4px; }
 .how-it-stood p { margin: 6px 0; font-size: 0.92rem; line-height: 1.35; }
-.on-slate { border-left: 3px dashed var(--edge); padding-left: 10px; margin-bottom: 10px; }
-.on-slate .wide { margin-top: 0; }
+.on-slate { border-left: 3px dashed var(--edge); padding-left: 10px; margin-bottom: 4px; }
+.sheet .on-slate > summary { display: flex; align-items: center; min-height: 44px; padding: 5px 0; line-height: 1.25; text-decoration: none; }
+.on-slate > summary::before { content: '▸' / ''; flex: 0 0 1.2em; color: var(--dim); }
+.on-slate[open] > summary::before { content: '▾' / ''; }
+.on-slate > summary small { display: block; color: var(--dim); font-size: 0.8rem; }
+.on-slate .row { margin: 0 0 8px; }
 /* Whoever is at work on what somebody has asked for is not led to something else. */
 .asked:not(.aside) + .editor .what-is-wrong, .asked:not(.told, .aside) + .editor :is(.last-night.ahead, .not-yet) { display: none; }
 .all-else { font-size: 0.86rem; padding: 0.1em 0.7em; margin-bottom: 4px; }
 .in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }
 .in-hand .strike { font-size: 0.86rem; padding: 0 0.7em; }
-.on-slate p { margin: 0; }
