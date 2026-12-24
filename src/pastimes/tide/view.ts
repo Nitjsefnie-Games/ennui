@@ -638,7 +638,20 @@ export const tideView: View = {
         stand(s.choice as 'whale', x, y + size * 0.5, { whale: 3, boat: 2.4, geese: 2 }[s.choice] ?? 1.2, s.choice === 'whale' ? Math.sin(t) * 0.02 : 0);
       }
       // It came in by a light, on a night on which somebody had asked for one.
-      if (host.world<Readonly<Record<string, number>>>('had', {})['tide.boats']) { const [x, y] = on(10.4, 15.4); stand('boat', x, y + size * 0.4, 1.3, -0.12 + Math.sin(t * 0.8) * 0.03); }
+      const boats = host.world<Readonly<Record<string, number>>>('had', {})['tide.boats'] ?? 0;
+      if (boats > 0) {
+        const [[x, y], tilt] = [on(10.4, 15.4), -0.12 + Math.sin(t * 0.8) * 0.03];
+        stand('boat', x, y + size * 0.4, 1.3, tilt);
+        // There is a blanket over the light on its side, since the second time.
+        if (boats > 1) {
+          g.save();
+          g.translate(x, y + size * 0.4);
+          g.rotate(tilt);
+          g.fillStyle = '#a8502f';
+          g.fillRect(-size * 0.28, -size * 0.36, size * 0.44, size * 0.24);
+          g.restore();
+        }
+      }
       if (s.stone >= 0) { const [x, y] = glide('stone', s.stone, k); stand('stone', x, y, 1); }
       if (s.door >= 0) {
         const [x, y] = glide('door', s.door, k);

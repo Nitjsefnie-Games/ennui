@@ -1,4 +1,4 @@
-import { nightsHad, often } from '../../core/tasks.ts';
+import { nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import { BUCKET_ROUND, NUMBER, PLACE_SAY, POST, type Hamlet, type Place } from './rules.ts';
 
@@ -40,7 +40,7 @@ const ALIVE = 260;
 /** For how much of the night it has to be so, where it cannot be so for all of it: so many hours of a hundred are all that there are of a season. */
 const of = (least: number, all: number): string => `for ${least / 10} at least of ${all} hours in a hundred`;
 /** How long the bucket was where it was wanted. */
-const short = (n: number, when: string, at: string, else_: string): string => (n < 5 ? `${when} the bucket was never ${at}. ${else_.replace('In the others t', 'T')}` : `${when} the bucket was ${at} for ${Math.round(n / 10)} of the 25 hours that there are of that in a hundred. ${else_}`);
+const short = (n: number, when: string, at: string, else_: string): string => (n < 5 ? `${when} the bucket was never ${at}. ${else_[0]!.toUpperCase()}${else_.slice(1)}` : `${when} the bucket was ${at} for ${share(n)} of the 25 hours that there are of that in a hundred. In the others ${else_}`);
 const goatBehind = (v: 'yes') => ({ p: 'hamlet', key: 'behind', op: 'is', v }) as const;
 const had = (ctx: Ctx, name: string): number => ctx.world<Readonly<Record<string, number>>>('had', {})[name] ?? 0;
 const isLeft = (ctx: Ctx, ...what: string[]): boolean => what.every((x) => ctx.world<readonly string[]>('left', []).includes(x));
@@ -65,8 +65,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'In the snow there were two of them, back to back, and when it had gone there was one. The other has taken the second stool home, and has sat on it there until autumn, watching the wall.'
       : 'There was somebody on the stool at the Watch, and nobody beside it. The village has slept so well that two of them were late for their own funeral.'),
     amiss: [
-      (d, came) => (benched(d) ? `Without snow the stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody, or there were two of them and it was spring, and everybody else has heard all of it.` : `The stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody on it, or somebody on somebody. They have discussed it, at the Watch, all of them.`),
-      (_, came) => `${came < 5 ? 'Whoever sat there in the snow sat there alone, each winter' : `For ${Math.round(came / 10)} of a hundred hours there were two of them there in the snow. In the rest of it one sat there alone`}. In spring they have been carried down as they were, and put on a chair.`,
+      (d, came) => (benched(d) ? `Without snow the stool was right for ${share(came)} of a hundred hours. In the others there was nobody, or there were two of them and it was spring, and everybody else has heard all of it.` : `The stool was right for ${share(came)} of a hundred hours. In the others there was nobody on it, or somebody on somebody. They have discussed it, at the Watch, all of them.`),
+      (_, came) => `${came < 5 ? 'Whoever sat there in the snow sat there alone, each winter' : `For ${share(came)} of a hundred hours there were two of them there in the snow. In the rest of it one sat there alone`}. In spring they have been carried down as they were, and put on a chair.`,
     ],
     stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'There are two stools at the Watch by now. In summer one of them stands upside down on the other, so that nobody gets ideas.' : 'There is a notch in the stool at the Watch, for the night on which nobody sat beside it. It is the only thing there that has ever been watched.' }),
   },
@@ -93,10 +93,10 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'Each winter it was dark, and they lay on their backs in the snow and counted. Each spring somebody struck a match, and they got up, and there were the shapes of all of them. They have come to one star more than there are. It was you, at the window.'
       : 'They have seen the stars. Somebody was disappointed that they do nothing, and has stayed up until the end in case they did. Then it was light again, and everybody has read half a page and gone to sleep over it.'),
     amiss: [
-      ({ n }, came) => (n ? `There was snow and it was dark for ${Math.round(came / 10)} of a hundred hours. In the rest of the snow there was a light in the window, and they have all put on their boots and come in, to ask what the matter was.`
-        : came < 5 ? 'It was never dark. They have stood at the window all night, and have seen a candle in it, and themselves.' : `It was dark for ${Math.round(came / 10)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`),
-      ({ n }, came) => (n ? `They have had their stars in the snow, and then they have had them in the hay as well. It was light without snow for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a row.`
-        : `They have had their stars. They have had them for so long that somebody has begun to give them names, and has run out of relatives. It was light for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a page.`),
+      ({ n }, came) => (n ? `There was snow and it was dark for ${share(came)} of a hundred hours. In the rest of the snow there was a light in the window, and they have all put on their boots and come in, to ask what the matter was.`
+        : came < 5 ? 'It was never dark. They have stood at the window all night, and have seen a candle in it, and themselves.' : `It was dark for ${share(came)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`),
+      ({ n }, came) => (n ? `They have had their stars in the snow, and then they have had them in the hay as well. It was light without snow for ${share(came)} of a hundred hours, and nobody has got to the end of a row.`
+        : `They have had their stars. They have had them for so long that somebody has begun to give them names, and has run out of relatives. It was light for ${share(came)} of a hundred hours, and nobody has got to the end of a page.`),
       () => 'There were stars, and there was light to read by, and in the morning it was dark. Somebody has gone out by the window. They say that the door is not where it was.',
     ],
     stays: (times) => ({ p: 'ember', say: `When the candle goes out there are stars in the window. ${times > 1 ? 'They have been counted twice now, once lying down, and there is one that comes and goes. It has your habits.' : 'They were there before, it is said, but nobody had ever left it dark for long enough.'}` }),
@@ -122,9 +122,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       (_, n) => `${n === 0 ? 'Nobody has come over for any grain.' : `Somebody has come over for the grain ${often(n)}.`} The other times there was none, or no room for one more at the table, or there was some for the second time running, and that one takes along over there without a word, as one takes a thing that somebody has forgotten.`,
       (_, n) => `${n === 0 ? 'There was no good earth.' : `There was good earth ${often(n)}.`} The rest of the wood stands about over there, or here. Nobody says thank you for the same thing twice running.`,
       (_, n) => (n === 0 ? 'Nobody has asked the goat. It has stood at the post all night, with its hat on, and each time something else had gone in its place.' : `The goat has been over there ${often(n)}. They have kept a bed for it all night, and there was a card on the pillow.`),
-      (_, n) => (n < 10 ? 'Each autumn the goat was the last thing that went, in its thin coat. In spring it had a cough, and gave it to everybody.' : `In the snow something else had gone last for ${Math.round(n / 10)} of a hundred hours. In the rest of it that was the goat, and they have heard it cough, from the one side and from the other.`),
+      (_, n) => (n < 10 ? 'Each autumn the goat was the last thing that went, in its thin coat. In spring it had a cough, and gave it to everybody.' : `In the snow something else had gone last for ${share(n)} of a hundred hours. In the rest of it that was the goat, and they have heard it cough, from the one side and from the other.`),
     ],
-    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'On the post at the Edge hangs a scarf that has been knitted from both sides at once. It does not meet in the middle. The goat wears it when it goes visiting, and has begun at one end.' : 'On the post at the Edge hangs a list in two hands, of who has had what from whom. Both sides have put down the goat under what they gave away.' }),
+    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'On the post at the Edge hangs a scarf that has been knitted from both sides at once. It does not meet in the middle. It is said to be for the goat.' : 'On the post at the Edge hangs a list in two hands, of who has had what from whom. Both sides have put down the goat under what they gave away.' }),
   },
   /** Nobody in the village says that it is summer. Whatever comes by every few minutes can ask, wherever it is from. */
   year: {
@@ -142,13 +142,13 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'First came the bucket, and a season later the goat, all the way round, as if they had never met. In the morning there were four rings in the grass, eaten to the ground, and the goat stood beside the last one and looked at you.'
       : 'It has been everywhere once a year, and there were stones in it, and mushrooms, and tallow, and a dent. Everybody has washed it before it went on. It has never been so clean, or so late.'),
     amiss: [
-      (_, came) => short(came, 'In spring', 'at the Field', 'In the others they have carried the stones away one by one, and have thought of you at each of them.'),
-      (_, came) => short(came, 'In summer', 'at the Wood', 'In the others the mushrooms had to be carried home in a hat, and now somebody is ill, or has a very old hat.'),
-      (_, came) => short(came, 'In autumn', 'at the Chandlery', 'In the others the tallow has run over the floor, and they have walked home on it, quite fast.'),
-      (_, came) => short(came, 'In winter', 'at the Watch', 'In the others whoever sat there had something to report and nothing to beat on, and has gone from door to door and said “clang”.'),
-      (_, came) => (came < 5 ? 'The bucket went round, and the goat did not go with it. It has eaten what there was where it stood. That was a bench.' : `The goat came behind for ${Math.round(came / 10)} of a hundred hours. In the others it was where the bucket was already, or where it had never been, and somebody has had to tell it that there is no ring there. It does not take that well.`),
+      (_, came) => short(came, 'In spring', 'at the Field', 'they have carried the stones away one by one, and have thought of you at each of them.'),
+      (_, came) => short(came, 'In summer', 'at the Wood', 'the mushrooms had to be carried home in a hat, and now somebody is ill, or has a very old hat.'),
+      (_, came) => short(came, 'In autumn', 'at the Chandlery', 'the tallow has run over the floor, and they have walked home on it, quite fast.'),
+      (_, came) => short(came, 'In winter', 'at the Watch', 'whoever sat there had something to report and nothing to beat on, and has gone from door to door and said “clang”.'),
+      (_, came) => (came < 5 ? 'The bucket went round, and the goat did not go with it. It has eaten what there was where it stood. That was a bench.' : `The goat came behind for ${share(came)} of a hundred hours. In the others it was where the bucket was already, or where it had never been, and somebody has had to tell it that there is no ring there. It does not take that well.`),
     ],
-    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'There are four rings in the grass, one at each end of the village and two in between. In spring they come up greener, and by the evening they have gone. The goat says nothing.' : 'Round the bucket somebody has scratched the names of the four seasons. The handle points to the one that it is, if whoever has put it down has thought of that.' }),
+    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'There are four rings in the grass, one at the Field, one at the Wood, one at the Chandlery and one at the Watch. The grass in them is greener than anywhere else, and has been bitten off very evenly.' : 'There is a bucket down there with the names of the four seasons scratched round it. The handle points to one of them, and now and then it is the right one.' }),
   },
   /** What comes to be so at each winter knows nothing of the last one, so something has to remember it, and to be told again only once both have been asked. */
   turns: {
@@ -167,11 +167,11 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'One winter the stool at the Watch was empty, and the next one somebody sat on it with a bowl. They have been asked on which side they are now. They have said that they are on the stool.'
       : 'One winter they saw the stars, and the next one they saw what was in the soup. Both halves have said that they had not known that about the other half. Some have changed sides over the soup.'),
     amiss: [
-      ({ n }, came) => (came < 5 ? `There was no winter that was dark${n ? ' with nobody at the Watch' : ''}. One half has sat behind its soup and hummed.` : `Of every other winter it was dark${n ? ', with nobody at the Watch,' : ''} for ${Math.round(came / 10)} of a hundred hours. That is not a turn, one half says. That is somebody opening the door for a moment.`),
-      ({ n }, came) => (came < 5 ? `There was no winter that was light${n ? ' with somebody at the Watch' : ''}. It is always the same ones whose turn it is, and they have eaten something in the dark that was not soup.` : `In the winters between it was light${n ? ', with somebody at the Watch,' : ''} for ${Math.round(came / 10)} of a hundred hours. In the rest of them the other half have held the spoon where they thought that the plate was.`),
-      (_, came) => `They have had their turns. Then the snow was gone, and it was light for ${Math.round(came / 10)} of a hundred hours. In the others nobody could say whose summer it was.`,
+      ({ n }, came) => (came < 5 ? `There was no winter that was dark${n ? ' with nobody at the Watch' : ''}. One half has sat behind its soup and hummed.` : `Of every other winter it was dark${n ? ', with nobody at the Watch,' : ''} for ${share(came)} of a hundred hours. That is not a turn, one half says. That is somebody opening the door for a moment.`),
+      ({ n }, came) => (came < 5 ? `There was no winter that was light${n ? ' with somebody at the Watch' : ''}. It is always the same ones whose turn it is, and they have eaten something in the dark that was not soup.` : `In the winters between it was light${n ? ', with somebody at the Watch,' : ''} for ${share(came)} of a hundred hours. In the rest of them the other half have held the spoon where they thought that the plate was.`),
+      (_, came) => `They have had their turns. Then the snow was gone, and it was light for ${share(came)} of a hundred hours. In the others nobody could say whose summer it was.`,
     ],
-    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'Down the middle of the street there is a line in chalk, for the two halves. In winter one of them takes the lamp across. Whoever sits at the Watch sits on the line.' : 'Down the middle of the street there is a line in chalk. On the one side of it they look up in winter, and on the other they look into their plates, and the year after it is the other way round.' }),
+    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'The line in chalk that goes through the village goes on up to the Watch by now, and up the ladder. The stool stands on it.' : 'Through the village, from the doors to the Wood, goes a line in chalk. On the one side of it they look up in winter, and on the other they look into their plates, and the year after it is the other way round.' }),
   },
   /** It takes the stars, and somebody who goes home and comes back by them: whatever is still putting people at the Watch does so in the dark as well. */
   shift: {
@@ -185,8 +185,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     ],
     well: () => 'When it got dark the Watch went home, and when it got light it came back. Somebody has asked what it has been watching for all these years, if it can go home when it gets dark. The question has been put on the list.',
     amiss: [
-      (_, came) => `It was dark with nobody at the Watch for ${Math.round(came / 10)} of a hundred hours. In all the others it was light, or somebody sat there and watched the dark. They cannot say any more which of the two it was.`,
-      (_, came) => `The Watch has gone home, and it was so nice there that hardly anybody came back. It was light with somebody there for ${Math.round(came / 10)} of a hundred hours. In the others it may have been light. Nobody has seen it.`,
+      (_, came) => `It was dark with nobody at the Watch for ${share(came)} of a hundred hours. In all the others it was light, or somebody sat there and watched the dark. They cannot say any more which of the two it was.`,
+      (_, came) => `The Watch has gone home, and it was so nice there that hardly anybody came back. It was light with somebody there for ${share(came)} of a hundred hours. In the others it may have been light. Nobody has seen it.`,
       () => 'They went home in the dark, and came back in the light, and in the morning it was dark again. The Watch has gone home. It would like to know whether that is what you had meant.',
     ],
     stays: () => ({ p: 'hamlet', say: 'On a nail at the Watch hangs a card: “Back when it is light”. Somebody has written below it: “When what is?”' }),
@@ -198,7 +198,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     say: () => 'It is about the stool again. There is one of them on it, and that is as it should be. But it is always the same one, until they fall off it. After three of their days, which are six minutes of yours, one begins to see something out there. After four one waves. After a week it waves back, and then there is no talking to them. They would like it to be one, as before, and somebody else before it comes to that.',
     needs: () => [{ say: `one at the Watch, and not the same one for more than three days, for ${FRESH / 10} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2), at('sat', 'under', WARMED)], least: FRESH }],
     well: () => 'They have come and gone all night, and none of them has seen anything out there. The last one says that it was quite dull. They have never been so relieved to hear it. Something out there has waved, and nobody has told anybody.',
-    amiss: [(_, came) => `For ${Math.round(came / 10)} of a hundred hours there was one of them there who had not been there long. In the others the stool was empty, or there were two on it, or somebody had sat there for a week, and has told them in the morning whom they know out there by now, and what those are called.`],
+    amiss: [(_, came) => `For ${share(came)} of a hundred hours there was one of them there who had not been there long. In the others the stool was empty, or there were two on it, or somebody had sat there for a week, and has told them in the morning whom they know out there by now, and what those are called.`],
     stays: () => ({ p: 'hamlet', say: 'At the Watch lies a book in which each of them has written what there was to be seen. It says “nothing”, in a great many hands. On one page it says “hello”, and nobody knows that hand.' }),
   },
   /** It takes somebody who goes: for as long as all of them are in there is nobody whom a light would be for. They are out for four days, and nothing says that they are back. */
@@ -220,9 +220,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'When the first snow fell all of them were in, and it was dark, and nobody had been called. They have lain there and listened to it. Somebody has said that it sounds like the light going out, only longer.'
       : 'Whenever one of them was out there was a light. When the last of them was in it went out, and somebody said good night, down the whole street. Nobody had ever said that here before. They had never known when.'),
     amiss: [
-      ({ n: again }, n) => (n < 10 ? 'There was nobody out there with a light to go by. They were all in, or they were out and it was dark. A light for nobody is only a candle.' : `There was somebody out there${again ? ' without snow' : ''}, and a light, for ${Math.round(n / 10)} of a hundred hours. In the others whoever was out has come home by ear, or nobody had gone.`),
-      ({ n: again }, n) => (again ? `It snowed, and they were all in, and it was dark, for ${Math.round(n / 10)} of a hundred hours. In the rest of the snow somebody was still out who had only gone for a moment, in autumn, or it was light, and then they have all got up to see for whom.` : `They were all in, and it was dark, for ${Math.round(n / 10)} of a hundred hours. In the others somebody was still out, or it went on burning for somebody who had long had their boots off, and then one of them has got up again to see who was missing.`),
+      ({ n: again }, n) => (n < 10 ? 'There was nobody out there with a light to go by. They were all in, or they were out and it was dark. A light for nobody is only a candle.' : `There was somebody out there${again ? ' without snow' : ''}, and a light, for ${share(n)} of a hundred hours. In the others whoever was out has come home by ear, or nobody had gone.`),
+      ({ n: again }, n) => (again ? `It snowed, and they were all in, and it was dark, for ${share(n)} of a hundred hours. In the rest of the snow somebody was still out who had only gone for a moment, in autumn, or it was light, and then they have all got up to see for whom.` : `They were all in, and it was dark, for ${share(n)} of a hundred hours. In the others somebody was still out, or it went on burning for somebody who had long had their boots off, and then one of them has got up again to see who was missing.`),
     ],
-    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'Beside the last door before the Edge there is a row of nails, and above it somebody has written: “Not in the snow”. In winter the goat stands before it, and reads it to whoever comes.' : 'Beside the last door before the Edge there is a row of nails, one for each of them. Whoever comes home hangs up their hat, and whoever hangs up the last one knocks on the wall, for you.' }),
+    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'Beside the last door before the Edge there is a row of nails, and above it a sign: “Not in the snow”. Below that, in another hand: “Not even for a moment?” And below that: “No.”' : 'Beside the last door before the Edge there is a row of nails, one for each of them. Whoever comes home hangs up their hat, and whoever hangs up the last one knocks on the wall, for you.' }),
   },
 };

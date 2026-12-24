@@ -22,6 +22,8 @@ export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.
 
 /** So many times, for whoever tells of a night. */
 export const often = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** So many of a hundred hours, for whoever tells of a night, by how many of a thousand it was. */
+export const share = (n: number): string => (n < 10 ? 'none' : String(Math.floor(n / 10)));
 /** How many nights that somebody asked for have been had by now, all of them together: there is something of another kind only for whoever has had some. */
 export const nightsHad = (ctx: Pick<Ctx, 'world'>): number => Object.values(ctx.world<Readonly<Record<string, number>>>('had', {})).reduce((n, x) => n + x, 0);
 
