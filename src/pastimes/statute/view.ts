@@ -508,7 +508,7 @@ export const statuteView: View = {
     }
     /** What there is between them and it. */
     function missingWords(s: Statute, x: Which, it: Between): string {
-      const { p: { name }, laws: [law], sooner: { length: n }, way } = it;
+      const { p: { name }, laws: [law], sooner: { length: n }, way, next } = it;
       const nights = it.nights ? `It has not occurred to ${name} yet: that takes ${many(it.nights)} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
       switch (it.why) {
         case 'done': { const off = spoils(s, x); return `By this board ${name} would do it${off ? `, but not tomorrow: “${sayLaw(off)}” has its day off then` : ''}.`; }
@@ -517,7 +517,7 @@ export const statuteView: View = {
           return `${name} may not: “${sayLaw(law!)}.”${as.map((x) => ` ${x}.`).join('')}`;
         }
         case 'nearer': return `${sayWay(it.p, it.o.way)}. ${short(s, x, it)} ${n > 1 ? `${cap(many(n - 1))} more ${n === 2 ? 'thing like that comes' : 'things like that come'} to ${name} sooner.` : `Nothing else comes to ${name} sooner any more.`}`;
-        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} that nobody has forbidden would still come to ${name} sooner.` : `Nothing would come to ${name} sooner any more. ${nights}`;
+        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} that nobody has forbidden would still come to ${name} sooner${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'} with turnips` : ''}.` : `Nothing would come to ${name} sooner any more. ${nights}`;
       }
     }
     /** What a hand can do about it, with what would be missing after that, and who else would be the worse for it. */
@@ -553,11 +553,11 @@ export const statuteView: View = {
       const now = h('p', { class: 'now' }, it ? missingWords(s, x, it) : 'Nobody knows yet who that could be.');
       const stays = h('p', {}, `If ${who} gets there first, ${STAYS[`${q.key}.${x}`]!.say}.${brink(s) ? ' If you sit between them, both of them have what they wanted, for good.' : ''}`);
       return [
-        h('p', { class: `did side-${x}` }, step === 0 ? `${who} ${wants}. First it takes ` : `${who} still waits for `, h('b', {}, `somebody who ${sayWish(wish, theme)}`), '.'),
+        h('p', { class: `did side-${x}` }, step === 0 && !mine ? `${who} ${wants}. First it takes ` : `${who} ${step === 0 ? '' : 'still '}waits for `, h('b', {}, `somebody who ${sayWish(wish, theme)}`), '.'),
         // What sitting between them comes to is read before it is done.
         ...(brink(s) ? [stays, h('div', { class: 'acts' }, h('button', { 'data-key': 'settle', class: 'main', 'aria-disabled': String(!enough), onclick: () => (enough ? does('settle', {}) : host.hinder(`It takes ${n} ennui to sit between them until it is light, and there is less than that.`)) }, `Sit between them until it is light (${n} ennui)`),
             put || !enough ? h('button', { 'data-key': 'promise', onclick: () => does('promise', { when: put ? 'not' : 'soon' }) }, put ? 'Do not have them wait for that' : 'Say that you will, and have them wait') : '')] : []),
-        ...(mine ? [now, ...(it ? nearing(s, x, it) : []), it?.why === 'done' && spoils(s, x) ? nextOff(s) : '', reason, step > 0 ? h('p', { class: 'dim' }, `${who} ${wants}.`) : '', brink(s) ? '' : stays]
+        ...(mine ? [now, ...(it ? nearing(s, x, it) : []), it?.why === 'done' && spoils(s, x) ? nextOff(s) : '', reason, h('p', { class: 'dim' }, `${who} ${wants}.`), brink(s) ? '' : stays]
           : [h('div', { class: 'acts' }, h('button', { 'data-key': `mine-${x}`, class: q.mine ? '' : 'main', onclick: () => does('side', { who: x }) }, `Take ${who}’s side${q.mine ? ' instead' : ''}`)), brink(s) ? '' : stays, reason, now]),
         h('p', { class: 'dim' }, mine ? 'You are on this side, so nobody is the worse for what they wait for, and it is no matter for the law.' : `${had && had.how === x ? 'It is like that now. ' : ''}Whose side you take is no secret. It can be changed.`),
       ];

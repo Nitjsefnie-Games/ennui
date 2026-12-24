@@ -1,8 +1,8 @@
 import type { Args } from '../../core/types.ts';
 import { NAMES } from './keeping.ts';
 import { excusing, meanings, misses, sayLaw, versus, type Edit, type Law } from './law.ts';
-import { free, idlest, lawOf, nearly, retold, sayEdit, sufferer, valid, with_, type Statute } from './rules.ts';
-import { markOf, missing, type Missing, type Which } from './sides.ts';
+import { free, lawOf, nearly, retold, sayEdit, sufferer, valid, with_, type Statute } from './rules.ts';
+import { LINE, markOf, missing, type Missing, type Which } from './sides.ts';
 import { KINDS, sayAtom, type Kind } from './words.ts';
 
 /** What a hand can do so that somebody does what is waited for, and what is missing after that. */
@@ -15,14 +15,12 @@ export interface Step {
   /** The board has been like that already since they last got anything. */
   again: boolean;
 }
-/** More than can ever come to anybody's mind before it. */
-const MUCH = 1000;
 /**
  * How much is missing. A step is only offered where there is less of it after that, so nobody who goes by the page alone ever comes back to a board. What is a custom counts twice, since it has to be minded
  * again before any line can speak of it.
  */
 export const far = ({ laws, sooner }: Pick<Missing, 'laws' | 'sooner'>, { customs }: Pick<Statute, 'customs'>): number =>
-  laws.length * MUCH + sooner.length + sooner.filter((w) => customs.some((c) => c.act === w.act)).length;
+  laws.length * LINE + sooner.length + sooner.filter((w) => customs.some((c) => c.act === w.act)).length;
 
 const count = (atom: string, word: string, on: boolean): Edit => ({ do: 'count', atom, word, on });
 const word = (law: number, kind: Kind, to: string): Edit => ({ do: 'word', law, kind, to });
@@ -91,7 +89,8 @@ export function steps(s: Statute, x: Which): Step[] {
     const then = taken(s, moves, now.p.name);
     const left = then && missing(then, x);
     if (!left) return;
-    if (far(left, then) < far(now, s)) found.push({ moves, left, again: tried.has(markOf(then)) });
+    // Nothing is offered that would forbid it.
+    if (left.laws.length <= now.laws.length && far(left, then) < far(now, s)) found.push({ moves, left, again: tried.has(markOf(then)) });
     // What closes too much can be put right in the same breath.
     else if (mend && left.laws.length > 0) for (const e of opening(then, left)) if (e[0]!.do === 'count') look([...moves, ...e], false);
   };
@@ -116,8 +115,12 @@ export function hurt(s: Statute, { moves, left }: Step): string[] {
   const then = retold(s, taken(s, moves, left.p.name)!);
   return [...new Set(versus(retold(s), then).worse.filter((i) => i !== left.i).map((i) => sufferer(s.last.cast[i]!, then[i]!)))];
 }
-/** Where no step is left there is still room to be made, to begin again from another side. */
-export const outOf = (s: Statute): Law | undefined => (s.room > 1 && s.laws.length > 1 ? idlest(s) : undefined);
+/** Where no step is left there is still room to be made, to begin again from another side: the line least needed without which the board has not been yet. */
+export function outOf(s: Statute): Law | undefined {
+  if (s.room < 2 || s.laws.length < 2) return undefined;
+  const tried = new Set(s.sides.open?.tried.map((t) => t.was));
+  return s.laws.filter((l) => l.by === 'you' && !tried.has(markOf({ ...s, laws: s.laws.filter((x) => x !== l) }))).sort((a, b) => a.used - b.used)[0];
+}
 
 /** A step in words, as they are said about the board. */
 export function sayStep(s: Statute, step: Step): string {
