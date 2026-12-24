@@ -267,6 +267,8 @@
   /* Whoever is holding something stands in front of the stools. */
   [data-pastime='bazaar'] .packed:has(> .holds:not([hidden])) > .stools { display: none; }
   [data-pastime='bazaar'] .packed .far:not(:has(b)) { display: none; }
+  [data-pastime='bazaar'] .packed .say:not(.over) { min-height: 0; }
+  [data-pastime='bazaar'] .packed .deals { height: 1.3rem; }
 }
 /* A short screen: everything a little smaller before anything has to be scrolled. */
 @media (max-height: 780px) and (max-width: 47.99rem) {
