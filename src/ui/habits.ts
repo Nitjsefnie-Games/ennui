@@ -819,7 +819,7 @@ export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string =
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { cost, take, say }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }, as?: HabitDraft): HTMLElement {
+  { cost, take, say }: Offer = { cost: BLANK_COST, take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
     ...(as && { when: as.when, ifs: as.ifs, dos: as.dos, name: titleOf(game.pastimes, from) === nameOf(game.pastimes, from) ? nameOf(game.pastimes, as) : from.name }),

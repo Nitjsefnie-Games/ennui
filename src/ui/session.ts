@@ -188,7 +188,7 @@ export class Session {
     const last: { h: number; at: Tick }[] = [];
     const witness: Witness = { call: (h, call, did) => {
       if (input.do === 'deed') this.called.push({ h, did });
-      this.theirs.called(h, did, call.card === 0);
+      this.theirs.called(this.life, h, did, call.card === 0);
     }, tale: (t, w) => {
       this.why.tale(t);
       told.push({ ...t, w });
@@ -386,8 +386,8 @@ export class Session {
     this.wall += passed * 1000;
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.
-    this.send({ do: 'return' });
     this.used = ennui - this.life.ennui;
+    this.send({ do: 'return' });
     // What nobody answered can be tiresome to hear of, and then it is no time to say so.
     this.unbored = !this.#told && this.life.no === 1 && passed >= 3600 && this.life.ennui === ennui;
   }
