@@ -113,7 +113,7 @@ function words(s: Cipher, ctx: Ctx): Move {
   if (want?.w === 'name') return down('moon', 'fire');
   if (want) {
     const [a, b] = partsOf(want.w);
-    if (isIdea(want.w)) return { ...down(a, b)!, key: 'lay' };
+    if (isIdea(want.w)) return { key: 'lay', args: { who: down(a, b)!.args!.who! } };
     return want.tries.length === 0 && a !== b && !(tried as readonly string[]).includes(`${b}+${a}`) ? down(b, a) : down(a, b);
   }
   if (!name || met.length === YARD.length || ctx.now < s.coined.up) return undefined;
