@@ -528,7 +528,7 @@ function mirror(s: Skirmish, ctx: Ctx): Clan {
 }
 
 /** Whether there is any more of the story, for whoever comes back to it. */
-const goesOn = (s: Skirmish): boolean => s.step < STORY.indexOf('light');
+export const goesOn = (s: Skirmish): boolean => s.step < STORY.indexOf('light');
 /** Goes on with the story, if there is somebody to tell it to. Returns who comes because of it. */
 function goOn(s: Skirmish, ctx: Ctx): Clan | undefined {
   const step = STORY[s.step];
