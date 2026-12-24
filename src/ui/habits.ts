@@ -852,13 +852,21 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const [asCame, added] = [new Set<object>(from.id === undefined ? all : []), new Set<object>()];
   /** Said beside the button that pays for them: on a phone the cards may be further up. */
   const unread = h('span', { class: 'unread' });
-  const countLeft = () => { const n = [draft.when, ...draft.ifs, ...draft.dos].filter(isLeft).length; unread.textContent = n === 0 ? '' : n === 1 ? 'One of these cards you have not looked at yet.' : `${n} of these cards you have not looked at yet.`; };
-  const isLeft = (c: object) => asCame.has(c) && cardsOf(draft) !== cardsOf(from);
+  const countLeft = () => {
+    const those = [draft.when, ...draft.ifs, ...draft.dos];
+    // Under a finger a card only changes its look, and nothing moves.
+    box.querySelectorAll('.cards > .card').forEach((el, i) => el.classList.toggle('as-it-came', !!those[i] && isLeft(those[i])));
+    const n = those.filter(isLeft).length;
+    unread.textContent = n === 0 ? '' : n === 1 ? 'One of these cards you have not looked at yet.' : `${n} of these cards you have not looked at yet.`;
+  };
+  /** Whoever has not touched any of them has the offer before them as it was, and nothing on it is to be told from the rest. */
+  const isLeft = (c: object) => asCame.has(c) && (began || cardsOf(draft) !== cardsOf(from));
+  let began = false;
   const put = <T extends object>(c: T): T => { if (from.id === undefined) { added.add(c); asCame.add(c); } return c; };
   /** What stands in the place of a card that somebody has put there has been put there as well. */
   const tried = (old: object, now: object) => { if (added.has(old)) added.add(now); };
-  const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) countLeft(); } });
-  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) ? h('small', {}, added.has(c) ? 'put here by you, not looked at yet' : 'came with it, not looked at yet') : added.has(c) && h('small', {}, 'put here by you, to try it')];
+  const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) { began = true; countLeft(); } } });
+  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) ? h('small', { class: 'left-over' }, added.has(c) ? 'put here by you, not looked at yet' : 'came with it, not looked at yet') : added.has(c) && h('small', {}, 'put here by you, to try it')];
 
   /** The pastime it does something in. */
   const own = () => placeOf(draft);

@@ -123,7 +123,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
-    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${leaving === undefined ? '' : ` Without it there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
+    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;

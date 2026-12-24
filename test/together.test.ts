@@ -56,9 +56,10 @@ test('of several left out together it is said what most nights are without them,
 test('of several that rest nobody is told that they can, and then that most nights would be better with them awake', () => {
   const split = (better: number, worse: number): Odds => ({ better: 0, by: 0, torn: true, nights: 7, changes: [], split: { better: { n: better, by: 70, changes: [] }, worse: { n: worse, by: -40, changes: [] } } });
   expect(sayAwake(game, split(5, 2))).toBe('It might do some good to wake them, and that is not certain: 5 of 7 nights are better with them awake, by 7. 2 are worse, by 4.');
+  expect(sayAwake(game, split(2, 2))).toMatch(/^To wake them could go either way: 2 of 7 nights are better with them awake, by 7\. 2 are worse, by 4\./);
   expect(sayAwake(game, split(2, 5))).toBe('They can rest on, though that is not certain: 5 of 7 nights are worse with them awake, by 4. 2 are better, by 7.');
   // What was said on another evening is told where it was the opposite, and nowhere else.
-  expect(sayTurned({ better: 1 }, { by: -100, to: 0 })).toBe(' On the evening on which you laid them to rest it was the other way round, worse by about 10. That was asked of other nights, and things have changed since.');
+  expect(sayTurned({ better: 1 }, { by: -100, to: 0 })).toBe(' When that was first asked it was the other way round, worse by about 10. Those were other nights, and things have changed since.');
   expect([sayTurned({ better: 1 }, { by: 100, to: 0 }), sayTurned({ better: 0 }, { by: -100, to: 0 }), sayTurned({ better: 1 }, { by: 0, to: 0 })]).toEqual(['', '', '']);
 });
 
@@ -75,7 +76,7 @@ test('what was said to come of waking several is known the next morning, and a s
   expect(later.wakes(later.asleep()[0]!, { by: 140, to: 9 })).toEqual({ by: -100, to: 0 });
   // Once they are awake it is forgotten, and whoever lays them to rest again hears of that evening.
   later.wake(later.asleep()[0]!);
-  later.lay(spared(later).slice(0, 2).map((h) => h.id));
+  later.lay(lot!.map((h) => h.id));
   later.wakes(later.asleep()[0]!, { by: 5, to: 9 });
   expect(Object.values((JSON.parse(later.text()) as { awake: object }).awake)).toEqual([{ by: 5, to: 9 }]);
 });
