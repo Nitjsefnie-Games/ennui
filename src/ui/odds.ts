@@ -229,12 +229,14 @@ export interface Often {
   now: number;
   /** It is there, and is nothing that happens so often in a night. */
   there?: true;
+  /** What is counted, as in `Clearly`. */
+  of?: readonly string[];
 }
 /** Whichever stands out the most on all of these nights, of what this player has met. */
 export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick<Night, 'counts'>, Pick<Night, 'counts'>])[]): Often | undefined {
   const spec = (key: string) => game.pastimes.get(key.slice(0, key.indexOf('.')))?.tales[key.slice(key.indexOf('.') + 1)];
   const more = moreOf(nights, (key) => `tale:${key}` in life.firsts && !!spec(key)?.many);
-  return more && { say: spec(more.key)!.many!, was: more.was, now: more.now };
+  return more && { say: spec(more.key)!.many!, was: more.was, now: more.now, of: [more.key] };
 }
 /** `without` says what the other number is of, where that is no change. */
 export const sayOften = ({ say, was, now, there }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now}${there ? '' : ' a night'}`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;

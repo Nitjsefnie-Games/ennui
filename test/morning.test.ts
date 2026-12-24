@@ -12,10 +12,10 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
-import { sayCame, sayDeeds, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
+import { sayCame, sayCounted, sayDeeds, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
-import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
+import { promisedIn, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
 import { goThrough, type Book } from '../src/ui/worth.ts';
@@ -448,4 +448,33 @@ test('what habits used up of the ennui in a night is known to the last bit, with
   expect(paid).toBe(5000 - later.ennui);
   expect(sayPaid(game, session.life, 518, new Map([[x.id, [{ n: 200 }, { n: 109 }]], [-7, [{ n: 26 }]]]))).toMatch(/^Your habits used up 335 of your 518 ennui, 309 of it by “.+”\.$/);
   expect(sayPaid(game, session.life, 518, new Map([[-7, [{ n: 26 }]]]))).toBe('Your habits used up 26 of your 518 ennui, all of it by a habit since forgotten.');
+});
+
+test('what the evening had promised with a number is answered with the number of the night', () => {
+  const heard = { say: 'times nobody listened any more', of: ['cipher.worn'], was: 93, now: 0 };
+  expect(sayCounted(game, heard, { 'cipher.worn': 4 })).toBe('Times nobody listened any more: 4 last night. You had been told none, and not 93.');
+  expect(sayCounted(game, heard, {})).toBe('Times nobody listened any more: none last night. You had been told none, and not 93.');
+  // How many there are is known once the night has been lived again.
+  const people = { say: 'people', of: ['hamlet.people'], was: 8, now: 11, there: true as const };
+  expect(sayCounted(game, people, {})).toBe('');
+  const { each } = game.pastimes.get('hamlet')!.fares!.counted!.people!;
+  expect(sayCounted(game, people, {}, { parts: { hamlet: { people: [10 * each, 12 * each] } } } as unknown as Night)).toBe('People: 11 last night. You had been told 11, and not 8.');
+  // What the only change is for comes first, then what somebody minds, and what merely happens more often last.
+  const minded = { say: 'births', good: true, of: 'hamlet.born', often: { say: 'births', was: 9, now: 26 } };
+  expect(promisedIn([minded], heard)).toEqual({ say: 'births', of: ['hamlet.born'], was: 9, now: 26 });
+  expect(promisedIn([], heard)).toEqual(heard);
+  expect(promisedIn([minded], undefined, people)).toEqual(people);
+  expect(promisedIn([{ say: 'less light', good: false }])).toBeUndefined();
+});
+
+test('the number of an evening is kept with its promise, and a save from before there was one says what it said', () => {
+  const [session, before] = [page(busy), page(busy)];
+  const clear = { say: 'births', of: ['hamlet.born'], was: 9, now: 26 };
+  for (const [x, said] of [[session, { by: 0, to: 5, on: 'torn', clear }], [before, { by: 0, to: 5, on: 'torn' }]] as [Session, Said][]) {
+    x.send({ do: 'rest', id: x.life.habits.find((y) => y.on)!.id, on: false });
+    x.promises(said);
+    const later = page(x.text());
+    sleep(later);
+    expect(page(later.text()).promised).toEqual(said);
+  }
 });

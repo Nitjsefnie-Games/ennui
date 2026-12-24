@@ -1,4 +1,4 @@
-import { changed, isForetold, lastNight, undoAll } from '../core/evening.ts';
+import { changed, isForetold, lastNight, undoAll, type Clearly } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Life } from '../core/types.ts';
@@ -16,7 +16,7 @@ const BUDGET = 6;
 
 /** What the only habit that was changed is for, where the change makes a difference to that, in the words of what happens more often. */
 function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
-  return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, ...(x.part !== undefined && { there: true }) } : undefined;
+  return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, of: countedBy(x), ...(x.part !== undefined && { there: true }) } : undefined;
 }
 /** Something that is clearly another for a change, in the fewest words: “fewer births”. */
 export interface Clear {
@@ -60,6 +60,9 @@ export const clearOf = (minded: readonly Minded[], more?: Often, first?: Often, 
   ...(first ? [{ say: inBrief(first), way }] : []), ...minded.map((x): Clear => ({ say: x.often ? inBrief(x.often) : x.say, way: x.good ? 1 : -1 })),
   ...(!first && minded.length === 0 && more ? [{ say: inBrief(more), way: 0 as const }] : []),
 ];
+/** The first of that which had a number: the morning gives it another one. */
+export const promisedIn = (minded: readonly Minded[], more?: Often, first?: Often): Clearly | undefined =>
+  [first, ...minded.map((x) => x.often && { ...x.often, of: [x.of!] }), minded.length === 0 ? more : undefined].flatMap((x) => (x?.of ? [{ say: x.say, of: x.of, was: x.was, now: x.now, ...(x.there && { there: true as const }) }] : []))[0];
 
 /**
  * Tries all of it on a few nights as long as the last one, whatever short breaks came after that, and keeps what they say as the promise of the evening. Before the first night a small number is not to be counted on, and is
@@ -96,6 +99,8 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     // What it is for is said once.
     const others = minded.filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
     const way = first ? helps(game, purpose!) : 0;
+    const clear = promisedIn(others, more, first);
+    if (clear) session.promises({ ...saidOfOdds(lastNight(session.life)?.to ?? 0, odds), clear });
     all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way);
     line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way)));
   })();

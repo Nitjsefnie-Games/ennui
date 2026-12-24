@@ -1,4 +1,4 @@
-import { latest, changed, type How, type Said } from '../core/evening.ts';
+import { latest, changed, type Clearly, type How, type Said } from '../core/evening.ts';
 import { gain, MOVED } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
@@ -8,10 +8,10 @@ import { askedIn } from '../twists/telling.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
-import { sayPurposeLast, subjectsOf } from './purpose.ts';
+import { headsIn, sayPurposeLast, subjectsOf } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, judgeOne, numberOf, sayAll, sayBeside, sayVerdict, toDo, verdictOf, type Verdict } from './verdict.ts';
-import { nameIn } from './words.ts';
+import { capital, nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
 
 /** From so many habits on it is worth counting which of them did good. */
@@ -51,6 +51,15 @@ export function sayPromised(game: Game, said: Said | null | undefined, brief = f
   const words = !brief && said.p && said.key ? game.pastimes.get(said.p)?.fares?.words[said.key]?.[said.by > 0 ? 0 : 1] : undefined;
   if (said.on) return Math.abs(said.by) < MOVED ? ' No difference was to be expected.' : ` It was to be ${said.by > 0 ? 'better' : 'worse'} by ${brief ? '' : 'about '}${points(said.by)}${words ? ` (${words})` : ''}.`;
   return ` Tried on the night before, it ${Math.abs(said.by) < MOVED ? 'made no difference' : `was ${said.by > 0 ? 'better' : 'worse'} by ${points(said.by)}${words ? ` (${words})` : ''}`}.`;
+}
+/** What had been promised with a number, and what the night came to: “Births: 21 last night. You had been told 26, and not 9.” Nothing while that is not known yet. */
+export function sayCounted(game: Pick<Game, 'pastimes'>, { say, of, was, now, there }: Clearly, counts: Readonly<Record<string, number>>, night?: Book['was']): string {
+  const [p, part] = of[0]!.split(/\.(.*)/s) as [string, string];
+  // What there was of it is only known once the night has been lived again.
+  if (there && !night) return '';
+  const n = there ? Math.round(headsIn(game, p, part, night!.parts)) : of.reduce((sum, key) => sum + (counts[key] ?? 0), 0);
+  const often = (x: number) => (x === 0 ? 'none' : String(x));
+  return `${capital(say)}: ${often(n)} last night. You had been told ${often(now)}, and not ${often(was)}.`;
 }
 /** So little is hardly to be seen. */
 const LITTLE = 20;
@@ -137,9 +146,13 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };
   /** What had been promised is known at once. */
   const promised = session.promised ?? (names.length === 1 ? session.tried![names[0]!.id]!.said ?? session.promised : session.promised);
+  let through: Book | undefined;
   /** What had been said of all of them, and then what `came` of it: “Both together were to be better by 4. And so it was.” */
   const said = (brief: boolean, came = '') => {
-    const [it, all] = [`${sayPromised(game, promised, brief)} ${came}`.trim(), names.length === 2 ? 'Both together' : `All ${names.length} together`];
+    const clear = promised?.clear && sayCounted(game, promised.clear, night.counts, through?.was);
+    // Where nights had no number it is the only one there is.
+    if (clear && (promised!.on === 'torn' || Math.abs(promised!.by) < MOVED)) return `${clear} ${came}`.trim();
+    const [it, all] = [`${sayPromised(game, promised, brief)} ${came}${clear && !brief ? ` ${clear}` : ''}`.trim(), names.length === 2 ? 'Both together' : `All ${names.length} together`];
     return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `${all} were`) : it && `${all}: ${it.replace(/^./, (x) => x.toLowerCase())}`;
   };
   const [full, each] = [h('p', {}), h('ul', {})];
@@ -153,7 +166,6 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const most = lateFold('You look for the one that does the most good.', 'finest two');
   /** Each is said once: nobody loses the place that they have come to. */
   let [told, result] = [false, ''];
-  let through: Book | undefined;
   /** That one, unless somebody has written it anew over the morning: what it did is not what that one is worth. */
   const lasts = top && life.habits.find((y) => y.id === top.id && y.on && y.made < night.to);
   /** What it is for is said by its name, also where there was none of it, beside what most nights have of it, and else by how much it is good or harm. */

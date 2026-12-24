@@ -23,6 +23,17 @@ export interface Said {
   to: Tick;
   /** What most of several nights said, or that they did not agree. Without it that one absence is all it was tried on. */
   on?: 'most' | 'torn';
+  /** What was clearly another for it and had a number, whatever nights were better or worse by: “none, and not 93”. The night answers that with a number of its own. */
+  clear?: Clearly;
+}
+/** Something that is counted in a night, by its tales or by the part of a place that counts it, as `pastime.key`: how often it was to be without a change, and with it. */
+export interface Clearly {
+  say: string;
+  of: readonly string[];
+  was: number;
+  now: number;
+  /** It is a part: so many are there. */
+  there?: true;
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
