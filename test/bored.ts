@@ -119,10 +119,10 @@ interface Search {
 }
 /** Of what helps in the end most is ahead after ten minutes, and most of what a night costs is in its first hour. */
 const PLAIN: Search = { glance: 10 * MINUTE, leaders: 2, looks: 600, ends: 80 };
-/** Chosen by what every edit came to in lives in which hardly any helped. A night of pastime 2 is cheap and says little before its first hour is nearly over, one of pastime 4 costs most of all, and a raid of pastime 5 comes only every four hours. */
+/** Chosen by what every edit came to in lives in which hardly any helped. A night of pastime 2 is cheap and says little before its first hour is nearly over, one of pastime 4 costs most of all and its habits have some 240 edits of a single word before the first card more, and a raid of pastime 5 comes only every four hours. */
 const SEARCHES: Readonly<Record<number, Search>> = {
   2: { glance: 45 * MINUTE, leaders: 4, looks: 900, ends: 200 },
-  4: { glance: 40 * MINUTE, leaders: 2, looks: 240, ends: 40 },
+  4: { glance: 40 * MINUTE, leaders: 2, looks: 360, ends: 60 },
   5: { glance: 4 * HOUR, leaders: 2, looks: 150, ends: 60 },
 };
 const FIELD = 24;
