@@ -1,15 +1,19 @@
-import type { TaskSpec } from '../../core/types.ts';
+import type { TaleData, TaskSpec } from '../../core/types.ts';
 import type { Hamlet } from './rules.ts';
 
 /** Shares of a night, of a thousand. Over two saves a village comes to some 400 by the habits that it has, to 700 with one more that fills the Watch, to 830 with two that see to it together, and to 920 at best. */
-const STOOL = [800, 900] as const;
+const STOOL = 800;
+/** The second time there are to be two of them in the snow, of which there is 250, and one at any other time. Whatever did it the first time has nobody there twice, and by what goes by the season as well it is 670 and 150. That night is asked for under a number of its own. */
+const [BENCH, WARM, SNOW] = [900, 600, 120];
+const benched = (d: TaleData) => Number(d.n) > STOOL;
 /** How long it is dark and how long it is light, of a thousand. Whoever strikes a match a while after each time that it goes out has about half of each, and no light in the morning: that takes one long dark, and a count of how many there have been. */
 const [DARK, LIGHT] = [300, 550];
-/** With so many matches it cannot go out every few minutes either. */
-const STARS = 16;
+/** The second time it is to be dark in the snow and at no other time, and no timer knows when that is. A match for any other season has it dark for 45 while it snows, since nothing puts it out just then, and scissors alone for none: both together for all of it. */
+const [LONG, READ] = [150, 600];
 /** The Watch and the candle together: how long it is dark with nobody there, and light with somebody there. Whoever sees only to the one has the other by luck, for some 100 of a thousand. */
 const [ASLEEP, AWAKE] = [200, 400];
 const candle = (v: 'lit' | 'out') => ({ p: 'ember', key: 'lit', op: 'is', v }) as const;
+const snows = (op: 'is' | 'isNot') => ({ p: 'hamlet', key: 'season', op, v: 'winter' }) as const;
 const at = (key: string, op: 'atLeast' | 'under', v: number) => ({ p: 'hamlet', key, op, v }) as const;
 const puts = (habits: readonly { on: boolean; dos: readonly { p: string; key: string }[] }[]) => habits.filter((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put')).length;
 
@@ -17,39 +21,53 @@ const puts = (habits: readonly { on: boolean; dos: readonly { p: string; key: st
 export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   /** One habit that fills the Watch when it is empty fills it twice over, and one that empties it empties it altogether. Everybody else’s habits send people there as well. */
   stool: {
-    asks: (s, done, ctx) => (s.open.includes('watch') && puts(ctx.habits) >= 2 && done < STOOL.length ? { n: STOOL[done]! } : undefined),
-    called: ({ n }) => (Number(n) > STOOL[0] ? 'a night with one of them at the Watch, and hardly ever two' : 'a night with one of them at the Watch'),
-    say: ({ n }) => (Number(n) > STOOL[0]
-      ? 'The one with the stool has been back. It was a good night. There were hours in it, though, and they have them written down. They would like it again without those.'
+    asks: (s, done, ctx) => (s.open.includes('watch') && puts(ctx.habits) >= 2 && done < 2 ? { n: done ? BENCH : STOOL } : undefined),
+    called: (d) => (benched(d) ? 'a night with one of them at the Watch, and two in the snow' : 'a night with one of them at the Watch'),
+    say: (d) => (benched(d)
+      ? 'The one with the stool has been back. It was a good night, but for the winters. In the snow nobody can sit there alone: first the feet go to sleep, then the rest, and there is nobody to say so. So they have found a second stool, and it is only for the snow, which is a quarter of the time. Once that has gone they would like to be one again. They have begun to tell each other things.'
       : 'There is one stool at the Watch. When nobody sits on it, everybody lies awake and listens. When there are two, one of them stands, and they talk, and everybody lies awake and listens to that. They would like a night with one.'),
-    needs: ({ n }) => [{ say: `one of them at the Watch, and no more, for ${Math.round(Number(n) / 10)} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: Number(n) }],
-    well: () => 'There was somebody on the stool at the Watch, and nobody beside it. The village has slept so well that two of them were late for their own funeral.',
-    amiss: [(_, came) => `The stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody on it, or somebody on somebody. They have discussed it, at the Watch, all of them.`],
-    stays: () => ({ p: 'hamlet', say: 'There is a notch in the stool at the Watch, for the night on which nobody sat beside it. It is the only thing there that has ever been watched.' }),
+    needs: (d) => (benched(d) ? [
+      { say: `no snow, and one of them at the Watch, for ${WARM / 10} of a hundred hours at least`, of: 'time', so: [snows('isNot'), at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: WARM },
+      { say: `snow, and two of them there or more, for ${SNOW / 10} of a hundred hours at least`, of: 'time', so: [snows('is'), at('at-watch', 'atLeast', 2)], least: SNOW },
+    ] : [{ say: `one of them at the Watch, and no more, for ${STOOL / 10} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: STOOL }]),
+    well: (d) => (benched(d)
+      ? 'In the snow there were two of them, back to back, and when it had gone there was one. The other has taken the second stool home, and has sat on it there until autumn, watching the wall.'
+      : 'There was somebody on the stool at the Watch, and nobody beside it. The village has slept so well that two of them were late for their own funeral.'),
+    amiss: [
+      (d, came) => (benched(d) ? `Without snow the stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody, or there were two of them and it was spring, and everybody else has heard all of it.` : `The stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody on it, or somebody on somebody. They have discussed it, at the Watch, all of them.`),
+      (_, came) => `${came < 5 ? 'Whoever sat there in the snow sat there alone, each winter' : `For ${Math.round(came / 10)} of a hundred hours there were two of them there in the snow. In the rest of it one sat there alone`}. In spring they have been carried down as they were, and put on a chair.`,
+    ],
+    stays: (times) => ({ p: 'hamlet', say: times > 1 ? 'There are two stools at the Watch by now. In summer one of them stands upside down on the other, so that nobody gets ideas.' : 'There is a notch in the stool at the Watch, for the night on which nobody sat beside it. It is the only thing there that has ever been watched.' }),
   },
   /** Nobody has a habit that leaves it dark, and one that waits a little is at it all night. */
   stars: {
     asks: (_, done, ctx) => (['chalk', 'egg'].every((x) => ctx.world<readonly string[]>('left', []).includes(x)) && done < 2 ? { n: done } : undefined),
-    called: ({ n }) => (n ? 'a night with stars in it, and hardly any matches' : 'a night with stars in it'),
+    called: ({ n }) => (n ? 'a night with stars in it whenever there is snow' : 'a night with stars in it'),
     say: ({ n }) => (n
-      ? 'They have seen the stars, and cannot agree on how many there were. Half of them were looking at the matches. They would like the same sky again, and nobody striking anything at it every few minutes.'
+      ? 'They have seen the stars, and cannot agree on how many there were, since it was spring, and they had to be up. In winter nobody has to be up. They would like it to be dark whenever there is snow, which is a quarter of the time, and light in between, to do in all the other things what one does by light.'
       : 'Somebody has told them about the stars. There are said to be a good many, and they come out when it is dark, and here it never is, thanks to you. They would like some dark to look at them in. They would also like to read, and to find the door in the morning.'),
     needs: ({ n }) => [
-      { say: `dark for ${DARK / 10} of a hundred hours at least`, of: 'time', so: [candle('out')], least: DARK },
-      { say: `light for ${LIGHT / 10} of a hundred hours at least`, of: 'time', so: [candle('lit')], least: LIGHT },
-      { say: 'a light when you are back', of: 'morning', so: candle('lit') },
-      ...(n ? [{ say: `matches, ${STARS} at most`, of: 'deed' as const, name: 'ember.light', most: STARS }] : []),
+      // There may be snow as well when somebody is back, so nothing is said of the morning.
+      ...(n ? [
+        { say: `snow, and dark, for ${LONG / 10} of a hundred hours at least`, of: 'time' as const, so: [snows('is'), candle('out')], least: LONG },
+        { say: `no snow, and light, for ${READ / 10} of a hundred hours at least`, of: 'time' as const, so: [snows('isNot'), candle('lit')], least: READ },
+      ] : [
+        { say: `dark for ${DARK / 10} of a hundred hours at least`, of: 'time' as const, so: [candle('out')], least: DARK },
+        { say: `light for ${LIGHT / 10} of a hundred hours at least`, of: 'time' as const, so: [candle('lit')], least: LIGHT },
+        { say: 'a light when you are back', of: 'morning' as const, so: candle('lit') },
+      ]),
     ],
     well: ({ n }) => (n
-      ? 'It was dark once, and for long enough, and nobody struck anything. They have counted the stars together and out loud, and have come to one more than there are. It was you, at the window, with a match in your hand and no idea what to do with it.'
+      ? 'Each winter it was dark, and they lay on their backs in the snow and counted. Each spring somebody struck a match, and they got up, and there were the shapes of all of them. They have come to one star more than there are. It was you, at the window.'
       : 'They have seen the stars. Somebody was disappointed that they do nothing, and has stayed up until the end in case they did. Then it was light again, and everybody has read half a page and gone to sleep over it.'),
     amiss: [
-      (_, came) => came < 5 ? 'It was never dark. They have stood at the window all night, and have seen a candle in it, and themselves.' : `It was dark for ${Math.round(came / 10)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`,
-      (_, came) => `They have had their stars. They have had them for so long that somebody has begun to give them names, and has run out of relatives. It was light for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a page.`,
+      ({ n }, came) => (n ? `There was snow and it was dark for ${Math.round(came / 10)} of a hundred hours. In the rest of the snow there was a light in the window, and they have all put on their boots and come in, to ask what the matter was.`
+        : came < 5 ? 'It was never dark. They have stood at the window all night, and have seen a candle in it, and themselves.' : `It was dark for ${Math.round(came / 10)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`),
+      ({ n }, came) => (n ? `They have had their stars in the snow, and then they have had them in the hay as well. It was light without snow for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a row.`
+        : `They have had their stars. They have had them for so long that somebody has begun to give them names, and has run out of relatives. It was light for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a page.`),
       () => 'There were stars, and there was light to read by, and in the morning it was dark. Somebody has gone out by the window. They say that the door is not where it was.',
-      (_, came) => `The stars were there, and in between somebody struck a match, ${came} times. They have the names of eleven stars now, and nine of those were you.`,
     ],
-    stays: (times) => ({ p: 'ember', say: `When the candle goes out there are stars in the window. ${times > 1 ? 'They have been counted twice now, and there is one that comes and goes. It has your habits.' : 'They were there before, it is said, but nobody had ever left it dark for long enough.'}` }),
+    stays: (times) => ({ p: 'ember', say: `When the candle goes out there are stars in the window. ${times > 1 ? 'They have been counted twice now, once lying down, and there is one that comes and goes. It has your habits.' : 'They were there before, it is said, but nobody had ever left it dark for long enough.'}` }),
   },
   /** It takes the stars, and somebody who goes home and comes back by them: whatever is still putting people at the Watch does so in the dark as well. */
   shift: {

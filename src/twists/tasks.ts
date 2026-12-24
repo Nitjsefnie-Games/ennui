@@ -139,9 +139,16 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   const { life, pastimes } = ctx.mind!;
   if (!s.now) return null;
   const { from } = life.story;
-  if (s.tally?.from === from) return s.tally;
+  const needs = needsOf(pastimes, s.now);
+  // What was asked for in an older save may be asked for in other words by now, and then what is on the slate has not been tried on them.
+  const same = s.tally?.n.length === needs.length;
+  if (s.tally && !same) {
+    const { lent: _, ...slate } = s.slate;
+    s.slate = slate;
+  }
+  if (same && s.tally!.from === from) return s.tally!;
   s.was = s.tally;
-  return (s.tally = newTally(from, needsOf(pastimes, s.now)));
+  return (s.tally = newTally(from, needs));
 }
 
 /** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of the first places, and never the same twice running where there is another. */
@@ -307,7 +314,7 @@ export const tasks: Room<Tasks> = {
   signals: { rings: { say: 'the egg timer rings', quiet: true } },
   senses: {
     marks: { say: 'the number of marks on the door frame', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
-    egg: { say: 'the egg timer', read: (s) => (s.egg > 0 ? 'running' : 'still'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
+    egg: { say: 'the egg timer', read: (s) => (s.egg > 0 ? 'running' : 'still'), show: (v) => (v === 'still' ? 'standing still' : 'running'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
   },
 
   deeds: {

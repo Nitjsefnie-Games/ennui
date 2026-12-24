@@ -425,6 +425,8 @@ export class Nights {
     const spec = last && last.to === to && specOf(game.pastimes, last.task);
     if (!spec) return false;
     const { task: { d }, came, ok, gift, took, ennui } = last;
+    // It was asked for in other words than there are for it by now, and nobody can say any more what it came to in those.
+    if (came.length !== spec.needs(d).length) return false;
     const lent = this.#lentLast(back);
     const needs = spec.needs(d);
     const missed = came.findIndex((x) => !x.ok);
