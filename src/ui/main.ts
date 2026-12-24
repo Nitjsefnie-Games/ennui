@@ -1335,6 +1335,8 @@ function behind(habit: Habit, card: number, how: string, back: () => void, leave
       sayCard(game, session.life, habit, card), h('small', {}, matter ? sayAsk(matter) : 'rewrite it')));
 }
 
+/** That it was one of those that were lent for the night, by its name. */
+const sayLent = (id: number): string => `Behind it was “${nameIn(game, session.left!, session.left!.habits.find((x) => x.id === id)!)}”, which had been lent to you for the night.`;
 /** When it happened, and what was behind it. Of what is still going on nobody knows when it began, only how long ago something was. */
 function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const at = capital(story === session.life.story ? `${sayTime(session.life.now - tale.at)} ago.` : `${sayTime(tale.at - story.from)} in.`);
@@ -1342,7 +1344,7 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   // When it was says nothing by itself of a night that is over.
   if (tale.h === 0) return story === session.life.story ? plain('') : h('p', { class: 'note' });
   const habit = session.life.habits.find((x) => x.id === tale.h);
-  if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ' Behind it was a habit that had been lent to you for the night.' : ' Behind it was a habit you have since forgotten.');
+  if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ` ${sayLent(tale.h)}` : ' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
   // It is about the habit, and not about something that it did.
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
@@ -1535,7 +1537,7 @@ function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, ba
   const { life } = session;
   const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
   const x = life.habits.find((y) => y.id === id);
-  if (!x) return { who: [wasLent(session.left, id) ? 'Behind it was a habit that had been lent to you for the night.' : 'Behind it was a habit you have since forgotten.'], els: [] };
+  if (!x) return { who: [wasLent(session.left, id) ? sayLent(id!) : 'Behind it was a habit you have since forgotten.'], els: [] };
   const card = t?.card ?? m.card ?? 0;
   const deed = x.dos[card - x.ifs.length - 1];
   const name = `“${nameIn(game, life, x)}”`;
@@ -1645,9 +1647,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say, ' ', ...who), ...whose, ...after);
   /** There is one thing to do where something went wrong for a habit, or where there are enough of them to look for the best. */
   const keyed = !!mine && (!!blame?.ask || !!mine.finest);
+  const asked = story === night && nights.morning(story.to, back);
+  // What was lent has its line where it is said what went wrong, if anything did.
+  const lent = asked && asked.lent;
+  if (lent && !worst && lacks.length === 0) asked.el.append(lent);
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
-    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, blame!.els, lacking(true), [...(keyed ? [thing.el] : []), ...lacking(false)]) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false)),
+    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : [])], lacking(true), [...(keyed ? [thing.el] : []), ...lacking(false)]) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false), lent),
     best && outcome('What went best', best, 'best', [], [doers(best, back)]),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
@@ -1692,7 +1698,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   const offered = cures;
   // What is to be done about the habits is known last of all but one, and until then the sheet can be read.
-  const asked = story === night && nights.morning(story.to, back);
   const after = function* (): Generator<void, void> {
     if (asked && asked.work) yield* asked.work;
     yield* tryCures(game, session, offered);

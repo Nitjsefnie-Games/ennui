@@ -1,12 +1,10 @@
 import { LOOKS, setBack } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { OTHERS, SURE } from '../core/odds.ts';
 import { isMet, placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
 import type { Call, DoCard, Habit, Life, Need, Tick } from '../core/types.ts';
 import { needsOf, SLATE, soFar, TASKS, tasksOf, withSlate, type Slate } from '../twists/tasks.ts';
-import { eveOf, isEvening } from './odds.ts';
-import { sayEvening, whatMoved } from './since.ts';
+import { isEvening } from './odds.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayIf } from './words.ts';
 
@@ -30,6 +28,8 @@ export interface Tried {
   did: ReadonlyMap<number, number>;
   /** And how often anywhere at all. */
   acts: ReadonlyMap<number, number>;
+  /** How often each thing went wrong in those places all night, by what it is called where it is counted. */
+  bad: ReadonlyMap<string, number>;
   /** How often each habit was called. */
   asked: ReadonlyMap<number, number>;
   /** The life as it was in the morning after it. */
@@ -50,7 +50,6 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
   /** Who did something last, and what went wrong last, in each place since the last look. */
   let [hand, wrong]: [Record<string, number>, Record<string, string>] = [{}, {}];
   const was = needs.map(() => false);
-  /** How often each thing went wrong all night. */
   const bad = new Map<string, number>();
   const witness = {
     call(x: Habit, { by }: Call, cards: readonly DoCard[]) {
@@ -97,7 +96,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
   }
   // What goes wrong at all hours was not what put an end to it for happening in the same minute.
   needs.forEach((need, i) => { if (need.of === 'time' || need.of === 'morning') for (const [key, n] of behind[i]!.wrongs) if (n * 2 < bad.get(key)!) behind[i]!.wrongs.delete(key); });
-  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, last };
+  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, last, bad };
 }
 
 /** What a need came to, in as few letters as can be. */
@@ -178,46 +177,64 @@ export function* sayStill(game: Game, eve: Life, habits: readonly Habit[], secon
 }
 
 /** Whether what is asked for goes on being tried on this evening: the one by which habits are judged (`tonight`), or a later one, for as long as any evening lasts. */
-export const isAskedStill = (of: Life, tonight: Life, life: Life): boolean => of === tonight || (of.now > tonight.now && isEvening(life, of.now));
+export const isAskedStill = (of: Life, tonight: Life, life: Life): boolean => of === tonight || (of.now >= tonight.now && isEvening(life, of.now));
 
 /** Those that are not the same in the two, by what each was and is. */
 const changedIn = (was: readonly Habit[], now: readonly Habit[]): { was?: Habit | undefined; now?: Habit | undefined }[] =>
   [...new Set([...was, ...now].map((x) => x.id))].flatMap((id) => { const [a, b] = [was, now].map((all) => all.find((x) => x.id === id)); return livedWith(a ? [a] : []) === livedWith(b ? [b] : []) ? [] : [{ was: a, now: b }]; });
 /** So many of those that were changed are tried by themselves, for whose doing it is. */
 const NAMED = 4;
-/** An evening on which all four nights were what somebody wants, and the habits of the player's own that there were then. */
+/** An evening on which all four nights were what somebody wants (`eves` are how those began, with what is asked for in them), and the habits of the player's own that there were then. */
 export interface Did {
-  eve: Life;
+  eves: readonly Life[];
   own: readonly Habit[];
 }
 /**
- * Whether what was solved is so still, and if not what has undone it. First the very same nights are asked with the habits that there are by now, so that whatever comes of it is theirs alone, and then those of the evening as it has become (`of`, and then it has `moved`): one of four can be bad luck, and two of eight are not. `asked` puts into an evening
- * what is asked for.
+ * What has undone a night that was solved, where that was one of the player's own habits: the very same nights are asked with the habits that there are by now, so that whatever comes of it is theirs alone. What becomes of the evening meanwhile is no news: see `sayTonight`.
  */
-export function* stillSo(game: Game, life: Life, { was, of, asked, slate, seconds }: { was: Did | undefined; of: Life; asked(eve: Life): Life; slate: Slate; seconds: Tick }): Generator<void, { why: string; moved?: true } | undefined> {
-  const whole = (own: readonly Habit[]) => withSlate(own, slate, life.now);
-  const isMissed = function* (eve: Life, habits: readonly Habit[], i: number): Generator<void, boolean> { return !isMet((yield* tryNight(game, yield* eveOf(game, eve, i), habits, seconds)).came); };
-  /** Whether any of the four is not what is wanted. */
-  const fails = function* (eve: Life, habits: readonly Habit[]): Generator<void, boolean> {
-    for (let i = 1; i <= OTHERS; i++) if (yield* isMissed(eve, habits, i)) return true;
+export function* whoUndid(game: Game, life: Life, { eves, own }: Did, slate: Slate, seconds: Tick): Generator<void, string | undefined> {
+  const changed = changedIn(own, life.habits);
+  /** Whether any of them is not what is wanted. */
+  const fails = function* (habits: readonly Habit[]): Generator<void, boolean> {
+    for (const eve of eves) if (!isMet((yield* tryNight(game, eve, withSlate(habits, slate, life.now), seconds)).came)) return true;
     return false;
   };
-  const changed = was ? changedIn(was.own, life.habits) : [];
-  if (was && changed.length > 0) {
-    const eve = asked(was.eve);
-    if (yield* fails(eve, whole(life.habits))) {
-      for (const { was: old, now } of changed.length <= NAMED ? changed : []) {
-        const back = now ? life.habits.flatMap((y) => (y.id !== now.id ? [y] : old ? [old] : [])) : [...life.habits, old!];
-        if (changed.length > 1 && (yield* fails(eve, whole(back)))) continue;
-        return { why: `“${nameIn(game, life, (now ?? old)!)}” ${!now ? 'is gone' : !now.on ? 'rests' : !old ? 'is there as well' : !old.on ? 'is awake' : 'says something else'} since` };
-      }
-      return { why: 'other habits stand beside it since' };
-    }
+  if (changed.length === 0 || !(yield* fails(life.habits))) return undefined;
+  for (const { was: old, now } of changed.length <= NAMED ? changed : []) {
+    const back = now ? life.habits.flatMap((y) => (y.id !== now.id ? [y] : old ? [old] : [])) : [...life.habits, old!];
+    if (changed.length > 1 && (yield* fails(back))) continue;
+    return `“${nameIn(game, life, (now ?? old)!)}” ${!now ? 'is gone' : !now.on ? 'rests' : !old ? 'is there as well' : !old.on ? 'is awake' : 'says something else'} since`;
   }
-  const eve = asked(of);
-  let no = 0;
-  for (let i = 1; i <= (no === 0 ? OTHERS : SURE) && no < 2; i++) if (yield* isMissed(eve, whole(life.habits), i)) no += 1;
-  if (no < 2) return undefined;
-  if (!was) return { why: 'things stand otherwise by now', moved: true };
-  return { why: sayEvening(yield* whatMoved(game, was.eve, of, placesIn(needsOf(game.pastimes, tasksOf(eve)!.now!)))), moved: true };
+  return 'other habits stand beside it since';
+}
+
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'] as const;
+/** What the nights that were none came to in whatever they missed most often: “Matches, twelve at most: 14 and 18.” */
+function sayMissed(needs: readonly Need[], tried: readonly Tried[]): string {
+  const all = needs.map((_, i) => tried.flatMap(({ came }) => (came[i]!.ok ? [] : [came[i]!])));
+  const i = all.reduce((a, x, k) => (x.length > all[a]!.length ? k : a), 0);
+  const [need, missed] = [needs[i]!, all[i]!];
+  if (need.of === 'evening' || need.of === 'morning') return `${capital(need.say)}: not on ${COUNT[missed.length] ?? missed.length} of them.`;
+  const n = [...new Set(missed.map((x) => Number(sayCame(need, x))))].sort((a, b) => a - b);
+  return `${capital(need.say)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}.`;
+}
+/** Whether tonight will do, by eight nights that begin as the evening is by now. Four nights that somebody has worked at until they were right say less than others: where four of them were, the next one was as well 95 times of 100 on 36 evenings of players, and on one of those evenings 62 times. */
+export function sayTonight(needs: readonly Need[], tried: readonly Tried[], head = 'And tonight?'): string {
+  const missed = tried.filter((x) => !isMet(x.came));
+  const good = tried.length - missed.length;
+  const say = `${head} Of ${COUNT[tried.length]} more nights, as things stand now, `;
+  return missed.length === 0 ? `${say}every one is what they want.` : `${say}${COUNT[good]} ${good === 1 ? 'is' : 'are'} what they want. ${sayMissed(needs, missed)}`;
+}
+
+/** Something has to have gone wrong so many times as often as on the others, and so many times more, to be what made a night another one. */
+const [TIMES, MORE] = [1.5, 2];
+/** Why a night was none, held against others that began with the same evening: whether it was bad luck, and what there was more of, or else what was in the `way` of it. */
+export function sayWhyNot(game: Game, was: Tried, others: readonly Tried[], way = ''): string {
+  const good = others.filter((x) => isMet(x.came)).length;
+  const say = `Of ${COUNT[others.length]} other nights from that evening ${COUNT[good]} would have been what they wanted`;
+  const [most] = [...was.bad].map(([key, n]) => ({ key, n, usual: others.reduce((sum, x) => sum + (x.bad.get(key) ?? 0), 0) / others.length }))
+    .filter(({ n, usual }) => n >= usual * TIMES && n - usual >= MORE).sort((a, b) => b.n - b.usual - (a.n - a.usual));
+  const [p, kind] = most?.key.split(/\.(.*)/s) as [string, string] ?? [];
+  const more = most ? `${capital(game.pastimes.get(p)!.tales[kind]!.many!)}: ${most.n} that night, and ${Math.round(most.usual) || 'none'} on the others.` : way;
+  return [`${good * 2 > others.length ? `It was bad luck. ${say}` : say}.`, more].filter(Boolean).join(' ');
 }
