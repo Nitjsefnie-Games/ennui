@@ -4,7 +4,7 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import { shortBy } from '../src/core/tasks.ts';
-import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
+import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { needsOf, SLATE, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
@@ -39,7 +39,7 @@ function nights(habits: readonly Habit[], task: typeof TWELVE = TWELVE): { life:
   const life = leaving(game, evening(habits, task), 'ember');
   const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), habits, NIGHT)));
   const names = { ...life, habits: [...habits] };
-  return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, habits, i, (k, n) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n)) };
+  return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, i, (k, n) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n)) };
 }
 
 const marks = (op: 'atLeast' | 'under', v: number): IfCard => ({ p: TASKS, key: 'marks', op, v });
@@ -89,7 +89,20 @@ test('trouble that a habit is there for says how it got past: a card, or somethi
   expect(held.past!.say).toContain('“if the air in your hand is at least 10 breaths old” held it back');
   const other = nights(as(everybody.toSpliced(3, 1))).say(0)!;
   expect(other.past!.say).toMatch(/is there for that, and waits for “a slow draught is at the door”\. .+ it was “a draught is coming”, and nobody waits for that\./);
+  // Whoever waits for it and does something elsewhere is somebody who waits for it.
+  const away = card('ember', 'draught', []);
+  away.dos = [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: 'wood' } }];
+  expect(nights(as([...everybody.toSpliced(3, 1), away])).say(0)!.past!.say).toContain('of those who wait for that nobody does anything about it in the Ember');
+  // By itself that one is not there for it.
+  expect(nights(as([...everybody.slice(0, 3), away])).say(0)!.past!.say).toMatch(/^Nobody is there for that/);
   expect(nights(as(everybody.slice(0, 3))).say(0)!.past!.say).toMatch(/^Nobody is there for that\. It comes with “.+”\.$/);
+});
+test('the slate names whoever turns the timer that it waits for, and nobody for what that has nothing to do with', () => {
+  const slate = as([card(TASKS, 'rings', ['ember.light']), card('ember', 'dark', [`${TASKS}.turn.1200`], { p: TASKS, key: 'egg', op: 'is', v: 'still' })], SLATE);
+  const [turns, marks_] = [fresh(card('ember', 'smoke', [`${TASKS}.turn.10800`]), 41, 0), fresh(card('ember', 'low', [`${TASKS}.mark`]), 42, 0)];
+  const alone = nights([...as(everybody.slice(1)), turns, marks_, slate[0]!, { ...slate[1]!, id: 43 }], STARS);
+  expect(othersOn(alone.tried, alone.life.habits, []).some.map((x) => [x.x.id, x.what.key])).toEqual(expect.arrayContaining([[41, 'egg']]));
+  expect(othersOn(alone.tried, alone.life.habits, []).some.filter((x) => x.what.key === 'marks')).toEqual([]);
 });
 test('whoever is called last and does something elsewhere is not blamed for what a hand has done', () => {
   const elsewhere = card('ember', 'draught', ['hamlet.put']);
@@ -102,6 +115,62 @@ test('whoever is called last and does something elsewhere is not blamed for what
 test('two habits that do the same are both named, with how often each does it', () => {
   const { say } = nights(as([candle('dark', 'light', calm), ...everybody.slice(1, 3), card('hamlet', 'dark', ['ember.light'])]));
   expect(say(0)!.say).toMatch(/Matches: \d+ a night by “.+”, \d+ by “.+”/);
+});
+
+test('of so many habits at most the one that does least is named, and what counts every second time never comes to an end', () => {
+  const odd = [
+    { say: 'habits that touch it, one at most', of: 'hands', p: 'ember', most: 1 },
+    { say: 'dark, every second time, for 99 of a hundred hours', of: 'time', so: [{ p: 'ember', key: 'lit', op: 'is', v: 'out' }], least: 990, every: 2 },
+  ] as const satisfies readonly Need[];
+  const with_ = createGame(pastimes.map((p) => (p.id === 'ember' ? { ...p, tasks: { ...p.tasks, box: { ...p.tasks!.box!, needs: () => odd } } } : p)), twists, rooms);
+  const life = leaving(game, evening(as(everybody.slice(0, 3))), 'ember');
+  const tried = [whole(tryNight(with_, life, life.habits, NIGHT))];
+  expect(tried[0]!.came[0]).toMatchObject({ n: 3, ok: false });
+  expect(whatDecided(with_, life, odd, tried, 0)!.say).toMatch(/^“.+” does the least of them, .+ a night\.$/);
+  expect(tried[0]!.watched.gaps[1]).toEqual([]);
+  expect(whatDecided(with_, life, odd, tried, 1)!.say).not.toContain('came to an end');
+});
+
+/** The least of a document that a sheet can be drawn on. */
+class Part {
+  readonly tag: string;
+  kids: (Part | string)[] = [];
+  readonly dataset: Record<string, string> = {};
+  readonly classList = { toggle() {}, add() {}, contains: () => false };
+  up: Part | undefined;
+  root = false;
+  constructor(tag: string) { this.tag = tag; }
+  setAttribute() {}
+  addEventListener() {}
+  append(...all: (Part | string)[]) { for (const x of all) { if (x instanceof Part) { x.remove(); x.up = this; } this.kids.push(x); } }
+  after(x: Part) { x.up = this.up; this.up?.kids.splice(this.up.kids.indexOf(this) + 1, 0, x); }
+  remove() { if (this.up) this.up.kids = this.up.kids.filter((x) => x !== this); this.up = undefined; }
+  replaceChildren(...all: (Part | string)[]) { for (const x of this.kids) if (x instanceof Part) x.up = undefined; this.kids = []; this.append(...all); }
+  querySelector() { return undefined; }
+  get firstElementChild() { return this.kids.find((x) => x instanceof Part); }
+  get parentElement() { return this.up; }
+  get isConnected(): boolean { return this.root || !!this.up?.isConnected; }
+  get textContent(): string { return this.kids.map((x) => (typeof x === 'string' ? x : x.textContent)).join(' '); }
+  set textContent(x: string) { this.kids = [x]; }
+}
+test('the sheet is drawn to its end with the habit on the slate that trouble got past, and leads to whoever else has a hand in it', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  vi.stubGlobal('document', { createElement: (tag: string) => new Part(tag) });
+  // The player's own slates, one after the other: on some of them stands the hand that waits for another draught.
+  const root = new Part('main');
+  root.root = true;
+  const page = pageOf(load('v21-asked-for-and-tried'));
+  const deed = (key: string, args: Record<string, string> = {}) => { const { life } = page; page.life = game.step(life, { do: 'deed', p: TASKS, key, args }); return page.life !== life; };
+  const sheet = new Nights({ game, session: page, shown: () => 'ember', open: (_: string, body: unknown) => root.replaceChildren(body as Part), close() {}, describe: () => '', deed, edit() {}, done() {} } as unknown as ConstructorParameters<typeof Nights>[0]);
+  for (const at of ['1', '9']) {
+    expect(deed('back', { at })).toBe(true);
+    sheet.show();
+    while (frames.length > 0) frames.shift()!();
+    expect(root.textContent).toContain('is there for that');
+    expect(root.textContent).toMatch(/Who else changes what these go by|No other habit changes/);
+    expect(root.textContent).toMatch(/does something \d+ times a night/);
+  }
 });
 
 const needs = needsOf(game.pastimes, { ...TWELVE, at: 0, nights: 0 });
@@ -157,8 +226,33 @@ test('what somebody was told of tonight is taken back once a habit is another on
   page_.told();
   page.life = { ...page.life, habits: page.life.habits.map((x) => (x.id === 902 ? { ...x, on: false } : x)) };
   look();
-  expect(page_.news).toMatch(/They are not any more|that was to be/);
-  expect(page_.news).toContain('rests since');
+  expect(page_.news).toMatch(/They are not any more: “.+” rests since\.$/);
+  page_.told();
+  look();
+  expect(page_.news).toBe('');
+});
+test('where the four nights still do and tonight has become another matter, it is said how many of the same nights would do now', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const good = as(everybody.with(3, candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })));
+  const life = evening(good);
+  const page = pageOf({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, slate: { drafts: [good[3]!], struck: [903], lent: true } } } } });
+  const page_ = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); };
+  look();
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });
+  look();
+  page_.told();
+  // A habit that changes nothing has taken nothing back.
+  page.life = { ...page.life, habits: [...page.life.habits, fresh(card('hamlet', 'snow', [`${TASKS}.wipe`]), 960, 0)] };
+  look();
+  look();
+  expect(page_.news).toBe('');
+  const snips = card('ember', 'draught', ['ember.trim', 'ember.trim'], { p: 'ember', key: 'wax', op: 'atLeast', v: 600 }, { p: 'ember', key: 'wick', op: 'atLeast', v: 700 });
+  page.life = { ...page.life, habits: [...page.life.habits, fresh(snips, 961, 0)] };
+  look();
+  look();
+  expect(page_.news).toMatch(/that was to be .+ of eight nights\. “.+” is there as well since, and it is .+ of the same eight now\. Matches, twelve at most: \d+/);
   page_.told();
   look();
   expect(page_.news).toBe('');

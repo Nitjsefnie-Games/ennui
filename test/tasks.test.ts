@@ -372,7 +372,7 @@ function wayOf(life: Life, p: string, key: string, habits: readonly HabitDraft[]
     while (!next.done) next = tries.next();
     return next.value;
   });
-  return inTheWay(game, eve, spec.needs(asked.d), all, eve.habits, (i, n) => spec.amiss[i]!(asked.d, n))!.say;
+  return inTheWay(game, eve, spec.needs(asked.d), all, (i, n) => spec.amiss[i]!(asked.d, n))!.say;
 }
 const timer = (when: string, p: string, key: string, args = {}, ...ifs: IfCard[]): HabitDraft => ({ name: `${when} ${key}`, when: { p: when === 'rings' ? TASKS : 'ember', key: when }, ifs, dos: [{ p, key, args }] });
 
@@ -386,8 +386,8 @@ test('between too few and too many nobody is told that it was just what was want
   const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
   const spec = specOf(game.pastimes, { p: 'ember', key: 'thirteen' })!;
   const none = { wrongs: new Map(), by: new Map(), alone: [], each: [], looks: 0 };
-  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), from: 0, last: life, watched: { changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map() } }));
-  const { say } = inTheWay(game, life, spec.needs({ n: 13 }), tried, life.habits, (i, n) => spec.amiss[i]!({ n: 13 }, n))!;
+  const tried = [12, 14, 12, 14].map((n) => ({ came: [{ n, ok: false }, { n: 1000, ok: true }, { n: 1, ok: true }], behind: [none, none, none], did: new Map(), acts: new Map(), asked: new Map(), bad: new Map(), habits: [], from: 0, last: life, watched: { changes: new Map(), gaps: [[], [], []], past: new Map(), held: new Map() } }));
+  const { say } = inTheWay(game, life, spec.needs({ n: 13 }), tried, (i, n) => spec.amiss[i]!({ n: 13 }, n))!;
   expect(say).toMatch(/^It has struck (?:twelve|14)\./);
 });
 

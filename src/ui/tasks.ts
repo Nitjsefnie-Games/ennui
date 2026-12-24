@@ -238,7 +238,7 @@ export class Nights {
         const good = all.filter((x) => isMet(x.came)).length;
         const amiss = (i: number, n: number) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n);
         const names = among(life, habits);
-        const way = inTheWay(game, names, needs, all, habits, amiss);
+        const way = inTheWay(game, names, needs, all, amiss);
         this.#keeps(slate, all);
         const besides = (x: Way | undefined, nights: number = OTHERS) => {
           // Over the cards of a habit it is said what has to do with that one.
@@ -249,7 +249,7 @@ export class Nights {
         besides(way);
         tellOf = (i, k) => {
           for (const row of cells) for (const cell of row) cell.el.classList.toggle('told', cell === cells[i]![k]);
-          const it = whatDecided(game, names, needs, [all[k]!], habits, i, amiss);
+          const it = whatDecided(game, names, needs, [all[k]!], i, amiss);
           said.textContent = `Night ${k + 1}. ${ofOne(it?.say ?? 'Nobody can say what that was.')}`;
           besides(it, 1);
         };
@@ -517,7 +517,7 @@ export class Nights {
     const those = h('div', { class: 'on-offer' });
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
-      const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all, life.habits)?.by : undefined;
+      const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all)?.by : undefined;
       const mine = life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
       const row = (x: Habit) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => this.#change(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`),
         h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night')),
@@ -714,7 +714,7 @@ export class Nights {
       const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
       const was = yield* tryNight(game, left, left.habits, seconds);
       for (const x of eight(left)) others.push(yield* tryNight(game, x, left.habits, seconds));
-      const way = inTheWay(game, left, needsOf(game.pastimes, task), [was], left.habits);
+      const way = inTheWay(game, left, needsOf(game.pastimes, task), [was]);
       line.tell(sayWhyNot(game, was, others, ofOne([way?.say, way?.past?.say].filter(Boolean).join(' '))));
     })() };
   }

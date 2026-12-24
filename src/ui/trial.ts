@@ -32,6 +32,8 @@ export interface Tried {
   bad: ReadonlyMap<string, number>;
   /** How often each habit was called. */
   asked: ReadonlyMap<number, number>;
+  /** The habits that it was lived with. */
+  habits: readonly Habit[];
   /** When it began, and the life as it was in the morning after it. */
   from: Tick;
   last: Life;
@@ -55,7 +57,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
   const answered = needs.map((need) => { if (need.of !== 'deed') return ''; const [p, key] = need.name.split('.') as [string, string]; return `${p}.${game.pastimes.get(p)?.deeds[key]?.answers}`; });
   const watch = new Watch(game, needs, places, habits);
   const witness: Witness = {
-    asks: watch.asks.bind(watch), stuck: watch.stuck.bind(watch),
+    asks: watch.asks.bind(watch), stuck: watch.stuck.bind(watch), sent: watch.sent.bind(watch),
     call(x, call, cards) {
       const { by } = call;
       watch.call(x, call, cards);
@@ -102,7 +104,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
     last = life as Life;
     yield;
   }
-  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, from: eve.now, last, bad, watched: watch.ends() };
+  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, habits, from: eve.now, last, bad, watched: watch.ends() };
 }
 
 /** What a need came to, in as few letters as can be. */
@@ -125,15 +127,17 @@ export interface Way {
   past?: { say: string; h?: number | undefined } | undefined;
 }
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
-export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], habits: readonly Habit[], amiss?: (need: number, n: number) => string): Way | undefined {
+export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: (need: number, n: number) => string): Way | undefined {
   const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok).length);
-  return whatDecided(game, life, needs, tried, habits, missed.indexOf(Math.max(...missed)), amiss);
+  return whatDecided(game, life, needs, tried, missed.indexOf(Math.max(...missed)), amiss);
 }
 /** The same of the `i`th need, whatever became of the others. */
-export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], habits: readonly Habit[], i: number, amiss?: (need: number, n: number) => string): Way | undefined {
+export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: (need: number, n: number) => string): Way | undefined {
   const [need, nights] = [needs[i]!, tried.filter((x) => !x.came[i]!.ok)];
   if (nights.length === 0) return undefined;
-  const to = { game, life, habits };
+  // They are the habits that were there on those nights, by the names that they have among each other.
+  const { habits } = nights[0]!;
+  const to = { game, life: { ...life, habits: [...habits] }, habits };
   const behind = nights.map((x) => x.behind[i]!);
   const [wrongs, by] = [sumOf(behind.map((x) => x.wrongs)), sumOf(behind.map((x) => x.by))];
   const perNight = (n: number) => Math.max(1, Math.round(n / nights.length));
