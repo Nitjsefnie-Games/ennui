@@ -821,3 +821,27 @@ test('a curtain covers just what its card says no to', () => {
   expect(taken(0.1, { hem: 0, stops: [] }, { hem: 1, stops })).toBe('under');
   expect(nearest(stops, 0.2)!.key).toBe('a');
 });
+
+test('two cards that are named as they hang teach what the deal was after, whichever two they are', () => {
+  const life = [...evenings].filter((l) => at(l).tonight!.goal.kind === 'both' && !at(l).none);
+  expect(life.length).toBeGreaterThan(0);
+  for (const l of life) for (const f of at(l).open) {
+    const ids = changesOf(f.id, f.key).map((c) => at(l).wall.findIndex((h) => h.id === c.id));
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    expect(understudy.deeds.slip!.fits!(at(l), { habit: String(f.id), way: f.key }, game.look(l, 'understudy'))).toContain('way=@both');
+    const after = at(slip(l, f));
+    expect(after.words).toContain('both');
+    expect(after.last).toMatch(/^both /);
+    // One that was not looked for is as good.
+    const other = structuredClone(l);
+    at(other).open = [];
+    expect(at(slip(other, f))).toMatchObject({ met: after.met, last: after.last });
+  }
+});
+
+test.each(['v13-pastime-8', 'v13-pastime-8-after', 'v11-pastime-8'])('whoever leaves them alone on an evening from before that is not asked for the same again: %s', (name) => {
+  const { life } = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+  const { kind } = at(life).tonight!.goal;
+  expect(at(life).before).toBe(kind);
+  expect(at(on(deed(life, 'leave'))).tonight!.goal.kind).not.toBe(kind);
+});

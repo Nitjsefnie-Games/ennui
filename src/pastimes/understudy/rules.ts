@@ -300,8 +300,8 @@ function another(ctx: Ctx, n: number, wall: Card[], who: Act['who'], salt: numbe
   for (const [i, what] of guests.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
   return e;
 }
-/** What stands in their book before the player has seen an evening. */
 const unread = (e: Pick<Evening, 'n'>) => e.n === UNREAD;
+/** What stands in their book before the player has seen an evening. */
 const firstPage = (ctx: Ctx, wall: Card[], salt: number): Evening => another(ctx, -1, wall, [['gale']], salt);
 function next(s: Understudy, ctx: Ctx, l: Pick<Looking, 'want' | 'book' | 'n' | 'kind'>, salt: number): Evening {
   const { want, n, kind } = l;
@@ -336,6 +336,8 @@ function look(s: Understudy, ctx: Ctx, n: number, book: Evening[]) {
 const same = (a: Evening, b: Evening) => a.seed === b.seed && JSON.stringify(a.sent) === JSON.stringify(b.sent);
 const answer = (f: Found, tags: Thought[], main: Answer['main']): Answer => ({ id: f.id, key: f.key, kind: f.kind, nays: f.nays, no: f.no, tags, main, long: longest(f) * STEP });
 const NONE: Answer['main'] = ['', ''];
+/** What it is to have thought of two cards: which two they are, by what they do. */
+const pairMain = (wall: readonly Card[], { id, key }: Pick<Answer, 'id' | 'key'>): Answer['main'] => [`both ${changesOf(id, key).map((c) => wall.find((h) => h.id === c.id)?.dos[0]?.key ?? '').sort().join(' ')}`, 'both'];
 
 /** With so many things to be read that would do something tonight it is a search, and no thought. The fewer there are, the sooner it is plain that nothing does it. */
 const INKS = 9;
@@ -386,7 +388,7 @@ function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time): 
     const astray = goal.kind === 'stay' ? found.some((f) => f.no.length === 0 && !all.includes(f)) : goal.kind === 'two' && found.some((f) => does({ ...goal, kind: 'stay', to: goal.at + PASSING }, f) && !does(goal, f));
     const open = all.map((f) => {
       const deed = (x: number) => wall.find((h) => h.id === x)!.dos[0]?.key ?? '';
-      if (l.kind === 'both') return answer(f, ['both'], [`both ${changesOf(f.id, f.key).map((c) => deed(c.id)).sort().join(' ')}`, 'both']);
+      if (l.kind === 'both') return answer(f, ['both'], pairMain(wall, f));
       if (l.kind === 'burn') return answer(f, ['mend'], [`mend ${deed(f.id)}`, `mend ${deed(f.id)} ${f.key[0]}`]);
       if (!known.has(f)) time.left -= THOUGHT;
       const tags = known.get(f) ?? known.set(f, thoughts(beside, { ...e, goal }, l.book, wall, s.wrote, f)).get(f)!;
@@ -429,7 +431,7 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
       else if (l.want === 'any' && l.least <= 0) {
         // Not even that: a page less each time, and nobody passes, until nothing in the book is in the way.
         l.least -= 1;
-        l.kind = other(l.before);
+        l.kind = ends(s, ctx, l.n) > 0 ? 'dark' : other(l.before);
         if (l.n > 0) l.book = l.book.slice(1);
       } else if (l.book.length === PAGES && (l.kind === 'dark' || l.kind === 'seen')) l.book = l.book.slice(1);
       // Once somebody has passed, there is hardly an evening on which it could not go out before them.
@@ -551,20 +553,27 @@ function evening(s: Understudy, ctx: Ctx) {
 
 /** Whether whatever is done tonight is a trick. */
 const fools = ({ goal: { kind } }: Evening): boolean => kind !== 'whose' && kind !== 'burn';
+/** Whether a trick like this has fooled them, or like one of the two: for as long as that card hangs they find it. */
+const knows = (s: Pick<Understudy, 'known'>, beside: Beside, e: Evening, wall: readonly Card[], { id, key }: Pick<Answer, 'id' | 'key'>): boolean =>
+  s.known.length > 0 && changesOf(id, key).some((c) => { const kind = wayOf(beside, e, wall, c.id, c.key)?.kind; return s.known.some((k) => k.id === c.id && k.kind === kind); });
 /** Tomorrow was looked for before anybody knew what would come of tonight. Whether it will still do. */
 function still(s: Understudy, ctx: Ctx): boolean {
+  const next = s.looking?.kind ?? s.coming?.e.goal.kind;
+  // A search from before what was wanted yesterday was never wanted again.
+  if (next === s.before && ends(s, ctx, s.evenings + 1) === 0) return false;
+  const wall = wallNext(s);
   // What they know of a card is forgotten with it.
-  const known = (x: { id: number; kind: string }) => x.id !== s.hang?.id && s.known.some((k) => k.id === x.id && k.kind === x.kind);
+  const known = (e: Evening, a: Pick<Answer, 'id' | 'key'>) => knows({ ...s, known: s.known.filter((k) => k.id !== s.hang?.id) }, ctx.beside!, e, wall, a);
   const { want } = actOf(s, ctx, s.evenings + 1);
   const good = (c: Coming | null): boolean => {
     if (!c || c.hole || c.none || c.e.goal.kind === 'whose') return !!c;
-    const wall = wallNext(s);
-    c.open = c.open.filter((a) => !known(a) && !(a.key.includes('+') && changesOf(a.id, a.key).some((x) => known({ id: x.id, kind: wayOf(ctx.beside!, c.e, wall, x.id, x.key)?.kind ?? '' }))));
+    c.open = c.open.filter((a) => !known(c.e, a));
     if (FREELY.includes(c.e.goal.kind)) return c.open.length > 0;
     return c.open.some((a) => a.nays <= FEW) && (want !== 'look' || c.open.some((a) => a.nays === 0)) && (want !== 'thought' || c.open.every((a) => worth(a.main, s.met, s.last) > 0));
   };
   if (!s.looking) return good(s.coming);
-  s.looking.found = s.looking.found.filter((f) => !known(f));
+  const { e } = s.looking;
+  s.looking.found = s.looking.found.filter((f) => !known(e, f));
   if (!good(s.looking.spare)) s.looking.spare = null;
   return true;
 }
@@ -805,10 +814,12 @@ function withKinds(old: Understudy): Understudy {
 
 /** Before there was more to be wanted than darkness of some kind. The evening stays as it is, and the search for the next one goes through it once more. */
 function withMore(old: Understudy): Understudy {
-  const search = <T extends Pick<Understudy, 'looking'>>(x: T): T => ({ ...x, looking: x.looking && { ...x.looking, before: old.tonight?.goal.kind ?? '', at: 0, found: [], inks: [] } });
+  const before = old.tonight?.goal.kind ?? old.past.at(-1)?.goal.kind ?? '';
+  const again = (l: Looking) => ({ ...l, before, at: 0, found: [], inks: [], ...(l.kind === before && !(l.want === 'look' && l.n >= AGAIN.length) && { kind: other(before), want: 'thought' as const }) });
+  const search = <T extends Pick<Understudy, 'looking'>>(x: T): T => ({ ...x, looking: x.looking && again(x.looking) });
   const { won, seen, caught, here, met, written } = old;
   return {
-    ...search(old), ahead: old.ahead && search(old.ahead), last: '', before: old.tonight?.goal.kind ?? old.past.at(-1)?.goal.kind ?? '', unread: false, theirs: [],
+    ...search(old), ahead: old.ahead && search(old.ahead), last: '', before, unread: false, theirs: [],
     told: { dark: won - seen, seen, caught, 'here-held': here.held, 'here-past': here.past, right: (met.nothing ?? 0) + (met.still ?? 0), wrote: written },
   };
 }
@@ -894,7 +905,7 @@ export const understudy: Pastime<Understudy> = {
       ],
       called: ({ way }) => `slip in ${LOOKS_FOR[way?.slice(1) as Thought] ?? 'a card'}`,
       fits(s, { habit, way }) {
-        const seen = (s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? []).filter((t) => LOOKS_FOR[t]);
+        const seen: readonly Thought[] = way!.includes('+') ? ['both'] : (s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? []).filter((t) => LOOKS_FOR[t]);
         // What there is no word for yet is looked for as anybody would.
         return [...(seen.length > 0 ? seen : ['number']).map((t) => `way=@${t}`), ...namesOf(s.wall).filter((x) => x.id === Number(habit)).map((x) => `habit=${x.value}`)];
       },
@@ -911,11 +922,10 @@ export const understudy: Pastime<Understudy> = {
         const chosen = args.way!.startsWith('@') ? pick(s, args)! : { id: Number(args.habit), key: args.way! };
         const { goal } = s.tonight!;
         const changes = changesOf(chosen.id, chosen.key);
-        const kinds = changes.map((c) => ({ id: c.id, kind: wayOf(beside, s.tonight!, s.wall, c.id, c.key)?.kind }));
         const wall = wallWith(beside, s.tonight!, s.wall, chosen.id, chosen.key);
         // Two cards at once they would notice on any other evening, and what is out of reach is out of reach.
         if (!wall || changes.length > (goal.kind === 'both' ? 2 : 1) || new Set(changes.map((c) => c.id)).size < changes.length || (goal.only !== undefined && goal.only !== chosen.id)) return false;
-        if (kinds.some((c) => s.known.some((k) => k.id === c.id && k.kind === c.kind))) return false;
+        if (knows(s, beside, s.tonight!, s.wall, chosen)) return false;
         // Whatever does nothing is not worth getting up for: the page says so before.
         const does_ = effect(live(beside, s.tonight!, s.wall), live(beside, s.tonight!, s.wall, wall));
         if (!does(goal, does_)) return false;
@@ -924,7 +934,8 @@ export const understudy: Pastime<Understudy> = {
         const [without, night] = [live(beside, on, s.wall), live(beside, on, s.wall, wall)];
         const dark = darker(without, night);
         const what = { id: chosen.id, key: chosen.key, page, dark, long: longest(effect(without, night)) * STEP, why: goal.kind === 'burn' && page < 0 ? [] : blame(without, night, wall, page < 0 ? goal : ANY_TIME) };
-        const is = s.open.find((a) => a.id === chosen.id && a.key === chosen.key);
+        // There are more pairs than those that were looked for, and whoever finds one has had the same thought.
+        const is: Pick<Answer, 'main' | 'tags'> | undefined = changes.length > 1 ? { main: pairMain(s.wall, chosen), tags: ['both'] } : s.open.find((a) => a.id === chosen.id && a.key === chosen.key);
         if (page >= 0) {
           // It comes back with the evening pinned to it.
           if (page === s.book.length - 1) s.unread = false;
@@ -943,8 +954,8 @@ export const understudy: Pastime<Understudy> = {
         }
         s.won += 1;
         // Of two at once they never make out which of them it was, and nobody is the wiser for a good turn.
-        const kind = kinds[0]!.kind!;
         if (changes.length === 1 && fools(s.tonight!)) {
+          const { kind } = wayOf(beside, s.tonight!, s.wall, chosen.id, chosen.key)!;
           s.known.push({ id: chosen.id, kind });
           s.learnt = [...s.learnt.filter((k) => k !== kind), kind];
           ctx.first('sense', 'knows');

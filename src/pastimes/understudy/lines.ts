@@ -11,8 +11,6 @@ export interface Line {
   hangs: Readonly<Record<Op, string>>;
   /** What the card would say with the curtain there. */
   says: string;
-  /** What is in the way of either. */
-  shut: Readonly<Record<Op, string | false>>;
   /** Nothing that it could ask about this does anything for tonight. */
   pale: boolean;
   /** The number at the ring that was pressed. */
@@ -29,11 +27,11 @@ const HOW: Readonly<Record<Op, string>> = { atLeast: 'at least', under: 'under' 
  */
 export function lines(pick: (k: Sense, key: string) => void, shut: (why: string) => void, touched: (k: Sense) => void) {
   let now: Readonly<Record<Sense, Line>> | undefined;
-  let lanes = 1;
   const hemAt = (line: Line, op: Op): number => line.stops[op].find((s) => s.key === line.hangs[op])?.x ?? (op === 'atLeast' ? 0 : 1);
   const hang = (k: Sense, op: Op, key: string) => {
     const line = now![k];
-    if (line.shut[op]) shut(line.shut[op]);
+    const why = line.stops[op].find((s) => s.key === key)?.shut;
+    if (why) shut(why);
     else if (key !== line.hangs[op]) pick(k, key);
   };
   const rows = READ.map((k) => {
@@ -96,8 +94,8 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
       const next = stops[stops.findIndex((s) => s.key === now![k].hangs[op]) + by];
       if (next) hang(k, op, next.key);
     },
-    draw(all: Readonly<Record<Sense, Line>>, of: number) {
-      [now, lanes] = [all, of];
+    draw(all: Readonly<Record<Sense, Line>>, lanes: number) {
+      now = all;
       for (const { k, el: row, canvas, sliders, name, read } of rows) {
         const line = all[k];
         row.classList.toggle('pale', line.pale);
@@ -112,7 +110,7 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
           one.setAttribute('aria-valuemax', String(Math.max(0, stops.length - 1)));
           one.setAttribute('aria-valuenow', String(Math.max(0, stops.findIndex((s) => s.key === line.hangs[op]))));
           one.setAttribute('aria-valuetext', line.hangs[op] ? line.says : 'drawn back');
-          one.setAttribute('aria-disabled', String(!!line.shut[op]));
+          one.setAttribute('aria-disabled', String(stops.length > 0 && stops.every((s) => s.shut || s.key === '')));
           one.style.left = `calc(${EDGE}px + ${hemAt(line, op)} * (100% - ${2 * EDGE}px))`;
         });
       }

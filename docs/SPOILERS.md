@@ -841,7 +841,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **Who comes** is somebody who blows, a gale, too much tallow, somebody who borrows the matches. Nobody comes who has nothing to do with it.
 - **Thoughts.** The deal knows how each answer is found: a number or a kind of draught that stands out, two noes in a row, a hand that would have been down
   anyway, a flame that stands a sigh or a gust, a hand without air, too much tallow, a wick that is left long, a *when* for each kind of card, something
-  they wrote themselves. None comes twice in a row, and each comes twice at most, the second time in other company. An evening is dealt only when the no that counts can be seen on it as it stands, shortly before what comes of it, and when no more than nine
+  they wrote themselves. None comes twice in a row, and each comes twice at most, the second time in other company, unless a long search has found nothing else. An evening is dealt only when the no that counts can be seen on it as it stands, shortly before what comes of it, and when no more than nine
   things on the whole wall do anything for it: with more it would be a search.
 - **Nothing for tonight** can be said, and be right. Then five things at most do anything, so it is soon plain that their book shows up each. It asks before it is so, since the evening is over with it.
 - **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
