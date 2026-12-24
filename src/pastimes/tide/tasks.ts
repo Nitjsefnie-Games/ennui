@@ -20,9 +20,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Tide>>> = {
       ? 'It was a good night for the boats. It was so good that they have come in winter as well, when there is nothing to be had out there but ice, only because there was a light. They have stood on the shore and stamped their feet, and have asked what there was. So they would like it as before, a light as the sea comes in, and none as it goes out. But when there is snow they would like it dark, whatever the sea does. Then they can stay in bed and be sorry.'
       : 'There are boats out there. They come in with the sea, by any light that there is, and they have found out about yours. So far that is well. But they also see it when the sea goes out, and then they turn round and come in once more, over the sand. There are two in the reeds. They would like a light while the sea comes in, and none while it goes out.'),
     needs: ({ n }) => (n ? [
-      { say: `no snow, the sea coming in, and a light, for ${IN_AGAIN / 10} of a hundred hours at least`, of: 'time', so: [snows('isNot'), sea('in'), candle('lit')], least: IN_AGAIN },
-      { say: `no snow, the sea going out, and no light, for ${OUT_AGAIN / 10} of a hundred hours at least`, of: 'time', so: [snows('isNot'), sea('out'), candle('out')], least: OUT_AGAIN },
-      { say: `snow, and no light, for ${ICE / 10} of a hundred hours at least`, of: 'time', so: [snows('is'), candle('out')], least: ICE },
+      { say: `no snow, the sea coming in, and a light, for ${IN_AGAIN / 10} at least of 28 hours in a hundred`, of: 'time', so: [snows('isNot'), sea('in'), candle('lit')], least: IN_AGAIN },
+      { say: `no snow, the sea going out, and no light, for ${OUT_AGAIN / 10} at least of 28 hours in a hundred`, of: 'time', so: [snows('isNot'), sea('out'), candle('out')], least: OUT_AGAIN },
+      { say: `snow, and no light, for ${ICE / 10} at least of 25 hours in a hundred`, of: 'time', so: [snows('is'), candle('out')], least: ICE },
     ] : [
       { say: `the sea coming in and a light, for ${IN / 10} of a hundred hours at least`, of: 'time', so: [sea('in'), candle('lit')], least: IN },
       { say: `the sea going out and no light, for ${OUT / 10} of a hundred hours at least`, of: 'time', so: [sea('out'), candle('out')], least: OUT },
