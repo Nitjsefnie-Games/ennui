@@ -44,8 +44,8 @@ const who = (s: Hamlet, name: unknown) => s.people.find((p) => p.name === name);
 const knows = (s: Hamlet, what: unknown) => s.people.filter((p) => crafts(p.knows).some((c) => String(what).includes(CRAFT_SAY[c])));
 /** The same found out from the words themselves. */
 const CLAIMS: readonly [says: RegExp, so: (s: Hamlet, d: Tale['d']) => boolean][] = [
-  [/^Nobody alive knows|^There was nobody but|^With \S+ went|knew .*, and nobody else did/, (s, d) => knows(s, d.what).length === 0],
-  [/^Only \S+ knows|is the only one left who knows|is the last who/, (s, d) => !!who(s, d.who)],
+  [/Nobody alive knows|There was nobody but|With \S+ went|knew .*, and nobody else did/, (s, d) => knows(s, d.what).length === 0],
+  [/Only \S+ knows|is the only one left who knows|is the last who/, (s, d) => !!who(s, d.who)],
   [/has a cough/, (s, d) => who(s, d.who)!.ill > s.day],
   [/The sky is out|has gone dark/, (s) => s.dark > 0],
   [/has sat down at|is sitting at/, (s, d) => who(s, d.who)!.sulks],

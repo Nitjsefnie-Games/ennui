@@ -5,7 +5,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { AT_ONCE, enough, isOver, LARGE, nextOf, Spoken, Standing } from '../src/ui/large.ts';
+import { AT_ONCE, enough, isOver, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -96,19 +96,38 @@ test('what is to be said at once waits for nothing that came before it, and that
   expect([next.kind, kinds(rest)]).toEqual(['won', ['river', 'after']]);
 });
 
+test('a large line that another one has taken the place of is there again after it, and has been in nobody’s sight meanwhile', () => {
+  const [first, over] = ['first', 'over'].map((name, i) => ({ name, stands: new Standing(i * 1000, 10_000) })) as [{ name: string; stands: Standing }, { name: string; stands: Standing }];
+  const lines = new Stack<typeof first>();
+  lines.puts(first);
+  lines.puts(over);
+  expect([lines.top, lines.under]).toEqual([over, first]);
+  expect(lines.goes(60_000)).toBe(first);
+  expect([lines.top, lines.under, first.stands.rested]).toEqual([first, undefined, false]);
+  first.stands.passes(71_000, true);
+  expect(first.stands.rested).toBe(true);
+  expect(lines.goes(72_000)).toBeUndefined();
+  expect(lines.top).toBeUndefined();
+});
+
 test('nothing is said twice in the same words, and what has several is said in others', () => {
   const heard = new Spoken();
   const say = [() => 'It rains.', () => 'It rains again.'];
   const text = (t: Tale) => say[t.way ?? 0]!();
   const told = { ...tale('rain', 5), way: 1 };
-  const said = Array.from({ length: 3 }, () => { const t = heard.fresh(told, { say }, text); if (t) heard.says(t, text); return t && text(t); });
+  const said = Array.from({ length: 3 }, (_, i) => { const t = heard.fresh(told, { say }, text); if (t) heard.says(t, text, i); return t && text(t); });
   expect(said).toEqual(['It rains again.', 'It rains.', undefined]);
   // Which of them is so on this occasion only the place can say.
   const some = [say[0]!, Object.assign(say[1]!, { fits: () => true })];
   heard.forget();
-  heard.says(told, text);
+  heard.says(told, text, 9);
   expect(heard.fresh(told, { say: some }, text)).toBeUndefined();
   expect(heard.fresh({ ...told, p: 'tide' }, { say: some }, text)).toBeDefined();
+  // What was said with nobody there nobody has heard.
+  heard.unsays(10);
+  expect(heard.fresh(told, { say: some }, text)).toBeUndefined();
+  heard.unsays(9);
+  expect(heard.fresh(told, { say: some }, text)).toBe(told);
 });
 
 test('however many large things wait to be read, small ones are still told beside them, and only the least of those are left out', () => {
