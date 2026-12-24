@@ -32,7 +32,7 @@ export interface Host {
   write?(draft: HabitDraft): void;
 }
 
-/** Something that can be decided here for ennui, among a few choices. It stands among what is on offer, and opens on a sheet on which each choice says what would come of it before anybody pays. */
+/** Something that can be decided here, mostly for ennui, among a few choices. It stands among what is on offer, and opens on a sheet on which each choice says what would come of it before anybody pays. A deed without `costs` takes nothing. */
 export interface Decision {
   /** Its key in `wantsOf`. */
   want: string;
@@ -43,6 +43,8 @@ export interface Decision {
   /** What is read before the choices, and what each of them is called and does. */
   lead: string;
   choices: readonly { args: Args; say: string; note: string }[];
+  /** For whoever has not enough yet: the deed that puts by what it takes, or takes that back, and what its key says. */
+  put?: { deed: string; args: Args; say: string };
 }
 export interface Instance {
   /** Draws one frame. `ms` is for motion only: nothing in the game depends on it. */

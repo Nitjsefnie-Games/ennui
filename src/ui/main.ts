@@ -697,20 +697,22 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   return all;
 }
 
-/** What can be decided on a page for ennui: each choice with what would come of it, and with what it takes. */
-function decide(p: string, { deed, say, lead, choices }: Decision) {
+/** What can be decided on a page: each choice with what would come of it, and with what it takes, if it takes anything. */
+function decide(p: string, { deed, say, lead, choices, put }: Decision) {
   session.catchUp();
   const { life } = session;
   const spec = game.pastimes.get(p)!.deeds[deed]!;
   const [s, ctx] = [life.pastimes[p]!.s, game.look(life, p)];
-  const price = (args: Args) => Number.parseInt(spec.costs!(s, args, ctx)!, 10);
+  const price = (args: Args) => Number.parseInt(spec.costs?.(s, args, ctx) ?? '0', 10);
+  const least = Math.min(...choices.map((x) => price(x.args)));
+  const press = (key: string, args: Args) => () => { doDeed(p, key, { ...args }); sheet.close(); };
   open(say, h('div', {}, h('p', {}, lead),
     h('div', { class: 'on-offer' }, ...choices.map(({ args, say: what, note }) => {
       const n = price(args);
-      return h('button', { class: 'wide', disabled: !spec.can(s, args, ctx), onclick: () => { doDeed(p, deed, args); sheet.close(); } }, h('span', {}, `${what} (${n} ennui)`), h('small', {}, note));
+      return h('button', { class: 'wide', disabled: !spec.can(s, args, ctx), onclick: press(deed, args) }, h('span', {}, n > 0 ? `${what} (${n} ennui)` : what), h('small', {}, note));
     })),
-    h('p', { class: 'note' }, ((n) => sayShort(life, n) || sayLeft(n, life.ennui))(Math.min(...choices.map((x) => price(x.args))))),
-    h('div', { class: 'row' }, h('button', { onclick: () => sheet.close() }, 'Not now'))));
+    least > 0 && h('p', { class: 'note' }, sayShort(life, least) || sayLeft(least, life.ennui)),
+    h('div', { class: 'row' }, put && h('button', { onclick: press(put.deed, put.args) }, put.say), h('button', { onclick: () => sheet.close() }, 'Not now'))));
 }
 
 /** What becomes of a habit that nobody notices any more, for whoever has no room for another. */
