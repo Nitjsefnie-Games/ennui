@@ -547,7 +547,7 @@ export const understudyView: View = {
     }
 
     /** The player's own wall, and the evening on which one of the cards said something else. */
-    function over(s: Understudy) {
+    function atHome(s: Understudy) {
       const beside = host.beside()!;
       const own = s.own!;
       const { e, wall: cards } = own;
@@ -565,10 +565,12 @@ export const understudyView: View = {
         const line = (x: string, strong = false) => h('p', {}, strong ? h('b', {}, x) : x);
         // Where it said no, the last time before it went out, and then what came of that.
         const why = blame(was, night, went);
-        const own_ = cards.find((x) => x.id === own.id)!;
-        const said_no = asked(night, c).filter((saw) => refuses(c, saw) && !refuses(own_, saw) && saw.at <= (b - a >= LONG * STEP ? a : out[0]!) + STEP).at(-1);
-        const no = c.ifs.findIndex((x) => said_no && !passes(x, said_no[x.key as Sense]));
-        const first: Blame[] = c.when.key === own_.when.key && said_no && no >= 0 ? [{ finger: `${c.id}.${no + 1}`, why: 'refused', at: said_no.at, key: c.ifs[no]!.key, saw: said_no[c.ifs[no]!.key as Sense] }] : [];
+        const asWritten = cards.find((x) => x.id === own.id)!;
+        const from = b - a >= LONG * STEP ? a : out[0]!;
+        const all = asked(night, c).filter((saw) => refuses(c, saw) && !refuses(asWritten, saw));
+        const lastNo = all.findLast((saw) => saw.at < from) ?? all[0];
+        const no = c.ifs.findIndex((x) => lastNo && !passes(x, lastNo[x.key as Sense]));
+        const first: Blame[] = c.when.key === asWritten.when.key && lastNo && no >= 0 ? [{ finger: `${c.id}.${no + 1}`, why: 'refused', at: lastNo.at, key: c.ifs[no]!.key, saw: lastNo[c.ifs[no]!.key as Sense] }] : [];
         said.replaceChildren(line(`They had written “${cardSaid(c)}”.`, true), ...[...first, ...why.filter((x) => !first.some((y) => y.finger === x.finger))].slice(0, 2).map((x) => line(words(went, x))), ...(own.yours ? [line('They have that from you.')] : []),
           ...(own.done === 'found' ? [line('You may keep the card. It is in their own hand: whatever you write on the back of it they will hang up next door without trying it first.')] : []),
           line(own.kept ? 'An evening has gone into your own book. Whatever they try next has to get past it.' : 'If you keep that evening in your own book, whatever they try next has to get past it.'));
@@ -780,7 +782,7 @@ export const understudyView: View = {
         // Once all of them are known there is nothing to be read, and still somebody to be asked.
         book.replaceChildren(...(s.folk.found.length === FOLK ? ['Ask over', h('small', {}, `it is ${by ? shortOf(by).toLowerCase() === 'you' ? 'you' : shortOf(by) : 'them'} now`)] : ['Pages', h('small', {}, `${s.folk.found.length} of ${FOLK}`)]));
         leaves.hidden = mine || !read || open > 0 || whose >= 0 || !s.folk.sat?.open;
-        if (mine) over(s);
+        if (mine) atHome(s);
         else if (read) pages(s);
         else if (!s.tonight) waiting(s);
         else if (s.end === 3) empty(s, s.tonight);
