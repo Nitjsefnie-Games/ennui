@@ -109,13 +109,13 @@ function search(s: Statute, x: Which, now: Missing, opens: readonly Move[][], cl
 }
 /** So many words can be said in one breath. */
 const BREATH = 3;
-/** What would keep them from everything of one kind that comes sooner, whatever comes first of it: all that is done to one thing, or at one hour, or one deed whatever it is done to. */
-function sweeping(s: Statute, { sooner, p }: Missing): Move[][] {
+/** What would keep them from everything of one kind that comes sooner, whatever comes first of it: all that is done to one thing, or at one hour, or one deed whatever it is done to. With `through` only what has one of these among it. */
+function sweeping(s: Statute, { sooner, p }: Missing, through: readonly Way[] = sooner): Move[][] {
   const means = meanings(s);
   const some = sooner.filter((w) => !s.customs.some((c) => c.act === w.act));
   const groups = new Map<string, Way[]>();
   for (const w of some) for (const id of [w.act, w.thing, w.when, w.act + w.thing]) (groups.get(id) ?? groups.set(id, []).get(id)!).push(w);
-  return [...groups.values()].flatMap((all) => sharing(s).flatMap((l): Move[][] => {
+  return [...groups.values()].filter((all) => all.length > 1 && all.some((w) => through.includes(w))).flatMap((all) => sharing(s).flatMap((l): Move[][] => {
     if (l.must) return [];
     const said = new Map<string, Move>();
     for (const w of all) {
@@ -152,9 +152,10 @@ function offered(s: Statute, x: Which, all: readonly Step[], right: (step: Step)
     .sort((a, b) => large(a[0]!) - large(b[0]!) || hard.get(a)! - hard.get(b)! || a[0]!.step.left.sooner.length - b[0]!.step.left.sooner.length || a[0]!.harm - b[0]!.harm);
   const some: Offered[] = [];
   const pick = (l: typeof kinds) => { for (const k of l) { if (some.length === SOME) return; const y = some.some((z) => k.includes(z)) ? undefined : k.slice(0, TRIES).find((z) => right(z.step)); if (y) some.push(y); if (y && l !== kinds) return; } };
-  pick(kinds.slice(0, 1));
+  pick(kinds.slice(0, 1).filter((k) => hard.get(k)! < 2));
   if (some[0] && some[0].harm > 0) pick(kinds.slice(1).filter((k) => k[0]!.harm === 0));
-  pick(kinds);
+  pick(kinds.filter((k) => hard.get(k)! < 2));
+  if (some.length === 0) pick(kinds);
   return some.filter((y, i) => i === 0 || !large(y)).map((y) => y.step);
 }
 /** Of what comes to the same so many are tried. */
@@ -251,11 +252,11 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
   // How much is missing after the best of them.
   const least = Math.min(...right.map((y) => y.left.sooner.length));
   const found: Advice['wrong'] = [];
-  const look = (moves: Move[]) => {
+  const look = (moves: Move[], stops = first) => {
     if (moves.some((m, i) => moves.slice(0, i).some((n) => unsays(n, m)))) return;
     const then = taken(s, moves, name);
     const left = then && missing(then, x);
-    if (!left || tried.has(markOf(then)) || (first && !custom && !forbidder(boardOf(then), first))) return;
+    if (!left || tried.has(markOf(then)) || (stops && !custom && !forbidder(boardOf(then), stops))) return;
     const step = { moves, left, again: false };
     const say = sayStep(s, step);
     if (said.has(say)) return;
@@ -264,15 +265,11 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
     const is: Wrong | undefined = first && left.laws.length > 0 && forbidder(boardOf(then), now.way) ? 'shuts' : !goes && would.then.some((o) => happens(o, theirs)) ? 'gives' : hurt(s, step, would).length > 0 ? 'hurts' : (first ? far(left, then) > far(now, s) : left.sooner.length > least + MORE) ? 'opens' : undefined;
     if (is) found.push({ ...step, is });
   };
-  all.forEach(look);
-  // Where nothing does that by itself, somebody says one word more than they need to.
-  const plainly = right.filter((y) => y.moves.length < 3 && !isLarge(y));
-  if (first && !found.some((y) => y.is === 'shuts')) for (const most of [1, 2]) for (const { moves } of plainly) for (const l of found.some((y) => y.is === 'shuts') ? [] : sharing(s)) {
-    const over = l.must ? [] : misses(l, now.way, meanings(taken(s, moves, name)!));
-    if (over.length === most && moves.length + most < 4) look([...moves, ...over.map((k) => count(now.way[k], l[k], k !== 'why'))]);
-  }
-  if (!first && found.length === 0) for (const { moves } of plainly) for (const a of s.amends) {
-    if (a.on && !moves.some((m) => m.do === 'count' && m.atom === a.atom && m.word === a.word) && now.laws.some((l) => l[kindOf(a.word)] === a.word)) look([...moves, count(a.atom, a.word, false)]);
+  for (const moves of all) look(moves);
+  // Everything of one kind with what is waited for among it: the row and the column that have the ring in them.
+  if (first) for (const moves of sweeping(s, { ...now, sooner: [...now.sooner, now.way] }, [now.way])) look(moves, now.way);
+  if (!first && found.length === 0) for (const { moves } of right) for (const a of s.amends) {
+    if (a.on && moves.length < 3 && !moves.some((m) => m.do === 'count' && m.atom === a.atom && m.word === a.word) && now.laws.some((l) => l[kindOf(a.word)] === a.word)) look([...moves, count(a.atom, a.word, false)]);
   }
   // What comes to the same as something else that is offered is no other answer. What can be told in a word comes before what cannot.
   const heard = new Set(right.map((y) => sayComes(comesOfStep(s, x, y))));
@@ -284,7 +281,8 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
   for (const y of found.sort((a, b) => hard.get(a)! - hard.get(b)! || turn.get(a)! - turn.get(b)!)) {
     if (some.length === ALL - right.length) break;
     const come = sayComes(comesOfStep(s, x, y));
-    if (heard.has(come) || !leads(after_(s, y.moves, name), x)) continue;
+    // What takes many words is only worth reading where nothing else is wrong.
+    if (heard.has(come) || (hard.get(y)! > 1 && some.length > 0) || !leads(after_(s, y.moves, name), x)) continue;
     heard.add(come);
     some.push(y);
   }

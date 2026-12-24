@@ -644,7 +644,7 @@ export const statuteView: View = {
     /** What one of them would do, as a thing to be named: “standing in a soup”. */
     const doing = (s: Statute, x: Which): string => {
       const [act, thing, when] = (['act', 'thing', 'when'] as const).map((k) => wishOf(s.sides.open!, x).find((a) => kindOf(a) === k));
-      return sayDoing({ act, thing, when });
+      return act ? sayDoing({ act, thing, when }) : `something with ${sayDoing({ thing, when })}`;
     };
     /** What has come to mind before what is waited for since that began, by its words, and how often at most: what is gone of it stays on the sheet, struck out. */
     let sheets = { of: '', had: new Map<string, number>() };
@@ -692,7 +692,7 @@ export const statuteView: View = {
       switch (it.why) {
         case 'done': { const off = spoils(s, x); return `By this board ${name} would do it${off ? `, but not tomorrow: “${sayLaw(off)}” has its day off then` : ''}.`; }
         case 'law': return `${name} may not: “${sayLaw(law!)}.”${counting(s, law!, way)}`;
-        case 'nearer': return `${sayWay(it.p, it.o.way)}. ${drawn ? `${cap(countdown(n))}.` : short(s, x, it)}${shut}`;
+        case 'nearer': return drawn ? `${went(it.p, it.o)} ${cap(countdown(n))}.` : `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}${shut}`;
         case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} would come to ${name} before that${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'}` : ''}.${shut}` : `Nothing would come to ${name} sooner any more. ${nights}`;
       }
     }
@@ -887,7 +887,7 @@ export const statuteView: View = {
       // A question is read whole, and the board is rolled for it to the line that it is about. Of anything else there is to be done about somebody two answers are in sight.
       const reads = (stays || ['petition', 'day', 'head', 'side', 'dare', 'answered', 'won', 'coins'].includes(chosen.at)) && !s.last.still;
       slate.classList.toggle('words', (slate.classList.contains('tight') || (chosen.at === 'word' && !!law) || reads) && !s.last.still);
-      const asks = ('law' in chosen || ['day', 'head', 'answered', 'customs', 'stay', 'won', 'coins'].includes(chosen.at) || (chosen.at === 'side' && (performance.now() < held || brink(s))) || (chosen.at === 'dare' && !s.dares.open?.on) || stays) && !s.last.still && s.end !== 6 && !s.petition && (!waits(s) || waits(s) === 'custom');
+      const asks = ('law' in chosen || ['day', 'head', 'answered', 'customs', 'stay', 'won', 'coins'].includes(chosen.at) || (chosen.at === 'side' && (performance.now() < held || brink(s) || !!panel.querySelector('.thoughts'))) || (chosen.at === 'dare' && !s.dares.open?.on) || stays) && !s.last.still && s.end !== 6 && !s.petition && (!waits(s) || waits(s) === 'custom');
       // The morning is what comes of every word that is changed, and is as near while one is open.
       if (asks) panel.dataset.asks = 'morning';
       // A petition is read and answered up here, and nothing comes into the place of the morning, which is only empty until then. What there is to do about somebody else needs the room as well.

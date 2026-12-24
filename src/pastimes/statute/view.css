@@ -233,11 +233,11 @@
 .slate .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
 .slate .dots .got { background: currentColor; }
 /* What comes to somebody sooner than what is waited for: a chalk mark for each, struck out once it is gone. */
-.slate .sooner { margin: 2px 0 5px; border-collapse: collapse; font-size: 0.8rem; line-height: 1.2; }
-.slate .sooner :is(th, td) { height: 1.55em; padding: 0 0.7em; border: solid rgb(238 240 228 / 0.14); border-width: 0 0 0 1px; text-align: center; font-weight: normal; white-space: nowrap; }
+.slate .sooner { margin: 1px 0 4px; border-collapse: collapse; font-size: 0.8rem; line-height: 1.1; }
+.slate .sooner :is(th, td) { height: 1.35em; padding: 0 0.55em; border: solid rgb(238 240 228 / 0.14); border-width: 0 0 0 1px; text-align: center; font-weight: normal; white-space: nowrap; }
 .slate .sooner tr > :first-child { padding-left: 0; border-left: 0; text-align: left; }
 .slate .sooner tbody tr > * { border-top-width: 1px; }
-.slate .sooner thead th { color: var(--dim); }
+.slate .sooner thead th { color: var(--dim); white-space: normal; font-size: 0.74rem; }
 .slate .sooner [colspan] { color: var(--dim); }
 .slate .sooner .chalked { display: inline-block; width: 2px; height: 0.95em; margin: 0 2.5px; border-radius: 1px; background: var(--yellow); rotate: 8deg; vertical-align: -0.1em; }
 .slate .sooner .off { background: var(--dim); opacity: 0.55; position: relative; }
