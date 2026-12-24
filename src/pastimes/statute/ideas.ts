@@ -11,9 +11,8 @@ import { ACTS, cap, keyOf, kindOf, sayAct, sayAtom, sayWord, THINGS } from './wo
 export interface Comes {
   out: Way[];
   lets: Way[];
-  /** All that `out` and `lets` are picked from: a word is only named alone where nothing else has it. */
-  among: Way[];
-  after: Way[];
+  /** All that stands on the sheet before it or after it: a word is only named alone where all that has it goes, or comes. */
+  all: Way[];
   /** The nearest way of doing what is waited for, as it was. */
   goal: Way;
   by: 'thing' | 'when';
@@ -23,7 +22,7 @@ const columns = ({ p }: Missing, wish: readonly string[]): 'thing' | 'when' => (
 export function comes(s: Statute, then: Statute, now: Missing, left: Missing, wish: readonly string[]): Comes {
   const [was, is] = [opener(boardOf(s), now.p.name), opener(boardOf(then), now.p.name)];
   const [among, after] = [[...now.sooner, now.way].filter(was), [...left.sooner, left.way].filter(is)];
-  return { out: among.filter((w) => !is(w)), lets: after.filter((w) => !was(w)), among, after, goal: now.way, by: columns(now, wish) };
+  return { out: among.filter((w) => !is(w)), lets: after.filter((w) => !was(w)), all: [...new Set([...among, ...after])], goal: now.way, by: columns(now, wish) };
 }
 
 /** Something that can be named: words that all of `of` have in common. */
@@ -31,21 +30,22 @@ interface Name { act?: string; thing?: string; when?: string; of: Way[] }
 /** “sitting on a chair at dusk”. */
 export function sayDoing({ act, thing, when }: { act?: string | undefined; thing?: string | undefined; when?: string | undefined }): string {
   const a = act && ACTS[keyOf(act)]!;
-  const doing = !a ? thing && sayAtom(thing) : !thing ? sayAtom(act) : `${a.ing.replace(/ on it$/, '')}${a.on ? ` ${sayAct(act, thing).split(' ').at(-1)}` : ''} ${THINGS[keyOf(thing)]!.a}${a.after ?? ''}`;
+  const doing = !a ? thing && sayAtom(thing) : !thing ? sayAtom(act).replace(/ on it$/, '') : `${a.ing.replace(/ on it$/, '')}${a.on ? ` ${sayAct(act, thing).split(' ').at(-1)}` : ''} ${THINGS[keyOf(thing)]!.a}${a.after ?? ''}`;
   return [doing, when && sayWord(when)].filter(Boolean).join(' ');
 }
-const LISTS: readonly (readonly ('act' | 'thing' | 'when')[])[] = [['act'], ['thing'], ['when'], ['act', 'thing'], ['act', 'when'], ['act', 'thing', 'when']];
+/** The words that something can be named by. `one` says that they are also said where there is only one thing that has them. */
+const LISTS: readonly { kinds: readonly ('act' | 'thing' | 'when')[]; one?: true }[] = [{ kinds: ['act'] }, { kinds: ['thing'] }, { kinds: ['when'] }, { kinds: ['act', 'thing'], one: true }, { kinds: ['act', 'when'] }, { kinds: ['act', 'thing', 'when'], one: true }];
 /** As few names as there can be for exactly these of all, the largest first, and what cannot be named since only some of its kind is among them. */
 export function names(some: readonly Way[], all: readonly Way[]): { whole: Name[]; part: Name[] } {
   const is = new Set(some);
   const found: Name[] = [];
   const single = new Set(all.map((w) => w.thing)).size === 1;
-  for (const [n, kinds] of LISTS.entries()) {
+  for (const { kinds, one } of LISTS) {
     const groups = new Map<string, Way[]>();
     for (const w of all) { const id = kinds.map((k) => w[k]).join(); (groups.get(id) ?? groups.set(id, []).get(id)!).push(w); }
     for (const of of groups.values()) {
       // One word alone says too much where there is only one thing that has it, unless there is only one thing at all.
-      if (!of.every((w) => is.has(w)) || (n !== 3 && n !== 5 && !(n === 0 && single) && new Set(of.map((w) => w.act + w.thing)).size < 2)) continue;
+      if (!of.every((w) => is.has(w)) || (!one && !(single && kinds.join() === 'act') && new Set(of.map((w) => w.act + w.thing)).size < 2)) continue;
       found.push({ ...Object.fromEntries(kinds.map((k) => [k, of[0]![k]])), of });
     }
   }
@@ -91,14 +91,14 @@ function list({ whole, part }: ReturnType<typeof names>, goal: Way, say: Say): s
 const NO: Say = { deed: 'no more ', thing: 'nothing with ', when: 'nothing ', end: ' any more', some: 'less ', last: 'or' };
 const YES: Say = { deed: '', thing: 'everything with ', when: 'everything ', end: '', some: 'some ', last: 'and' };
 /** What comes of a change, for whoever has the sheet before them. It says nothing about whether that is what they want. Nothing where the sheet stays as it is. */
-export function sayComes({ out, lets, among, after, goal }: Comes): string {
-  return [out.length > 0 && `${cap(list(names(out, among), goal, NO))}`, lets.length > 0 && `Lets in ${list(names(lets, after), goal, YES)}`].filter(Boolean).join('. ');
+export function sayComes({ out, lets, all, goal }: Comes): string {
+  return [out.length > 0 && `${cap(list(names(out, all), goal, NO))}`, lets.length > 0 && `Lets in ${list(names(lets, all), goal, YES)}`].filter(Boolean).join('. ');
 }
 /** So many names are taken in at a glance. */
 const PLAIN = 2;
 /** How hard that is to see on the sheet: 0 where it is a word or two that stand beside a row or a column, 1 for any other word or two, and 2 where it takes more, or both gives and takes the same. */
-export function hardness({ out, lets, among, after, by }: Comes): 0 | 1 | 2 {
-  const [no, yes] = [names(out, among), names(lets, after)].map((x) => [...x.whole, ...x.part]) as [Name[], Name[]];
+export function hardness({ out, lets, all, by }: Comes): 0 | 1 | 2 {
+  const [no, yes] = [names(out, all), names(lets, all)].map((x) => [...x.whole, ...x.part]) as [Name[], Name[]];
   if (no.length + yes.length > PLAIN || no.some((x) => yes.some((y) => sayDoing(x) === sayDoing(y)))) return 2;
   return [...no, ...yes].some((x) => x[by === 'when' ? 'thing' : 'when']) ? 1 : 0;
 }
@@ -106,7 +106,7 @@ export function hardness({ out, lets, among, after, by }: Comes): 0 | 1 | 2 {
 export interface Cell {
   /** So many things of that kind come to mind before what is waited for. */
   n: number;
-  /** Whether it is what is waited for, and whether a line forbids it. */
+  /** Whether it is what is waited for, and whether a line forbids that, or the nearest of it. */
   goal?: 'open' | 'shut';
 }
 export interface Sheet {
@@ -116,17 +116,19 @@ export interface Sheet {
 }
 /** What comes to somebody's mind before what is waited for, by what is done and to what, or when where that is what it is about. What there `had` been has its place in it still, by the words of its row and column. */
 export function sheet(s: Statute, now: Missing, wish: readonly string[], had: readonly (readonly [act: string, col: string])[] = []): Sheet {
-  const { p, sooner, way } = now;
+  const { p, sooner, way, shut } = now;
+  // Of all that would do, the nearest is shown, and the nearest that is left open.
+  const near = shut ? [way, shut.way] : [way];
   const want = WANTS[p.want]!;
   const street = streetOf(s.street);
   const by = columns(now, wish);
   const open = opener(boardOf(s), p.name);
   const words = (k: 'act' | 'thing' | 'when') => Object.entries(want[k]).sort((a, b) => a[1] - b[1]).map(([key]) => `${k}:${key}`);
   const goals = waysOf(p.want, p.trait).filter((w) => fits(wish, w) && thinkable(street, w, want));
-  const cols = words(by).filter((c) => way[by] === c || sooner.some((w) => w[by] === c) || had.some(([, col]) => col === c));
+  const cols = words(by).filter((c) => near.some((w) => w[by] === c) || sooner.some((w) => w[by] === c) || had.some(([, col]) => col === c));
   return { cols, rows: words('act').map((act) => ({ act, cells: cols.map((c) => {
     const at = (w: Way) => w.act === act && w[by] === c;
     const some = goals.filter(at);
-    return { n: sooner.filter(at).length, ...(some.length > 0 && { goal: some.some(open) ? 'open' as const : 'shut' as const }) };
-  }) })).filter((r) => r.cells.some((c) => c.n > 0) || r.act === way.act || had.some(([act]) => act === r.act)) };
+    return { n: sooner.filter(at).length, ...(some.length > 0 && { goal: some.some(open) && !(shut && at(shut.way)) ? 'open' as const : 'shut' as const }) };
+  }) })).filter((r) => r.cells.some((c) => c.n > 0) || near.some((w) => w.act === r.act) || had.some(([act]) => act === r.act)) };
 }
