@@ -12,7 +12,7 @@ const lit = { ...PLACE, key: 'lit', op: 'is', v: 'lit' } as const;
 /** Strokes of a clock. One each winter are ten of a night, or sixteen where nothing has folded yet, and one every twenty minutes 23. A card that asks for the marks on the door frame can say ten, twelve or fifteen, and not thirteen, so it takes two that share them. */
 const STRIKES = 13;
 /** Thieves with a place at the wick, and dogs no larger than a thumb. By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23. */
-const [SUPPERS, THUMBS] = [16, 14];
+const [SUPPERS, THUMBS] = [15, 14];
 /** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 150. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
 const BARE = { '': 150, same: 150, bees: 75 } as const;
 const bare = (s: Ember): number | undefined => (BARE as Partial<Record<Ember['kind'], number>>)[s.kind];

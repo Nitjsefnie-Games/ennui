@@ -19,7 +19,7 @@ const EACH = 3;
 const ENOUGH = 9;
 /** Light for whoever is out and dark once all are in, of a thousand. Whoever lets it burn only then has 750 of dark and next to none of light, since hardly anybody is ever out: somebody has to go. */
 const [OUT, HOME] = [240, 300];
-const often = (n: number) => (n === 0 ? 'not once' : n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+const often = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const candle = (v: 'lit' | 'out') => ({ p: 'ember', key: 'lit', op: 'is', v }) as const;
 const snows = (op: 'is' | 'isNot') => ({ p: 'hamlet', key: 'season', op, v: 'winter' }) as const;
 const at = (key: string, op: 'atLeast' | 'under', v: number) => ({ p: 'hamlet', key, op, v }) as const;
@@ -59,8 +59,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     ],
     well: () => 'Some have come, and there was good earth, and the goat has been away so often that it has luggage. Over there somebody has swept before the post. One could hear it from here, very faintly, and then somebody here has swept as well.',
     amiss: [
-      (_, n) => `For grain somebody has come ${often(n)}. What lies there for the second time running is taken without a word. They think, over there, that one has forgotten about it.`,
-      (_, n) => `There was good earth ${often(n)}. The rest of the wood stands about over there, or here. Nobody says thank you for the same thing twice running.`,
+      (_, n) => `${n === 0 ? 'Nobody has come over for any grain.' : `Somebody has come over for the grain ${often(n)}.`} The other times there was none, or there was some for the second time running, and that one takes along over there without a word, as one takes a thing that somebody has forgotten.`,
+      (_, n) => `${n === 0 ? 'There was no good earth.' : `There was good earth ${often(n)}.`} The rest of the wood stands about over there, or here. Nobody says thank you for the same thing twice running.`,
       (_, n) => (n === 0 ? 'Nobody has asked the goat. It has stood at the post all night, with its hat on, and each time something else had gone in its place.' : `The goat has been over there ${often(n)}. They have kept a bed for it all night, and there was a card on the pillow.`),
     ],
     stays: () => ({ p: 'hamlet', say: 'On the post at the Edge hangs a list in two hands, of who has had what from whom. Both sides have put down the goat under what they gave away.' }),
