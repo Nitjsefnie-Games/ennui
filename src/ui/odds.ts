@@ -381,7 +381,7 @@ export interface Cure {
   /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. One that is `idle` does nothing on most of them, and `against` says that what it is for goes the other way than the nights do. */
   tell(odds: Told, what: string, idle: boolean, against: boolean): void;
   /** Hears of one that has helped, where the first one does harm or nothing, or that none has. */
-  other(found?: { draft: HabitDraft; odds: Told; purpose?: Purpose | undefined }): void;
+  other(found?: { draft: HabitDraft; odds: Told; purpose?: Purpose | undefined; there?: HabitDraft }): void;
   harms?: boolean;
 }
 /** Tries on other nights what is offered, the first of them first. More may be added on the way. Where nobody has been away yet there is no night to try it on. */

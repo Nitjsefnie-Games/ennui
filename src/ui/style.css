@@ -439,6 +439,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .what-changed { margin: 4px 0 8px; padding-left: 1.1em; }
 .note.not-yet { visibility: hidden; }
 @media (max-width: 379px) { .ahead { min-height: 104px; } }
+/* Said once, and it stays while other words are tried. */
+.what-is-wrong:not(:empty) { margin: 0 0 12px; padding: 2px 0 2px 12px; border-left: 3px solid var(--edge); }
+.what-is-wrong p { margin: 0 0 8px; font-size: 0.86rem; line-height: 1.35; }
 /* Where it happened that is asked about. */
 .strips .at i.it { inset: auto auto -9px; width: 0; margin-left: -5px; border: 5px solid transparent; border-bottom-color: #f08a6c; background: none; }
 .further { margin: 0 0 10px; }
