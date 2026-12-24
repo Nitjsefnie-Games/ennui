@@ -592,7 +592,8 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .on-slate { border-left: 3px dashed var(--edge); padding-left: 10px; margin-bottom: 10px; }
 .on-slate .wide { margin-top: 0; }
 /* Whoever is at work on what somebody has asked for is not led to something else. */
-.asked + .editor .what-is-wrong { display: none; }
+.asked + .editor .what-is-wrong, .asked:not(.told) + .editor .last-night.ahead, .asked:not(.told) + .editor .not-yet { display: none; }
+.all-else { font-size: 0.86rem; padding: 0.1em 0.7em; margin-bottom: 4px; }
 .in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }
 .in-hand .strike { font-size: 0.86rem; padding: 0 0.7em; }

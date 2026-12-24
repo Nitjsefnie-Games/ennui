@@ -5,6 +5,8 @@ import type { Ctx } from '../core/types.ts';
  * one can be written against it before the two ever meet.
  */
 export interface Gifts {
+  /** How often each night that somebody asks for has been had, by `pastime.key` of it. */
+  had: Readonly<Record<string, number>>;
   /** 0 … 1000: how much light there is to live by. */
   light: number;
   /** 0 … 900: how deep the winter is. */

@@ -95,7 +95,8 @@ test('a handful of things in an hour are large', () => {
   } });
   play(game, MANNERS[0]!, 1, { now: 3600 });
   expect(large.size).toBeGreaterThanOrEqual(6);
-  expect(large.size).toBeLessThanOrEqual(15);
+  // This player had 15 before anybody asked them for a night, and 16 since: what they press meanwhile moves the rest. Others with other seeds had 16 without it.
+  expect(large.size).toBeLessThanOrEqual(16);
   expect([...large.keys()].some((x) => x.startsWith('hamlet.found-road'))).toBe(true);
 });
 

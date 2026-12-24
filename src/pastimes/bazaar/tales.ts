@@ -134,6 +134,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'way-hills': { say: [() => 'People are coming down from the hills now. They have heard that there is a table. They have brought most of a sheep.'] },
   'way-sea': { say: [() => 'Somebody has come up from the sea with their boots over their shoulder. They say that there is a sea, and it is not doing anything at the moment.'] },
   'way-town': { say: [() => 'The town has found the road. You can tell them by the hats. They put things down as if you had asked them to.'] },
+  rest: { say: [() => 'It comes to you, now that they are gone, how much has been lying on your table that no card of yours has ever mentioned. One could give away just that.'] },
   rumour: { say: [(d) => `${d.who} has heard about ${d.what}. It has been lying there long enough to be talked about. Nothing else will do now, and they have brought two things for it.`] },
   missed: { say: [(d) => `There is an empty place on the table. ${d.who} asks what was there. ${cap(d.what)}, somebody says, and now ${d.who} has never wanted anything so much.`] },
   dark: { say: [() => 'It has gone dark, everywhere at once. Everyone on the road wants a candle. Nobody here asks whose doing it is, but it has been good for the price of candles.'] },

@@ -1,6 +1,7 @@
 import { lastNight, LONG } from '../core/evening.ts';
 import { countDeed, isMet, judgeNight, lookAt, newTally, type Came, type Tally } from '../core/tasks.ts';
-import type { Ctx, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
+import { refusal } from '../core/habits.ts';
+import type { Ctx, HabitDraft, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
 
 /** A night that somebody has asked for, by the pastime it belongs to and its name there. */
 export interface Asked {
@@ -22,6 +23,15 @@ export interface Outcome {
   to: Tick;
   /** What was left for it, if there was anything left to be had. */
   gift?: Gift;
+  /** What had been lent for it, which can still be kept. */
+  lent?: readonly HabitDraft[];
+}
+/** What somebody has only thought of for it: habits that are nobody's yet, and those that there are but had better not be, by their numbers. */
+export interface Slate {
+  drafts: HabitDraft[];
+  struck: number[];
+  /** With all of this every night that was tried was what is wanted, so it is lent for the night that comes. */
+  lent?: true;
 }
 /** Nights that somebody asks for, and what is left by those who had theirs: words for habits that belong to no place. */
 export interface Tasks {
@@ -37,6 +47,9 @@ export interface Tasks {
   /** The one before, for the moment in which somebody comes back. */
   was: Tally | null;
   last: Outcome | null;
+  slate: Slate;
+  /** For as long as nobody is there: the numbers of the habits that are lent, and of those that rest for it. */
+  out: { lent: number[]; rest: number[] } | null;
   /** Up to the end of which night all of this has been judged. */
   judged: Tick;
   gifts: Gift[];
@@ -118,18 +131,18 @@ const unjudged = (s: Tasks, life: Life): Story | undefined => {
   const night = lastNight(life);
   return night && night.to > s.judged && night.to - night.from >= LONG ? night : undefined;
 };
-/** What a night came to is known as soon as somebody is back. Of one that began before anybody had asked for it nothing is. */
-function judge(s: Tasks, ctx: Ctx): boolean {
+/** What the last night came to. Of one that began before anybody had asked for it nothing is known. */
+function judge(s: Tasks, ctx: Ctx): void {
   const { life, pastimes } = ctx.mind!;
   const night = unjudged(s, life);
-  if (!night) return false;
+  if (!night) return;
   s.judged = night.to;
   const came = s.now && s.now.at <= night.from ? cameOf(s, pastimes, night) : undefined;
-  if (!came || !s.now) return true;
+  if (!came || !s.now) return;
   const ok = isMet(came);
   s.now.nights += 1;
   s.last = { task: { ...s.now }, came, ok, to: night.to };
-  if (!ok) return true;
+  if (!ok) return;
   const name = `${s.now.p}.${s.now.key}`;
   s.done[name] = (s.done[name] ?? 0) + 1;
   const gift = GIFTS.find((x) => !s.gifts.includes(x));
@@ -137,11 +150,11 @@ function judge(s: Tasks, ctx: Ctx): boolean {
     s.gifts.push(gift);
     s.last.gift = gift;
   }
-  Object.assign(s, { now: null, tally: null, was: null, wait: NEXT });
+  if (s.slate.lent && s.slate.drafts.length > 0) s.last.lent = s.slate.drafts;
+  Object.assign(s, { now: null, tally: null, was: null, wait: NEXT, slate: CLEAN() });
   meet(s, ctx);
   ctx.tell('had', 9, { what: specOf(pastimes, s.last.task)!.called(s.last.task.d) });
   if (gift) ctx.tell(gift, 12);
-  return true;
 }
 
 const WORDS: Readonly<Record<Gift, { signals: readonly string[]; senses: readonly string[]; deeds: readonly string[] }>> = {
@@ -158,15 +171,46 @@ function meet(s: Tasks, ctx: Ctx) {
 }
 const [chalk, egg] = GIFTS.map((x) => (s: Tasks) => s.gifts.includes(x)) as [(s: Tasks) => boolean, (s: Tasks) => boolean];
 
-const EMPTY: Omit<Tasks, 'at'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, gifts: [], marks: 0, egg: 0, about: '' };
+const CLEAN = (): Slate => ({ drafts: [], struck: [] });
+/** So many can be thought of at a time. */
+export const MOST = 8;
+function read(text: string | undefined): HabitDraft | undefined {
+  try { return JSON.parse(text ?? '') as HabitDraft; } catch { return undefined; }
+}
+/** Whether all of its words have been met, and nothing on it is missing. How much there is in the mind already is no matter. */
+function isPlain(draft: HabitDraft | undefined, ctx: Ctx): boolean {
+  const { life, pastimes } = ctx.mind!;
+  return !!draft && draft.id === undefined && Array.isArray(draft.ifs) && Array.isArray(draft.dos) && !!draft.when && refusal(life, pastimes, draft, 0) === undefined;
+}
+
+const EMPTY: Omit<Tasks, 'at' | 'slate'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
   id: TASKS, no: -97, name: 'Asked for', v: 1, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
-  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], at: ctx.now, judged: ctx.now }),
+  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
   /** What has been left goes along, and who has had what. */
-  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, at: 0 }),
+  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, slate: CLEAN(), at: 0 }),
+
+  /** What is lent takes no room in the mind, costs nothing, and is there only while nobody is. */
+  leaves(s, ctx) {
+    const mind = ctx.mind!;
+    if (!s.now || !s.slate.lent || s.out) return;
+    const lent = s.slate.drafts.map((x) => { const h = mind.write(x); h.nature = true; return h.id; });
+    const rest = s.slate.struck.filter((id) => mind.life.habits.some((h) => h.id === id && h.on));
+    for (const id of rest) mind.rest(id, false);
+    s.out = { lent, rest };
+  },
+  /** What a night came to is known as soon as somebody is back. */
+  returns(s, ctx) {
+    if (s.out) {
+      for (const id of s.out.lent) ctx.mind!.forget(id);
+      for (const id of s.out.rest) ctx.mind!.rest(id, true);
+      s.out = null;
+    }
+    judge(s, ctx);
+  },
 
   did(s, { h, cards }, ctx) {
     if (!h || !s.now) return;
@@ -178,7 +222,6 @@ export const tasks: Room<Tasks> = {
   beat(s, ctx) {
     if (ctx.now - ctx.here <= MINUTE) {
       meet(s, ctx);
-      judge(s, ctx);
       asks(s, ctx);
     }
     if (s.egg > 0 && s.egg <= ctx.now) {
@@ -195,6 +238,8 @@ export const tasks: Room<Tasks> = {
     const next = tally ? s.at + MINUTE : ctx.now + MINUTE;
     return Math.max(1, (s.egg > 0 ? Math.min(next, s.egg) : next) - ctx.now);
   },
+
+  gives: { had: (s) => s.done },
 
   signals: { rings: { say: 'the egg timer rings', quiet: true } },
   senses: {
@@ -228,12 +273,6 @@ export const tasks: Room<Tasks> = {
         return true;
       },
     },
-    /** Whoever is back hears what the night came to, before anything else is told of it. */
-    see: {
-      say: 'hear what became of it', handOnly: true, light: true,
-      can: (s, _, ctx) => !!s.now && !!unjudged(s, ctx.mind!.life),
-      act: (s, _, ctx) => judge(s, ctx),
-    },
     take: {
       say: 'say that you will see to it', handOnly: true, light: true,
       can: (s) => !!s.now && !s.now.taken,
@@ -243,13 +282,50 @@ export const tasks: Room<Tasks> = {
     give: {
       say: 'ask for something else', handOnly: true, light: true,
       can: (s) => !!s.now?.taken,
-      act: (s) => (Object.assign(s, { last: { task: s.now!, came: [], ok: false, to: 0 }, now: null, tally: null, was: null, wait: OTHER }), true),
+      act: (s) => (Object.assign(s, { last: { task: s.now!, came: [], ok: false, to: 0 }, now: null, tally: null, was: null, wait: OTHER, slate: CLEAN() }), true),
+    },
+    /** A habit goes on the slate, as text, or in the place of the one that stands there (`at`). Whatever is changed there has not been tried yet. */
+    note: {
+      say: 'write it on the slate', handOnly: true, light: true,
+      can: (s, { at = '', draft }, ctx) => !!s.now && (at === '' ? s.slate.drafts.length < MOST : !!s.slate.drafts[Number(at)]) && draft !== undefined && isPlain(read(draft), ctx),
+      act(s, { at = '', draft }) {
+        const x = read(draft)!;
+        s.slate = { drafts: at === '' ? [...s.slate.drafts, x] : s.slate.drafts.with(Number(at), x), struck: s.slate.struck };
+        return true;
+      },
+    },
+    rub: {
+      say: 'rub it off the slate', handOnly: true, light: true,
+      can: (s, { at = '' }) => at !== '' && !!s.slate.drafts[Number(at)],
+      act: (s, { at }) => (s.slate = { drafts: s.slate.drafts.filter((_, i) => i !== Number(at)), struck: s.slate.struck }, true),
+    },
+    /** One that there is is struck out, or is none the less there. */
+    strike: {
+      say: 'strike it out', handOnly: true, light: true,
+      can: (s, { id }, ctx) => !!s.now && ctx.habits.some((h) => String(h.id) === id && !h.nature),
+      act(s, { id }) {
+        const n = Number(id);
+        s.slate = { drafts: s.slate.drafts, struck: s.slate.struck.includes(n) ? s.slate.struck.filter((x) => x !== n) : [...s.slate.struck, n] };
+        return true;
+      },
+    },
+    /** All of it has been tried together, and each of those nights was what is wanted. */
+    lend: {
+      say: 'have it lent for the night', handOnly: true, light: true,
+      can: (s) => !!s.now && !s.slate.lent && s.slate.drafts.length + s.slate.struck.length > 0,
+      act: (s) => (s.slate.lent = true),
+    },
+    /** Something that was lent last night has been paid for, or nobody wants it. */
+    keep: {
+      say: 'have done with what was lent', handOnly: true, light: true,
+      can: (s, { at = '' }) => at !== '' && !!s.last?.lent?.[Number(at)],
+      act: (s, { at }) => (s.last!.lent = s.last!.lent!.filter((_, i) => i !== Number(at)), true),
     },
     /** Nobody asks again before they are asked to. */
     shut: {
       say: 'say that nobody need ask you', handOnly: true, light: true,
       can: (s) => !!s.now,
-      act: (s) => (Object.assign(s, { shut: true, now: null, tally: null, was: null }), true),
+      act: (s) => (Object.assign(s, { shut: true, now: null, tally: null, was: null, slate: CLEAN() }), true),
     },
     open: {
       say: 'ask what it was', handOnly: true, light: true,

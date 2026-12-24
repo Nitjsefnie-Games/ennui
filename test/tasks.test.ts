@@ -25,7 +25,7 @@ const pass = (life: Life, seconds: number, here = true): Life => {
   for (let left = seconds; left > 0; left -= 30) life = game.step(life, { do: 'pass', to: life.now + Math.min(30, left), here, at: here ? 'ember' : '' });
   return life;
 };
-const deed = (life: Life, key: string): Life => game.step(life, { do: 'deed', p: TASKS, key });
+const deed = (life: Life, key: string, args: Record<string, string> = {}): Life => game.step(life, { do: 'deed', p: TASKS, key, args });
 const sleep = (life: Life): Life => game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + NIGHT }), { do: 'return' });
 /** An evening on which somebody has asked for a night on so many matches. */
 const evening = (habits: readonly HabitDraft[]): Life => {
@@ -45,14 +45,14 @@ test('somebody asks once there are habits enough and somebody has been there for
 test('the habits that everybody writes do not bring the night about, and one thing found out does', () => {
   const nights = [1, 2, 3].map((i) => [everybody, careful].map((habits) => sleep(withChances(evening(habits), i))));
   for (const [plain, better] of nights) {
-    expect(tasksOf(deed(plain!, 'see'))!.last).toMatchObject({ ok: false });
-    expect(tasksOf(deed(better!, 'see'))!.last).toMatchObject({ ok: true, gift: 'chalk' });
+    expect(tasksOf(plain!)!.last).toMatchObject({ ok: false });
+    expect(tasksOf(better!)!.last).toMatchObject({ ok: true, gift: 'chalk' });
   }
 });
 
 test('a night that is none takes nothing away, and it can be tried again on the next', () => {
   const life = evening(everybody);
-  const back = deed(sleep(life), 'see');
+  const back = sleep(life);
   expect(tasksOf(back)).toMatchObject({ now: { p: 'ember', key: 'box', nights: 1 }, gifts: [], done: {} });
   expect(back.habits.map((x) => [x.when, x.ifs, x.dos])).toEqual(life.habits.map((x) => [x.when, x.ifs, x.dos]));
 });
@@ -62,14 +62,14 @@ test('a night that is only tried comes to what the same night comes to', () => {
   let last: Life = life;
   for (const x of game.along(life, [life.now + NIGHT], undefined, [])) last = x as Life;
   const tried = soFar(last, game.pastimes);
-  const came = tasksOf(deed(game.step(game.step(life, { do: 'pass', to: life.now + NIGHT }), { do: 'return' }), 'see'))!.last!.came;
+  const came = tasksOf(game.step(game.step(life, { do: 'pass', to: life.now + NIGHT }), { do: 'return' }))!.last!.came;
   expect(came).toEqual(tried);
 });
 
 test('what has been left are words for habits that nobody has otherwise', () => {
   const before = evening(careful);
   expect(Object.keys(before.firsts).filter((x) => x.includes(`:${TASKS}.mark`))).toEqual([]);
-  const life = pass(deed(sleep(before), 'see'), 60);
+  const life = pass(sleep(before), 60);
   const own: HabitDraft = { name: 'count', when: { p: 'ember', key: 'smoke' }, ifs: [{ p: TASKS, key: 'marks', op: 'under', v: 3 }], dos: [{ p: TASKS, key: 'mark', args: {} }] };
   const written = game.step({ ...life, ennui: 50 }, { do: 'write', habit: own });
   expect(written.habits).toHaveLength(life.habits.length + 1);
@@ -96,6 +96,36 @@ test('whoever would rather not is not asked again before they ask', () => {
 
 test('a break of half an hour is no night, and neither brings one about nor counts as one that failed', () => {
   const life = evening(careful);
-  const back = deed(game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 1800 }), { do: 'return' }), 'see');
+  const back = game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 1800 }), { do: 'return' });
   expect(tasksOf(back)).toMatchObject({ now: { key: 'box', nights: 0 }, last: null, gifts: [] });
+});
+
+/** The plain habits with the better one on the slate, in the place of the one that is struck out. */
+const thoughtOf = (): Life => {
+  const life = evening(everybody);
+  return deed(deed(life, 'note', { draft: JSON.stringify(careful[3]) }), 'strike', { id: '903' });
+};
+test('what is on the slate is lent for one night when it has been found to do, costs nothing, and is gone in the morning', () => {
+  const life = thoughtOf();
+  expect(tasksOf(sleep(life))!.last).toMatchObject({ ok: false });
+  const lent = deed(life, 'lend');
+  const back = sleep(lent);
+  expect(tasksOf(back)!.last).toMatchObject({ ok: true, lent: [{ when: { key: 'draught' } }] });
+  expect(back.habits.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
+  // A night can leave some by itself, with it or without it.
+  expect(back.ennui).toBe(sleep(life).ennui);
+  expect(tasksOf(back)!.slate).toEqual({ drafts: [], struck: [] });
+});
+
+test('whoever changes something on the slate has not tried that yet, and a break leaves it lent', () => {
+  const lent = deed(thoughtOf(), 'lend');
+  const rested = game.step(game.step(game.step(lent, { do: 'leave' }), { do: 'pass', to: lent.now + 900 }), { do: 'return' });
+  expect(tasksOf(rested)!.slate.lent).toBe(true);
+  expect(rested.habits.map((x) => x.id)).toEqual(lent.habits.map((x) => x.id));
+  expect(tasksOf(deed(lent, 'rub', { at: '0' }))!.slate.lent).toBeUndefined();
+});
+
+test('nothing goes on the slate that has not been met, or that cannot be read', () => {
+  const life = evening(everybody);
+  for (const draft of ['', '{', '{}', JSON.stringify({ ...careful[3], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'ring', who: '@any' } }] }), JSON.stringify({ ...careful[3], id: 900 })]) expect(deed(life, 'note', { draft })).toBe(life);
 });
