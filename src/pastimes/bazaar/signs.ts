@@ -67,7 +67,7 @@ export function sayTask(line: string, signs: Signs): string {
   const n = NUMBER[many(line, signs)]!;
   const path = pathOf(line);
   switch (sortOf(line)) {
-    case 'is': return `At least ${n} things on the table, all of them ${like(quality(line))}.`;
+    case 'is': return signs.hard === 0 ? `${cap(n)} things on the table at once that are ${like(quality(line))}. The first time nobody asks about the rest.` : `At least ${n} things on the table, all of them ${like(quality(line))}.`;
     case 'for': return `${cap(n)} people in a row are given ${QUALITY_SAY[quality(line)]}, and nobody anything else.`;
     case 'becomes': return `Each step is seen here once, from ${GOODS[path[0]!].say} to ${GOODS[path.at(-1)!].say}.`;
     case 'leaves': return `${cap(n)} people in a row get what they want, and nobody goes without.`;
@@ -97,8 +97,8 @@ export function far(s: Bazaar): number {
 }
 /** Of one thing that becomes another, each step, and whether it has been seen here. */
 export const steps = ({ signs: { aim, got } }: Bazaar): boolean[] => pathOf(aim).slice(1).map((_, i) => !!(got & (1 << i)));
-/** What lies there and spoils it. */
-export const spoils = (s: Bazaar): Kind[] => (sortOf(s.signs.aim) === 'is' ? [...new Set(lying(s).filter((k) => !isLike(s, k, quality(s.signs.aim))))] : []);
+/** What lies there and spoils it. The first time nothing does. */
+export const spoils = (s: Bazaar): Kind[] => (sortOf(s.signs.aim) === 'is' && s.signs.hard > 0 ? [...new Set(lying(s).filter((k) => !isLike(s, k, quality(s.signs.aim))))] : []);
 
 /** Whether it has become true. */
 function check(s: Bazaar, ctx: Ctx) {
