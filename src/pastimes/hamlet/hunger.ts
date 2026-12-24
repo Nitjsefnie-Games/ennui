@@ -1,4 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
+import { cap } from './tales.ts';
 import { from, has, when } from './tongue.ts';
 
 /**
@@ -27,7 +28,6 @@ export interface Hunger {
 export type Why = 'mouths' | 'hands' | 'winter' | 'goat';
 export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, goat: -99 });
 
-const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 /** What they were told, as they repeat it. */
 const SAID: Record<Why, string> = { mouths: 'there were too many of them', hands: 'too few of them dug', winter: 'it was the winter', goat: 'it was the goat' };
 export const saidWhy = (why: Why | ''): string => (why === '' ? '' : SAID[why]);

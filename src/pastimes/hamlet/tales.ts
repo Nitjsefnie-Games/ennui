@@ -3,7 +3,7 @@ import { ebbs, scant, season, soilGoes, THIN, urgent, type Hamlet, type Trait } 
 import { either, from, has, is, once, when } from './tongue.ts';
 
 /** At the beginning of a sentence. */
-const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
+export const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 
 /** “An Agnes”. */
 const an = (name: string | number | undefined): string => `${/^[AEIOU]/.test(String(name)) ? 'an' : 'a'} ${name}`;
