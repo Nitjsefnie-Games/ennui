@@ -16,6 +16,8 @@ export interface Asked {
   /** What the first nights that were tried for it came to, and how many of the large steps from there somebody has been told of. */
   began?: readonly (readonly Came[])[];
   step?: number;
+  /** Hints that were followed and did harm, by what tells them apart: nobody is given one of those again. */
+  vain?: readonly string[];
 }
 /** What became of one in the last night. */
 export interface Outcome {
@@ -37,6 +39,8 @@ export interface Slate {
   struck: number[];
   /** With all of this every night that was tried was what is wanted, so it is lent for the night that comes. */
   lent?: true;
+  /** Somebody has read what it comes to, and has said that it is to be so. */
+  agreed?: true;
 }
 /** A slate that has been tried, by what sets it apart from the one before it, with what each of the nights came to, the last time that it was. */
 export interface Try extends Pick<Slate, 'drafts' | 'struck'> {
@@ -178,8 +182,8 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   // What was asked for in an older save may be asked for in other words by now, and then what is on the slate has not been tried on them.
   const same = s.tally?.n.length === needs.length;
   if (s.tally && !same) {
-    const { lent: _, ...slate } = s.slate;
-    const { began: _began, step: _step, ...now } = s.now;
+    const { lent: _, agreed: _agreed, ...slate } = s.slate;
+    const { began: _began, step: _step, vain: _vain, ...now } = s.now;
     Object.assign(s, { slate, tries: [], now });
   }
   if (same && s.tally!.from === from) return s.tally!;
@@ -209,8 +213,8 @@ function wants(s: Tasks, task: Asked) {
   if (!old) return;
   s.dropped = s.dropped.filter((x) => x !== old);
   // Asked for once more it is about something else.
-  const { began, step } = old.now;
-  if (JSON.stringify(old.now.d) === JSON.stringify(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }) } });
+  const { began, step, vain } = old.now;
+  if (JSON.stringify(old.now.d) === JSON.stringify(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }), ...(vain && { vain }) } });
 }
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
@@ -253,7 +257,7 @@ function judge(s: Tasks, ctx: Ctx): void {
   if (!night) return;
   s.judged = night.to;
   // It was for one night, and has to be tried again for another.
-  const { lent, ...slate } = s.slate;
+  const { lent, agreed: _, ...slate } = s.slate;
   s.slate = slate;
   s.tries = s.tries.map(notYet);
   s.dropped = s.dropped.map((x) => ({ ...x, tries: x.tries.map(notYet) }));
@@ -294,6 +298,14 @@ function meet(s: Tasks, ctx: Ctx) {
     for (const key of WORDS[gift].deeds) ctx.first('deed', key);
   }
 }
+/** What has been left, and what nobody has put on a card yet since: neither on a habit, nor on any that was only tried. */
+export function untouched(life: Pick<Life, 'pastimes' | 'habits'>): Gift[] {
+  const s = tasksOf(life);
+  if (!s || s.gifts.length === 0) return [];
+  const all = [...life.habits, ...[s, ...s.dropped].flatMap(({ slate, tries }) => [slate, ...tries]).flatMap((x) => x.drafts), ...s.loan, ...(s.again?.drafts ?? [])];
+  const used = new Set(all.flatMap(({ when, ifs, dos }) => [when, ...ifs, ...dos]).flatMap((c) => (c.p === TASKS ? [c.key] : [])));
+  return s.gifts.filter((x) => !Object.values(WORDS[x]).flat().some((key) => used.has(key)));
+}
 const [chalk, egg] = GIFTS.map((x) => (s: Tasks) => s.gifts.includes(x)) as [(s: Tasks) => boolean, (s: Tasks) => boolean];
 
 const CLEAN = (): Slate => ({ drafts: [], struck: [] });
@@ -320,7 +332,7 @@ export const byWorth = (tries: readonly Try[], needs: readonly Need[]): Try[] =>
 export const isBare = ({ drafts, struck }: Pick<Slate, 'drafts' | 'struck'>): boolean => drafts.length + struck.length === 0;
 const isSameNight = (a: Pick<Asked, 'p' | 'key'>, b: Pick<Asked, 'p' | 'key'>): boolean => a.p === b.p && a.key === b.key;
 /** What has been put together for the one that is asked for is kept, where there is anything, beside what is kept already. */
-const dropping = ({ now, slate: { lent: _, ...slate }, tries, dropped }: Pick<Tasks, 'now' | 'slate' | 'tries' | 'dropped'>): Pick<Tasks, 'dropped'> =>
+const dropping = ({ now, slate: { lent: _, agreed: _agreed, ...slate }, tries, dropped }: Pick<Tasks, 'now' | 'slate' | 'tries' | 'dropped'>): Pick<Tasks, 'dropped'> =>
   ({ dropped: now && !(isBare(slate) && tries.every(isBare)) ? [...dropped.filter((x) => !isSameNight(x.now, now)), { now, slate, tries }] : dropped });
 /** The habit as nobody's, whatever has become of the one that it stood for. */
 const nobodys = ({ id: _, ...x }: HabitDraft): HabitDraft => x;
@@ -528,7 +540,7 @@ export const tasks: Room<Tasks> = {
       say: 'put on the slate what has been tried', handOnly: true, light: true,
       can: (s, { at = '' }) => !!s.now && at !== '' && !!s.tries[Number(at)],
       act(s, { at, say = '' }, ctx) {
-        const [x, { lent: _, ...was }] = [s.tries[Number(at)]!, s.slate];
+        const [x, { lent: _, agreed: _agreed, ...was }] = [s.tries[Number(at)]!, s.slate];
         if (!isBare(was) && !s.tries.some((y) => isSlate(y, was))) remember(s, { ...was, say, came: [] }, ctx);
         s.slate = { ...asNow(x, ctx.habits), ...(x.ok && { lent: true as const }) };
         return true;
@@ -556,6 +568,22 @@ export const tasks: Room<Tasks> = {
       can: (s) => !!s.now && !s.slate.lent && s.slate.drafts.length + s.slate.struck.length > 0,
       act: (s) => (s.slate.lent = true),
     },
+    /** Somebody goes to bed on it: they have read what it comes to, there and at home. It says so where everybody hears it, and changes nothing else. */
+    agree: {
+      say: 'say that it is to be so', handOnly: true, light: true,
+      can: (s) => !!s.now && !s.slate.agreed,
+      act(s, _, ctx) {
+        s.slate = { ...s.slate, agreed: true };
+        ctx.tell('agreed', 12, { what: specOf(ctx.mind!.pastimes, s.now!)!.called(s.now!.d) });
+        return true;
+      },
+    },
+    /** A hint was followed, and did harm. */
+    vain: {
+      say: 'take note of a hint that led nowhere', handOnly: true, light: true,
+      can: (s, { hint = '' }) => !!s.now && hint !== '' && !s.now.vain?.includes(hint),
+      act: (s, { hint }) => (s.now!.vain = [...(s.now!.vain ?? []), hint!], true),
+    },
     /** Something that was lent last night has been paid for, or nobody wants it. */
     keep: {
       say: 'have done with what was lent', handOnly: true, light: true,
@@ -582,6 +610,7 @@ export const tasks: Room<Tasks> = {
 
   tales: {
     asks: { say: [(d) => `Somebody would like something of you, and it is nothing that a hand can do. They would like ${d.what}.`, (d) => `They have been talking it over, and one of them has been sent to ask. It is about ${d.what}.`] },
+    agreed: { say: [(d) => `They have heard, and are getting out their good shoes. Tonight it is to be ${d.what}.`] },
     had: { say: [(d) => `They have had ${d.what}. Nobody makes a speech.`] },
     chalk: { say: [() => 'They have left something for you by the door: a piece of chalk. There is already a mark on the door frame, for whoever does not know what it is for. It wipes off.'] },
     egg: { say: [() => 'They have left something for you by the door: an egg timer. Nobody here has an egg that would need it.'] },

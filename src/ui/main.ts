@@ -63,6 +63,7 @@ import { own, Speaker } from './sound.ts';
 import { before, forGood, isFound, nightsBefore, tellingOf, type Line } from '../twists/telling.ts';
 import { foretoldOf, type How } from '../twists/foretold.ts';
 import { spoilt } from './spoilt.ts';
+import { goodShoes } from './shoes.ts';
 import { Nights, type Place } from './tasks.ts';
 import { Tellers } from './telling.ts';
 import type { Decision, Instance, View } from './view.ts';
@@ -137,7 +138,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => { const did = session.send({ do: 'deed', p: TASKS, key, args }); if (did) isSaid(); return did; }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1030,6 +1031,7 @@ function speak() {
     waiting.push(tale);
   } else if (stays(tale)) stand(text, of, ask || undefined, tale, was?.stands);
   else aloud(text, long, of, ask || undefined, mine, answers.has(tale) ? undefined : tale);
+  if (tale.p === TASKS && tale.kind === 'agreed') { voice.lastElementChild!.append(goodShoes()); fitVoice(); }
   if (tale.p === 'foretold') crossesOut(voice.lastElementChild as HTMLElement, String(as.d.text), tale.kind === 'crossed');
   const want = theirs?.want;
   truths.set(voice.lastElementChild!, { until: performance.now() + long, so: () => !isPast(tale) && !(helpable.has(tale) && helpAt(tale) === undefined) && (want === undefined || wantsOf(tale.p, session.life.pastimes[tale.p]?.s).all.some((x) => x.key === want)) });
@@ -1143,6 +1145,8 @@ function letGo() {
 /** That a word is enough is no news to whoever has just said it, and what comes of that is to be seen. */
 function isSaid() {
   const { p, kind, d } = lines.top?.tale ?? {};
+  // Whoever has said that they will see to it has heard what they ask for.
+  if (p === TASKS && kind === 'asks' && tasksOf(session.life)?.now?.taken) letGo();
   if (p === HEART && kind === 'word' && linesOf(heartOf(session.life)).some(([, l]) => l.word === d?.word && l.said >= 0)) letGo();
 }
 /** It is of another day, or of another life. */

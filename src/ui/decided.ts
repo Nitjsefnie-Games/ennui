@@ -2,6 +2,7 @@ import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, Need, Tale } from '../core/types.ts';
 import type { Tried } from './trial.ts';
+import type { Hint } from './hints.ts';
 import { HAPPENS, type Gap, type Past, type Times } from './watched.ts';
 import { capital, nameIn, sayIf, sayTime, sayWord } from './words.ts';
 
@@ -138,8 +139,8 @@ export function sayTooFew(to: Among, doers: readonly number[], nights: readonly 
 
 /** A habit is there for a trouble that comes as often as this in a night all the same: that is worth a word. */
 const COMES = 2;
-/** How something that goes wrong got past the habits that are there for it, on these nights, and which habit it is about. Nothing where it hardly ever does. */
-export function sayPast(to: Among, p: string, kind: string, tried: readonly Tried[]): { say: string; h?: number | undefined } | undefined {
+/** How something that goes wrong got past the habits that are there for it, on these nights, and which habit it is about. Nothing where it hardly ever does. Of a hint that `isVain` nothing is said, but of the next one. */
+export function sayPast(to: Among, p: string, kind: string, tried: readonly Tried[], isVain: (hint: Hint) => boolean = () => false): { say: string; h?: number | undefined } | undefined {
   const { game, life } = to;
   const lots = new Map<string, { n: number; of: Past; after: number[]; then: Map<number, number> }>();
   for (const { n, of, after } of tried.flatMap((x) => x.watched.past.get(`${p}.${kind}`) ?? [])) {
@@ -150,8 +151,9 @@ export function sayPast(to: Among, p: string, kind: string, tried: readonly Trie
     if ('then' in of && of.then !== undefined) lot.then.set(of.then, (lot.then.get(of.then) ?? 0) + n);
     lots.set(key, lot);
   }
-  const [all, most] = [sum([...lots.values()].map((x) => x.n)), mostOf([...lots.values()], (x) => x.n)];
-  if (!most || all < COMES * tried.length) return undefined;
+  const [ways, left] = [[...lots.values()], [...lots.values()].filter((x) => !isVain({ p, of: x.of }))];
+  const [all, most] = [sum(ways.map((x) => x.n)), mostOf(left, (x) => x.n)];
+  if (!most || sum(left.map((x) => x.n)) < COMES * tried.length) return undefined;
   const { of } = most;
   const sayCame = (name: string) => `“${sayWord(game, 'signals', { p: name.slice(0, name.indexOf('.')), key: name.slice(name.indexOf('.') + 1) }, life)}”`;
   const share = most.n === all ? 'Each time' : `${times(Math.max(1, Math.round(most.n / tried.length)))} a night`;
