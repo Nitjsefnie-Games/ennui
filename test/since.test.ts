@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
+import { livedWith } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { loanOf, TASKS, tasksOf, type Slate } from '../src/twists/tasks.ts';
+import { loanOf, TASKS, tasksOf, withSlate, type Slate } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
@@ -57,6 +58,31 @@ test('what was lent for a night is told from what there was without it', () => {
   expect(loanOf(left)).toMatchObject({ drafts: [{ when: { key: 'smoke' }, dos: [{ key: 'feed' }] }], struck: [900] });
   expect(loanOf(left)!.own.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
   expect(loanOf(game.step(life, { do: 'leave' }))).toBeUndefined();
+  // What stood in the place of one's own says whose, and that one was not struck out.
+  const placed: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, slate: { drafts: [{ ...candle('smoke', 'feed'), id: 901 }], struck: [900], lent: true } } } } };
+  const loan = loanOf(game.step(placed, { do: 'leave' }))!;
+  expect(loan).toMatchObject({ drafts: [{ id: 901, dos: [{ key: 'feed' }] }], struck: [900] });
+  expect(loan.own.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
+});
+
+test('a slate on which one’s own stands in other words is as good as it was, whatever becomes of that one, and somebody else is named who undoes it', () => {
+  const [better, plain] = [careful[3]!, fresh(candle('draught', 'shield'), 903, 0)];
+  const life = evening(as(careful).map((x) => (x.id === 903 ? plain : x)));
+  const slate: Slate = { drafts: [{ ...better, id: 903 }], struck: [] };
+  const eve = leaving(game, life, 'ember');
+  const ask = (habits: readonly Habit[], on = slate) => { const now = { ...life, habits: [...habits] }; return whole(stillSo(game, now, { was: { eve, own: life.habits }, of: leaving(game, now, 'ember'), asked, slate: on, seconds: NIGHT })); };
+  const with903 = (x: Partial<Habit>) => life.habits.map((y) => (y.id === 903 ? { ...y, ...x } : y));
+  expect(ask(life.habits)).toBeUndefined();
+  expect(ask(life.habits, NOTHING)).toBeDefined();
+  // Rewritten for good, or laid to rest: the night that comes is still the one that was tried, since the other one has its place.
+  const other = { dos: candle('draught', 'light').dos };
+  for (const habits of [with903(other), with903({ on: false })]) {
+    expect(ask(habits)).toBeUndefined();
+    expect(livedWith(withSlate(habits, slate, life.now))).toBe(livedWith(withSlate(life.habits, slate, life.now)));
+  }
+  // Of two that are changed it is the one beside it that has undone the night, and that one is named.
+  const undone = with903(other).map((x) => (x.id === 900 ? { ...x, on: false } : x));
+  expect(ask(undone)).toEqual({ why: '“dark light” rests since' });
 });
 
 /** A page that somebody has open: nothing but the life is asked of it. */

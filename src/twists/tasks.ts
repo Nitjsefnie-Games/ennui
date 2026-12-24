@@ -124,11 +124,12 @@ export function withSlate(habits: readonly Habit[], slate: Slate, now: Tick): Ha
     return at < 0 ? written(all, h) : all.toSpliced(at + 1, 0, h);
   }, habits.map((h) => (rest.includes(h.id) ? { ...h, on: false } : h)));
 }
-/** What was lent for the night that began with this life, and the habits that there would have been without that. Nothing where nothing was lent. */
-export function loanOf(left: Life | undefined): { drafts: Habit[]; struck: readonly number[]; own: Habit[] } | undefined {
-  const out = left && tasksOf(left)?.out;
-  if (!out || out.lent.length + out.rest.length === 0) return undefined;
-  return { drafts: left.habits.filter((h) => out.lent.includes(h.id)), struck: out.rest, own: left.habits.filter((h) => !out.lent.includes(h.id)).map((h) => (out.rest.includes(h.id) ? { ...h, on: true } : h)) };
+/** What was lent for the night that began with this life, and the habits that there would have been without that. What stood in the place of one's own says whose that was, and that one is not among those that were struck out. Nothing where nothing was lent. */
+export function loanOf(left: Life | undefined): (Slate & { own: Habit[] }) | undefined {
+  const s = left && tasksOf(left);
+  const out = s?.out;
+  if (!left || !out || out.lent.length + out.rest.length === 0) return undefined;
+  return { drafts: s.slate.drafts, struck: out.rest.filter((id) => !s.slate.drafts.some((x) => x.id === id)), own: left.habits.filter((h) => !out.lent.includes(h.id)).map((h) => (out.rest.includes(h.id) ? { ...h, on: true } : h)) };
 }
 /** Whether a habit with this number was only lent for the night that began with this life. */
 export const wasLent = (left: Pick<Life, 'pastimes'> | undefined, id: number | undefined): boolean => id !== undefined && !!left && !!tasksOf(left)?.out?.lent.includes(id);
