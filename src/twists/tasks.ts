@@ -41,6 +41,8 @@ export interface Slate {
 /** A slate that has been tried, by what sets it apart from the one before it, with what each of the nights came to, the last time that it was. */
 export interface Try extends Pick<Slate, 'drafts' | 'struck'> {
   say: string;
+  /** The how manieth it was to be tried for this night: it keeps that whatever is forgotten. */
+  no: number;
   came: readonly (readonly Came[])[];
   /** Every night was what is wanted once this evening. That counts until the night, whatever becomes of the evening. */
   ok?: true;
@@ -301,10 +303,12 @@ const dropping = ({ now, slate: { lent: _, ...slate }, tries, dropped }: Pick<Ta
   ({ dropped: now && !(isBare(slate) && tries.every(isBare)) ? [...dropped.filter((x) => !isSameNight(x.now, now)), { now, slate, tries }] : dropped });
 /** The habit as nobody's, whatever has become of the one that it stood for. */
 const nobodys = ({ id: _, ...x }: HabitDraft): HabitDraft => x;
+/** How many have been tried for this night, whether they are remembered or not. */
+export const triedOf = (tries: readonly Pick<Try, 'no'>[]): number => Math.max(0, ...tries.map((x) => x.no));
 /** One more that has been tried, or the same once more. The worst is forgotten where there are too many, and none of the last few. */
-function remember(s: Tasks, x: Try, ctx: Ctx) {
+function remember(s: Tasks, x: Omit<Try, 'no'>, ctx: Ctx) {
   const old = s.tries.find((y) => isSlate(y, x));
-  const all = old ? s.tries.map((y) => (y === old ? x : y)) : [...s.tries, x];
+  const all = old ? s.tries.map((y) => (y === old ? { ...x, no: old.no } : y)) : [...s.tries, { ...x, no: triedOf(s.tries) + 1 }];
   const gone = all.length > TRIES && byWorth(all.slice(0, -LAST), needsOf(ctx.mind!.pastimes, s.now!)).at(-1);
   s.tries = all.filter((y) => y !== gone);
 }
@@ -334,7 +338,7 @@ export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined
 const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { tries: [], dropped: [], now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
-  id: TASKS, no: -96, name: 'Asked for', v: 3, always: true, found: () => true,
+  id: TASKS, no: -96, name: 'Asked for', v: 4, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
   migrations: {
@@ -344,6 +348,12 @@ export const tasks: Room<Tasks> = {
       const s = old as Tasks;
       const from = (now: Asked, tries: readonly Try[]): Asked => { const first = tries.find((x) => x.came.length > 0); return first ? { ...now, began: first.came } : now; };
       return { ...s, now: s.now && from(s.now, s.tries), dropped: s.dropped.map((x) => ({ ...x, now: from(x.now, x.tries) })) };
+    },
+    // Nobody has counted those that were forgotten before.
+    3: (old) => {
+      const s = old as Tasks;
+      const counted = (tries: readonly Try[]): Try[] => tries.map((x, i) => ({ ...x, no: i + 1 }));
+      return { ...s, tries: counted(s.tries), dropped: s.dropped.map((x) => ({ ...x, tries: counted(x.tries) })) };
     },
   },
   begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),

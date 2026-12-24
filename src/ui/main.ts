@@ -58,7 +58,7 @@ import { own, Speaker } from './sound.ts';
 import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/telling.ts';
 import { foretoldOf, type How } from '../twists/foretold.ts';
 import { spoilt } from './spoilt.ts';
-import { Nights } from './tasks.ts';
+import { Nights, type Place } from './tasks.ts';
 import { Tellers } from './telling.ts';
 import type { Decision, Instance, View } from './view.ts';
 import { together } from './together.ts';
@@ -129,7 +129,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1203,7 +1203,13 @@ function buy(key: string) {
 
 /** Letters of a title that go into two lines on a phone beside the way out. */
 const LONG = 56;
-function open(title: string, body: HTMLElement) {
+/** Where somebody is on the open sheet, by what they have pressed there if that has a name of its own. */
+function where(on?: Element): Place {
+  const row = on?.closest<HTMLElement>('[data-row]');
+  return { at: sheet.scrollTop, ...(row && { row: row.dataset.row, y: row.getBoundingClientRect().top }) };
+}
+/** `place` is where they were, for whoever is on the same sheet still: what they have pressed is under their finger again, however much has come to stand above it. */
+function open(title: string, body: HTMLElement, { at, row, y = 0 }: Place = { at: 0 }) {
   sheet.replaceChildren(
     h('div', { class: 'head' }, h('h2', { class: title.length > LONG && 'long' }, title), h('button', { 'aria-label': 'Close', onclick: () => sheet.close() }, '×')), body);
   sheet.setAttribute('aria-label', title);
@@ -1212,7 +1218,9 @@ function open(title: string, body: HTMLElement) {
     sheet.showModal();
   }
   holds();
-  sheet.scrollTop = 0;
+  sheet.scrollTop = at;
+  const old = row && sheet.querySelector(`[data-row="${row}"]`);
+  if (old) sheet.scrollTop += old.getBoundingClientRect().top - y;
 }
 
 /** `at` is how far down the list they were. */
@@ -1426,7 +1434,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
     h('div', { class: 'row foot' }, twice.sum,
       h('button', { class: 'main', onclick: back }, 'So be it'),
-      habit && h('button', { onclick: () => edit(habit, -1, here, back) }, 'Rewrite it again'))));
+      habit && h('button', { onclick: () => edit(habit, -1, back, back) }, 'Rewrite it again'))));
   const p = habit ? placeOf(habit) : shown;
   // What was lent for that night is gone, whatever has been changed since.
   const own = before ? undefined : loanOf(session.left)?.own;

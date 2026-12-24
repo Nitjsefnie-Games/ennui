@@ -5,10 +5,11 @@ import { cardsIn, livedWith, placeOf, priceOf, refusal } from '../core/habits.ts
 import { OTHERS, SURE, withChances, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, shortBy, soThat } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { GIFTS, isBare, isFor, isSlate, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
+import { GIFTS, isBare, isFor, isSlate, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, triedOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank, sayShort } from './habits.ts';
 import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { brief } from './brief.ts';
 import { nails } from './nails.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
@@ -35,17 +36,22 @@ const GIFT: Readonly<Record<Gift, string>> = {
   egg: 'They have left an egg timer. From now on a habit can turn it, and another can wait for it to ring, or ask whether it is running.',
 };
 
+/** How far down a sheet somebody is, and what they have pressed there (`data-row`), with how high on the screen that was. */
+export interface Place { at: number; row?: string | undefined; y?: number }
+
 export interface Around {
   game: Game;
   session: Session;
   /** The page on the screen. */
   shown(): string;
-  open(title: string, body: HTMLElement): void;
+  open(title: string, body: HTMLElement, at?: Place): void;
+  /** Where on the open sheet somebody is who has pressed `on`. */
+  where(on?: Element): Place;
   close(): void;
   /** What a place looks like, in a sentence. */
   describe(p: string, life: Life): string;
   deed(key: string, args?: Record<string, string>): boolean;
-  /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. A habit of one's own can be changed by it as well, from now on (`real`). */
+  /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. It can be had for good as well (`real`), or a habit of one's own be changed from now on. */
   edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean; real?(draft: HabitDraft): boolean }): void;
   /** Something has been changed. */
   done(): void;
@@ -129,7 +135,7 @@ export class Nights {
     // Whoever it stood for has been forgotten since: then it is one like any other.
     edit(drafts[at] ? old as HabitDraft : blank(game, session.life, placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
       return deed('note', { at: place === undefined ? '' : String(at), draft: JSON.stringify(mine) });
-    } });
+    }, real: ({ id: _, ...mine }) => session.send({ do: 'write', habit: mine }) && (place === undefined || deed('rub', { at: String(at) })) });
   }
 
   /** One's own habit in other words, which stand on the slate in its place: it is not touched by that, unless somebody says that it is to be so from now on. */
@@ -197,7 +203,7 @@ export class Nights {
    * The numbers of four nights, a line for each thing that has to be so, and below them what was in the way, or that all of it is so. Whoever is changing something (`old` is the slate without that) sees
    * under each number what it was before: so it is known which way a word goes also where it is not enough.
    */
-  #table(brief = false): { el: HTMLElement; looks: HTMLElement | undefined; live(slate: Slate, then?: (all: readonly Tried[]) => void, old?: Slate, id?: number): void } {
+  #table(short = false): { el: HTMLElement; looks: HTMLElement | undefined; live(slate: Slate, then?: (all: readonly Tried[]) => void, old?: Slate, id?: number): void } {
     const { game, session } = this.#to;
     const task = this.#task!;
     const needs = needsOf(game.pastimes, task);
@@ -208,14 +214,13 @@ export class Nights {
     const said = h('p', { class: 'came-of-it', role: 'status' });
     // Whatever is asked for so long is counted like that, whether the night is one of eight hours or of three.
     const four = needs.some((x) => x.of === 'time') ? `${FOUR}, of a hundred hours each` : FOUR;
-    const caption = h('caption', { class: brief && 'unseen' }, four);
+    const caption = h('caption', { class: short && 'unseen' }, four);
     /** How it stood in the morning after one of those nights, for whoever wants to know what lay there in the place of what was wanted. */
-    const looks = brief ? undefined : h('details', { class: 'by-place how-it-stood' }, h('summary', {}, 'How it stood in those mornings'));
-    const el = h('div', { class: `nights-asked${brief ? ' brief' : ''}` },
-      h('table', {}, caption, h('tbody', {}, ...rows)), said);
+    const looks = short ? undefined : h('details', { class: 'by-place how-it-stood' }, h('summary', {}, 'How it stood in those mornings'));
     /** What has been found out about how trouble got past, or who else has a hand in what the cards go by: below what was in the way, and only where there is any. */
     const more = h('p', { class: 'came-of-it more', role: 'status', hidden: true });
-    said.after(more);
+    const el = h('div', { class: `nights-asked${short ? ' brief' : ''}` },
+      h('table', {}, caption, h('tbody', {}, ...rows)), ...(short ? [brief(said, more)] : [said, more]));
     let turn = 0;
     return { el, looks, live: (slate, then, old, id) => {
       const mine = ++turn;
@@ -244,11 +249,11 @@ export class Nights {
         const way = inTheWay(game, names, needs, all, amiss);
         const worst = mostMissed(needs, all);
         const first = all.findIndex((x) => !x.came[worst]!.ok);
-        const stood = (i: number, k: number, when: string) => (brief ? '' : sayStood(needs[i]!, all[k]!, i, when, (p, life) => this.#to.describe(p, life)));
+        const stood = (i: number, k: number, when: string) => (short ? '' : sayStood(needs[i]!, all[k]!, i, when, (p, life) => this.#to.describe(p, life)));
         this.#keeps(slate, all);
         const besides = (x: Way | undefined, nights: number = OTHERS) => {
           // Over the cards of a habit it is said what has to do with that one.
-          const said_ = [(!brief || x?.past?.h === id) && x?.past?.say, good < OTHERS && (brief ? id !== undefined && sayAsWell(game, names, habits.find((y) => y.id === id), all, habits) : sayOthers(game, names, othersOn(all, habits, slate.drafts.map(placeOf)).some.filter((y) => !slate.drafts.some((z) => placeOf(z) === placeOf(y.x)))))].filter(Boolean).join(' ');
+          const said_ = [(!short || x?.past?.h === id) && x?.past?.say, good < OTHERS && (short ? id !== undefined && sayAsWell(game, names, habits.find((y) => y.id === id), all, habits) : sayOthers(game, names, othersOn(all, habits, slate.drafts.map(placeOf)).some.filter((y) => !slate.drafts.some((z) => placeOf(z) === placeOf(y.x)))))].filter(Boolean).join(' ');
           more.textContent = nights === 1 ? ofOne(said_) : said_;
           more.hidden = said_ === '';
         };
@@ -264,7 +269,7 @@ export class Nights {
         el.classList.toggle('all-met', good === OTHERS);
         caption.textContent = good === OTHERS ? four : `${four}. Press one that is none`;
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
-        if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
+        if (short) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
         said.textContent = good === OTHERS ? 'All four are what they want. They have heard, and are getting out their good shoes. Tonight is a fifth.' : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}${stood(worst, first, `after the ${NIGHTS[first]!} night`)}` : ''}`;
         if (same && good < OTHERS) said.textContent = `So it is already: ${said.textContent!.replace(/^./, (x) => x.toLowerCase())}`;
         const nearer = this.#nearer(all, needs);
@@ -312,7 +317,7 @@ export class Nights {
       const open = el.querySelector('details')?.open;
       el.hidden = tries.length < 2;
       if (el.hidden) return;
-      const list = triesList(tries, needsOf(game.pastimes, this.#task!), slate, (x) => !this.#isNow(x), (at) => { deed('back', { at: String(at), say: sayTry(game, session.life, slate, tries) }); this.show(); }, this.#task!.began);
+      const list = triesList(tries, needsOf(game.pastimes, this.#task!), slate, (x) => !this.#isNow(x), (at) => { deed('back', { at: String(at), say: sayTry(game, session.life, slate, tries) }); this.show(this.#to.where()); }, this.#task!.began);
       if (open) list.querySelector('details')?.setAttribute('open', '');
       el.replaceChildren(list);
     } };
@@ -500,13 +505,16 @@ export class Nights {
     this.#to.open('What was lent to you', h('div', {}, ...all));
   }
 
-  show(): void {
-    const { game, session, open, close, deed } = this.#to;
+  /** `at` is where on it they were: whoever comes back to it from something on it has not been led away. */
+  show(at?: Place): void {
+    const { game, session, open, close, deed, where } = this.#to;
     const task = this.#task;
     const spec = task && specOf(game.pastimes, task);
     this.#heard = task?.at ?? -1;
-    const back = () => this.show();
-    if (!task || !spec) return open('Asked for', h('div', {}, h('p', {}, 'Nobody wants anything of you just now.'), ...this.#backTo(back), nails(game, session.life)));
+    /** Back to where they are now, once something has been done. */
+    const here = (e?: Event) => { const place = where(e?.currentTarget as Element | undefined); return () => this.show(place); };
+    const back = () => here()();
+    if (!task || !spec) return open('Asked for', h('div', {}, h('p', {}, 'Nobody wants anything of you just now.'), ...this.#backTo(() => this.show()), nails(game, session.life)));
     const { life } = session;
     const { drafts, struck: out, lent } = this.#slate;
     const places = placesIn(spec.needs(task.d));
@@ -519,21 +527,20 @@ export class Nights {
       const did = sumOf(all.map((x) => x.did));
       const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all)?.by : undefined;
       const mine = life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
-      const row = (x: Habit) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => this.#change(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`),
+      const row = (x: Habit) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`),
         h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night')),
         without(x));
       those.replaceChildren(...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
     };
     list([]);
-    const isOnly = drafts.length + out.length === 1;
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
       const again = () => { deed('strike', { id: String(x.id) }); this.#to.done(); back(); };
-      return onSlate(h('s', {}, `“${nameIn(game, life, x)}”`), 'Struck out', isOnly, h('div', { class: 'row' },
-        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, `Have “${nameIn(game, life, x)}” back`)));
+      return h('div', { class: 'in-hand' }, h('button', { class: 'wide', 'aria-label': `Have “${nameIn(game, life, x)}” back`, onclick: again }, h('s', {}, `“${nameIn(game, life, x)}”`), h('small', {}, 'Struck out. Press it to have it back')),
+        h('button', { class: 'strike', onclick: () => { session.lay([x.id]); again(); } }, 'let it rest'));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
-    const slate = drafts.map((x, i) => onSlate(`“${nameIn(game, all, { ...x, id: SLATE + i })}”`, sayPlace(life.habits.find((y) => y.id === x.id), x), isOnly, h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => this.#write(i, back) }, 'Try it in other words')),
-      this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
+    const slate = drafts.map((x, i) => { const name = `“${nameIn(game, all, { ...x, id: SLATE + i })}”`; return h('div', { class: 'in-hand', 'data-row': `s${i}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#write(i, here(e)) }, h('span', {}, name), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
+      h('button', { class: 'strike', 'aria-label': `Rub out ${name}`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'rub out')); });
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
     const [will, tries, said] = [h('div', { class: 'and-tonight', role: 'status', hidden: !lent }, h('p', {}, 'And tonight?')), this.#tries(), h('p', { class: 'they-say' }, spec.say(task.d))];
@@ -543,20 +550,20 @@ export class Nights {
     const shared = h('div', {});
     const share = (tried: readonly Tried[]) => {
       const { some, none } = othersOn(tried, life.habits, drafts.map(placeOf));
-      const row = ({ x, what, n }: (typeof some)[number]) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => this.#change(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(placeOf(x))!.name}. Changes ${sayWord(game, 'senses', what, life)}, ${times(n)} a night`)), without(x));
+      const row = ({ x, what, n }: (typeof some)[number]) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(placeOf(x))!.name}. Changes ${sayWord(game, 'senses', what, life)}, ${times(n)} a night`)), without(x));
       shared.replaceChildren(...(some.length > 0 ? [h('h3', {}, 'Who else changes what these go by'), ...some.slice(0, FEW).map(row), some.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${some.length - FEW} more`), ...some.slice(FEW).map(row)) : ''] : []), none.length > 0 ? h('p', { class: 'note' }, sayUnmoved(game, life, none)) : '');
     };
     const answer = (say: string, key: string, then: () => void) => h('button', { class: key === 'take' && 'main', onclick: () => { deed(key); then(); } }, say);
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       !task.taken && said, undone, table.el, will, tries.el, table.looks,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, ...slate, ...struck, shared,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...struck), slate.length > 0 && h('p', { class: 'note' }, 'Press one to try it in other words, or to keep it for good.'), shared,
       !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
-      drafts.length < MOST && h('button', { class: 'wide', onclick: () => this.#write(undefined, back) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
+      drafts.length < MOST && h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e)) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words. That goes on the slate as well.' : 'The slate is full. Whoever changes one of these now changes it from now on.'), those,
       !!task.taken && h('details', { class: 'by-place' }, h('summary', {}, 'What they said'), said),
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
-      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', back)), ...this.#backTo(back), nails(game, life)));
+      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', () => this.show())), ...this.#backTo(() => this.show()), nails(game, life)), at);
     table.live(this.#slate, (all) => {
       list(all);
       if (all.length < OTHERS) return;
@@ -607,10 +614,10 @@ export class Nights {
     const [name, tries] = [h('p', { class: 'note' }, `${capital(called)}:`), this.#tries()];
     const before = h('details', { class: 'tried-before' }, h('summary', {}), tries.el);
     const draw = () => {
-      const { length } = tasksOf(this.#to.session.life)!.tries;
+      const n = triedOf(tasksOf(this.#to.session.life)!.tries);
       tries.draw();
-      before.hidden = length < 2;
-      before.firstElementChild!.textContent = `${capital(called)}. ${length} tried so far`;
+      before.hidden = n < 2;
+      before.firstElementChild!.textContent = `${n} tried so far for ${called}`;
       name.hidden = !before.hidden;
     };
     // What the page has to say of a habit knows nothing of the slate, and is not what somebody has come for.

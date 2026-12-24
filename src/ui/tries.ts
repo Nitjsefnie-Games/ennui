@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { shortBy } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
-import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
+import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, triedOf, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { aboutOf, sayCame } from './trial.ts';
@@ -35,13 +35,18 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
   const own = (id: number) => { const x = life.habits.find((y) => y.id === id); return x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'; };
   const written = ([old, x]: [HabitDraft, HabitDraft]) => {
     const [a, b] = [cardsOf(old), cardsOf(x)];
-    const say = (of: HabitDraft, cards: string[], others: string[]) => cards.flatMap((y, i) => (others.includes(y) ? [] : [`“${sayCard(game, life, of, i)}”`]));
-    const [come, gone] = [say(x, b, a), say(old, a, b)];
-    return come.length > FEW ? `with ${nameOf(x, now.drafts)}` : come.length > 0 ? listed(come) : `without ${listed(gone)}`;
+    const other = (cards: string[], others: string[]) => cards.flatMap((y, i) => (others.includes(y) ? [] : [i]));
+    const say = (of: HabitDraft, those: number[]) => listed(those.map((i) => `“${sayCard(game, life, of, i)}”`));
+    const [come, gone] = [other(b, a), other(a, b)];
+    if (come.length > FEW) return `with ${nameOf(x, now.drafts)}`;
+    // Mostly a habit is called by what it does. Where that is another it says so itself, and else it is said which habit it is.
+    const on = [...(come.length > 0 ? come.map((i) => i > x.ifs.length) : [false])].some((x) => x) ? '' : `${nameOf(x, now.drafts)}: `;
+    return `${on}${come.length === 0 ? `without ${say(old, gone)}` : `${say(x, come)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`}`;
   };
   const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${x.name}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
   // What was there before anybody took note of what is tried is nothing that was done to another.
   if (tried.length === 0 && all.length > NAMED) return 'The slate as it was';
+  if (all.length === 0) return 'The same in another order';
   return capital([...all.slice(0, NAMED), ...(all.length > NAMED ? [`and ${all.length - NAMED} more`] : [])].join(', '));
 }
 
@@ -83,12 +88,12 @@ export function triesList(tries: readonly Try[], needs: readonly Need[], now: So
   const row = (x: Try, name = '') => {
     const on = isSlate(x, now);
     const say = lines.map((i) => `${needs[i]!.say}: ${x.came.map((came) => sayCame(needs[i]!, came[i]!)).join(', ')}`).join('; ');
-    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name}, `}${x.say}. ${say}`, onclick: () => back(tries.indexOf(x)) },
-      h('span', { class: 'what' }, name && h('b', {}, `${name} `), x.say, on && h('small', {}, ' on the slate now')),
+    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name} `}number ${x.no}, ${x.say}. ${say}`, onclick: () => back(tries.indexOf(x)) },
+      h('span', { class: 'what' }, h('b', {}, `${name && `${name} `}${x.no}. `), x.say, on && h('small', {}, ' on the slate now')),
       numbers(x.came));
   };
   return h('div', { class: 'tries' }, best && row(best, doesIt(best) ? 'It did:' : best.ok ? 'It did on other nights:' : 'Best:'), ...last.map((x) => row(x)),
-    others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x))),
+    others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x)), triedOf(tries) > tries.length && h('p', { class: 'note' }, `Of ${triedOf(tries)} that were tried the best are remembered, and the last few.`)),
     // Where somebody began is worth knowing for as long as it is another place.
     !!began && began.every((x) => x.length === needs.length) && !tries.some((x) => JSON.stringify(x.came) === JSON.stringify(began)) && h('p', { class: 'try began' }, h('span', { class: 'what' }, h('b', {}, 'At first')), numbers(began)));
 }
