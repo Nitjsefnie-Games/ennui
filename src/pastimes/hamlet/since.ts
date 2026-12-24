@@ -1,6 +1,7 @@
 import type { TaleSpec } from '../../core/types.ts';
 import { isAble, listed, soilGoes, spelt, WORN, type Hamlet } from './rules.ts';
 import { empty, table } from './table.ts';
+import { cap } from './tales.ts';
 import { from, has } from './tongue.ts';
 
 /** What has become of them since there were the most of them: for whoever sees that there are fewer, and wants to know what they were lost to. */
@@ -46,7 +47,6 @@ const NAMED = 2;
 /** What one that died weighs, and one who was taken from the Field, in sacks. */
 const [LIFE, HAND] = [60, 8];
 const weight = ({ sacks, hands, dead }: Share): number => sacks + hands * HAND + dead * LIFE;
-const cap = (x: string): string => x.replace(/^./, (c) => c.toUpperCase());
 const inDays = (n: number): string => (n === 1 ? 'one day' : `${spelt(n)} days`);
 
 /** Whatever habits did that say something else by now. */

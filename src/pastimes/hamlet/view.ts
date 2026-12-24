@@ -18,7 +18,7 @@ import { sayFewer, sayHelp, sayRate, sayWanes, sends, wanes } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -397,8 +397,10 @@ export const hamletView: View = {
     const waits = d ? `You gave ${d.name} your word, and it has waited for you: ${days > 1 ? `${days} days are left` : 'one day is left'}.` : asking(s) || (p && !s.word.given ? `${p.name} would like your word that somebody will be told about them.` : '') || owing(s);
     const short = lacks(s).map((x) => x.say);
     if (short.length > 0) return [waits, ...(waits ? short.slice(0, 1) : short)].filter(Boolean).join(' ');
+    // There is room for one thing beside how many they are.
+    const missing = !waits && !fewer(s) && lasting(s, 'grain')?.short;
     const [grain, fuel] = [s.grain, s.fuel].map((x) => Math.floor(x / 10)) as [number, number];
-    return `${waits} ${waits ? 'They have' : folk(s) === 1 ? 'There is one of them, with' : `There are ${folk(s)} of them${fewer(s) ? `, and there were ${spelt(s.most.n)} not long ago` : ''}, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`}${lasting(s, 'grain')?.short ? `, ${lasting(s, 'grain')!.short} short of the winter,` : ''} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
+    return `${waits} ${waits ? 'They have' : folk(s) === 1 ? 'There is one of them, with' : `There are ${folk(s)} of them${fewer(s) ? `, and there were ${spelt(s.most.n)} not long ago` : ''}, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`}${missing ? `, ${missing} short of the winter,` : ''} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
   },
   became(left, life, since) {
     const [s, heard] = [state(life), overnight(state(life), since)];
@@ -1118,15 +1120,9 @@ export const hamletView: View = {
 
     /** Whoever is in hand does not die under the finger, and the village has to know who that is: also of somebody who was in hand when the player came back. */
     function keepsEye(life: Life) {
-      const held = state(life).eyes.find((x) => x.till === 0)?.who ?? 0;
-      const now = late || heard ? 0 : chosen;
-      const known = now === held || now === eyed;
-      eyed = now === held ? -1 : now;
-      if (known) return;
-      host.deed('eye', { who: now === 0 ? '' : `p${now}` });
+      const who = tellsEye(life, late || heard ? 0 : chosen);
+      if (who !== undefined) host.deed('eye', { who: who === 0 ? '' : `p${who}` });
     }
-    /** Of whom the village has just been told. */
-    let eyed = -1;
 
     /** Snow, each flake where it would be at this moment. */
     function snow(t: number) {

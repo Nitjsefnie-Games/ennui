@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Habit, Lack, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
@@ -598,9 +598,15 @@ const stays = (s: Hamlet, p: Person) =>
 export const isSeen = (s: Hamlet, p: Person): boolean => s.eyes.some((x) => x.who === p.id && (x.till === 0 || s.day < x.till));
 /** For so many days whoever a hand has put somewhere is there to be seen. */
 const ARRIVES = 3;
-/** Whoever has gone away, or looks at something else, has nobody in hand. */
+/** Whoever has gone away, or looks at something else, has nobody before them. */
 function watches(s: Hamlet, ctx: Ctx) {
-  if (s.eyes.length > 0) s.eyes = heard(ctx) ? s.eyes.filter((x) => (x.till === 0 ? ctx.looked : s.day < x.till)) : [];
+  if (s.eyes.length > 0) s.eyes = ctx.looked ? s.eyes.filter((x) => x.till === 0 || s.day < x.till) : [];
+}
+/** Whom the village has to be told of that the player has in hand (`chosen`, or 0 for nobody), and nothing where it knows. A page that lies open with nobody before it says nothing, since a hand that does something is somebody who is there. */
+export function tellsEye(life: Pick<Life, 'at' | 'pastimes'>, chosen: number): number | undefined {
+  if (life.at !== 'hamlet') return undefined;
+  const held = (life.pastimes.hamlet!.s as Hamlet).eyes.find((x) => x.till === 0)?.who ?? 0;
+  return held === chosen ? undefined : chosen;
 }
 /** Nobody dies under a finger. They do as soon as it has gone. */
 function holdsOut(s: Hamlet, p: Person) {

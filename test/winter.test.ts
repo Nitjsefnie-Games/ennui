@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame, fresh, type Witness } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
-import { hamlet, isSeen, lasting, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { hamlet, isSeen, lasting, tellsEye, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { remedies, shortAt } from '../src/pastimes/hamlet/short.ts';
 import { because, noSince, weigh } from '../src/pastimes/hamlet/since.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
@@ -87,8 +87,16 @@ test('with nobody there nobody is held back, and the night is the same as withou
   const life = town([...of('field', 5), ...of('wood', 5)], 3);
   const seen = deed(life, 'eye', { who: 'p1001' });
   expect(isSeen(village(seen), one(seen, 1001)!)).toBe(true);
-  const [with_, without] = [seen, life].map((x) => game.step({ ...x, at: '', here: x.now - 60 }, { do: 'pass', to: x.now + 28_800 }));
+  // From the moment on in which they go.
+  const [with_, without] = [seen, life].map((x) => game.step(game.step(x, { do: 'leave' }), { do: 'pass', to: x.now + 28_800 }));
   expect(village(with_!)).toEqual(village(without!));
+  // A page that lies open with somebody in hand and nobody before it does not say that anybody is there.
+  const open = game.step(seen, { do: 'pass', to: seen.now + 20 });
+  expect(village(open).eyes).toEqual([]);
+  expect(tellsEye(open, 1001)).toBeUndefined();
+  expect(tellsEye(day(open), 1001)).toBe(1001);
+  expect(tellsEye(day(seen), 1001)).toBeUndefined();
+  expect(tellsEye(day(seen), 0)).toBe(0);
 });
 
 test('something turns up on the post also at night, as soon as there is a word for it, and its story waits for somebody to hear it', () => {
