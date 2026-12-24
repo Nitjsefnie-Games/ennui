@@ -1,7 +1,7 @@
 import { lastNight, LONG } from '../core/evening.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import { cardsIn, livedWith, placeOf, priceOf, refusal } from '../core/habits.ts';
+import { cardsIn, livedWith, placeOf, priceOf, refusal, titleOf } from '../core/habits.ts';
 import { OTHERS, SURE, withChances, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, shortBy, soThat, toldIn } from '../core/tasks.ts';
 import type { DoCard, Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
@@ -669,7 +669,7 @@ export class Nights {
     const all = tookUp(tasksOf(life)!.tries, this.#slate, life.habits);
     const goesOn = ({ id, ...x }: HabitDraft, back: () => void) => (life.habits.some((y) => y.id === id) ? this.#change({ id: id!, ...x }, back) : this.#write(undefined, back, x));
     const row = (x: HabitDraft) => h('button', { class: 'wide', onclick: (e: Event) => goesOn(x, here(e)) },
-      `“${nameIn(game, life, { ...x, id: SLATE })}”`, h('small', {}, capital([x.when, ...x.ifs].map((_, i) => sayCard(game, life, x, i)).join(', '))));
+      `“${titleOf(game.pastimes, x, life)}”`, h('small', {}, capital([x.when, ...x.ifs].map((_, i) => sayCard(game, life, x, i)).join(', '))));
     return all.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `Take one up again (${all.length})`), ...all.map(row));
   }
   /** What is known after the four nights: whether tonight will do, with the way to work at the nights on which it would not, and then what those that have been tried come to on the nights that are tried by now. */
