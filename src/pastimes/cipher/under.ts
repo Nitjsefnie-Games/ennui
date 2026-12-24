@@ -1,6 +1,7 @@
 import type { Habit, Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
+import { asWritten } from '../../ui/words.ts';
 import { signArt } from './art.ts';
 import { complaint, PLACES, sayCarved } from './below.ts';
 import { goodFor, GOODS, inFewWords, pileOf, type Good, type Pile } from './carved.ts';
@@ -32,9 +33,12 @@ export const newPile = (): Laid => ({ good: '', wall: false });
 
 export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw: () => void): HTMLElement {
   const { lines, pile } = s.below;
-  const lying = life.habits.filter((x) => pile.includes(x.id) && !lines.some((l) => l.id === x.id));
+  // What is alike down there is so by the names that the rules know, and each is called what every page calls it.
+  const { habits } = asWritten(life);
+  const called = ({ id, name }: Pick<Habit, 'id' | 'name'>): string => life.habits.find((x) => x.id === id)?.name ?? name;
+  const lying = habits.filter((x) => pile.includes(x.id) && !lines.some((l) => l.id === x.id));
   const full = lines.length >= PLACES;
-  const first = pileOf(life.habits).top.filter((x) => lying.includes(x.h));
+  const first = pileOf(habits).top.filter((x) => lying.includes(x.h));
   const heaps = new Map<Good | 'top', Habit[]>([['top', first.map((x) => x.h)]]);
   for (const x of lying) { const good = goodFor(inFewWords(x)); heaps.set(good, [...(heaps.get(good) ?? []), x]); }
   // Whatever has been of most use up there lies highest, and what is the same twice over lies there once.
@@ -45,14 +49,15 @@ export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw:
     const line = sayCarved(inFewWords(x));
     const why = good === 'top' ? first.find((y) => y.h === x) : undefined;
     const say = why ? `${WHY[why.why](why)} ${HEAPS[goodFor(inFewWords(x))][1]}` : line;
-    return h('button', { class: 'scrap', 'data-at': `carve-${x.id}`, 'aria-disabled': String(full), 'aria-label': `Have “${x.name}” cut. ${say}`, onclick: () => (full ? host.hinder(FULL) : host.deed('carve', { habit: `h${x.id}` })) }, h('b', {}, x.name), h('small', {}, say));
+    return h('button', { class: 'scrap', 'data-at': `carve-${x.id}`, 'aria-disabled': String(full), 'aria-label': `Have “${called(x)}” cut. ${say}`, onclick: () => (full ? host.hinder(FULL) : host.deed('carve', { habit: `h${x.id}` })) }, h('b', {}, called(x)), h('small', {}, say));
   };
   const { signs } = s.tongue;
   const mine = lines.map((l) => {
-    const now = life.habits.find((x) => x.id === l.id);
+    const now = habits.find((x) => x.id === l.id);
     const old = !now ? ' It is gone up there by now.' : now.name !== l.name || (l.at !== undefined && now.made > l.at) ? ' You have written it anew since.' : '';
-    return h('div', { class: 'groove' }, h('p', {}, h('b', {}, l.name), h('span', { class: 'read' }, sayCarved(l)), h('small', {}, `${HEAPS[goodFor(l)][1]}${old}`)),
-      h('button', { 'data-at': `spare-${l.id}`, 'aria-label': `Have “${l.name}” rubbed out`, onclick: () => host.deed('spare', { habit: `h${l.id}` }) }, 'Rub out'));
+    const name = old ? l.name : called(l);
+    return h('div', { class: 'groove' }, h('p', {}, h('b', {}, name), h('span', { class: 'read' }, sayCarved(l)), h('small', {}, `${HEAPS[goodFor(l)][1]}${old}`)),
+      h('button', { 'data-at': `spare-${l.id}`, 'aria-label': `Have “${name}” rubbed out`, onclick: () => host.deed('spare', { habit: `h${l.id}` }) }, 'Rub out'));
   });
   return h('section', { class: 'page below-page', 'aria-label': 'Where they carve' },
     s.below.been === 1 && lines.length === 0 && h('p', { class: 'heap', role: 'img', 'aria-label': 'Three signs from the heap in a row: not, many, then' }, ...(['not', 'many', 'then'] as const).map((x) => {
@@ -60,7 +65,7 @@ export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw:
       el.innerHTML = signArt(signs[x]);
       return h('span', {}, el, h('small', { class: 'slip' }, x));
     })),
-    lines.length === 0 && h('p', { class: 'note' }, `This is the wall that you will find in another life. ${complaint(life.habits)}`),
+    lines.length === 0 && h('p', { class: 'note' }, `This is the wall that you will find in another life. ${complaint(habits, called)}`),
     h('details', { class: 'grooves', open: laid.wall, ontoggle: (e: Event) => { laid.wall = (e.currentTarget as HTMLDetailsElement).open; } },
       h('summary', { 'data-at': 'wall' }, lines.length === 0 ? 'Nothing of yours stands on it yet' : `On it: ${lines.length} of yours, and room for ${PLACES - lines.length === 0 ? 'no more' : `${PLACES - lines.length} more`}`), ...mine,
       h('p', { class: 'groove' }, h('span', { class: 'read' }, 'You do not go.'), h('small', {}, ' It has always been there.')),

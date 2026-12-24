@@ -958,7 +958,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     [life.hands.all, life.spent] = [named(life.hands.all), named(life.spent)];
   }
 
-  /** One that goes by what other cards would do is called by what these do: a name that somebody has given it stays. */
+  /** One that goes by what other cards would do is called by what these do. Any other name stays. */
   const named = (draft: HabitDraft, life: Life): HabitDraft => (isOutdated(pastimes, draft, life) ? { ...draft, name: nameOf(pastimes, draft) } : draft);
 
   /** Changes the life by an input, and gives back the one that goes on from there. Undefined when it is not possible, and then nothing has changed. */

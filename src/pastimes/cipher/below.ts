@@ -150,12 +150,12 @@ function down(s: Cipher, ctx: Ctx) {
   // Whoever has had something cut in the life before has been here.
   ctx.tell(s.wall.some((l) => l.cut) ? 'below-before' : 'below', 18);
 }
-/** What whoever carves has to complain of, by what the habits are really called. */
-export function complaint(habits: readonly Habit[]): string {
+/** What whoever carves has to complain of, by what the habits are really called. `called` is the name that one goes by on the page. */
+export function complaint(habits: readonly Habit[], called = (h: Habit): string => h.name): string {
   if (habits.length <= PLACES) return 'They have all of your habits down there, on cards.';
   const { top, same } = pileOf(habits);
   const newest = top.find((x) => x.why === 'newest')?.h;
-  return `They have all of your habits, ${habits.length} of them, for seven places.${same ? ` ${cap(number(same.ids.length))} are the same but for one word.` : ''}${newest ? ` Nobody can carve as fast as that, they say: “${newest.name}” came while they were at the one before it.` : ''}`;
+  return `They have all of your habits, ${habits.length} of them, for seven places.${same ? ` ${cap(number(same.ids.length))} are the same but for one word.` : ''}${newest ? ` Nobody can carve as fast as that, they say: “${called(newest)}” came while they were at the one before it.` : ''}`;
 }
 
 /** Somebody is there. What nobody is looking for any more is heard once, and whoever goes away is no longer down there. */
