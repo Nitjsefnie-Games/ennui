@@ -240,7 +240,9 @@ const forbids = ({ fits, far }: Read, { at }: Way): boolean => (far ? far[at![0]
   : (fits[at![0]!]! & fits[at![1]!]! & fits[at![2]!]! & fits[at![3]!]! & fits[at![4]!]!) === 1);
 /** Whether a line is anything to somebody on that day. */
 const holds = ({ how }: Board, law: Law, day: Day, name: string): boolean => (how === 'turns' ? law.id !== day.off : how !== 'names' || (law.names ?? []).includes(name));
-/** What keeps a grown person from doing something, if anything does, on a day like any other. */
+/** Every line that keeps somebody from doing something on a day like any other: anybody, or whoever has this name. */
+export const forbidders = (board: Board, way: Way, name?: string): Law[] => readAll(board).flatMap((l) => (forbids(l, way) && (name === undefined || board.how !== 'names' || l.law.names?.includes(name)) ? [l.law] : []));
+/** The first of them. */
 export const forbidder = (board: Board, way: Way): Law | undefined => readAll(board).find((l) => forbids(l, way))?.law;
 /** Something somebody can do, from its words. */
 export const wayOf = (atoms: string): Way => { const [who, act, thing, when, why] = atoms.split(' ') as [string, string, string, string, string]; return placed({ who, act, thing, when, why, cost: 0 }); };

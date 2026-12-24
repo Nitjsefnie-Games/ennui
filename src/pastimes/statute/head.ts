@@ -4,7 +4,7 @@ import { from, has, yes } from '../tongue.ts';
 import { pledged } from './keeping.ts';
 import { atomsOf, countsAs, sayLaw, sayWay, wayOf, type Law, type Outcome, type Person } from './law.ts';
 import type { Statute } from './rules.ts';
-import { putBy } from './sides.ts';
+import { leaves, putBy } from './sides.ts';
 import { speak } from './tongue.ts';
 import { keyOf, sayAtom, THINGS } from './words.ts';
 import { WANTS } from './wants.ts';
@@ -186,7 +186,9 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
     slots: [{ name: 'what', options: (s) => s.customs.map(({ act }) => ({ value: act, say: sayAtom(act) })) }],
     can: (s, { what }) => s.customs.some((c) => c.act === what),
     because: () => 'that was no custom',
-    act(s, { what }) {
+    act(s, { what }, ctx) {
+      leaves(s, ctx);
+      if (ctx.habit === 0) s.same = 0;
       s.customs = s.customs.filter((c) => c.act !== what);
       s.asis = false;
       return true;

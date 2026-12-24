@@ -1,10 +1,10 @@
 import type { Hint } from '../hint.ts';
+import { deedOf, outOf, steps, type Move as Change } from './near.ts';
 import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
 import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
 import { edited, forbidder, wayOf, type Board } from './law.ts';
 import { between, brink, goal, settling, STEPS, type Which } from './sides.ts';
-import { steers } from './steer.ts';
 import { WANTS } from './wants.ts';
 import { kindOf } from './words.ts';
 
@@ -31,16 +31,17 @@ function sided(s: Statute, ennui: number): Move | undefined {
   if (q.mine !== mine) return { key: 'side', args: { who: mine } };
   const it = between(s, mine);
   if (!it || (it.why !== 'law' && it.why !== 'nearer')) return undefined;
-  if (it.why === 'nearer' && s.customs.some((c) => c.act === it.way.act)) return { key: 'object', args: { what: it.way.act } };
-  const edit = steers(s, mine);
-  switch (edit?.do) {
-    case 'count': return valid(s, edit) ? { key: edit.on ? 'count' : 'uncount', args: { what: edit.atom, as: edit.word } } : undefined;
-    case 'word': return { key: 'change', args: { at: `L${edit.law}:${edit.kind}`, to: edit.to } };
-    case 'strike': return { key: 'strike', args: { law: `L${edit.law}` } };
-    case 'law': return { key: 'forbid', args: { what: `p${s.last.cast.indexOf(it.p)}`, over: 'room' } };
-    default: return undefined;
+  const id = JSON.stringify([s.day, q.key, mine, s.last.cast]);
+  if (plan.id !== id || plan.left.length === 0) {
+    const step = steps(s, mine).find((x) => !x.again);
+    const out = step ? undefined : outOf(s);
+    plan = { id, left: step ? [...step.moves] : out ? [{ do: 'strike', law: out.id }] : [] };
   }
+  const next = plan.left.shift();
+  return next && deedOf(next, it.i);
 }
+/** What is left to be done of the step that was last begun with, on that day. */
+let plan: { id: string; left: Change[] } = { id: '', left: [] };
 
 export const hint: Hint<Statute> = {
   play(s, ctx, call) {

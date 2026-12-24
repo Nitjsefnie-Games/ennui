@@ -281,3 +281,21 @@
   .slate .board:is([data-n='5'], [data-n='6']) li { font-size: 1.12rem; line-height: 1.75; }
   .slate .board:is([data-n='5'], [data-n='6']) .blank { font-size: 0.95rem; }
 }
+/* What somebody waits for is read beside the whole board: what is wrong with it is in the words. What waits for nobody is one touch on a name away, and there for whoever is led to it from the sheet about ennui. */
+@media (max-width: 59.99rem) {
+  .slate.reads.sided .left { flex: 0 1 auto; min-height: 0; }
+  .slate.reads.sided > .goes-on { flex: 1 0 10.8rem; }
+  .slate.sided .old { display: none; }
+  .slate.sided .panel { padding-block: 4px; }
+  .slate.sided .now { line-height: 1.22; }
+  .slate.sided .acts { margin-top: 0; }
+  .slate.sided .folk[data-n] .note:not([data-key='petition'], [data-key='stay']) { position: absolute; visibility: hidden; }
+  .slate.sided .board[data-n] li { line-height: 1.24rem; }
+  .slate.sided .board[data-n] .word { padding-block: 0; }
+  .slate.sided .board[data-n] .more { min-height: 18px; line-height: 1; }
+  .slate.sided .did { font-size: 0.95rem; line-height: 1.2; }
+}
+@media (max-width: 59.99rem) and (max-height: 46rem) {
+  .slate.sided.tight .board[data-n] li { line-height: 1.16rem; }
+  .slate.sided.tight .board[data-n] .more { min-height: 17px; }
+}
