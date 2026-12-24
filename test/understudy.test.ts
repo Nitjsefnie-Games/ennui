@@ -373,12 +373,27 @@ describe('over here', () => {
   });
 
   test('an evening that is kept is in the player’s own book, and what they do next has got past it', () => {
-    const [life] = waits as [Life];
-    let next = deed(deed(find(life, at(life).own!), 'keep', { which: '0' }), 'close');
-    expect(at(next).mine.at(-1)).toEqual(at(life).own!.e);
-    for (let i = 0; i < 12 && !at(next).own; i++) next = on(answered(pass(next, 45)));
-    const { own } = at(next);
-    expect(own!.book.map((e) => e.seed)).toContain(at(life).own!.e.seed);
+    let held = 0;
+    for (const seed of [2, 5]) {
+      let life = dusk(opened(seed));
+      for (let i = 0; i < 24; i++) {
+        life = pass(life, 45);
+        const { own, mine } = at(life);
+        if (own) {
+          // It is hidden from all that had been kept when it was looked for, unless it is about one of those.
+          for (const e of mine) if (e.seed !== own.e.seed) {
+            expect(own.book.map((x) => x.seed)).toContain(e.seed);
+            held += 1;
+          }
+          const found = find(life, own);
+          life = game.step(found, { do: 'deed', p: 'understudy', key: 'keep', args: { which: '0' } });
+          if (life !== found && !mine.some((e) => e.seed === own.e.seed)) expect(at(life).mine.at(-1)).toEqual(own.e);
+          life = deed(life, 'close');
+        }
+        life = at(life).end === 3 ? on(deed(life, 'over')) : on(answered(life));
+      }
+    }
+    expect(held).toBeGreaterThan(3);
   });
 
   test('a card in their own hand they hang up without trying it, once', () => {
@@ -398,6 +413,15 @@ describe('over here', () => {
       tricks += 1;
     }
     expect(tricks).toBeGreaterThan(1);
+  });
+
+  test('a good turn on a card in their own hand is told as a good turn, and nothing is said of a darkness', () => {
+    const life = structuredClone(games.flat().find((l) => at(l).end === 0 && at(l).tonight!.goal.kind === 'burn' && !at(l).none)!);
+    at(life).pens = 1;
+    const [a] = at(life).open;
+    const next = deed(life, 'forge', { habit: String(a!.id), way: a!.key });
+    expect(next.lately.filter((t) => t.p === 'understudy' && t.at === life.now).map((t) => t.kind)).toContain('did-burn');
+    expect(next.lately.map((t) => t.kind)).not.toContain('forged');
   });
 
   test('a life that was left while they asked about its wall, before it was the player’s to find, has it come the new way, and a habit from then keeps evenings still', () => {

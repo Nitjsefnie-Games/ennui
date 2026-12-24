@@ -1,7 +1,7 @@
 import type { Args, Beside, Ctx, DeedSpec, Pastime } from '../../core/types.ts';
 import { answers, anyTime, change, changesOf, chief, FEW, isRead, needs, place, plain, readingOf, sift, steps, thoughts, times, wallWith, wayOf, worth, type Found, type Known, type Sifting, type Thought, type Time, type Want } from './deal.ts';
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
-import { against, asTried, choose, ENOUGH_OF_IT, isFine, ownWall, seek, type Own, type Ready, type Seeking } from './own.ts';
+import { against, asTried, BEFORE, choose, ENOUGH_OF_IT, isFine, ownWall, seek, type Own, type Ready, type Seeking } from './own.ts';
 import { hung, think, type Writing } from './pen.ts';
 import { asks as asksAbout, nameOf, noFolk, PAGES_OF, sitterDeeds, THEM, THEY, turnUp, YOU, type Desk, type Folk } from './sitters.ts';
 import { tales } from './words.ts';
@@ -698,7 +698,11 @@ function schemes(s: Understudy, ctx: Ctx): Pick<Understudy, 'seeking' | 'ready'>
   const l = s.seeking;
   if (l.hands.length === l.wall.length) l.tried = NEVER;
   // Every other one is an evening that has been next door, and the player has seen it there.
-  const from = (i: number): Evening => (i % 2 === 0 && s.past.at(-1 - i / 2)) || another(ctx, s.evenings, l.wall, LONELY, 20_000 + i * 50);
+  const from = (i: number): Evening => {
+    const seen = i % 2 === 0 && s.past.at(-1 - i / 2);
+    const e = seen || another(ctx, 0, l.wall, LONELY, 20_000 + i * 50);
+    return seen ? e : { ...e, n: BEFORE - e.seed };
+  };
   const ready = seek(ctx.beside!, l, { from, learnt: s.learnt, lately: s.theirs, easy: s.theirs.length === 0 });
   return { seeking: ready ? null : l, ready };
 }
@@ -710,7 +714,7 @@ function comes(s: Understudy, ctx: Ctx, kind?: string): boolean {
     s.ready = null;
     return false;
   }
-  s.own = { ...s.ready, wrong: [], done: null, at: ctx.now, asked: ctx.now };
+  s.own = { ...s.ready, wrong: null, done: null, at: ctx.now, asked: ctx.now };
   s.theirs = [asTried(s.own), ...s.theirs].slice(0, 8);
   [s.ready, s.due] = [null, false];
   if (ctx.first('rule', 'own')) ctx.tell('here', 16);
@@ -846,7 +850,7 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
   have(s, is?.main ?? [], is?.tags ?? [], ctx);
   if (goal.kind !== 'dark') s.seen += 1;
   over(s, ctx, { ...what, end: 'dark' });
-  if (forged) tellNext(s, ctx, 'forged', 9);
+  if (forged && fools(s.tonight!)) tellNext(s, ctx, 'forged', 9);
   else tellNext(s, ctx, goal.kind === 'dark' || goal.kind === 'seen' ? goal.kind : `did-${goal.kind}`);
   return true;
 }
@@ -936,7 +940,7 @@ function withMore(old: Understudy): Understudy {
 
 /** Before what they do over here waited to be found, and before their book was shut. Whatever they were asking about just then comes the new way, as soon as they have it. */
 function withOwn({ home, tries: _, ...old }: Understudy & { home?: { done: unknown } | null; tries?: string[] }): Understudy {
-  return { ...old, peeks: PEEKS, shown: [], mine: [], own: null, ready: null, due: !!home && !home.done, seeking: null, pens: 0 };
+  return { ...old, theirs: [], peeks: PEEKS, shown: [], mine: [], own: null, ready: null, due: !!home && !home.done, seeking: null, pens: 0 };
 }
 
 export const understudy: Pastime<Understudy> = {
@@ -1002,7 +1006,7 @@ export const understudy: Pastime<Understudy> = {
     back: { say: 'a card comes back under the door' },
     written: { say: 'they have hung up a card of their own' },
     own: { say: 'somebody has been at your own wall', quiet: true },
-    home: { say: 'they ask about your own cards' },
+    home: { say: 'it is known what they did on your own wall' },
     done: { say: 'an evening is over next door' },
     page: { say: 'a page does not go by your cards', quiet: true },
     fits: { say: 'every page goes by your cards', quiet: true },
@@ -1098,7 +1102,7 @@ export const understudy: Pastime<Understudy> = {
         const guess = own.hands.includes(id) ? undefined : wallWith(ctx.beside!, own.e, own.wall, id, way!);
         if (!guess) return false;
         if (against(ctx.beside!, own, guess)) {
-          own.wrong = [...own.wrong, { id, key: way! }].slice(-6);
+          own.wrong = { id, key: way! };
           ctx.first('failure', 'own');
           return false;
         }
@@ -1124,7 +1128,7 @@ export const understudy: Pastime<Understudy> = {
       called: ({ which }) => `keep ${KEEPS[which!] ?? 'an evening'}`,
       fits: (s, { which }, ctx) => (keepable(s).length > 0 && ctx.beside ? Object.keys(KEEPS).filter((how) => choose(ctx.beside!, s.own!, keepable(s), how, s.saved) === Number(which)).map((how) => `which=${how}`) : []),
       can: (s, { which }, ctx) => lives(ctx) && (which! in KEEPS ? keepable(s).length > 0 : !!keepable(s)[Number(which)]),
-      because: (s) => (s.own?.kept ? 'an evening had been kept already' : 'nobody was asking about your cards'),
+      because: (s) => (s.own?.kept ? 'an evening had been kept already' : 'there was nothing new about your own wall'),
       act(s, { which }, ctx) {
         const from = keepable(s);
         s.mine = [...s.mine, from[which! in KEEPS ? choose(ctx.beside!, s.own!, from, which!, s.saved) : Number(which)]!].slice(-PAGES);
