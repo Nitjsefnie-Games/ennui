@@ -9,7 +9,7 @@ import type { Cipher } from './cipher/rules.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
 import type { Ember } from './ember/rules.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
-import { price as telling, promised, putBy, tellable, type Hamlet } from './hamlet/rules.ts';
+import { keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import type { Skirmish } from './skirmish/rules.ts';
 import { laid, thought, whole as supper } from './skirmish/supper.ts';
 import { heads, price as upending, tempts } from './statute/head.ts';
@@ -61,7 +61,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     return { soon: m.open === 0, all: [
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [{ ...one('word', putBy(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
+      ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },

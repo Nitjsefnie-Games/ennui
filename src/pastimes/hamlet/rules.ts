@@ -2346,6 +2346,11 @@ export function putBy(s: Hamlet): number {
   const [p, d] = s.word.given ? [find(s, s.word.who), s.dead.find((x) => x.id === s.word.who)] : [];
   return p ? lived(s, p) : d ? price(s, d) : 0;
 }
+/** What it is going to take: all the days that somebody who is alive has, as far as anybody knows. */
+export function keeping(s: Hamlet): number {
+  const p = s.word.given && find(s, s.word.who);
+  return p ? Math.max(3, span(p)) : putBy(s);
+}
 /** All that no habit spends on anybody else, and whom or what the first of it is for. */
 function saved(s: Hamlet, ctx: Ctx): { n: number; say: string } {
   const all = [{ n: putBy(s), say: `${midway(promised(s) ?? { name: '' })}, who had your word` }, { n: setBy(s), say: 'the bucket, which you had said that you would hear about' }, { n: ctx.world('reserved', 0), say: 'yourself' }, { n: ctx.world('saving', 0), say: 'whoever sat at the table and could not sleep' }, { n: ctx.world('kept', 0), say: 'the candle, which you had said that you would watch' }, { n: ctx.world('pledged', 0), say: 'a day by your own laws, which you had promised' }, { n: ctx.world('chalked', 0), say: 'the line that you had said you would cut into the wall' }, { n: ctx.world('ebbed', 0), say: 'the sea, which you had said that you would come in for' }, { n: ctx.world('served', 0), say: 'the table, to which you had said that you would ask them all' }].filter((x) => x.n > 0);
@@ -2389,7 +2394,7 @@ function takes(s: Hamlet, of: string, ctx: Ctx): string {
   // Who has asked, and whom it is about, is known only then.
   const d = ['@it', '@parent', '@asked'].includes(of) ? undefined : ofWhom(s, of, ctx, undefined);
   const [word, aside] = [promised(s), saved(s, ctx)];
-  if (word && (d?.id === s.word.who || of === '@word')) return `${putBy(s)} ennui whenever there is that much, as things stand, for all of ${word.name}, who has your word, and no less in winter`;
+  if (word && (d?.id === s.word.who || of === '@word')) return `${keeping(s)} ennui whenever there is that much, as things stand, for all of ${word.name}, who has your word, and no less in winter`;
   if (of === '@word') return 'one ennui for each day that they had, and no less in winter';
   const costs = (d ? [d] : all).map((x) => price(s, x));
   const [low, high] = [Math.min(...costs), Math.max(...costs)];

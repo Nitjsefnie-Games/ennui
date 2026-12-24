@@ -7,8 +7,9 @@ import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { risks } from '../src/pastimes/hamlet/short.ts';
 import { FINGER, lay, LEAST, PAD } from '../src/pastimes/hamlet/rows.ts';
 import { signOf } from '../src/pastimes/hamlet/signs.ts';
-import { age, grown, hamlet, HUNGERED, lived, mayStand, PLACES, price, tooSmall, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
+import { age, grown, hamlet, HUNGERED, keeping, lived, mayStand, PLACES, price, putBy, tooSmall, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -54,6 +55,24 @@ test('whoever has waited for somebody to be back has lived as long as anybody el
   expect(dead.days).toBe(span);
   expect(dead.waited).toBeGreaterThan(100);
   expect(price(village(now), dead)).toBe(span);
+});
+
+test('what it takes to keep a word is the same number wherever it is said, and it is what is taken', () => {
+  const { life } = snowed();
+  const s = village(life);
+  Object.assign(s, { grain: 900, people: s.people.slice(0, 6), found: { candles: 1 } });
+  s.people.forEach((p, i) => Object.assign(p, { trait: i === 0 ? 'gentle' : 'stubborn', till: s.day + (i === 0 ? 3 : 30) }));
+  const [a] = s.people as [Person];
+  s.word = { who: a.id, given: false, till: s.day + 9 };
+  const [said] = /\d+(?= ennui)/.exec(asks(life).find((x) => x.key === 'promise')!.guess!)!;
+  let now = does(life, 'promise');
+  const word = (x: Life) => wantsOf('hamlet', village(x)).all.find((w) => w.key === 'word')!.n;
+  expect([word(now), keeping(village(now))]).toEqual([Number(said), Number(said)]);
+  // No habit is kept from more than they have lived so far.
+  expect(putBy(village(now))).toBeLessThan(Number(said));
+  now = watch(now, 6);
+  const dead = village(now).dead.find((d) => d.id === a.id)!;
+  expect([price(village(now), dead), word(now), keeping(village(now))]).toEqual([Number(said), Number(said), Number(said)]);
 });
 
 test('those who had waited in an old save, alive or dead, have lived no longer than anybody does', () => {

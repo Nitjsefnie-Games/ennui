@@ -221,6 +221,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     year of their death. Whoever hears it takes after them like after anybody else, and knows everything that they knew. So it is worth most from somebody who knows what nobody else does, and it is what there is to
     save for while telling is dear.
     - Until when it is to be kept, that no day counts on which nobody is there, and that nobody asks again for two years if it is broken stands beside the question, on whoever has it, and with the dead for as long as it is owed.
+    - What it takes is the same number wherever it is said, all the days that they are going to have, also while they are alive. What is put by for it is what they have lived so far.
     - One at a time has it. No habit spends on anybody else what is put by for it. It can be taken back, which nobody holds against you for long, or forgotten, and then nobody asks for two years.
       It is taken back on the evening itself, beside whoever has it, and first it is said what would be lost with that. Under the finger that has asked lies *Keep it*.
     - Whoever is there is asked in spring, summer or autumn, and whoever has been away when nothing else has waited for them that has to be decided. They wait to die until they have heard, and no word runs out while
