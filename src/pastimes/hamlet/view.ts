@@ -1054,7 +1054,7 @@ export const hamletView: View = {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
-        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : `${LANDMARK[at]}${at !== '' && s.bench.at === at ? SEAT : ''}`);
+        put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at]}${at !== '' && s.bench.at === at ? SEAT : ''}`);
         const note = at === '' ? '' : caption(s, at, sky()[1]);
         const lasts = at === 'field' || at === 'wood' ? lasting(s, at === 'field' ? 'grain' : 'fuel', sky()[1]) : undefined;
         b.note.classList.toggle('short', !!lasts && (lasts.short > 0 || lasts.just));

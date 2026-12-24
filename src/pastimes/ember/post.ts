@@ -32,7 +32,7 @@ export const noPost = (): Post => ({ open: -1, rest: 0, put: false, read: false,
 /** What it takes to open them. */
 export const OPENS = 90;
 /** Seconds of company after the pouring of the next candle, and since anything else that takes a great deal was settled, before the first one comes, and for how long others wait with theirs after that. */
-const [FROM, PAUSE, POLITE] = [900, 300, 1500];
+const [FROM, PAUSE, POLITE] = [900, 300, 900];
 /** For so long the ink is wet. */
 const DRIES = 600;
 /** Seconds of company in a later life before they have found out where somebody lives now. */
@@ -85,7 +85,7 @@ export function delivers(s: Ember, ctx: Ctx, ticks: number): void {
   if (post.open >= 0 || s.kind === '' || s.end.sat < FROM || s.box.open < 0 || (s.box.burnt.includes('letter') && s.box.words === 0)) return;
   const saves = putByElsewhere(ctx, 'kept') > 0;
   post.rest = saves || busyElsewhere(ctx, 'ending') ? 0 : post.rest + ticks;
-  if (saves || (post.rest < PAUSE && s.end.sat < FROM + POLITE)) return;
+  if (saves || post.rest < PAUSE) return;
   post.open = s.said.company;
   ctx.tell('letter-comes', 14, s.box.burnt.includes('letter') ? { burnt: 1 } : {});
 }
@@ -102,7 +102,7 @@ const LETTER = [{ value: 'letter', say: 'the letter under the door' }];
 const NONE: typeof LETTER = [];
 
 /** What waits here for an answer, for whoever is elsewhere. */
-export const waitsHere = (s: Ember) => (answerable(s) ? [{ key: `letter ${s.post.n}`, say: 'A letter would like an answer', want: 'answer' }] : []);
+export const waitsHere = (s: Ember) => (answerable(s) ? [{ key: `letter ${s.post.n}`, say: 'A letter has come', want: 'answer' }] : []);
 export const postSignals: Readonly<Record<string, SignalSpec<Ember>>> = {
   letter: { say: 'a letter has come', once: true, quiet: true },
 };
@@ -177,7 +177,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'letter-far-1': { ...waits, say: [() => 'A letter. “They do have matches here, but only for people who have a light already. I did not like to argue. I am trying the next place. Do we need anything else?”'] },
   'letter-far-2': { ...waits, say: [() => 'A letter, with sand in it. “I have asked for matches at the sea. They looked at me, and then at the sea. I am going on. Do we need anything else?”'] },
   'letter-far-3': { ...waits, say: [() => 'A letter. “I had them in my hand. I had come out without my purse. I would have had to go back for it, and you would have asked. Do we need anything else?”'] },
-  'letter-far-4': { ...waits, say: [() => 'A letter, very crumpled. “I have got them! It is raining. I am trying the next place. Do we need anything else?”'] },
+  'letter-far-4': { ...waits, say: [() => 'A letter, very crumpled. “I have got them. It is raining. I am trying the next place. Do we need anything else?”'] },
   'letter-far-5': { ...waits, say: [() => 'A letter. “From up here one can see a light, a long way off. It has not gone out all night. Somebody must be sitting up with it. I thought of asking them for matches. Do we need anything else?”'] },
   'letter-far-6': { ...waits, say: [() => 'A letter. It is not even folded. “I was at your door. I had my hand up to knock. Then I remembered that I still had not got the matches. Do we need anything else?”'] },
   'letter-on': { ...waits, say: [

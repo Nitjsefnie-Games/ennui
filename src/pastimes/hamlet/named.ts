@@ -28,7 +28,7 @@ export interface Calendar {
 export const noCalendar = (): Calendar => ({ open: -1, rest: 0, put: 0, days: [] });
 
 /** Seconds of company before they come upon it, since anything else was settled, and for how long others wait with theirs after that. */
-const [FROM, PAUSE, POLITE] = [3600, 300, 1500];
+const [FROM, PAUSE, POLITE] = [3600, 300, 900];
 /** For so long they count the days once more. */
 const COUNTS = 600;
 /** Years after the bucket was settled. */
