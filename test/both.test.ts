@@ -4,15 +4,17 @@ import { createGame } from '../src/core/game.ts';
 import { nameOf, titleOf } from '../src/core/habits.ts';
 import type { Habit, Life } from '../src/core/types.ts';
 import { bazaarView } from '../src/pastimes/bazaar/view.ts';
+import { pileOf } from '../src/pastimes/cipher/carved.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayAnswer } from '../src/ui/answer.ts';
 import { foremost, sayBoth, sayDoer, thatNight } from '../src/ui/foremost.ts';
 import { sayNotYet } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { Theirs } from '../src/ui/theirs.ts';
 import { isBad, numberOf, sayAlso, sayVerdict, side, verdictOf, type Verdict } from '../src/ui/verdict.ts';
-import { asNamed, nameIn } from '../src/ui/words.ts';
+import { asNamed, asWritten, nameIn } from '../src/ui/words.ts';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -34,7 +36,7 @@ test.each(SAVES)('of the morning of %s and the list of habits neither says the o
   const { life } = session;
   const { worst, best, lost } = foremost(game, session);
   let n = 0;
-  for (const [all, way] of [[worst, -1], [lost, -1], [best, 1]] as const) for (const m of all) for (const x of [m.h!, ...m.with]) {
+  for (const [all, way] of [[lost, -1], [best, 1]] as const) for (const m of all) for (const x of [m.h!, ...m.with]) {
     const now = life.habits.find((y) => y.id === x.id)!;
     const v = verdictOf(game, session, now);
     if (!v?.word) continue;
@@ -43,6 +45,15 @@ test.each(SAVES)('of the morning of %s and the list of habits neither says the o
     if (now.made >= session.night()!.to) expect(chronicle).toMatch(/”, as you had it then, did that/);
     else if (way > 0) expect(/Let it rest/.test(chronicle), `${chronicle} | ${list}`).toBe(/Let it rest/.test(list));
     else expect(/Keep it/.test(chronicle), `${chronicle} | ${list}`).toBe(/Keep it/.test(list));
+  }
+  // Of what went most wrong the page says what is to be done, and that is this where nothing helps.
+  for (const m of worst) {
+    const now = life.habits.find((y) => y.id === m.h!.id)!;
+    const v = verdictOf(game, session, now);
+    if (v?.word !== 'leave') continue;
+    n++;
+    const [answer, list] = [sayAnswer(game, life, now, { worth: v, word: 'leave', by: 0, was: 16, then: 16 }, false, true), sayVerdict(game, life, now, v)];
+    expect(/^Keep it/.test(answer), `${answer} | ${list}`).toBe(/^Keep it/.test(list));
   }
   expect(n).toBeGreaterThan(0);
 });
@@ -94,6 +105,9 @@ test('the page of a pastime calls a habit what every other page calls it, and wh
   expect(asNamed(game, life)).toBe(seen);
   expect(seen.habits.map((x) => x.name)).toEqual(life.habits.map((x) => nameIn(game, life, x)));
   expect(new Set(seen.habits.map((x) => x.name)).size).toBe(life.habits.length);
+  // What the rules find alike by its name is alike on the page as well.
+  expect(asWritten(seen)).toBe(life);
+  expect(pileOf(life.habits).same!.ids.length).toBeGreaterThan(pileOf(seen.habits).same?.ids.length ?? 0);
   const x = life.habits.find((y) => y.name === 'Give a cow')!;
   const s = life.pastimes.bazaar!.s as { lost: { by: number; at: number; d: object }[] };
   const gave: Life = { ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...s, lost: [{ kind: 'thread', who: 'Una', by: x.id, at: life.now, d: { who: 'Una', what: 'thread' } }] } } } };

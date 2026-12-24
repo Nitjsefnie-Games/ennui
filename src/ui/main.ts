@@ -1744,7 +1744,7 @@ function doers(m: Outcome, back: () => void): HTMLElement {
   const say = quoted(sayDoer(first!.name, m));
   const also = (x: ReturnType<typeof of>) => (x.also ? ` ${x.also}` : '');
   const all = [first!, ...others].filter((x) => x.now);
-  return all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say, also(first!))), h('ul', {}, ...all.map((x) => h('li', {}, ...x.link, x === first ? '' : also(x)))))
+  return all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say, also(first!))), h('ul', {}, ...all.map((x) => h('li', {}, ...x.link, x === first || !x.also ? '' : `.${also(x)}`))))
     : h('p', {}, h('span', {}, ...first!.link, say.slice(first!.name.length), also(first!)));
 }
 /** Milliseconds for which nobody can have read what they press. */
