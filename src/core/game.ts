@@ -637,7 +637,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         h.calls = [...h.calls];
         about.own = true;
       }
-      keepLast(h.calls, call, CALLS);
+      const { calls } = h;
+      // To move all of them up takes longer than another list, written out for as many as `CALLS`.
+      if (calls.length === CALLS) h.calls = [calls[1]!, calls[2]!, calls[3]!, calls[4]!, call];
+      else keepLast(calls, call, CALLS);
     }
 
     /** The habit whose turn it is leaves be what it was asked about. */
