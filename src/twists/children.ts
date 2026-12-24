@@ -1,6 +1,6 @@
 import { cardsHeld, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Tick, Twist } from '../core/types.ts';
-import { nameVariant, variants, wouldDo } from '../core/vary.ts';
+import { nameVariant, takenBy, variants, wouldDo } from '../core/vary.ts';
 
 /**
  * A habit that has been called often enough has a child: itself, but for one card. The child does nothing. It lies awake
@@ -264,9 +264,9 @@ function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
   const old: HabitDraft = { name: s.names[h.id] ?? titleOf(pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos };
   const spare = roomBy(life, h);
-  const taken = new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]);
+  const taken = takenBy(pastimes, life, old, new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]));
   // One that waits for something else is no child of this one.
-  const fit = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare && !taken.has(nameVariant(pastimes, life, old, v)));
+  const fit = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare && !taken(v));
   // A card too many is the least interesting thing to be told of.
   const weight = (card: number) => (card === -1 ? 3 : 6);
   const kinds = [...new Set(fit.map((v) => v.card))];

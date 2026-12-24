@@ -81,6 +81,13 @@ export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, 
   return [title.replace(/[“”‘’]/g, ''), ...differences(pastimes, life, old, draft).slice(0, 1)].join(', ');
 }
 
+/** Tells of each of the `variants` of a habit whether what it is called is taken. Most have one more card, and are called like the habit and then something else: where nothing is, none of those needs to be named. */
+export function takenBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, taken: ReadonlySet<string>): (v: Pick<Variant, 'card' | 'draft'>) => boolean {
+  const begins = `${titleOf(pastimes, old).replace(/[“”‘’]/g, '')}, `;
+  const near = [...taken].some((name) => name.startsWith(begins));
+  return (v) => (near || v.card !== -1) && taken.has(nameVariant(pastimes, life, old, v));
+}
+
 /** What each habit is called among the others. Of those that would go by the same name, all but the first say what is different about them. */
 export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): ReadonlyMap<number, string> {
   const { habits } = life;
