@@ -18,7 +18,7 @@ import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing } from './lists.ts';
-import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
+import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import { nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, notThen, twinOf } from './odds.ts';
@@ -218,7 +218,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   return [`It is asked ${turn}.`,
     spoil.length > 0 && `When ${names(spoil)} ${spoil.length > 1 ? 'leave' : 'leaves'} it be, it is not asked at all.`,
     leaves(h) ? (lasting ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
-      : spoil.length === 0 && 'Each of them has its turn, and finds things as the one before has left them. Where they disagree, the last of them is right.'].filter(Boolean).join(' ');
+      : spoil.length === 0 && 'What one of them has done the next need not do again, and what two of them would have otherwise is as the last one says.'].filter(Boolean).join(' ');
 }
 
 /** The same in a few words, for a list: whose turn comes when, among those in force that wait for the same thing. */
@@ -781,8 +781,14 @@ const sensible = (game: Game, life: Life, own: string) =>
 
 /** One that is written from nothing, on the page of `own`: it waits for the first thing there is, unless it is known for what. */
 export const blank = (game: Game, life: Life, own: string, when: WhenCard = audible(game, life, own)[0]!): HabitDraft => {
-  return { name: UNNAMED, when, ifs: [], dos: [firstDo(game, life, handless(game, life, own)[0]!, when)] };
+  const all = handless(game, life, own);
+  return { name: UNNAMED, when, ifs: [], dos: [firstDo(game, life, all.find((d) => d.p === own) ?? all.find((d) => d.p === when.p) ?? all[0]!, when)] };
 };
+/** The same once it waits for something of another place: a deed that nobody has looked at yet goes with that, since what can be done where somebody came from can hardly be done about it. */
+export function movedTo(game: Game, life: Life, when: WhenCard, dos: readonly DoCard[], isLeft: (c: DoCard) => boolean): DoCard[] {
+  const [first] = answerTo(game, life, when, true)?.dos ?? [];
+  return dos.map((c) => (first && c.p !== when.p && isLeft(c) ? first : c));
+}
 
 /** The deed a signal asks for, if it asks for any the player knows. With `any`, one that it does not ask for will do. */
 export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): HabitDraft | undefined {
@@ -824,8 +830,6 @@ const COUNTED = ' What you have changed in these minutes is counted in from thei
 
 /** Letters that somebody can give a name of their own. What a habit is called by itself can be longer. */
 const NAME = 60;
-/** So many words on a card have to have been tried in vain before the one that would have helped can be had. */
-const TRIED = 2;
 
 /** A habit that does what a hand could have done, for whoever finds out when. It says whom and what as a habit can. */
 export function asHabit(game: Game, life: Life, { card, fits }: Pick<ByHand, 'card' | 'fits'>): HabitDraft {
@@ -937,35 +941,18 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** What another word on a card would have come to is said on that card, for as long as no other card is changed. */
   const hints = all.map(() => h('small', { class: 'hint' }));
   const oneMore = h('p', { class: 'note' });
-  /** What the search has found so far, the words on each card that did not stop it, and the cards whose word has been said. */
+  /** What the search has found so far. */
   let cards: Search['cards'] = new Map();
-  const [vain, saidOf] = [new Map<number, Set<string>>(), new Map<number, string>()];
   /** Where to go on from what is said, where no other word on it would have done. */
   const further = h('div', { class: 'row further' });
   const hint = (at: number) => asking && from.id !== undefined && (isPlain() || changedAt(from, draft) === at) && (at < 0 ? oneMore : hints[at]!);
-  /** Says on a card what is known of its other words. Whoever has tried enough of them in vain can have the word itself. */
+  /** Says on a card which other word on it would have done. */
   function sayHint(at: number) {
     const [found, el] = [cards.get(at), at < 0 ? oneMore : hints[at]];
     if (!found || !el || !matter) return;
-    const said = saidOf.get(at) ?? quoted(sayFound(game, matter, found, at < 0 ? 'One more card' : undefined));
-    const offers = !saidOf.has(at) && (vain.get(at)?.size ?? 0) >= TRIED;
+    const said = quoted(sayWhich(game, matter, from, at, found, (h, i) => sayCard(game, session.life, h, i)));
     // Under a finger nothing is put anew that has not changed.
-    if (el.dataset.print === said + String(offers)) return;
-    el.dataset.print = said + String(offers);
-    el.replaceChildren(said, offers ? h('button', { onclick: () => {
-      // What has been said stays said, whatever is found after it.
-      saidOf.set(at, quoted(sayWhich(game, matter, from, at, cards.get(at)!, (h, i) => sayCard(game, session.life, h, i))));
-      sayHint(at);
-      (el.closest('.card') ?? [...box.querySelectorAll('.cards > .if')].at(-1) ?? box).querySelector<HTMLElement>('select')?.focus();
-    } }, 'Say which') : '');
-  }
-  /** A word that did not stop it either. */
-  function triedInVain(was: Night, now: Night) {
-    const at = from.id === undefined ? undefined : changedAt(from, draft);
-    if (at === undefined || outcome(was, now, matter!).how === 'gone') return;
-    const words = vain.get(at) ?? new Set<string>();
-    vain.set(at, words.add(wordAt(draft, at)));
-    sayHint(at);
+    if (el.textContent !== said) el.textContent = said;
   }
   /** Of one that is nobody's yet: the cards that it came with and that nobody has looked at since, and those that somebody has put there to try them. Whoever keeps it for what they have changed would pay for these as well. */
   const [asCame, added] = [new Set<object>(from.id === undefined ? all : []), new Set<object>()];
@@ -1130,7 +1117,15 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),
             audible(game, life, own()).map((s) => [name(s), sayWord(game, 'signals', s, life)!]),
-            (v) => { draft.when = split(v); }, 'signal', isOpen() ? '…' : sayWord(game, 'signals', draft.when, life)), ...note(draft.when), hint(0)),
+            (v) => {
+              const now = split(v);
+              if (from.id === undefined && from.name === UNNAMED && now.p !== draft.when.p) {
+                const old = draft.dos;
+                draft.dos = movedTo(game, life, now, old, (c) => asCame.has(c));
+                draft.dos.forEach((c, i) => { if (c !== old[i]) { asCame.add(c); tried(old[i]!, c); } });
+              }
+              draft.when = now;
+            }, 'signal', isOpen() ? '…' : sayWord(game, 'signals', draft.when, life)), ...note(draft.when), hint(0)),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
@@ -1145,7 +1140,14 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
-          onclick: () => { if (take(draft)) close(true); },
+          onclick: (e: Event) => {
+            const [button, wording] = [e.currentTarget as HTMLElement, cardsOf(draft)];
+            // Nobody pays for what the page knows to come to nothing without being asked once.
+            if (cost > 0 && button.dataset.sure !== wording && eve?.isVain()) {
+              button.dataset.sure = wording;
+              button.textContent = `It never does anything. Have it all the same (${cost} ennui)?`;
+            } else if (take(draft)) close(true);
+          },
         }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
         !!or && h('button', { disabled: isOpen() || real > life.ennui || refusal(life, game.pastimes, draft) !== undefined, onclick: () => { if (or.take(draft)) close(true); } }, `${or.say}${real > 0 ? ` (${real} ennui)` : ''}`),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
@@ -1183,7 +1185,6 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       says: (was, now, why) => {
         if (isPlain()) return told;
         if (isOpen()) return 'Nothing calls it yet.';
-        triedInVain(was, now);
         return sayOutcome(game, life, was, now, matter, asNow, sayVain(game, life, was, now, draft.id ?? life.nextHabit, momentOf(was, now, matter), new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), why)) + counted;
       },
       then: (_, __, was) => look(was),

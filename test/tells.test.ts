@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { withDraft } from '../src/core/again.ts';
+import { createGame } from '../src/core/game.ts';
+import { nameOf } from '../src/core/habits.ts';
+import type { DoCard, HabitDraft, IfCard, WhenCard } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { judgeWords } from '../src/ui/ahead.ts';
+import { blank, movedTo } from '../src/ui/habits.ts';
+import { sayPromiseShort } from '../src/ui/promise.ts';
+import { Session } from '../src/ui/session.ts';
+import { soonOf } from '../src/ui/soon.ts';
+import { tellsOf } from '../src/ui/tells.ts';
+import { judgeOne, sayInFull } from '../src/ui/verdict.ts';
+
+/** Whoever writes a habit for a reason of their own is told what comes of it, and not only that nights come to the same. The save is that of somebody who was told so of nine habits in ten, and these are some of theirs. */
+const game = createGame(pastimes, twists, rooms);
+const text = readFileSync(new URL('./saves/v21-written-for-a-reason.json', import.meta.url), 'utf8');
+let session: Session;
+beforeEach(() => {
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+  session = new Session(game);
+  session.page = 'hamlet';
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+function whole<T>(all: Generator<unknown, T>): T {
+  for (;;) {
+    const { done, value } = all.next();
+    if (done) return value as T;
+  }
+}
+const on = (key: string): WhenCard => ({ p: 'hamlet', key });
+const does = (key: string, args = {}): DoCard => ({ p: 'hamlet', key, args });
+const write = (when: WhenCard, ifs: IfCard[], ...dos: DoCard[]): HabitDraft => ({ name: nameOf(game.pastimes, { when, dos }), when, ifs, dos });
+/** What the page says of it before it is paid for. */
+function told(draft: HabitDraft): string {
+  const { life } = session;
+  const habits = withDraft(life, draft);
+  const id = draft.id ?? life.nextHabit;
+  let said = '';
+  whole(judgeWords(game, session, habits, habits.find((x) => x.id === id)!, life.habits.find((x) => x.id === id), (_, say) => { said = say; }));
+  return said;
+}
+const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
+const cradle = write(on('died'), [], does('cradle', { who: '@youngest' }));
+
+test('what comes of a habit of which most nights come to the same is told in the words of its place, before that is said', () => {
+  expect(told(cradle)).toMatch(/^Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same\./);
+  // Somebody has two that take turns: one of them has something to do only because of the other.
+  session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
+  expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and never without it\. All in all/);
+});
+
+test('a price that has no part in the number is told as one', () => {
+  expect(told(write(on('died'), [], does('put', { who: '@youngest', to: 'wood' })))).toMatch(/^It helps, on each of 4 nights tried\. Days on which work was left undone: .*That weighs more than this: days without bread: \d+ a night with it, and \d+ without it\./);
+  // Of other words on one that somebody has it is told what is otherwise than with theirs.
+  const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
+  expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);
+});
+
+test('nobody is told the name of something bad that they have not met, but that there is something', () => {
+  const nights = Array.from({ length: 4 }, () => [{ counts: {}, calls: {} }, { counts: { 'hamlet.taken': 6 }, calls: {} }] as const);
+  const { life } = session;
+  expect('tale:hamlet.taken' in life.firsts).toBe(false);
+  expect(tellsOf(game, life, nights, 0)).toEqual({ tells: [], unmet: true });
+  expect(tellsOf(game, { ...life, firsts: { ...life.firsts, 'tale:hamlet.taken': 1 } }, nights, 0)).toEqual({ tells: [{ of: 'hamlet.taken', was: 0, now: 6, way: -1 }] });
+});
+
+test('what comes and goes from night to night is not put down to a habit', () => {
+  const night = (n: number) => ({ counts: { 'hamlet.bare': n }, calls: {} });
+  const of = (all: readonly (readonly [number, number])[]) => tellsOf(game, session.life, all.map(([a, b]) => [night(a), night(b)] as const), 0).tells.length;
+  expect([of([[2, 11], [3, 12], [1, 11], [2, 10]]), of([[2, 40], [3, 4], [1, 2], [2, 3]]), of([[9, 9], [8, 8], [7, 7], [9, 9]])]).toEqual([1, 0, 0]);
+});
+
+test('whatever a habit is said to do in the next minutes it does for whoever keeps it and waits, to those who were named', () => {
+  session.life = { ...session.life, ennui: 100 };
+  const { life } = session;
+  const soon = whole(soonOf(game, session, withDraft(life, cradle), life.nextHabit));
+  const puts = write(on('died'), [], does('put', { who: '@youngest', to: 'wood' }));
+  const next = whole(soonOf(game, session, withDraft(life, puts), life.nextHabit));
+  expect(soon[0]!.say).toMatch(/^give the cradle to [A-Z]\w+$/);
+  expect(next[0]!.say).toMatch(/^put [A-Z]\w+ at the Wood$/);
+  const kept = game.step(life, { do: 'write', habit: puts });
+  const done: number[] = [];
+  const last = game.step(kept, { do: 'pass', to: life.now + 600, here: true, at: 'hamlet' }, { tale() {}, call(h, { at }, did) { if (h.id === life.nextHabit && did.length > 0) done.push(at - life.now); } });
+  expect(last.now).toBe(life.now + 600);
+  expect(done.length).toBeGreaterThan(0);
+  expect(next.map((x) => x.after).every((at) => done.includes(at))).toBe(true);
+});
+
+test('what is said of a habit before it is paid for is said after that as well', () => {
+  session.life = { ...session.life, ennui: 100 };
+  const before = told(cradle);
+  expect(session.send({ do: 'write', habit: cradle })).toBe(true);
+  const { life } = session;
+  const x = life.habits.at(-1)!;
+  const worth = whole(judgeOne(game, session, life.habits, x));
+  expect(sayInFull(game, life, x, { ...worth, word: 'leave' }, 2)[0]).toBe(before);
+});
+
+test('in the line about an evening what is clear is not lost behind what is wanted', () => {
+  const same = { better: 0, by: 0 } as const;
+  expect(sayPromiseShort(1, same, [{ say: 'more births', way: 1 }], { say: 'more light', way: 0 })).toBe('Your change: more births, and nothing clear for more light.');
+  expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: much the same, and nothing clear for more light.');
+});
+
+test('one that is written from nothing begins with a deed that fits what it waits for, whichever page somebody comes from', () => {
+  const { life } = session;
+  const from = blank(game, life, 'ember');
+  expect([from.when.p, from.dos[0]!.p]).toEqual(['ember', 'ember']);
+  const [deed] = movedTo(game, life, on('died'), from.dos, () => true);
+  expect(deed!.p).toBe('hamlet');
+  // Whoever has chosen a deed keeps it.
+  expect(movedTo(game, life, on('died'), from.dos, () => false)).toEqual(from.dos);
+});

@@ -188,10 +188,6 @@ export function slowly<T>(work: Generator<T, T>, alive: () => boolean, busy: () 
 const STOPS = { tale: 'stopped it', call: 'seen to it' };
 const ofKind = ({ tale }: Matter) => (tale ? 'tale' : 'call');
 export const stops = (matter: Matter): string => STOPS[ofKind(matter)];
-export function sayFound(game: Game, matter: Matter, { stops, brings }: Found, what = 'One other word here'): string {
-  const more = brings && `“${sayTale(brings, game.pastimes)}”`;
-  return `${what} would have ${STOPS[ofKind(matter)]}${stops ? `${NO_COST_THEN}.${more ? ` Another would have as well, and brought on this: ${more}` : ''}` : `, and brought on this: ${more}`}`;
-}
 
 const cardsOf = ({ when, ifs, dos }: HabitDraft): readonly object[] => [when, ...ifs, ...dos];
 /** The one card that is not as it `was`, -1 for one that was added at the end of the ifs, and nothing where there are several or none, or where one is gone. */
@@ -202,9 +198,6 @@ export function changedAt(was: HabitDraft, is: HabitDraft): number | undefined {
   const off = cardsOf({ ...is, ifs: is.ifs.slice(0, was.ifs.length) }).flatMap((c, i) => (JSON.stringify(c) === JSON.stringify(old[i]) ? [] : [i]));
   return more === 1 ? (off.length === 0 ? -1 : undefined) : off.length === 1 ? off[0] : undefined;
 }
-/** The card at this place as somebody has written it, to tell one word they have tried from another. */
-export const wordAt = (is: HabitDraft, at: number): string => JSON.stringify(cardsOf(is)[at < 0 ? is.ifs.length : at]);
-
 /** Which word on the card at this place it is, for whoever has looked for it. It may be none at all, and then it is the card that was in the way. `say` says a card of a habit. */
 export function sayWhich(game: Game, matter: Matter, was: HabitDraft, at: number, { best }: Found, say: (h: HabitDraft, at: number) => string): string {
   const { draft, brings } = best;
