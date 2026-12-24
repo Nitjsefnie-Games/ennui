@@ -210,7 +210,7 @@ export interface Bazaar {
   /** How often each rule has made a deal, the one that the road has worked out, and how well it still remembers it. */
   uses: Record<string, number>;
   trick: string;
-  /** When it did, or forgot the last one, or 0, and for how many days they have dared more and more, as far as that has been told. */
+  /** When it did, or forgot the last one, or 0 (in a save from before it was kept, when that was read), and for how many days they have dared more and more, as far as that has been told. */
   since: number;
   dared: number;
   memory: number;
