@@ -115,8 +115,10 @@ export const statuteView: View = {
     const overBoard = beyond(board, () => lines.children, () => [...lines.querySelectorAll('.word, .blank')].map(whole));
     // Of what is long the beginning can be read, where there is no room for all of it.
     const overPanel = beyond(panel, () => panel.querySelectorAll('button, p'), () => [...panel.querySelectorAll('button'), ...[...panel.querySelectorAll('p')].flatMap(rowsOf)]);
+    /** On a low screen one line of the board would be left beside what somebody waits for, and mostly not the one that it is about. So all of it is rolled up there, and one press has it back until something else is looked at. */
+    const unroll = h('button', { class: 'unroll', 'aria-expanded': 'false', onclick: () => { const on = slate.classList.toggle('unrolled'); unroll.setAttribute('aria-expanded', String(on)); spoken?.scrollIntoView({ block: 'nearest' }); overBoard.look(); overPanel.look(); } });
     const sides = { a: h('span', { class: 'side' }), b: h('span', { class: 'side' }) };
-    const slate = h('div', { class: 'slate' }, h('div', { class: 'left' }, overBoard.el, h('div', { class: 'between' }, sides.a, when, sides.b), folk), overPanel.el);
+    const slate = h('div', { class: 'slate' }, h('div', { class: 'left' }, unroll, overBoard.el, h('div', { class: 'between' }, sides.a, when, sides.b), folk), overPanel.el);
     const outing = walk(host);
     stage.append(slate, outing.el);
 
@@ -132,6 +134,8 @@ export const statuteView: View = {
     let held = 0;
     /** Since when what is open is open: a finger that is still on its way to something else pays for nothing. */
     let opened = 0;
+    /** What the board was last rolled up for. */
+    let rolled = '';
     /** What was waiting to be seen when this was last drawn. */
     let waited: string | undefined;
     /** Who has just been told differently. */
@@ -211,6 +215,7 @@ export const statuteView: View = {
       board.classList.toggle('washed', s.end === 6 || s.last.still);
       old.textContent = s.end >= 7 ? 'ᚼ ᛅ ᛬ ᛋ ᛁ ᛏ ᛬ ᚦ ᛅ ᛚ ᛬ ᚢ ᛁ ᚾ ᛏ ᛅ' : '';
       board.dataset.n = String(draft.laws.length);
+      unroll.textContent = draft.laws.length === 1 ? 'The board: one line' : `The board: ${draft.laws.length} lines`;
       slate.classList.toggle('many', draft.laws.length > 3);
       // On a phone lines that take two rows each stand closer, so that all of them are in sight.
       slate.classList.remove('tight');
@@ -695,6 +700,12 @@ export const statuteView: View = {
       const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
       panel.replaceChildren(...(note ? [note] : []), ...body.slice(0, 1), ...(['who', 'side', 'dare'].includes(chosen.at) && !s.last.still && s.end !== 6 && told === Infinity ? byHabit(s) : []), ...body.slice(1));
       // The board and what somebody waits for are read together: the words that forbid it, and what they still leave open.
+      const about = JSON.stringify(chosen);
+      if (about !== rolled) {
+        rolled = about;
+        slate.classList.remove('unrolled');
+        unroll.setAttribute('aria-expanded', 'false');
+      }
       slate.classList.toggle('sided', ((chosen.at === 'side' && !!s.sides.open) || (chosen.at === 'dare' && !!s.dares.open)) && !s.last.still);
       slate.classList.toggle('invites', (chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       // Whatever waits for somebody is answered in the row of buttons, which has to stay for it.
