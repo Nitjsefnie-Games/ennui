@@ -15,8 +15,8 @@ import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
-import { inTheWay, isAskedStill, sayCame, sayChanged, sayStill, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
-import { times } from './decided.ts';
+import { inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
+import { NIGHTS, times } from './decided.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
 import { sayNearer, sayTry, slateWith, stepsFrom, triesList } from './tries.ts';
 import { capital, listed, nameIn, sayWord } from './words.ts';
@@ -242,6 +242,13 @@ export class Nights {
         const amiss = (i: number, n: number) => specOf(game.pastimes, task)!.amiss[i]!(task.d, n);
         const names = among(life, habits);
         const way = inTheWay(game, names, needs, all, amiss);
+        const worst = mostMissed(needs, all);
+        const first = all.findIndex((x) => !x.came[worst]!.ok);
+        /** What stood there on a morning on which it was not so: that it was not says nothing of what was there in its place. */
+        const stood = (i: number, k: number, when: string) => {
+          const [need, x] = [needs[i]!, all[k]!];
+          return need.of === 'morning' && !x.came[i]!.ok && !brief ? ` How it stood ${when}: “${/^.*?\.(?= |$)/.exec(this.#to.describe(need.so.p, x.last))?.[0] ?? ''}”` : '';
+        };
         this.#keeps(slate, all);
         const besides = (x: Way | undefined, nights: number = OTHERS) => {
           // Over the cards of a habit it is said what has to do with that one.
@@ -253,7 +260,7 @@ export class Nights {
         tellOf = (i, k) => {
           for (const row of cells) for (const cell of row) cell.el.classList.toggle('told', cell === cells[i]![k]);
           const it = whatDecided(game, names, needs, [all[k]!], i, amiss);
-          said.textContent = `Night ${k + 1}. ${ofOne(it?.say ?? 'Nobody can say what that was.')}`;
+          said.textContent = `Night ${k + 1}. ${ofOne(it?.say ?? 'Nobody can say what that was.')}${stood(i, k, 'by then')}`;
           besides(it, 1);
         };
         const same = !!old && isSlate(old, slate);
@@ -262,7 +269,7 @@ export class Nights {
         caption.textContent = good === OTHERS ? four : `${four}. Press one that is none`;
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
         if (brief) rows.forEach((row, i) => { row.hidden = good < OTHERS && needs.length > 2 && all.every((x) => x.came[i]!.ok) && (was ?? []).every((x) => x.came[i]!.ok); });
-        said.textContent = good === OTHERS ? 'All four are what they want. They have heard, and are getting out their good shoes. Tonight is a fifth.' : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}` : ''}`;
+        said.textContent = good === OTHERS ? 'All four are what they want. They have heard, and are getting out their good shoes. Tonight is a fifth.' : `${capital(COUNT[good]!)} of the four ${good < 2 ? 'is' : 'are'} what they want.${way ? ` ${way.say}${stood(worst, first, `after the ${NIGHTS[first]!} night`)}` : ''}`;
         if (same && good < OTHERS) said.textContent = `So it is already: ${said.textContent!.replace(/^./, (x) => x.toLowerCase())}`;
         const nearer = this.#nearer(all, needs);
         if (nearer) said.textContent = `${nearer} ${said.textContent}`;

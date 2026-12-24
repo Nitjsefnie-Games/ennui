@@ -85,7 +85,7 @@ export function sayTaken(s: Bazaar, name?: string, more: readonly Pick<Snatch, '
   const rest = more.length - others.length;
   const also = others.length === 0 ? '' : `Gone as well: ${others.join('; ')}${rest > 0 ? `; and ${rest === 1 ? 'one more thing' : `${rest} more things`}` : ''}.`;
   const row = !hasEnded(s) ? '' : back ? 'If you have it back the painter will not have seen it.' : 'The painter has seen it.';
-  const wait = back ? 'For half a minute they wait at the bend, to see whether that was all right.' : 'There is no having it back, and for half a minute you can say that the next one is yours.';
+  const wait = back ? 'For half a minute they wait at the bend, to see whether that was all right.' : `There is no having ${it} back${since !== undefined ? '' : ', and for half a minute you can say that the next one is yours'}.`;
   return [`${say.replace(/^./, (c) => c.toUpperCase())} ${is} gone.`, `${name ? `“${name}”` : 'A habit'} has given ${it} to ${who.replace(/^The /, 'the ')}${paid.length > 0 ? `, for ${paid.map((k) => GOODS[k].say).join(' and ')}` : ''}${since !== undefined ? ', while you were not looking' : ''}.`, [so, also, row, wait].filter(Boolean).join(' ')];
 }
 /** So many others are named beside it. */
