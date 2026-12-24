@@ -22,6 +22,7 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2,
 const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
 /** Never rounded up: what reads 3.0 is at least 3 tenths. */
 const tenths = (v: number) => (Math.floor(v / 10) / 10).toFixed(1);
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 /** A strip that is lower than so many pixels says nothing any more. */
 const LOW = 24;
 /** What an evening is called where its name has to do in the place of its picture. */
@@ -269,10 +270,11 @@ export const understudyView: View = {
     function byName(all: readonly HTMLElement[]) {
       // With a card on their wall tonight is only drawn as it would be with that.
       const of = all.filter((_, i) => i > 0 || !all[1]!.classList.contains('mine'));
-      const now = of.find((el) => el.dataset.id === (page || turned)) ?? of[0]!;
+      if (page) turned = page;
+      const now = of.find((el) => el.dataset.id === turned) ?? of[0]!;
       now.classList.add('turned');
       const held = [...names.children].indexOf(document.activeElement!);
-      names.replaceChildren(...of.map((el) => h('button', { class: el.classList.contains('found') ? 'found' : '', 'aria-pressed': String(el === now), 'aria-label': el.querySelector('b')!.textContent + (el.dataset.noes === '0' ? '' : `, ${el.dataset.noes} times no`), onclick: () => { [turned, page] = [el.dataset.id!, '']; again(); } },
+      names.replaceChildren(...of.map((el) => h('button', { class: el.classList.contains('found') ? 'found' : '', 'aria-pressed': String(el === now), 'aria-label': `${el.querySelector('b')!.textContent}${el.dataset.noes === '0' ? '' : `, no ${times(Number(el.dataset.noes))}`}${el.querySelector('.shown')!.textContent && `, ${el.querySelector('.shown')!.textContent!.trim()}`}`, onclick: () => { [turned, page] = [el.dataset.id!, '']; again(); } },
         shortly(el.querySelector('b')!.textContent!), el.dataset.noes !== '0' && h('i', {}, el.dataset.noes))));
       if (held >= 0) (names.children[held] as HTMLElement | undefined)?.focus({ preventScroll: true });
     }
@@ -529,7 +531,6 @@ export const understudyView: View = {
       const cards = (on_: readonly Card[], id: number, key: string) => changesOf(id, key).map((x) => `“${cardSaid(on_.find((c) => c.id === x.id)!)}”`).join(' and ');
       const card = cards(with_, done.id, done.key);
       const [a, b] = [outs(was).length, outs(night).length];
-      const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
       const found = `${ago(s, on)} ${b > a ? `it ${a === 0 ? 'never went out' : `went out ${times(a)}`}. With this card it goes out ${times(b)}.` : 'it was not dark for nearly so long.'}`;
       const over = done.end !== 'caught' || s.backs >= backsOf(s);
       const more = done.end === 'caught' ? s.book.filter((e, i) => i !== done.page && e.n !== UNREAD && !holds(live(beside, e, s.wall), live(beside, e, s.wall, wallWith(beside, e, s.wall, done.id, done.key)!))) : [];

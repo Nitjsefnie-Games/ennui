@@ -354,7 +354,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
-    if (sought !== '') look('');
+    if (many && sought !== '') look('');
     const { row } = rows.get(id)!;
     for (let door = row.closest<HTMLDetailsElement>('.by-place'); door; door = door.parentElement!.closest<HTMLDetailsElement>('.by-place')) door.open = true;
     row.open = true;
@@ -665,7 +665,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       return arrange();
     }
     const all = find(game, session, sought);
-    found.textContent = all.length === 0 ? 'None of them says that, or has done anything with anybody of that name.' : `${all.length} of ${life.habits.length}.${all.every((y) => y.did) ? ' What each of them did stands last.' : ''}`;
+    found.textContent = all.length === 0 ? 'Nothing here goes by that.' : `${all.length} of ${life.habits.length}.${all.every((y) => y.did) ? ' What each of them did stands last.' : ''}`;
     hits.replaceChildren(...all.map(({ x, did }) => {
       const { row } = rows.get(x.id)!;
       row.classList.remove('same-occasion');
