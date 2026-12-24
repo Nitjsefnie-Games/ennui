@@ -64,7 +64,9 @@ const keyOf = ({ when, ifs, dos }: HabitDraft): string => JSON.stringify([when, 
 /** What somebody has had a habit wait for until they had it wait for something else is theirs to leave as it is. */
 function leftOnPurpose(session: Session): Set<string> {
   const [night, { habits }] = [session.night(), session.life];
-  return new Set([...(night ? session.cured(night.to) : []), ...Object.entries(session.evening).flatMap(([id, { was }]) => (was?.on && habits.some((x) => x.on && x.id === Number(id) && nameIt(x.when) !== nameIt(was.when)) ? [nameIt(was.when)] : []))]);
+  // An evening from before that was noted knows it only of those that there were before it.
+  const waited = Object.entries(session.evening).flatMap(([id, { was, waited: all = was?.on ? [nameIt(was.when)] : [] }]) => { const x = habits.find((y) => y.on && y.id === Number(id)); return x ? all.filter((of) => of !== nameIt(x.when)) : []; });
+  return new Set([...(night ? session.cured(night.to) : []), ...waited]);
 }
 
 /** All that comes up on every one of these nights and that no habit waits for, by what goes wrong for it: whatever goes wrong most stands first, and after that what nobody counts. */
