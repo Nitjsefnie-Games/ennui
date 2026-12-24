@@ -49,8 +49,8 @@ export function sayPromiseShort(n: number, { better, by, torn, split, nights }: 
 }
 /** On how many of so many nights it is for the better, and on how many for the worse, whatever there is more of first. */
 const sayNights = ({ better, worse }: NonNullable<Odds['split']>, nights: number): string => {
-  const [a, b] = [`${better.n}%better`, `${worse.n}%worse`].sort((x, y) => parseInt(y) - parseInt(x)) as [string, string];
-  return `${a.replace('%', ` of ${nights} nights `)}${b.startsWith('0') ? '' : `, ${b.replace('%', ' ')}`}`;
+  const [a, b] = [{ n: better.n, how: 'better' }, { n: worse.n, how: 'worse' }].sort((x, y) => y.n - x.n) as [{ n: number; how: string }, { n: number; how: string }];
+  return `${a.n} of ${nights} nights ${a.how}${b.n === 0 ? '' : `, ${b.n} ${b.how}`}`;
 };
 /** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. Where nights do not agree what is clear is all that is said. */
 export function sayPromise(game: Game, n: number, { better, by, torn, changes, split, nights }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {

@@ -11,6 +11,8 @@ export interface Touched {
   for?: number;
   /** What had been said to come of it before it was done. None where nobody had, or where it was changed more than once: of all of that together nobody has said anything. */
   said?: Said | null;
+  /** What it waited for on that evening before it waited for something else, as `pastime.key`: also of one that was written on it. */
+  waited?: readonly string[];
   /** Which change of that evening it was that was done to it last, counted from 1. Unknown in a save from before anybody counted. */
   no?: number;
 }
@@ -40,6 +42,7 @@ export interface Clearly {
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
 
+const isSameWhen = ({ when: a }: Habit, { when: b }: Habit) => a.p === b.p && a.key === b.key;
 const isSame = (x: Habit, y: Habit) => x.when === y.when && x.ifs === y.ifs && x.dos === y.dos && x.on === y.on;
 
 /** Adds what one thing that the player did has changed. `moved` is the habit it was done to, if it was one. */
@@ -54,6 +57,7 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
     if (y && isSame(x, y)) continue;
     all[x.id] = all[x.id] ? { ...all[x.id]! } : had(x);
     if (!y) all[x.id] = { next: nextOf(x.id), ...all[x.id] };
+    if (y && x.on && !isSameWhen(x, y)) all[x.id] = { ...all[x.id], waited: [...(all[x.id]!.waited ?? []), `${x.when.p}.${x.when.key}`] };
     if (x.on && !y?.on) gone.push(x.id);
     if (!x.on && y?.on) come.push(x.id);
   }

@@ -83,6 +83,22 @@ test('what somebody has had a habit wait for until they had it wait for somethin
   expect(spots(session).map(nameOf)).not.toContain(nameOf(it));
 });
 
+test('that is so as well of one that was written and moved on the same evening, and in a save in which nobody had noted that', () => {
+  const session = page();
+  const [it, other] = [spots(session)[0]!, session.life.habits[0]!];
+  session.life = { ...session.life, ennui: 100 };
+  session.send({ do: 'write', habit: it.plain });
+  const mine = session.life.habits.at(-1)!;
+  // It has nothing to do with the thing any more, and nobody could take it for seen to.
+  session.send({ do: 'write', habit: { ...mine, when: other.when, dos: other.dos } });
+  expect(session.evening[mine.id]).toMatchObject({ waited: [nameOf(it)] });
+  expect(spots(session).map(nameOf)).not.toContain(nameOf(it));
+  const save = JSON.parse(session.text()) as { evening: Record<string, { waited?: unknown }> };
+  delete save.evening[mine.id]!.waited;
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(save), setItem: () => {} });
+  expect(spots(new Session(game)).map(nameOf)).toContain(nameOf(it));
+});
+
 test('that nothing helps is said for one evening, and what something can be done about comes before it', () => {
   const weak = (n: number, found: Weak['helps']): Weak => ({ when: { p: 'ember', key: `x${n}` }, n, plain: { name: '', when: { p: 'ember', key: `x${n}` }, ifs: [], dos: [] }, ...(found !== undefined && { helps: found }) });
   const good = {} as NonNullable<Weak['helps']>;
