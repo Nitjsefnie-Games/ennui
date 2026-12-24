@@ -593,3 +593,7 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .on-slate .wide { margin-top: 0; }
 /* Whoever is at work on what somebody has asked for is not led to something else. */
 .asked + .editor .what-is-wrong { display: none; }
+.in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+.in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }
+.in-hand .strike { font-size: 0.86rem; padding: 0 0.7em; }
+.on-slate p { margin: 0; }

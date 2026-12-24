@@ -171,16 +171,18 @@ export class Nights {
    * shortcut: they are gone when the page is closed, put them into the save once anybody misses them.
    */
   #slate: HabitDraft[] = [];
+  /** Habits that are left out of what is tried, by their numbers, before anybody lays them to rest. */
+  #struck = new Set<number>();
   /** The one of them that is being changed, or none of them while a new one is written. */
   #open: HabitDraft | undefined;
   constructor(to: Around) { this.#to = to; }
 
   get #task(): Asked | null { return tasksOf(this.#to.session.life)?.now ?? null; }
 
-  /** The habits there are, and those on the slate but for the one that is open. */
+  /** The habits there are but for those that are struck out, and those on the slate but for the one that is open. */
   #all(habits: readonly Habit[] = this.#to.session.life.habits): Habit[] {
     const { life } = this.#to.session;
-    return [...habits, ...this.#slate.filter((x) => x !== this.#open).map((x, i) => fresh(x, SLATE + i, life.now))];
+    return [...habits.map((x) => (this.#struck.has(x.id) ? { ...x, on: false } : x)), ...this.#slate.filter((x) => x !== this.#open).map((x, i) => fresh(x, SLATE + i, life.now))];
   }
   #write(draft: HabitDraft | undefined, back: () => void): void {
     const { game, session, edit } = this.#to;
@@ -190,6 +192,11 @@ export class Nights {
       this.#slate = draft ? this.#slate.map((x) => (x === draft ? as : x)) : [...this.#slate, as];
       return true;
     });
+  }
+
+  #forget(): void {
+    this.#slate = [];
+    this.#struck.clear();
   }
 
   /** This evening with what is asked for in it, as somebody would leave it now. */
@@ -296,12 +303,18 @@ export class Nights {
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
       const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all, life.habits)?.by : undefined;
-      const mine = life.habits.filter((x) => x.on && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
-      const row = (x: Habit) => h('button', { class: 'wide', onclick: () => edit(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`),
-        h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night'));
+      const mine = life.habits.filter((x) => x.on && !this.#struck.has(x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
+      const row = (x: Habit) => h('div', { class: 'in-hand' }, h('button', { class: 'wide', onclick: () => edit(x, back) }, h('span', {}, `“${nameIn(game, life, x)}”`),
+        h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `does something ${times(Math.max(1, Math.round(did.get(x.id)! / all.length)))} a night` : 'does nothing on such a night')),
+        !x.nature && h('button', { class: 'strike', 'aria-label': `Try it without “${nameIn(game, life, x)}”`, onclick: () => { this.#struck.add(x.id); back(); } }, 'without'));
       those.replaceChildren(...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
     };
     list([]);
+    const struck = life.habits.filter((x) => x.on && this.#struck.has(x.id)).map((x) => {
+      const again = () => { this.#struck.delete(x.id); this.#to.done(); back(); };
+      return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
+        h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest'), h('button', { onclick: again }, 'Have it back')));
+    });
     const slate = this.#slate.map((x) => {
       const no = life.ennui < BLANK_COST ? `It takes ${BLANK_COST} ennui, and you have ${life.ennui}.` : refusal(life, game.pastimes, x);
       const gone = () => { this.#slate = this.#slate.filter((y) => y !== x); };
@@ -312,11 +325,11 @@ export class Nights {
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       h('p', { class: 'they-say' }, spec.say(task.d)), table.el,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length > 0 && h('h3', {}, 'On the slate'), ...slate,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), ...slate, ...struck,
       h('button', { class: 'wide', onclick: () => this.#write(undefined, back) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       h('h3', {}, 'Who would have a hand in it'), those,
       h('p', { class: 'note' }, 'It costs nothing if a night is none, and there is always another. Whoever has their night leaves something by the door.'),
-      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', () => { this.#slate = []; close(); }))));
+      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', () => { this.#forget(); close(); }))));
     table.live(this.#all(), list);
   }
 

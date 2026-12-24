@@ -1,8 +1,8 @@
 import type { TaskSpec } from '../../core/types.ts';
 import type { Hamlet } from './rules.ts';
 
-/** Shares of a night, of a thousand. */
-const [STOOL, FED] = [[650, 800], 800] as const;
+/** Shares of a night, of a thousand. Over two saves a village comes to some 400 by the habits that it has, to 700 with one more that fills the Watch, to 830 with two that see to it together, and to 920 at best. */
+const [STOOL, FED] = [[800, 900], 800] as const;
 const at = (key: string, op: 'atLeast' | 'under', v: number) => ({ p: 'hamlet', key, op, v }) as const;
 const puts = (habits: readonly { on: boolean; dos: readonly { p: string; key: string }[] }[]) => habits.filter((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put')).length;
 
