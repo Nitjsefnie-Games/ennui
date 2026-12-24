@@ -164,6 +164,42 @@ test('whoever writes against what a place lacks gets out of it, and where no hab
   expect(dark(0).now).toBeGreaterThan(LIMITS.lacking);
 });
 
+/** A lamp that lacks oil for as long as nobody fills it from the one good jar of sixteen, if there is one, or scrapes some together, which nobody does who has any ennui. */
+function lampLacking(good: number, poor = false) {
+  const plain = lamp(() => 4);
+  const jars = Array.from({ length: 16 }, (_, i) => ({ value: `${i}`, say: `jar ${i}` }));
+  const game = createGame([{
+    ...plain,
+    deeds: {
+      fill: { ...plain.deeds.fill!, slots: [{ name: 'jar', options: () => jars }], act: (s, { jar }) => ((s.level = Math.max(s.level, Number(jar) === good ? 6 : 0)), true) },
+      ...(poor && {
+        scrape: { say: 'scrape some together', can: (_, __, ctx) => ctx.ennui === 0, act: (s) => ((s.level = 6), true) },
+        yawn: { say: 'yawn', can: (_, __, ctx) => ctx.ennui > 0, act: (_, __, ctx) => (ctx.spend(1, 'to yawn'), true) },
+      }),
+    },
+    fares: { by: 'the light', parts: (s) => [{ key: 'level', n: s.level }], words: { level: ['more light', 'less light'] }, say: () => 'It burnt.', lacks: (s) => (s.level < 1 ? [{ key: 'oil', say: 'There is no oil.', what: 'lamp', still: () => true, when: 'burnt' }] : []) },
+  } satisfies Pastime<{ level: number }>] as unknown as Pastime[]);
+  return { game, start: game.step(game.step(game.begin(1), { do: 'pass', to: 100 }), { do: 'deed', p: 'lamp', key: 'fill', args: { jar: '0' } }) };
+}
+
+test('the one habit that helps is found among many, and the search for it has an end whatever there is to try', () => {
+  const one = lampLacking(11);
+  expect(settles(one.game, one.start, 'lamp')).toMatchObject({ was: 100, now: 0, wrote: ['burnt: fill 11'], over: false });
+  const none = lampLacking(-1);
+  const all = settles(none.game, none.start, 'lamp')!;
+  expect(all).toMatchObject({ now: 100, over: false });
+  const some = settles(none.game, none.start, 'lamp', 6)!;
+  expect(some).toMatchObject({ now: 100, nights: 6, over: true });
+  expect(some.nights).toBeLessThan(all.nights);
+});
+
+test('whether a habit would find anything to do is asked of somebody who has just paid for it', () => {
+  const { game, start } = lampLacking(-1, true);
+  const yawns = { name: 'yawn', when: { p: 'lamp', key: 'burnt' }, ifs: [], dos: [{ p: 'lamp', key: 'yawn', args: {} }] };
+  const life = { ...game.step({ ...start, ennui: 100, firsts: { ...start.firsts, 'deed:lamp.yawn': 0, 'deed:lamp.scrape': 0 } }, { do: 'write', habit: yawns }), ennui: 1000 };
+  expect(settles(game, life, 'lamp')).toMatchObject({ was: 100, now: 0, wrote: ['burnt: scrape'] });
+});
+
 /** A lamp that is always too low, with so many jars to fill it from, of which one is any good, or none. */
 function lampWith(jars: number, good: number) {
   const plain = lamp(() => 4);
