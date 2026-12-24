@@ -8,7 +8,7 @@ import { ON_ITS_WAY } from '../../ui/offers.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { countsAs, edited, sayShort, type Board } from './law.ts';
-import { guesses, NEED, useful } from './dare.ts';
+import { guesses, NEED, owing as owes, useful } from './dare.ts';
 import { advice, deedOf, hurt, sayStep, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe,
@@ -18,7 +18,7 @@ import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
-import { between, brink, other, RUSH, sayWish, settling, spoils, STEPS, storyOf, waiting, wishOf, type Between, type Which } from './sides.ts';
+import { between, brink, due, other, sayWish, settling, spoils, STEPS, storyOf, waiting, wishOf, type Between, type Which } from './sides.ts';
 import { closes, STAYS } from './street.ts';
 import { WANTS } from './wants.ts';
 import { cap, keyOf, kindOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
@@ -550,25 +550,25 @@ export const statuteView: View = {
         const small = [step.again && 'as it was before', worse.length > 0 && `${list(worse)} would be the worse for it`].filter(Boolean).join(', and ');
         return h('button', { 'data-key': `n-${JSON.stringify(step.moves)}`, onclick: () => { for (const m of step.moves) { const { key, args } = deedOf(m, it.i); does(key, args); } } }, sayStep(s, step), small ? h('small', {}, `${cap(small)}.`) : '');
       };
-      const free = q.put ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'} ${q[other(x)].who} is a morning nearer.`);
+      const free = q.put || q.help || due(q) <= 2 ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'} ${q[other(x)].who} is a morning nearer.`);
       if (fresh.length > 0) {
         const stop = it.o.end === 'wrong' || it.o.end === 'fine' ? 'stops that' : 'stops what would come first';
         const ask = it.why === 'law' ? 'Which of these lets in no more than that?' : `Which of these ${stop}${shuts.length > 0 ? `, and leaves ${doing(s, x)} alone` : ''}?`;
         const all = [...fresh, ...shuts].map((step) => ({ step, say: sayStep(s, step) })).sort((a, b) => (a.say < b.say ? -1 : 1)).map((y) => y.step);
         // Whoever has shut out what they are waiting for can always take that back.
         const both = [...(it.why === 'law' ? been.slice(0, 1) : []), ...all];
-        return [h('p', { class: 'ask' }, both.length > 1 ? ask : 'There is one thing to be done about it:'), h('div', { class: 'acts' }, ...both.map(button)), free];
+        return [h('p', {}, both.length > 1 ? ask : 'There is one thing to be done about it:'), h('div', { class: 'acts' }, ...both.map(button)), free];
       }
-      return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${s.dares.owes.length > 0 && !q.asked ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
+      return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${owes(s) ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
         h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(button)), free];
     }
     const morning = (n: number) => (n <= 1 ? 'tomorrow' : `in ${many(n)} mornings`);
     /** How soon the one whose side you have not taken has the next of it, for between the two names. */
     function rival(s: Statute): string {
       const q = s.sides.open;
-      if (!q?.mine || q.put) return '';
+      if (!q?.mine || q.put || (s.end > 0 && s.end < 7)) return '';
       const y = other(q.mine);
-      return ` ${q[y].who}: ${q[y].step === STEPS - 1 ? 'the last one' : 'one more'} ${morning(q.help?.x === y ? 1 : RUSH - q.rush)}.`;
+      return ` ${q[y].who}: ${q[y].step === STEPS - 1 ? 'the last one' : 'one more'} ${morning(due(q))}.`;
     }
     /** What somebody is after for longer than a day, and what is between them and the next of it. */
     function aboutSide(s: Statute, x: Which): (Node | string)[] {
@@ -586,12 +586,12 @@ export const statuteView: View = {
       const reason = h('p', { class: 'quip' }, `${why}${step === 0 ? ' It does not count if they have to.' : ''}`);
       const now = h('p', { class: 'now' }, it ? missingWords(s, x, it) : 'Nobody knows yet who that could be.');
       // What is done as a favour comes in any case. How soon, the other one's friends do not hide.
-      const { help, rush, mine: ours, asked } = q;
+      const { help, mine: ours } = q;
       const y = ours && other(ours);
-      const theirs = !y || q.put || mine ? '' : h('p', { class: `who-${y}` }, help?.x === y ? `${help.who} will do it for ${q[y].who} tomorrow, as a favour.` : `${q[y].who} is going from door to door, and will have somebody who does it ${morning(RUSH - rush)}, as a favour.`);
-      const [friend] = s.dares.owes;
-      const favour = !mine || it?.why === 'done' ? '' : help?.x === x ? h('p', {}, `${help.who} will do it tomorrow, because you have asked.`)
-        : friend && !asked ? h('div', { class: 'acts' }, h('button', { 'data-key': 'favour', onclick: () => does('favour', {}) }, `Ask ${friend} to do it`, h('small', {}, `${friend} owes you a favour. You can ask for one like that once for these two.`))) : '';
+      const theirs = !y || q.put || mine ? '' : h('p', { class: `who-${y}` }, help?.x === y ? `${help.who} will do it for ${q[y].who} tomorrow, as a favour.` : `${q[y].who} is going from door to door, and will have somebody who does it ${morning(due(q))}, as a favour.`);
+      const friend = owes(s);
+      const favour = !mine || it?.why === 'done' ? '' : help?.x === x ? h('p', {}, `${help.who} will do it tomorrow, ${help.yours ? 'because you have asked' : 'as a favour'}.`)
+        : friend ? h('div', { class: 'acts' }, h('button', { 'data-key': 'favour', onclick: () => does('favour', {}) }, `Ask ${friend} to do it`, h('small', {}, `${friend} owes you a favour. You can ask for one like that once for these two.`))) : '';
       const stays = h('p', {}, `If ${who} gets there first, ${STAYS[`${q.key}.${x}`]!.say}.${brink(s) ? ' If you sit between them, both of them have what they wanted, for good.' : ''}`);
       return [
         h('p', { class: `did side-${x}` }, step === 0 && !mine ? `${who} ${wants}. First it takes ` : `${who} ${step === 0 ? '' : 'still '}waits for `, h('b', {}, `somebody who ${sayWish(wish, theme)}`), '.'),
@@ -612,15 +612,14 @@ export const statuteView: View = {
       if (!law) return [h('p', { class: 'did' }, `The line is gone, and ${who} is looking at the place where it was.`)];
       if (!d.on) return [h('p', { class: 'did side-a' }, `“${sayLaw(law)}.” `, h('b', {}, `${who} will be past that on ${many(NEED)} mornings of ${many(2 * NEED - 1)}.`)),
         h('div', { class: 'acts' }, h('button', { 'data-key': 'dare-yes', class: 'main', onclick: () => does('dare', { what: 'yes' }) }, `Let ${who} try`), h('button', { 'data-key': 'dare-no', onclick: () => does('dare', { what: 'no' }) }, 'Not now')),
-        h('p', {}, `${useful(s) ? `If not, ${who} owes you a favour, and there will be somebody who waits for one.` : `If not, ${who} means no harm to anybody from then on.`} If so, nobody minds any more what ${who} got past you with.`),
+        h('p', {}, `${useful(s) ? `If not, ${who} owes you a favour, and there will be somebody who waits for one.` : `If not, ${who} means no harm to anybody from then on.`} If so, nobody minds any more what ${who} did then, and no line speaks of it.`),
         h('p', { class: 'dim' }, `${who} thinks a little further every night, so it is no use to forbid only what was done yesterday. One word a morning is fair. With each one more that you say ${who} thinks further as well.`)];
       const last = d.marks.at(-1);
       const i = s.last.cast.findIndex((p) => p.name === who);
-      const o = i < 0 ? undefined : retold(s)[i];
       const all = guesses(s);
-      return [h('p', { class: `did ${last === '1' ? 'bad' : last ? 'good' : ''}` }, !last ? `${who} ${WANTS[s.last.cast[i]?.want ?? 'bird']!.say}, and has gone home to think.` : last === '1' && o ? `${sayWay(s.last.cast[i]!, o.way)}${o.end === 'wrong' || o.end === 'fine' ? '' : ', and could not do that again'}.` : `${who} had thought of nothing that you had not thought of first.`),
+      return [h('p', { class: `did ${last === '1' ? 'bad' : last ? 'good' : ''}` }, !last ? `${who} ${WANTS[s.last.cast[i]?.want ?? 'bird']!.say}, and has gone home to think.` : last === '1' ? `${d.did}.` : `${who} had thought of nothing that you had not thought of first.`),
         h('p', { class: 'now' }, all.length === 0 ? `There is nothing left that ${who} could think of.` : d.said === 0 ? `What will ${who} think of ${last ? 'next' : 'first'}? Say one word before it is morning.` : `You have said your word. ${d.said > 1 ? `You have also said ${many(d.said - 1)} more, and ${who} is thinking harder.` : `With another one ${who} would think further too.`}`),
-        h('div', { class: 'acts guesses' }, ...all.map((e) => { const worse = versusNow(s, e); return h('button', { 'data-key': `g-${e.atom}`, onclick: () => doEdit(e) }, sayEdit(s, e), worse.length > 0 ? h('small', {}, `${list(worse)} would be the worse for it.`) : ''); })),
+        h('div', { class: 'acts' }, ...all.map((e) => { const worse = versusNow(s, e); return h('button', { 'data-key': `g-${e.atom}`, onclick: () => doEdit(e) }, sayEdit(s, e), worse.length > 0 ? h('small', {}, `${list(worse)} would be the worse for it.`) : ''); })),
         h('p', { class: 'dim' }, `It is about “${sayLaw(law)}”. Whoever has three mornings first has won. What your habits say costs nothing.`)];
     }
     /** Who would be the worse for a word, by their names. */
@@ -632,12 +631,15 @@ export const statuteView: View = {
       const seen = new Set<number>();
       return hands.all.filter((t) => t.p === 'statute' && t.at >= s.rang && t.at > s.hand && /^L\d/.test(t.what) && !t.say.startsWith('gave')).reverse().flatMap((t) => {
         const [law, habit] = [lawOf(s, Number(t.what.slice(1))), habits.find((y) => y.id === t.by)];
-        if (!law || !habit || seen.has(t.by) || seen.size > 1) return [];
+        if (!habit || seen.has(t.by) || seen.size > 1) return [];
         seen.add(t.by);
+        const whose = habit.name === UNNAMED ? 'one of your habits' : `your habit “${habit.name}”`;
+        // Of a line that is gone it can only be said that it is.
+        if (!law) return t.say.startsWith('struck') ? [h('p', {}, `${cap(whose)} struck a line out. `, host.habits(t.what, 'the line that is gone') ?? '')] : [];
         const line = `“${sayLaw({ ...law, when: '', why: '' })}”`;
         const way = host.habits(t.what, line);
         const named = way?.textContent?.startsWith('“');
-        return [h('p', { class: 'by' }, `${line}: `, named ? '' : `${habit.name === UNNAMED ? 'one of your habits' : `your habit “${habit.name}”`} ${t.say}. `, way ?? '')];
+        return [h('p', {}, `${line}: `, named ? '' : `${whose} ${t.say}. `, way ?? '')];
       });
     }
 

@@ -38,7 +38,7 @@ export interface Quarrel {
   said: number;
   at: number;
   /** Who does it for one of the two tomorrow, as a favour, and for which. */
-  help?: { x: Which; who: string };
+  help?: { x: Which; who: string; yours?: true };
   /** You have called one in already. */
   asked?: true;
   /** The boards that have been changed since the one whose side you have taken last got anything, by their marks, and when. */
@@ -158,7 +158,7 @@ export function between(s: Statute, x: Which): Between | undefined {
 /** How much further whoever somebody waits for thinks after an evening with turnips: the whole street is looking at them. */
 export const EAGER = 20;
 /** Evenings until something comes to somebody's mind. */
-export const nightsTo = (s: Statute, { p, way }: Pick<Missing, 'p' | 'way'>): number => Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / EAGER));
+const nightsTo = (s: Statute, { p, way }: Pick<Missing, 'p' | 'way'>): number => Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / EAGER));
 /** What tells one board from another, whatever the day. */
 export const markOf = ({ laws, amends, customs }: Pick<Statute, 'laws' | 'amends' | 'customs'>): number =>
   [...[...laws.map((l) => [l.who, l.act, l.thing, l.when, l.why, l.must, ...[...(l.names ?? [])].sort()].join()), ...amends.map((a) => [a.atom, a.word, a.on].join()), ...customs.map((c) => c.act)].sort().join(' ')]
@@ -276,6 +276,8 @@ function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
   if (kept && how !== 'both') { speak(s, ctx, 'got-still', 16, { w: q[how].who, o: q[other(how)].who, s: STAYS[`${q.key}.${how}`]!.say }); return; }
   ctx.tell(`got-${q.key}-${how}`, 16, how === 'both' ? { a: q.a.who, b: q.b.who, ...(sat && { sat: 1 }) } : { w: q[how].who, o: q[other(how)].who });
 }
+/** Mornings until the one whose side you have not taken has the next of it: somebody has to be found on the one, and does it on the next. */
+export const due = ({ help, rush, mine }: Quarrel): number => (help && help.x !== mine ? 1 : Math.max(2, RUSH - rush));
 /** Whoever has nothing to do with it, and would do somebody a favour. */
 const friendOf = (s: Statute): string => { const all = s.cast.filter((p) => !p.for && !WANTS[p.want]!.self && !BOTH.some((x) => s.sides.open![x].who === p.name)); return (all[s.day % Math.max(1, all.length)] ?? s.cast[0]!).name; };
 /** Whose things that is done to. */
@@ -292,7 +294,7 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
   const got = BOTH.filter((x) => (all.some((o) => happens(o, wishOf(q, x))) || (seen && help?.x === x)) && may(x));
   if (help && seen) {
     const way = goal(s, help.x);
-    if (got.includes(help.x) && way) speak(s, ctx, 'favour', 8, { who: help.who, w: q[help.x].who, what: sayWay({ name: help.who, of: ownerOf(s, help), want: storyOf(q, help.x).theme }, way), ...yes({ yours: help.x === q.mine }) });
+    if (got.includes(help.x) && way) speak(s, ctx, 'favour', 8, { who: help.who, w: q[help.x].who, what: sayWay({ name: help.who, of: ownerOf(s, help), want: storyOf(q, help.x).theme }, way), ...yes({ yours: help.yours }) });
     delete q.help;
   }
   if (q.mine && got.includes(other(q.mine))) q.rush = 0;
@@ -360,7 +362,6 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
     act(s, { who }, ctx) {
       const q = s.sides.open!;
       Object.assign(q, { mine: meant(s, who)!, tried: [] });
-      delete q.help;
       minds(s);
       hold(s, ctx);
       ctx.first('rule', 'sided');
