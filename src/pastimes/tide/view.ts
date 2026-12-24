@@ -4,12 +4,12 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
-import { beside, chart, drawn, lapse, type Box, type Fields } from './chart.ts';
+import { beside, chart, drawn, lapse, takesBack, type Box, type Fields, type Mark } from './chart.ts';
 import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
 import { shy, STAYS, STILL } from './friend.ts';
 import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
-import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, seaDoes, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
+import { afloat, crossing, HELD, high, KINDS, lost, NONE, road, river, ROOM, sayFloods, sea, seaDoes, SPACE, SPADEFULS, standing, TAKES, TIDE, tideNo, wanting, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
 
@@ -40,7 +40,7 @@ function svg(f: Figure, box = '-3 -1 30 27'): SVGSVGElement {
   return el;
 }
 const EEL = 'M1 14c3-6 6-6 9 0s6 6 9 0c1-3 3-3 4-1';
-const paths = Object.fromEntries(Object.entries(FIGURES).map(([key, f]) => [key, { ink: new Path2D(f.ink), fill: f.fill ? new Path2D(f.fill) : undefined, tint: f.tint ?? '' }]));
+const paths = Object.fromEntries(Object.entries({ ...FIGURES, prints: { ink: PRINTS } } as Record<keyof typeof FIGURES | 'prints', Figure>).map(([key, f]) => [key, { ink: new Path2D(f.ink), fill: f.fill ? new Path2D(f.fill) : undefined, tint: f.tint ?? '' }]));
 
 function water(s: Tide): string {
   const p = s.t % TIDE;
@@ -49,18 +49,17 @@ function water(s: Tide): string {
   if (s.off.how === 'mine' || s.off.how === 'call') return { in: 'The tide is coming in.', out: 'The tide is going out.', still: p < 10 || p > 88 ? 'Low water.' : 'The sea has stopped, and listens.', away: 'Low water.' }[seaDoes(s)];
   return p < 10 || p > 88 ? 'Low water.' : p < 40 ? 'The tide is coming in.' : p < 58 ? 'High water.' : 'The tide is going out.';
 }
-const COUNT = ['', 'One spadeful', 'Two spadefuls', 'Three spadefuls', 'Four spadefuls', 'Five spadefuls', 'Six spadefuls'];
 /** What the line on the sand still takes. */
 function line(s: Tide): string {
   const need = TAKES[s.signs]!;
   const [along, across] = [s.along.length, s.across.length];
-  if (s.whole && across === 0) return s.agreed === 0 ? 'A whole bucket in the space under it would be yes. Six spadefuls over the line would still be no.' : `${COUNT[ROOM - s.agreed]} more in the space under it.`;
-  if (along + across === 0) return `A line on the sand. ${COUNT[need]} along it would be yes. As many over it would be no.`;
-  return along >= across && !s.whole ? `${COUNT[need - along]} more along it.` : `${COUNT[need - across]} more to cover it.`;
+  if (s.whole && across === 0) return s.agreed === 0 ? 'A whole bucket in the space under it would be yes. Six spadefuls over the line would still be no.' : `${SPADEFULS[ROOM - s.agreed]} more in the space under it.`;
+  if (along + across === 0) return `A line on the sand. ${SPADEFULS[need]} along it would be yes. As many over it would be no.`;
+  return along >= across && !s.whole ? `${SPADEFULS[need - along]} more along it.` : `${SPADEFULS[need - across]} more to cover it.`;
 }
 function weather(s: Tide): string {
   if (s.drawn) return line(s);
-  if (s.path > 0) return `${COUNT[s.path]} more, between it and the sea.`;
+  if (s.path > 0) return `${SPADEFULS[s.path]} more, between it and the sea.`;
   const more = [];
   if (tideNo(s) === s.fog) more.push('Fog.');
   if (high(s)) more.push('The river is up.');
@@ -68,6 +67,9 @@ function weather(s: Tide): string {
   if (tideNo(s) % 7 === 4 && s.names.includes('@quick')) more.push('The next one is a big one.');
   return [water(s), ...more].join(' ');
 }
+
+/** Whether the line under the chart says what a spade is to do. */
+const tells = (s: Tide): boolean => s.drawn || s.path > 0;
 
 const crowd = (m: March): string => (m.cast === 'boots' ? (m.n === 1 ? 'one boot' : `${m.n} boots in step`) : m.turns === 0 ? 'one pair of bare feet' : `${m.n} pairs of bare feet`);
 /** Who crosses the shore, where to, and where they would end up, for whoever cannot see the way that is drawn. */
@@ -106,6 +108,8 @@ function what(s: Tide, i: number): string {
   return `${parts.join(', ')}.${words.length > 0 ? ` They call it ${words.join(' and ')}.` : ''}`;
 }
 
+/** Nobody has asked after anybody since the page was opened, so it does that by itself. */
+let unasked = true;
 /** What is said of it where nothing waits here any more. */
 const OVER = 'Nothing out there wants an answer from you any more, except the usual visitors.';
 
@@ -179,7 +183,13 @@ export const tideView: View = {
     let turned = false;
     let size = 30;
     let tool: Tool = 'dig';
+    /** The bucket has changed it, and no hand. */
+    let itself = false;
     let asked: Kind | 'march' | undefined;
+    /** There was no nest any more at the last look. */
+    let bereft = false;
+    /** Whom the page has asked after by itself. */
+    let led: { kind: Kind; here: boolean } | undefined;
     /** Where the trouble is with whoever was asked about. */
     let trouble = NONE;
     let fresh = true;
@@ -197,7 +207,7 @@ export const tideView: View = {
     const eyes = new Map<string, [number, number]>();
 
     /** What a finger is on, and nothing is done there before it is lifted: every square of the way that it has been drawn, or one, where it is there to aim. */
-    let aim: { cells: number[]; last: number; one: boolean; out: boolean; rested: boolean | undefined; from: { ms: number; x: number; y: number }; x: number; y: number; finger: boolean } | undefined;
+    let aim: { cells: number[]; last: number; one: boolean; none: string; out: boolean; rested: boolean | undefined; from: { ms: number; x: number; y: number }; x: number; y: number; finger: boolean } | undefined;
     /** There has been another size since it came down. */
     let resized = false;
     const fit = () => {
@@ -259,17 +269,23 @@ export const tideView: View = {
       else eyes.set(tool, spot(i));
       return true;
     }
+    /** A hand that the bucket has turned does not take back what it has just done. */
+    const undoes = (i: number): string => (!itself || !takesBack(marks, i, tool) ? ''
+      : tool === 'heap' ? 'You have only just dug there. Heap it up somewhere else, or press “Heap” if you mean it.' : 'You have only just heaped that up. Dig somewhere else, or press “Dig” if you mean it.');
     /** Why nothing would come of what is in the hand there, once so many spadefuls more have been taken or put down. */
     function hinders(s: Tide, i: number, more = 0): string {
       if (tool === 'dig' && s.bucket.length + more >= ROOM) return 'The bucket is full. Some of it has to be heaped up first.';
       if (tool === 'heap' && s.bucket.length <= more) return more > 0 ? 'There is no more than that in the bucket.' : 'The bucket is empty. Something has to be dug first.';
       if (tool !== 'dig' && tool !== 'heap' && s[tool] === i) return 'That is where it is already.';
+      if (undoes(i)) return undoes(i);
       return i >= SEA ? 'That is the sea. It keeps nothing that it is given.' : i === s.stone ? 'The stone lies there, and does not move over.' : '';
     }
     /** What would come of it, or has: where they would get to then, and that a heap is not to be seen. */
     function comes(s: Tide, i: number, as?: string): string {
+      const nest = s.folk.swan?.at ?? NONE;
       return [
         s.march && s.march.at >= 0 && s.march.turns !== 0 ? crossing(s, as).say : '',
+        nest >= 0 && (tool === 'stick' || nest === i) ? sayFloods(s, nest, 'the nest') || 'The nest stays dry.' : '',
         tool === 'heap' && s.water[i]! > 2 ? (as ? 'The water would still go over it.' : 'The water still goes over it.') : '',
       ].filter(Boolean).join(' ');
     }
@@ -285,8 +301,14 @@ export const tideView: View = {
     /** A full bucket wants emptying, and an empty one filling. */
     function turn() {
       const { bucket } = state(host.life());
+      const was = tool;
       if (tool === 'dig' && bucket.length >= ROOM) tool = 'heap';
       else if (tool === 'heap' && bucket === '') tool = 'dig';
+      if (tool !== was) {
+        itself = true;
+        const said = tool === 'heap' ? 'The bucket is full. Your hand is for heaping now.' : 'The bucket is empty. Your hand is for digging now.';
+        note = { text: note?.did && note.text ? `${note.text} ${said}` : said, did: false, till: performance.now() + (ask.childElementCount === 0 ? SHOWN : BRIEFLY) };
+      }
       show();
     }
 
@@ -295,7 +317,7 @@ export const tideView: View = {
     /** What is meant at this moment, by a finger, a mouse or the keys, and the square on which nothing would come of it. */
     let meant: { cells: readonly number[]; not: readonly number[] } = { cells: [], not: [] };
     let note: { text: string; did: boolean; till: number } | undefined;
-    const marks: { i: number; key: 'dig' | 'heap'; till: number }[] = [];
+    const marks: (Mark & { till: number })[] = [];
     /** How high the sea is to stand, for as long as a finger holds it there. */
     let held: number | undefined;
     const hold = (e: PointerEvent) => {
@@ -316,7 +338,7 @@ export const tideView: View = {
     function goesOn(to: number) {
       const s = state(host.life());
       const can = (i: number, after: number) => hinders(s, i, after) === '';
-      aim!.cells = aim!.one ? [to].filter((i) => can(i, 0)) : drawn(aim!.cells, aim!.last, to, can);
+      aim!.cells = aim!.none ? [] : aim!.one ? [to].filter((i) => can(i, 0)) : drawn(aim!.cells, aim!.last, to, can);
       aim!.last = to;
     }
     over.addEventListener('pointerdown', (e) => {
@@ -328,7 +350,7 @@ export const tideView: View = {
       if (i < 0) return;
       const r = frame.getBoundingClientRect();
       const [x, y] = [e.clientX - r.left, e.clientY - r.top];
-      aim = { cells: [], last: i, one: tool !== 'dig' && tool !== 'heap', out: false, rested: e.pointerType === 'mouse' ? false : undefined, from: { ms: e.timeStamp, x, y }, x, y, finger: e.pointerType !== 'mouse' };
+      aim = { cells: [], last: i, one: tool !== 'dig' && tool !== 'heap', none: undoes(i), out: false, rested: e.pointerType === 'mouse' ? false : undefined, from: { ms: e.timeStamp, x, y }, x, y, finger: e.pointerType !== 'mouse' };
       note = undefined;
       goesOn(i);
       cursor = i;
@@ -358,13 +380,14 @@ export const tideView: View = {
     const lift = (e: PointerEvent) => {
       held = undefined;
       if (!aim || !e.isPrimary) return;
-      const { cells, last, out } = aim;
+      const { cells, last, out, none } = aim;
       aim = undefined;
       hover = e.pointerType === 'mouse' && !out ? last : NONE;
       if (resized) fit();
       if (e.type === 'pointerup' && !out) {
         cursor = last;
-        does(state(host.life()), cells, last);
+        if (none) note = { text: none, did: false, till: performance.now() + SHOWN };
+        else does(state(host.life()), cells, last);
         turn();
       } else show();
     };
@@ -409,7 +432,9 @@ export const tideView: View = {
       const { bucket } = state(host.life());
       if (key === 'dig' && bucket.length >= ROOM) return host.hinder('The bucket is full. Some of it has to be heaped up first.');
       if (key === 'heap' && bucket === '') return host.hinder('The bucket is empty. Something has to be dug first.');
-      [tool, asked, note] = [key, undefined, undefined];
+      [tool, itself, note] = [key, false, undefined];
+      // Whoever has been asked after is what the spade is for.
+      if ((key !== 'dig' && key !== 'heap') || tells(state(host.life()))) asked = undefined;
       show();
     } }, say);
     const loads = h('div', {}, ...Array.from({ length: ROOM }, () => h('i')));
@@ -426,6 +451,7 @@ export const tideView: View = {
       const figure = kind === 'eel' ? { ink: EEL } : FIGURES[kind];
       return [kind, h('button', { hidden: true, onclick: () => {
         asked = asked === kind ? undefined : kind;
+        unasked = false;
         show();
         if (asked) spoken.textContent = says.firstChild!.textContent;
       } }, svg({ ink: PRINTS }), svg(figure))];
@@ -495,7 +521,7 @@ export const tideView: View = {
       if (ask.dataset.of !== answers.map((a) => a.key).join()) {
         ask.dataset.of = answers.map((a) => a.key).join();
         const held = ask.contains(document.activeElement);
-        asked = undefined;
+        asked = led = undefined;
         ask.replaceChildren(...answers.map(({ key, say }) => h('button', { 'data-key': key, onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1), ...(key === 'march' ? [h('small', {})] : []))));
         if (held) (ask.querySelector('button') ?? frame).focus();
       }
@@ -508,10 +534,31 @@ export const tideView: View = {
       } else alone.remove();
       const how = ask.querySelector('small');
       if (how && m && how.textContent !== crossing(s).say) how.textContent = crossing(s).say;
-      const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);
-      trouble = guest && (asked === 'march' || !s.folk[asked!]) ? guest.at : NONE;
+      const dark = host.world('light', 700) < 150;
+      // Whoever opens the page sees what somebody misses there. One of them is enough, and who has asked by themselves knows how.
+      const busy = tells(s);
+      if (led && busy && asked === led.kind) asked = led = undefined;
+      if (led && (asked !== led.kind || !!s.folk[led.kind] !== led.here)) {
+        if (asked === led.kind) asked = undefined;
+        [unasked, led] = [false, undefined];
+      }
+      // Whoever has just lost a nest is told why.
+      const gone = lost(s, 'swan');
+      if (gone && !bereft) {
+        if (led) asked = led = undefined;
+        unasked = true;
+      }
+      bereft = gone;
+      if (unasked && !asked && !busy && answers.length === 0 && (tool === 'dig' || tool === 'heap') && (asked = wanting(s, dark))) {
+        led = { kind: asked, here: !!s.folk[asked] };
+        set(folk[asked], 'aria-pressed', 'true');
+        const { at, say } = standing(s, asked, dark);
+        spoken.textContent = `${folk[asked].getAttribute('aria-label')}: ${ABOUT[asked]} ${say}${at < 0 ? '' : ` That is ${lies(at)}.`}`;
+      }
+      const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, dark);
+      trouble = guest && (asked === 'march' || s.folk[asked!]?.at !== guest.at) ? guest.at : NONE;
       if (note && performance.now() > note.till) note = undefined;
-      const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
+      const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : aim.none ? aim.none : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
       // What is to be decided is not covered for what can be seen on the chart.
       const now = aims ?? (note?.did && answers.length > 0 ? undefined : note?.text || (hover >= 0 && answers.length === 0 ? hinders(s, hover) : ''));
       says.parentElement!.classList.toggle('aims', !!now);
@@ -532,7 +579,7 @@ export const tideView: View = {
     const stood: Box[] = [];
     const sides = new Map<string, number>();
     /** Draws a figure with its feet at a point of the screen. */
-    function stand(key: keyof typeof FIGURES, x: number, y: number, k: number, tilt = 0, flip = false) {
+    function stand(key: keyof typeof FIGURES | 'prints', x: number, y: number, k: number, tilt = 0, flip = false) {
       const p = paths[key]!;
       const u = (size / 24) * k;
       stood.push([x - u * 11, y - u * 23, u * 22, u * 23]);
@@ -965,14 +1012,26 @@ export const tideView: View = {
         meant = s.off.on ? { cells: [], not: [] } : aim ? { cells: aim.out ? [] : aim.cells, not: aim.out || aim.cells.includes(aim.last) ? [] : [aim.last] } : one < 0 ? { cells: [], not: [] } : hinders(s, one) ? { cells: [], not: [one] } : { cells: [one], not: [] };
         if (s.march && s.march.at >= 0) column(s, s.march, t, glideRate);
         else eyes.delete('column');
+        // Before the names, so that they keep clear of it, and seen through any fog.
+        g.save();
+        g.globalAlpha = 1;
+        const at = asked && asked !== 'march' && s.folk[asked] && eyes.get(asked);
+        if (at && trouble < 0) ring(at, t);
+        else if (asked && trouble >= 0) {
+          const [x, y] = spot(trouble);
+          ring([x, y], t);
+          // Whoever would like to be there.
+          if (asked !== 'march' && !at) {
+            g.globalAlpha = 0.45;
+            stand(s.met.includes(asked) ? asked : 'prints', x, y + size * 0.4, 1.2);
+          }
+        }
+        g.restore();
         if (!s.off.on) words(life, s);
         lines(s, true);
         if (s.whole && s.drawn) field(SPACE[0]!, SPACE.at(-1)!, s.agreed / ROOM, t);
         if (s.path > 0) field(s.spot - 1, SEA - W + (s.spot % W) + 1, 0, t);
         g.globalAlpha = 1;
-        const at = asked && asked !== 'march' && s.folk[asked] && eyes.get(asked);
-        if (at) ring(at, t);
-        else if (asked && trouble >= 0) ring(spot(trouble), t);
         if (tool !== 'dig' && tool !== 'heap' && s[tool] >= 0) ring(spot(s[tool]), t);
         for (let i = marks.length - 1; i >= 0; i--) {
           const { i: cell, key, till } = marks[i]!;

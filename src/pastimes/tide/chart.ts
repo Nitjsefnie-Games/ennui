@@ -38,6 +38,14 @@ export function beside([x, y]: readonly [number, number], [wide, high]: readonly
   return way === undefined ? undefined : { box: ways[way]!, way };
 }
 
+/** Squares in which a hand has just done something, and what. */
+export interface Mark {
+  i: number;
+  key: 'dig' | 'heap';
+}
+/** Whether using this there would take back what has just been done there. */
+export const takesBack = (marks: readonly Mark[], i: number, tool: string): boolean => marks.some((x) => x.i === i && x.key !== tool);
+
 export interface Look {
   /** Seconds, for ripples only. */
   t: number;
