@@ -18,6 +18,8 @@ const PASSING: readonly RegExp[] = [
   /[Nn]obody (alive |else )*knows ‹what›|‹who› is the (only one left|last) who|Only ‹who› (knows|can)|was the last who|nobody but ‹who› who knew|Nobody else knows/,
   /would like to (hear about|know what ‹of›)|wants to hear the rest|says ‹who›, to nobody, and waits|have asked why/,
   /has sat down at ‹at›|is sitting (down )?at ‹at›|(candle|sky|light) is out(?! there)|There is no \S+ any more/i,
+  /[Tt]he snow has gone|The winter is over|It is ‹who›’s day|would have died today/,
+  /has a cat on it now|The cat lies on|would be needed/,
   /goes? without(,| from now| again)|who goes without|is to go without|has (a|the) cough|keeps looking over at ‹at›/,
 ];
 /** These only sound like it: the words are about something that is over in any case, or they are said over the thing itself. */

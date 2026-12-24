@@ -44,7 +44,7 @@ export function catSheet(game: Game, life: Life, shown: string, done: (input: In
   return h('div', {},
     ...(on ? [h('p', {}, `It lies on “${nameIn(game, life, on)}”. Nobody gets up who has a cat on them, so that habit does nothing for as long as it is there: ${sayTime(Math.max(1, s.until - life.now))} at most.${s.called > 0 ? ` It has been called ${s.called === 1 ? 'once' : s.called === 2 ? 'twice' : `${s.called} times`} meanwhile, and has looked at the cat.` : ''}`),
       h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => done({ do: 'deed', p: CAT, key: 'lift' }) }, 'Lift it down'))]
-      : [h('p', {}, `It is in the ${game.pastimes.get(s.at)!.name}. ${doesAt(s.at, s.since)}`)]),
+      : [h('p', {}, `It is in the ${game.pastimes.get(s.at)!.name}. ${doesAt(s.at, s.since, life.pastimes[s.at]?.s)}`)]),
     could.length > 0 && h('div', { class: 'on-offer' }, h('p', {}, 'It could be put on one of these. That one does nothing then for ten minutes, or until the cat is lifted down, or you go.'),
       ...could.map((x) => h('button', { class: 'wide', onclick: lay(`h${x.id}`) }, h('span', {}, `On “${nameIn(game, life, x)}”`), h('small', {}, x.done === 0 ? 'has not done anything yet' : `has done something ${x.done === 1 ? 'once' : `${x.done} times`}`)))),
     h('p', { class: 'note' }, `With nobody here it is out, and every habit does what it always does. This is the ${NTH[s.life]} of its lives.${s.life === NINE ? ' It has not said anything about that.' : ' It has nine.'}`));

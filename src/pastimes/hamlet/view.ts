@@ -6,7 +6,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
-import { candidates, dayChoices, isCounting, nameless, naming, sayDay } from './named.ts';
+import { candidates, dayChoices, DEAREST, isCounting, LEAST, nameless, naming, sayDay } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { against, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
@@ -435,7 +435,7 @@ export const hamletView: View = {
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
       want: 'day', deed: 'name', say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
-      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why.${counts ? ' They are still counting the days, and that takes some minutes.' : ''}`,
+      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had, and never less than ${LEAST} or more than ${DEAREST}. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why.${counts ? ' They are still counting the days, and that takes some minutes.' : ''}`,
       choices: dayChoices(s),
       put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by for that` },
     }] : [])];

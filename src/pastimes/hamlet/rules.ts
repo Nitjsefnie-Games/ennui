@@ -393,6 +393,7 @@ const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 /** Where the bucket is wanted in each season, for whoever asks that it goes round. */
 export const BUCKET_ROUND: readonly Place[] = ['field', 'wood', 'chandlery', 'watch'];
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
+export const spring = (s: Hamlet): boolean => season(s.day) === 0;
 const able = (s: Hamlet, p: Person, day = s.day) =>
   grown(s, p) && p.hurt <= day && p.ill <= day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
 /** For whoever says who is at work. */
@@ -1509,14 +1510,14 @@ function rocks(s: Hamlet, ctx: Ctx) {
   if (c.who !== 0 && (!p || elsewhere(s, p) || p.at === 'edge')) {
     const had = (p ?? s.dead.find((d) => d.id === c.who))?.name ?? 'Somebody';
     c.who = 0;
-    return tell(s, ctx, 'cradle-back', 9, { who: had });
+    return tell(s, ctx, 'cradle-back', 9, { who: had, day: s.day });
   }
   if (day === SNOW) c.idle = true;
   if (day !== 0) return;
   c.who = 0;
   if (!p) return c.idle ? tell(s, ctx, 'cradle-idle', 4, s.people.some((x) => x.trait === 'goat' && !elsewhere(s, x)) ? { goat: 1 } : {}) : undefined;
   const other = find(s, p.love);
-  if (!other || s.people.length >= MOST) return tell(s, ctx, 'cradle-none', 8, { who: p.name, why: whyEmpty(s, p, other) });
+  if (!other || s.people.length >= MOST) return tell(s, ctx, 'cradle-none', 8, { who: p.name, day: s.day, why: whyEmpty(s, p, other) });
   const child = join(s, ctx, p.trait === 'looks' ? 'gentle' : p.trait, s.day, [p, other], 170);
   const what = FINDINGS.filter((f) => p.knows & f.bit).map((f) => ({ f, n: s.people.filter((x) => x.knows & f.bit).length })).sort((a, b) => a.n - b.n)[0]?.f;
   if (what) child.knows = what.bit;
@@ -1662,7 +1663,7 @@ function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
 /** The one whom nobody can tell from them, for as long as both are there. */
 export const twinOf = (s: Hamlet, p: Person): Person | undefined => (s.pair.includes(p.id) ? s.people.find((x) => x !== p && s.pair.includes(x.id)) : undefined);
 /** Somebody knows this from now on, however they have come by it, and so does whoever cannot be told from them. That is told, in words of its own where it was no lesson. */
-function gets(s: Hamlet, ctx: Ctx, p: Person, bits: number, lesson = false) {
+export function gets(s: Hamlet, ctx: Ctx, p: Person, bits: number, lesson = false) {
   p.knows |= bits;
   const twin = twinOf(s, p);
   const news = twin ? bits & ~twin.knows : 0;

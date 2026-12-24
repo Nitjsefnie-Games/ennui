@@ -1,4 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
+import { spring, YEAR, type Hamlet } from './rules.ts';
 import { from, has, is, when } from './tongue.ts';
 
 /**
@@ -16,7 +17,10 @@ export const noCradle = (): Cradle => ({ made: false, who: 0, idle: false });
 /** What stands beside whoever has it. */
 export const CRADLE = '◡';
 
-export const cradleTales: Readonly<Record<string, TaleSpec>> = {
+/** What is said of the end of a winter goes with that spring, and does not come again with the next. */
+const lately = (s: Hamlet, day: unknown): boolean => spring(s) && (day === undefined || s.day - Number(day) < YEAR / 4);
+
+export const cradleTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'cradle-made': { say: [
     (d) => `Nothing grows, and ${d.who} has had time on their hands, and has made a cradle. There is one of it. They are all standing round it, and each of them is looking at somebody else.`,
   ] },
@@ -39,22 +43,22 @@ export const cradleTales: Readonly<Record<string, TaleSpec>> = {
     is('temper', 'restless', (d) => `${d.who} has the cradle. It is the only thing that has ever moved about as much as ${d.who} does.`),
     is('temper', 'stubborn', (d) => `They wanted to show ${d.who} how one rocks a cradle. ${d.who} rocks it lengthwise.`),
   ] },
-  'cradle-born': { many: 'children who slept in the cradle', say: [
+  'cradle-born': { so: (s, { who }) => s.people.some((p) => p.name === who && lately(s, p.born)), many: 'children who slept in the cradle', say: [
     (d) => `The snow has gone, and there is somebody in the cradle: ${d.who}. It is ${d.a} all over again, everybody says. ${d.b} says it as well, after a moment.`,
     (d) => `${d.who} was born with the first dripping of the roofs, at ${d.a}’s and ${d.b}’s, and ${d.trait}. One can tell already.`,
     has('what', (d) => `There is a child in the cradle, ${d.who}, and it knows ${d.what}. ${d.a} had talked about nothing else all winter, and had thought that nobody was listening.`),
     has('bare', (d) => `There is nothing in the barn, and there is ${d.who} in the cradle. ${d.a} and ${d.b} have been asked what they were thinking of. They were thinking of ${d.who}.`),
     from(3, (d) => `Somebody in the cradle again, and that means spring. It is ${d.who}, and after ${d.a}. They have begun to cut the winters into the side of it.`),
   ] },
-  'cradle-none': { many: 'springs with an empty cradle', say: [
+  'cradle-none': { so: (s, { day }) => lately(s, day), many: 'springs with an empty cradle', say: [
     (d) => `The snow has gone. The cradle has been at ${d.who}’s all winter, and nobody came along for it. ${d.why ? `${d.why}. ` : ''}${d.who} has kept onions in it.`,
     (d) => `${d.who} has given the cradle back, dusted, with nobody in it.${d.why ? ` ${d.why}.` : ''} It was nice to have it about, ${d.who} says, and looks at the floor where it had stood.`,
   ] },
-  'cradle-back': { many: 'cradles that were carried back', say: [
+  'cradle-back': { so: (s, { day }) => s.cradle.who === 0 && (day === undefined || s.day - Number(day) < YEAR / 4), many: 'cradles that were carried back', say: [
     (d) => `${d.who} had the cradle. They have carried it back to the doors, past everybody, and put it down. It went on rocking for a while.`,
     (d) => `The cradle is by the doors again. Nobody wants to be the one who asks about it. It was ${d.who}’s.`,
   ] },
-  'cradle-idle': { many: 'springs in which there was firewood in the cradle', say: [
+  'cradle-idle': { so: (s) => spring(s), many: 'springs in which there was firewood in the cradle', say: [
     () => 'The winter is over, and there is firewood in the cradle. Everybody had thought that somebody else would say something.',
     () => 'Nobody was given the cradle this winter. It has been used for standing on, to look out whether it was still snowing.',
     when((d) => !!d.goat, () => 'The goat has had the cradle all winter. Nobody gave it to the goat. Nobody has asked for it back either.'),

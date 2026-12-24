@@ -104,7 +104,7 @@ export const boxDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
       ctx.first('rule', `burnt-${it}`);
       ctx.tell(`burnt-${it}`, 12);
       if (s.box.burnt.length === ALL.length) ctx.tell('box-empty', 9);
-      else if (left(s.box, s.post).length === 0) ctx.tell('box-letter', 9);
+      else if (left(s.box, s.post).length === 0) ctx.tell('box-letter', 9, s.post.read ? { read: 1 } : {});
       return true;
     },
   },
@@ -116,7 +116,8 @@ export const boxTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'burnt-almanac': { say: [() => 'The almanac burns month by month. Nobody has told the draughts what comes next, and they have stopped where they were, like people in a corridor.'] },
   'burnt-letter': { say: [() => 'It burns quickly, for something that has waited so long. For a moment one could see that something was written on it, and then that something had been.'] },
   'box-empty': { say: [() => 'The box is empty. You have held it into the flame as well, for a moment, and then put it back under the chair. It turns out that it was a part of the chair.'] },
-  'box-letter': { say: [() => 'There is nothing left in the box but a letter, and that one stays. It has the box to itself now, and looks smaller.'] },
+  // Where they have been read it may have been in another life, and then none lies in there.
+  'box-letter': { say: [(d) => (d.read ? 'There is nothing left in the box that you would part with. It is back under your chair, and looks smaller.' : 'There is nothing left in the box but a letter, and that one stays. It has the box to itself now, and looks smaller.')] },
   'lost-tallow': { many: 'people with tallow who did not find the way', say: [() => 'Somebody has been going up and down the stairs with a spoonful of tallow, and has asked at every door. They have gone home, and it has not. It is on the stairs.'] },
   'lost-breath': { many: 'people who blew out some other candle', say: [() => 'Somebody has come all this way to blow out a candle, and has blown out a different one. There were words. It was not you who lives there, and that is all that anybody could agree on.'] },
   'new-almanac': { stays: () => true, say: [() => 'Those on the wall have written a new almanac, from memory. It has five seasons, and one of them is a Thursday. The draughts have read it, and go on.'] },

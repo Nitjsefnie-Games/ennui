@@ -175,7 +175,7 @@ export const lendTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     is('temper', 'restless', (d) => `${d.of} has let ${d.who} have twelve days, standing up. They would only have been spent on walking about.`),
     is('temper', 'stubborn', (d) => `${d.of} would not be talked into it. Then ${d.of} has given ${d.who} twelve days, and would like it noted that nobody had asked.`),
   ] },
-  'days-on': { many: 'people who lived on somebody else’s days', stays: (s) => s.loans.length > 0, say: [
+  'days-on': { many: 'people who lived on somebody else’s days', stays: (s) => s.loans.length > 0, so: (s, { who }) => s.loans.some((x) => x.name === who && s.day >= x.due && s.day - x.due < 3), say: [
     (d) => `${d.who} would have died today. ${d.who} has got up instead, and has gone about on tiptoe since, as one does in somebody else’s house.`,
     has('alive', (d) => `${d.who} would have died today. ${d.who} has got up instead, and has asked ${d.of} what one does on a day like this one, since it is ${d.of}’s.`),
     (d) => `Today would have been the day, for ${d.who}. It is one of ${d.of}’s, and ${d.who} has been wearing a hat all morning, so as not to be mistaken for its owner.`,
