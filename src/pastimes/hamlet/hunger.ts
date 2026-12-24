@@ -44,7 +44,7 @@ const DOES: Record<Why, string> = {
 /** What a player has told them that they live by, for whoever wants to know what is behind something. */
 export const livedBy = ({ hunger: { why }, without }: Pick<Hamlet, 'hunger' | 'without'>): Chosen<Hamlet>[] => [
   ...(why === '' ? [] : [{ key: `why-${why}`, say: `what you told them, that ${SAID[why]}`, does: DOES[why], at: '', without: (s: Hamlet) => { s.hunger.why = ''; } }]),
-  ...(without.who === 'all' && without.hand ? [{ key: 'thin', say: 'the thin soup that you told them to have', does: 'Each of them gets a day older for every day of it.', at: 'field', without: (s: Hamlet) => { Object.assign(s.without, { who: '', hand: false, till: 0 }); } }] : []),
+  ...(without.who === 'all' && without.hand ? [{ key: 'thin', say: 'what you told them, that everybody goes without a little', does: 'Each of them gets a day older for every day of it, and nobody has a child meanwhile.', at: 'field', without: (s: Hamlet) => { Object.assign(s.without, { who: '', hand: false, till: 0 }); } }] : []),
 ];
 
 export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {

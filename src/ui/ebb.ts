@@ -22,7 +22,7 @@ export interface Behind {
   more: number;
   /** Where the one that is behind it takes them away from most, by its name in `fares.moves`. */
   from?: string;
-  /** The same habit with one more card on it, that does no harm like that and goes on doing what it is for: with how many more of them there would be then, and how often of ten times it would still do it. */
+  /** The same habit with one more card on it, that does no harm like that and goes on doing what it is for: with how many more of them there would be then, and what share of what it does it would still do. */
   gentler?: { draft: HabitDraft; more: number; still: number };
 }
 /** A place and the part of it that is counted. */
@@ -122,7 +122,8 @@ export function* whoseEbb(game: Pick<Game, 'pastimes' | 'along' | 'look'>, life:
   const good = tried.filter(({ by }) => by >= LEAST / 2).sort((a, b) => b.by - a.by).slice(0, ASKED).map(({ x }) => x);
 
   let most: Pick<Behind, 'who' | 'more'> = { who: [], more: 0 };
-  for (const who of [...good.map((x) => [x]), ...(good.length > 1 ? [good] : [])]) {
+  // Several that each do a little are only found together, and before it is said that it is nobody all of them have been left out.
+  for (const who of [...good.map((x) => [x]), ...(good.length > 1 ? [good] : []), ...(byTurn.length > good.length && byTurn.length > 1 ? [byTurn] : [])]) {
     // Where one of them makes it alone nobody has to know what they do together.
     if (who.length > 1 && most.who.length > 0) break;
     const n = yield* asked(spared(life, p, who));
@@ -199,8 +200,10 @@ export function sayBehind({ pastimes }: Pick<Game, 'pastimes'>, p: string, { who
   if (!one) return `have a hand in it together: ${without}`;
   return one.c ? `has a hand in it. ${one.c.does} ${without.replace(/^w/, 'W')}` : take ? `takes ${take}, and ${without}` : `has a hand in it: ${without}`;
 }
-/** Where it is none of theirs. */
-export const sayNobody = (habits: readonly Pick<Habit, 'on'>[]): string => (habits.some((h) => h.on) ? 'None of your habits is behind it.' : 'It is nobody’s doing.');
+/** Where it is none of theirs. What a hand has done nobody has tried, so nothing is said of that. */
+export const sayNobody = (habits: readonly Pick<Habit, 'on'>[]): string => (habits.some((h) => h.on) ? 'None of your habits is behind it.' : 'No habit is behind it.');
+/** From such a share on it is nearly the same. */
+const NEARLY = 0.85;
 /** For whoever has come to one of them from there: what the page has tried, and what it would be like with one more card (`card`). */
 export const sayTried = ({ more, gentler }: Pick<Behind, 'more' | 'gentler'>, card = ''): string =>
-  `There are getting fewer of them, and this has a hand in it: the page has tried two years to come, with you there, and without it there were about ${about(more)} more of them. ${gentler ? `“${card}” on it as well does nearly the same, and it still acts ${gentler.still >= 0.6 ? 'most of the time' : 'about half as often'}.` : 'No further card on it did as much.'} What else it is good for stands below.`;
+  `There are getting fewer of them, and this has a hand in it: the page has tried two years to come, with you there, and without it there were about ${about(more)} more of them. ${gentler ? `“${card}” on it as well does ${gentler.more >= more * NEARLY ? 'nearly the same' : 'most of that'}, and it still acts ${gentler.still >= 0.65 ? 'most of the time' : gentler.still >= 0.42 ? 'about half as often' : 'about a third as often'}.` : 'No further card on it did as much.'} What else it is good for stands below.`;

@@ -1092,8 +1092,8 @@ export const hamletView: View = {
       const going = open === '' ? wanes(s) : undefined;
       const named = !host.ebb.hidden && host.ebb.dataset.nobody === undefined;
       const ebbs = going === undefined || !idle || bowls ? undefined : short.length > 0 ? sayFewer(s, named) : sayWanes(s, light * 1000, named);
-      // Whose doing it is stands beside it as soon as that is known, and is no part of what is pressed for the bowls.
-      const whose = (ebbs !== undefined || (bowls && idle && isFewer(s))) && !host.ebb.hidden;
+      // Whose doing it is stands beside it as soon as that is known, and is no part of what is pressed for the bowls. That it is no habit's is not said over those that had a hand in what is lacking.
+      const whose = (ebbs !== undefined || (bowls && idle && isFewer(s))) && !host.ebb.hidden && (named || !harm);
       // What they were lost to is behind it, for whoever wants to know.
       unfolded &&= bowls;
       const lost = bowls && idle && isFewer(s) ? shrunk(s, (id) => life.habits.find((h) => h.id === id)) : undefined;
