@@ -216,6 +216,10 @@ test('where nothing helps against the worst the one thing to do is what helps mo
   expect(elsewhere).toBe('Better by about 12 most nights, with something that can be done in the Hamlet.');
   // Where there is one of that name already it says what the new one would wait for.
   expect(sayMost(game, life, { draft, by: 120 })).toMatch(/, with a new habit, “.+”, when .+\.$/);
+  // What somebody had until last evening says so, also where it rests and would be woken.
+  const had = 'You had it like that until last evening: nights are others now.';
+  const rests = { ...life, habits: life.habits.map((x, i) => (i === 0 ? { ...x, on: false } : x)) };
+  for (const it of [{ draft, by: 120, had }, { draft: rests.habits[0]!, wakes: true as const, by: 120, had }]) expect(sayMost(game, rests, it)).toContain(had);
   expect(most([c], [{ draft, by: 2 }])).toBeUndefined();
   // What does something for what is wanted comes before any number.
   const wish = { of: { p: 'hamlet', key: '' }, part: 'people', way: 1 as const, by: 1, was: 9, now: 10 } as unknown as NonNullable<Verdict['gains']>;

@@ -137,16 +137,18 @@ export function extremes(all: readonly Mine[], hand?: Pick<Hand, 'h' | 'by'> | n
   const of = (way: number) => (hand && hand.by * way > 0 ? all.find(({ x, good }) => x.id === hand.h.id && (way > 0 || !good)) : undefined);
   const by = [...all].sort((a, b) => weightOf(b.v) - weightOf(a.v));
   const best = of(1) ?? by.find(({ v }) => weightOf(v) > 0) ?? by.find(({ good }) => good);
-  const vain = all.filter((m) => m.did === 0).sort((a, b) => b.called - a.called)[0];
+  const vain = all.filter((m) => m.did === 0 && !(m.than && m.good)).sort((a, b) => b.called - a.called)[0];
   const worst = [of(-1), by.findLast(({ v }) => doesHarm(v)), vain].find((m) => m && m !== best);
   return { ...(best && { best }), ...(worst && { worst }) };
 }
 /** One of several in two lines, or three: what it is for (`aim`), and where that has no room or is not clear by how much it is good or harm, or `much` it does for what is wanted, before its name, so that no long one cuts that off. */
-export function sayMine(name: string, label: string, { v, called, did }: Pick<Mine, 'v' | 'called' | 'did'>, aim = '', much?: string): string {
-  if (did === 0) return called > 0 ? `Called ${times(called)} for nothing: ${name}.` : `Never called: ${name}.`;
+export function sayMine(name: string, label: string, { v, called, did, than, good }: Pick<Mine, 'v' | 'called' | 'did'> & Partial<Pick<Mine, 'than' | 'good'>>, aim = '', much?: string): string {
+  // A change can be good, or do harm, for all that the habit does nothing any more.
+  if (did === 0 && !(than && (good || doesHarm(v)))) return called > 0 ? `Called ${times(called)} for nothing: ${name}.` : `Never called: ${name}.`;
   // The first word of the label is enough where there is no room for all of it.
   const full = [label, label.split(' ')[0]!].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
-  return aim && full ? full : `${label}, ${much ?? (v.odds.better === 0 || (v.odds.better < 0 && !doesHarm(v)) ? times(did) : `by about ${points(v.odds.by)}`)}: ${name}.`;
+  const often = v.odds.better === 0 || (v.odds.better < 0 && !doesHarm(v)) ? (than ? '' : `, ${times(did)}`) : `, by about ${points(v.odds.by)}`;
+  return aim && full ? full : `${label}${much === undefined ? often : `, ${much}`}: ${name}.`;
 }
 /**
  * What a morning says of the habits: first what the player has changed, the best and the worst of it by name, or the only one, and then whether the night kept to what had been said of all of them together (`deeds`). Which does the most good (`finest`) and what is to be done
@@ -162,9 +164,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const awake = names.filter(({ id }) => left.habits.some((x) => x.id === id && x.on));
   /** Those that are new and stand as they did, unless somebody has written them anew over the morning: what it did is not what that one is worth. */
   const mine = awake.flatMap(({ id, how }) => (THAN[how] ? [] : life.habits.find((y) => y.id === id && y.on && y.made < night.to) ?? []));
-  /** Those that were there before: what the evening has made of them is the change, and not the habit. */
-  const others = names.flatMap(({ id, how }) => { const was = session.tried?.[id]?.was; const x = left.habits.find((y) => y.id === id) ?? (was && { ...left.habits[0]!, ...was, id }); return THAN[how] && x ? [{ x, than: THAN[how]! }] : []; });
-  const several = mine.length + others.length > 1;
+  /** Those that were there before: what the evening has made of them is the change, and not the habit. One that rested for what was lent was not there as it had been changed. */
+  const older = names.flatMap(({ id, how }) => { if (!WAS[how] && !awake.some((x) => x.id === id)) return []; const was = session.tried?.[id]?.was; const x = left.habits.find((y) => y.id === id) ?? (was && { ...left.habits[0]!, ...was, id }); return THAN[how] && x ? [{ x, how, than: THAN[how]! }] : []; });
+  const several = mine.length + older.length > 1;
   const newest = latest(left.habits, session.tried ?? {}, awake.map((x) => x.id).filter((id) => !but().includes(id)));
   const top = awake.find((x) => x.id === newest);
   /** A habit, and what is said of it wherever it is spoken of. */
@@ -195,7 +197,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const clear = several && top ? session.foretold?.[top.id]?.clear : undefined;
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
   /** One line for the only one, and two for the best and the worst of several. */
-  const lines = (several ? [`The page looks for the best of the ${mine.length + others.length} that you changed.`, 'And for the one that did harm, or nothing.'] : rule === undefined ? [] : [rule.endsWith('.') ? rule : `${rule}.`])
+  const lines = (several ? [`The page looks for the best of the ${mine.length + older.length} that you changed.`, 'And for the one that did harm, or nothing.'] : rule === undefined ? [] : [rule.endsWith('.') ? rule : `${rule}.`])
     .map((say) => { const behind = h('ul', {}); return { behind, line: lateFold(say, `rule two${several ? ' grows' : rule!.length > SHORT ? ' three' : ''}`, behind) }; });
   const behindLast = h('ul', {});
   const lastLine = clear && lateFold(sayLast(top!.name, clear), 'came-to two all three', behindLast);
@@ -206,15 +208,15 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** Each is said once: nobody loses the place that they have come to. */
   let [told, known, chosen] = [false, false, false];
   /** What it is for is said by its name, also where there was none of it, beside what most nights have of it, and else by how much it is good or harm. */
-  const tellRule = (at: number, { x, v, than, called, did: acted }: Mine, label = '', aimed = '') => {
+  const tellRule = (at: number, { x, v, than, called, did: acted, good }: Mine, label = '', aimed = '') => {
     const { name, how } = names.find((y) => y.id === x.id)!;
     const [of] = subjectsOf(game, x);
-    const aim = aimed || (v.wish ? sayWished(game, life, v.wish) : v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose).replace(/ without it\./, than ? ` ${than}.` : '$&') : '');
+    const aim = aimed || (v.wish ? (than ? `${capital(sayMuch(game, v.wish)).replace(/(, by \d+)$/, '$1,')} than ${than}.` : sayWished(game, life, v.wish)) : v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose).replace(/ without it\./, than ? ` ${than}.` : '$&') : '');
     // Where there is no room for what is clear nobody is told that it goes either way: behind the line it says what is.
     const worth = asked?.did[x.id] && !v.wish && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v) : '';
     // No number is cut off by a long name.
     if (label) {
-      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? ''}`, label, { v, called, did: acted }, aim, v.wish && sayMuch(game, v.wish)));
+      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? ''}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish)));
       return;
     }
     const [short, did] = [`You ${didTo(name, how)}.`, sayRule(name, how, asked && (asked.called[x.id] ?? 0), asked?.did[x.id]).replace(/\.$/, '')];
@@ -235,7 +237,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** The best and the worst of several, once each of them is known. */
   const choose = (hand?: Hand | null, many = '') => {
     const all = ofMine();
-    if (chosen || lines.length === 0 || all.length < mine.length + others.length) return;
+    if (chosen || lines.length === 0 || all.length < mine.length + older.length) return;
     chosen = true;
     if (!several) {
       const one = all.find(({ x }) => x.id === top?.id);
@@ -245,8 +247,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       return listOthers();
     }
     // The one that was changed last has a line of its own already.
-    const those = clear ? all.filter((m) => m.x.id !== top!.id) : all;
-    const { best, worst } = extremes(asked ? those : those.map((m) => ({ ...m, did: 1 })), hand);
+    const those = (clear ? all.filter((m) => m.x.id !== top!.id) : all).map((m) => (asked ? m : { ...m, did: 1 }));
+    const { best, worst } = extremes(those, hand);
     // What went most wrong has been told by its name already.
     const bad = worst && !but().includes(worst.x.id) ? worst : undefined;
     const aimed = (m: Mine) => (hand && !m.v.wish && m.x.id === hand.h.id ? sayHeadsFor(hand, many) : '');
@@ -275,13 +277,12 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
         lastLine!.tell(sayLast(top!.name, clear, cameTo(game, clear, without, through.was), lent));
       }
       for (const x of mine) yield* judgeOne(game, session, life.habits, x);
-      for (const { x, than } of others) {
+      for (const { x, than, how } of older) {
         const v = yield* worthOfChange(game, session, x, seconds);
-        const isOn = x.on && left.habits.includes(x);
-        changes.set(x.id, { x, v, than, called: asked?.called[x.id] ?? 0, did: isOn && asked ? asked.did[x.id] ?? 0 : 1, good: isGood(game, v) });
+        changes.set(x.id, { x, v, than, called: asked?.called[x.id] ?? 0, did: asked && !WAS[how] ? asked.did[x.id] ?? 0 : 1, good: isGood(game, v) });
       }
-      // Nobody is called the worst here and told to be kept on the page of habits.
-      for (let worst = extremes(ofMine(), hand).worst; worst && doesHarm(worst.v) && !inFull.has(worst.x.id); worst = extremes(ofMine(), hand).worst) inFull.set(worst.x.id, yield* judgeWhole(game, session, life.habits, worst.x));
+      // Of a change as many nights have been asked already. Nobody is called the worst here and told to be kept on the page of habits.
+      for (let worst = extremes(ofMine(), hand).worst; worst && !worst.than && doesHarm(worst.v) && !inFull.has(worst.x.id); worst = extremes(ofMine(), hand).worst) inFull.set(worst.x.id, yield* judgeWhole(game, session, life.habits, worst.x));
       choose(hand, many);
     },
     /** What is known of the night alone. */

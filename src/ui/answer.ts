@@ -226,5 +226,5 @@ export function sayMost(game: Game, life: Life, most: Most): string {
   const when = !wakes && life.habits.some((x) => `“${nameIn(game, life, x)}”` === name) ? `, ${sayWhen(game, draft.when, life).replace(/^W/, 'w')}` : '';
   const what = there ? `something that can be done in the ${game.pastimes.get(placeOf(there))!.name}` : wakes ? `${name} awake` : `a new habit, ${name}${when}`;
   const old = wakes && life.habits.find((x) => x.id === draft.id);
-  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}. ${old ? sayGivers(game, life, giversIn(game, life, [old])) : had}`.trim();
+  return [`${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}.`, had, old && sayGivers(game, life, giversIn(game, life, [old]))].filter(Boolean).join(' ');
 }
