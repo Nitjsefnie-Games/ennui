@@ -75,7 +75,7 @@
 .nextdoor.scant[data-is$='writing'] .told { flex: 0 1 auto; min-height: 44px; }
 .nextdoor.scant[data-is$='writing'] .told .reads { overflow: hidden auto; }
 .nextdoor.scant[data-is$='writing'] .line.line { height: 38px; }
-.nextdoor.scant .papered { flex: 0 1 auto; min-height: 0; overflow: hidden auto; padding: 3px 5px; scrollbar-width: none; }
+.nextdoor.scant .papered { grid-auto-rows: max-content; flex: 0 1 auto; min-height: 0; overflow: hidden auto; padding: 3px 5px; scrollbar-width: none; }
 #game .nextdoor > .goes-on > :is(.over, .under) { position: static; flex: none; align-self: end; margin: 2px 4px 0; min-height: 26px; }
 .nextdoor.folded-eves .eve { max-height: none; }
 .nextdoor.folded-eves .eve:not(.turned) { display: none; }
@@ -118,7 +118,9 @@
 /* The way back is in sight however much there is to read. */
 .nextdoor .meant button { position: sticky; bottom: 0; width: 100%; min-height: 44px; margin-top: 8px; }
 .nextdoor .meant { padding-bottom: 0; }
-.nextdoor .pinned .asks { display: inline; padding: 0; border: 0; background: none; line-height: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+/* As high as its line and no more, or what is said of the card has no room above it. It can be pressed a little beside it. */
+.nextdoor .pinned .asks::after { content: '' / ''; position: absolute; inset: -5px 0; }
+.nextdoor .pinned .asks { position: relative; display: inline; min-height: 0; padding: 0; border: 0; background: none; line-height: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 .nextdoor .pinned .asks s { color: var(--red); }
 
 .nextdoor .papered { flex: none; display: flex; flex-direction: column; gap: 6px; }
@@ -175,7 +177,8 @@
 .nextdoor[data-is='mine'] .acts .go:not([aria-disabled='true']) { background: var(--cream); border-color: var(--edge); color: var(--plum); font-weight: 400; }
 /* On a short screen what can be had beside waits for the page that has room for it, and tonight comes first. */
 @media (max-height: 720px) {
-  .nextdoor[data-is='over'] .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
+  /* What is said is read whole, and the cards below it say how many of them there are. */
+  .nextdoor:is([data-is='over'], [data-is='mine quiet']) .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
   [data-pastime='understudy']:has(.nextdoor[data-is='before'], .nextdoor[data-is='over']) > :is(.offers, .bar) { display: none; }
   .nextdoor[data-is='before'] .eve.tonight { flex-grow: 1.6; }
   .nextdoor[data-is='before'] .papered { gap: 5px 8px; grid-auto-flow: dense; }

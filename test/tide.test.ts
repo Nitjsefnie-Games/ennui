@@ -5,7 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
-import { drawn, lapse } from '../src/pastimes/tide/chart.ts';
+import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
 import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
 
@@ -362,6 +362,22 @@ test('a finger takes in the squares it is drawn over, lets go of them on its way
   expect(far).toEqual([at(2), at(3), at(4)]);
   expect(drawn(far, at(6), at(3), can)).toEqual([at(2), at(3)]);
   expect(drawn(first, at(2), at(3) + W, can)).toEqual([at(2), at(3) + W]);
+});
+
+test('the name of a place lies over nobody and over no other name, and stays where it was for as long as it can', () => {
+  const [size, chart] = [20, [200, 200] as const];
+  const name = (at: readonly [number, number], taken: readonly Box[], was?: number) => beside(at, [50, 10], size, taken, chart, was);
+  const heron: Box = [90, 70, 20, 28];
+  const free = name([100, 100], [])!;
+  expect(free.way).toBe(0);
+  const other = name([100, 100], [heron])!;
+  expect(other.way).not.toBe(0);
+  // It has gone, and the name does not hop back.
+  expect(name([100, 100], [], other.way)).toEqual(other);
+  expect(name([100, 100], [heron, other.box])!.way).not.toBe(other.way);
+  // At the edge all of it is still on the chart, and where everything is taken it is not written.
+  for (const at of [[2, 2], [198, 198], [2, 198]] as const) { const [x, y, wide, high] = name(at, [])!.box; expect(Math.min(x, y, 200 - x - wide, 200 - y - high)).toBeGreaterThanOrEqual(0); }
+  expect(name([100, 100], [[0, 0, 200, 200]])).toBeUndefined();
 });
 
 test('nothing on the chart is drawn further off by a frame that comes before the last one', () => {

@@ -163,6 +163,13 @@
 [data-pastime='skirmish'] .choices [aria-pressed='true'] { background: #f2c14e; }
 [data-pastime='skirmish'] .nights { display: flex; min-height: 50px; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
 [data-pastime='skirmish'] .nights button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 10px 2px 6px; font-size: 0.85rem; background: #f4ecd8; border: 1px solid var(--edge); border-radius: 3px; }
+/* On a phone two are whole, and of the third no more than its picture: no name is cut in two, and it is plain that there are more. */
+@media (max-width: 40rem) {
+  [data-pastime='skirmish'] .nights { scroll-snap-type: x proximity; }
+  [data-pastime='skirmish'] .nights button { flex: 1 0 calc(50% - 25px); min-width: 0; width: calc(50% - 25px); scroll-snap-align: start; gap: 5px; padding: 0 5px 0 4px; font-size: 0.78rem; line-height: 1.1; text-align: left; }
+  [data-pastime='skirmish'] .nights button > * { flex: none; }
+  [data-pastime='skirmish'] .nights button > span { flex: 1; min-width: 0; }
+}
 [data-pastime='skirmish'] .nights [aria-pressed='true'] { border: 2px solid var(--light); }
 [data-pastime='skirmish'] .nights .flag { width: 15px; height: 18px; }
 [data-pastime='skirmish'] .nights .flag .emblem { fill: var(--night); }

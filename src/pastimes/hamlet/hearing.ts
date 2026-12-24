@@ -42,9 +42,10 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
   const sides = [h('div', { class: 'hold' }), h('div', { class: 'hold' })] as const;
   const middle = h('div', { class: 'between', 'aria-hidden': 'true' });
   middle.innerHTML = `<i class="flame"></i><svg viewBox="8 18 28 43"><path fill-rule="evenodd" d="${PAIL}"/></svg>`;
-  const spoken = h('div', { class: 'spoken', role: 'status' });
+  const spoken = h('div', { id: 'told-of-it', class: 'spoken', role: 'status' });
   const answers = h('div', { class: 'choice' });
-  const el = h('div', { class: 'matter', hidden: true, 'data-still': true }, hour, h('div', { class: 'both' }, sides[0], middle, sides[1]), spoken, answers);
+  // The focus goes to an answer, and whoever hears the page is to hear first what it is an answer to.
+  const el = h('div', { class: 'matter', role: 'group', 'aria-label': 'The matter of the bucket', 'aria-describedby': spoken.id, hidden: true, 'data-still': true }, hour, h('div', { class: 'both' }, sides[0], middle, sides[1]), spoken, answers);
   let said = '';
   /** Somebody has been asked, and has heard the last of it. */
   let asked = false;

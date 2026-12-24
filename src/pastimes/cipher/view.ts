@@ -2,7 +2,7 @@ import { hingesIn, HOLDS, scratches } from './latch.ts';
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
-import { beyond } from '../../ui/beyond.ts';
+import { beyond, wholeRows } from '../../ui/beyond.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { minutes } from '../wants.ts';
@@ -425,6 +425,7 @@ export const cipherView: View = {
         const side = h('div', { class: 'side' }, ...((page === 'wall' && !word) ? [bookPage(s)] : [wallPage(s), bookPage(s)]).map((x) => (x.classList.add('side'), x)));
         const more = main.classList.contains('stone-page') ? beyond(main, () => [...main.querySelectorAll('.stone, summary, .shelf, .nail')].filter((x) => !x.matches('details:not([open]) :not(summary)'))) : undefined;
         root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.filter(([id]) => shows(s, id)).map(tab)), more?.el ?? main, side);
+        if (under) wholeRows(main)(main);
         places.set(before, scroll);
         // Whoever has written a word goes on where they were.
         if (here === before || before.startsWith(`${page} s`)) main.scrollTop = (places.get(here) ?? 0) + (under && lay > 0 && scraps() > 0 ? scraps() - lay : 0);
