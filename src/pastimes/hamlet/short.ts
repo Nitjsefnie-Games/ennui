@@ -58,7 +58,8 @@ export function starves(s: Hamlet, light: number, bleak: number): Person | undef
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
   const told = faster(s);
-  if (!goesShort(o)) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
+  // Whatever has been said about it stands under this, so it says until when nobody has to.
+  if (!goesShort(o)) return 'Nobody goes without for as long as what comes in is enough for the day, but nobody has a child either.';
   if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
   if (patient(s) > 0) return `Nobody goes without yet. They wait ${NUMBER[patient(s)]} ${patient(s) === 1 ? 'day' : 'days'} more to be told who. Nobody has a child.`;
   const p = told ?? eldest(s)!;

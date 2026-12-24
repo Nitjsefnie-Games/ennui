@@ -1,4 +1,5 @@
-import { BARN, custom, folk, goatAt, hands, isAble, MUSHROOMS, soilSay, spelt, THIN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { asked } from './bucket.ts';
+import { BARN, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -37,6 +38,40 @@ export function table(s: Hamlet, light = 700): Table {
   const inWood = Math.min(full, Math.floor(forage / 10));
   return { full, mouths, field: full - inWood, wood: inWood, barn: winter < year };
 }
+/** The soil of the next year but one, if everybody stays where they are: what it is on average while something grows, and when that year is over. It has worn out by then, or has come back. */
+function soon(s: Hamlet): { soil: number; ends: number } {
+  const [plain, holy] = [hands(s, 1).farmers, hands(s, 0).farmers];
+  let [soil, sum] = [s.soil, 0];
+  for (let day = s.day + 1; day <= s.day + 2 * YEAR; day++) {
+    const winter = season(day) === 3;
+    if (day > s.day + YEAR && !winter) sum += soil;
+    soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, day % 6 === 0 ? holy : plain)));
+  }
+  return { soil: Math.floor(sum / (YEAR - SNOW)), ends: soil };
+}
+/** How many are fed by then. */
+export const later = (s: Hamlet, light?: number): Table => table({ ...s, soil: soon(s).soil }, light);
+/** The village with somebody somewhere else, to see what would come of it. */
+export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => ({ ...s, people: s.people.map((p) => (who.includes(p) ? { ...p, at } : p)) });
+/** What can be done about a soil that goes: so many from the Field to the Wood, and it comes back, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
+export function ways(s: Hamlet, light?: number): { n: number; to: 'wood' | 'field'; full: number }[] {
+  const { full, mouths } = later(s, light);
+  const could = (to: 'wood' | 'field') => s.people.filter((p) => (to === 'wood' ? p.at === 'field' : p.at !== 'field') && isAble(s, p) && !rooted(p) && mayStand(s, p, to));
+  const [less, more] = [could('wood'), could('field')];
+  const rest = less.findIndex((_, i) => soon(moved(s, less.slice(0, i + 1), 'wood')).ends >= s.soil) + 1;
+  let [n, most] = [0, full];
+  for (let i = 1; i <= more.length && most < mouths; i++) {
+    const x = later(moved(s, more.slice(0, i), 'field'), light).full;
+    if (x > most) [n, most] = [i, x];
+  }
+  return [...(rest > 0 ? [{ n: rest, to: 'wood' as const, full: later(moved(s, less.slice(0, rest), 'wood'), light).full }] : []), ...(n > 0 ? [{ n, to: 'field' as const, full: most }] : [])];
+}
+/** Whether the bowls are put out without anybody having asked, the first time that the soil goes: some would stay empty over it, and nothing else has to be said first. */
+export const wears = (s: Hamlet, light?: number): boolean => s.laid === 0 && s.soil < THIN && s.day >= COUNTED && season(s.day) !== 3 && s.choice === '' && s.waits === '' && !asked(s)
+  && later(s, light).full < Math.min(s.people.length, table(s, light).full);
+/** From this day on there are so many of them that it says something how many. */
+export const COUNTED = 11;
+
 /** How many bowls stay empty. */
 export const empty = (s: Hamlet, light?: number): number => { const { full, mouths } = table(s, light); return Math.max(0, mouths - full); };
 
@@ -57,6 +92,14 @@ export function without(s: Hamlet, light?: number): Set<Person> {
 export function laid(s: Hamlet, light?: number): [string, string] {
   const { full, mouths, field, wood, barn } = table(s, light);
   const [n, over] = [spelt, full - mouths];
+  const next = later(s, light).full;
+  // Where it is not going to stay like that, what it comes to is said, and what there is to be done about it.
+  if (next < full) {
+    const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
+    const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
+    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
+      next < mouths ? ways(s, light).map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
+  }
   const first = full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'
     : over < 0 ? `As they stand now ${full === 1 ? 'one bowl is' : `${n(full)} bowls are`} filled, year in, year out, and ${over === -1 ? 'one stays' : `${n(-over)} stay`} empty.`
       : over === 0 ? 'As they stand now every bowl is filled, year in, year out, and none is over for a child.'
@@ -68,8 +111,10 @@ export function laid(s: Hamlet, light?: number): [string, string] {
   const less = field === 0 || barn ? '' : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and that is half of what it would be.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. If it were black, they would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
   return [first, `${by}.${less}${barn && over < 2 ? ' It would be more, but no more than that fits into the barn, and the winter is eaten out of it.' : ''}`];
 }
+/** Whether there were a good many more of them not long ago. */
+export const isFewer = (s: Hamlet): boolean => folk(s) * 4 <= s.most.n * 3 && s.most.n > 4;
 /** How many there are, for whoever looks, and how many there were not long ago where that was many more, unless something else has to be read there (`brief`). */
 export function heads(s: Hamlet, brief = false): string {
-  const [n, big] = [folk(s), spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())];
-  return !brief && n * 4 <= s.most.n * 3 && s.most.n > 4 ? `${big} of them, and there were ${spelt(s.most.n)}` : `${big} of them`;
+  const big = spelt(folk(s)).replace(/^./, (x) => x.toUpperCase());
+  return !brief && isFewer(s) ? `${big} of them, and there were ${spelt(s.most.n)}` : `${big} of them`;
 }
