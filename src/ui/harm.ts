@@ -1,14 +1,13 @@
 import { setBack } from '../core/again.ts';
 import { newStory } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import { waitsLike } from '../core/habits.ts';
 import { takers, type Taker } from '../core/harm.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import type { Stretch } from './minutes.ts';
-import { nameIn, sayTime, sayWhen } from './words.ts';
+import { nameIn, sayTime } from './words.ts';
 
-/** So many are named, and the others counted. */
-const NAMED = 3;
+/** So many are named, in no more than so many letters but for the first, and the others counted. */
+const [NAMED, LETTERS] = [3, 110];
 /** Seconds for which a place has to have been without a lack before it is news again. */
 const WELL = 120;
 
@@ -111,16 +110,12 @@ export class Harms {
 
 const COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
-/** What it is called there: by what it waits for, which is short and is why it is good, or by its name where another one in force waits for the same. */
-const called = (game: Game, life: Life, { h: x }: Taker): string =>
-  (life.habits.some((y) => y.on && y.id !== x.id && waitsLike(y, x)) ? nameIn(game, life, x) : sayWhen(game, x.when, life));
-
 /** The sentence after what is lacking: how many had a hand in it, those that are named, by their numbers, and how many more there are. */
 export function sayBrought(game: Game, life: Life, { all }: Harm): { how: string; named: { id: number; say: string }[]; more: number } {
-  return {
-    how: `${COUNT[all.length] ?? 'Many'} of your habits had a hand in it:`, more: Math.max(0, all.length - NAMED),
-    named: all.slice(0, NAMED).map((x) => ({ id: x.h.id, say: `“${called(game, life, x)}”` })),
-  };
+  let room = LETTERS;
+  const said = all.slice(0, NAMED).map(({ h }) => ({ id: h.id, say: `“${nameIn(game, life, h)}”` }));
+  const named = said.filter(({ say }, i) => (room -= say.length) >= 0 || i === 0);
+  return { how: `${COUNT[all.length] ?? 'Many'} of your habits had a hand in it:`, named, more: all.length - named.length };
 }
 
 /** What one of them did, for whoever has come to it from there. */
