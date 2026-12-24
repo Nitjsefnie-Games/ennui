@@ -2316,7 +2316,10 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => session.keep());
 
 // What nobody had read when the page was closed waits there still.
-for (const t of session.waits) kept.keeps(t);
+for (const t of session.waits) {
+  kept.keeps(t);
+  if (helpAt(t) !== undefined) helpable.add(t);
+}
 waiting.push(...session.waits);
 function tick() {
   holds();
