@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { changed } from '../src/core/evening.ts';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { write } from '../src/core/save.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { bestFor, mostOf, sayAnswer, sayMost, type Answer } from '../src/ui/answer.ts';
+import { bestFor, ifWoken, mostOf, sayAnswer, sayMost, type Answer } from '../src/ui/answer.ts';
 import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
@@ -120,6 +120,10 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ then: 0 })).toBe('Better by about 5 most nights without it, and none of this.');
   expect(say({ then: 15 })).toBe('Better by about 5 most nights without it, and this 15 times, not 28.');
   expect(say({ then: 30 })).toBe('Better by about 5 most nights without it, but this 30 times, not 28.');
+  // What is done for a wish says what it costs, where that is worth a word.
+  const people = { of: { p: 'hamlet', key: 'x' }, part: 'people', was: 9, now: 11, differs: true, steady: true, never: false, way: 1 as const, by: 2 };
+  expect(say({ wish: people, costs: 150 })).toBe('On most nights 2 more people, without it, but all in all worse by 15.');
+  expect(say({ wish: people, costs: 4 })).toBe('On most nights 2 more people, without it.');
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
   expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. That is the price of it: most nights are better with “Cup a hand round it” all the same, by about 9.');
   expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('“The one it is about” would have done something, and most nights are no better for it.');
@@ -214,4 +218,30 @@ test('where nothing helps against the worst the one thing to do is what helps mo
   // What does something for what is wanted comes before any number.
   const wish = { of: { p: 'hamlet', key: '' }, part: 'people', way: 1 as const, by: 1, was: 9, now: 10 } as unknown as NonNullable<Verdict['gains']>;
   expect(most([a, b], [{ draft, by: 0, wish }])).toMatchObject({ wish });
+});
+
+/** Somebody who feeds the candle at each draught, with whoever would hold a hand round it at rest, on the morning after. */
+function drowned(): { session: Session; feeds: Habit; hand: Habit } {
+  const does = (id: number, when: string, key: string, on = true): Habit => ({ ...fresh({ name: key, when: { p: 'ember', key: when }, ifs: [], dos: [{ p: 'ember', key, args: {} }] }, id, 0), on });
+  const life = playsWell(game, game.begin(4), 1500);
+  const [feeds, hand] = [does(901, 'draught', 'feed'), does(902, 'draught', 'shield', false)];
+  const session = page(undefined, write({ wall: 1e12, life: { ...life, nextHabit: 910, habits: [does(900, 'dark', 'light'), feeds, hand, does(903, 'low', 'feed'), does(904, 'smoke', 'trim')] } }));
+  sleep(session);
+  return { session, feeds, hand };
+}
+test('what is offered against a trouble leaves less of it, and is found again once another habit is another one', () => {
+  const { session, feeds, hand } = drowned();
+  const kinds = ['ember.blown', 'ember.drowned'];
+  const ask = () => first(session, (book) => bestFor(game, session, book, session.life.habits.find((x) => x.id === feeds.id)!, kinds));
+  const answer = ask();
+  expect(answer.word).not.toBe('leave');
+  expect(answer.then).toBeLessThan(answer.was);
+  session.send({ do: 'rest', id: 904, on: false });
+  const again = ask();
+  expect(again.word).not.toBe('leave');
+  expect(again.then).toBeLessThan(again.was);
+  // With the hand awake it is put out less often, and nothing is said of that where it makes no difference to the thing.
+  const run = (of: readonly string[]) => { const work = ifWoken(game, session, hand, of); for (;;) { const { done, value } = work.next(); if (done) return value; } };
+  expect(run(['ember.blown'])).toBeGreaterThanOrEqual(0);
+  expect(run(['ember.nothing'])).toBeUndefined();
 });

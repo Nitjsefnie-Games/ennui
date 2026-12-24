@@ -16,7 +16,7 @@ export interface Proof {
   by?: Suspect;
   /** It is what was done to that one in the evening, and it is held against the habit as it was before. */
   how?: How;
-  /** So many changes of the evening are behind it together, and none of them alone. */
+  /** So many changes of the evening are behind it together, and none of those that were asked about alone. */
   all?: number;
   /** How often it was, and how often it would have been without that one, or without the habit that was there. */
   was: number;
