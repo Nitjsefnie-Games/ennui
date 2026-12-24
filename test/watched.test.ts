@@ -167,7 +167,7 @@ class Part {
   readonly tag: string;
   kids: (Part | string)[] = [];
   readonly dataset: Record<string, string> = {};
-  readonly classList = { toggle() {}, add() {}, contains: () => false };
+  readonly classList = { toggle() {}, add() {}, remove() {}, contains: () => false };
   up: Part | undefined;
   root = false;
   constructor(tag: string) { this.tag = tag; }
