@@ -582,9 +582,9 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .nights-asked.brief td { height: 2.5em; line-height: 1.1; }
 .nights-asked.brief .came-of-it { min-height: 2.6em; font-size: 0.86rem; margin-top: 4px; }
 .asked:has(+ .editor) > .note { margin: 0; }
-.came-to { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.92rem; }
-.came-to .missed b { color: #f2a58e; }
-.came-to .met b { color: #e9c46a; }
+ul.came-to { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.92rem; }
+ul.came-to .missed b { color: #f2a58e; }
+ul.came-to .met b { color: #e9c46a; }
 .nights-asked td small { display: block; font-size: 0.68rem; font-weight: normal; opacity: 0.8; text-decoration: line-through; }
 .nights-asked td small:empty { display: none; }
 .nights-asked.all-met .came-of-it { color: #e9c46a; }
