@@ -59,6 +59,9 @@ function candle(life: Life): string {
 /** The stars in the window, across and down, and how bright each is. */
 const STARS = [[0.08, 0.2, 0.9], [0.16, 0.62, 0.5], [0.23, 0.36, 0.7], [0.31, 0.12, 0.4], [0.37, 0.78, 0.8], [0.42, 0.48, 0.5], [0.56, 0.22, 0.6], [0.61, 0.66, 0.9], [0.68, 0.4, 0.4], [0.74, 0.86, 0.5], [0.79, 0.15, 0.8], [0.85, 0.55, 0.6], [0.93, 0.34, 0.5], [0.91, 0.8, 0.7]] as const;
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Nothing here is waiting for you, except perhaps the wick.';
+
 export const emberView: View = {
   describe: (life) => candle(life) + (state(life).looking || !state(life).lit ? '' : seenOn(built(state(life)))),
   now: (life) => owing(state(life)) || candle(life),
@@ -87,6 +90,7 @@ export const emberView: View = {
       choices: all.map((what) => ({ args: { what }, say: `Burn ${IN_IT[what].say}`, note: IN_IT[what].note(s) })),
     }])];
   },
+  over: OVER,
   left(life) {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
@@ -97,7 +101,7 @@ export const emberView: View = {
     if (hall.open) return hall.plays === 0 ? 'They sit there on the wall, and look at your hands, as if something were going to come of them.' : 'Nothing here is waiting for you, except whoever has a chair down there.';
     const n = built(state(life));
     if (isDone(life, 'ember') && n > 0 && n < BURNS) return n >= FINISHED ? 'They have finished what they were putting up on the wall, and are waiting for something, and have not said for what.' : 'They are putting something up on the wall, and nobody down there will say what it is going to be.';
-    if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
+    if (isDone(life, 'ember')) return OVER;
     return state(life).met.shadow ? 'There is something on the wall that you have not seen to the end.' : 'You keep it burning, and that is not all there is to it.';
   },
 

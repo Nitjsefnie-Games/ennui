@@ -10,6 +10,9 @@ export const wordsIn = (text: string): string[] => text.toLowerCase().split(/[^\
 /** Whether each word that was written (`sought`) begins one of the text, or is several of one: “coughs” finds “cough”. */
 export const saysAll = (text: string, sought: readonly string[]): boolean => { const all = wordsIn(text); return sought.every((w) => all.some((x) => x.startsWith(w) || w === `${x}s`)); };
 
+/** A text sentence by sentence. What is said within it ends none. */
+export const sentencesOf = (text: string): string[] => text.match(/.+?(?:[.?!]”?(?= [\p{Lu}“]|$)|$)/gu)?.map((x) => x.trim()) ?? [];
+
 /** “Ember, Hamlet and Tide”. */
 export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 

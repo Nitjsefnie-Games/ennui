@@ -402,6 +402,9 @@ function weather(s: Hamlet): string {
   return `${now}. Snow in ${till === 1 ? 'a day' : `${till} days`}.`;
 }
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Nobody here is waiting to show you anything, and they get by.';
+
 export const hamletView: View = {
   describe(life) {
     const s = state(life);
@@ -451,9 +454,10 @@ export const hamletView: View = {
       put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by for that` },
     }] : [])];
   },
+  over: OVER,
   left(life) {
     const s = state(life);
-    if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
+    if (isDone(life, 'hamlet')) return OVER;
     if (s.memory.granted >= 3) return 'Somebody here has asked you for something, and has not had an answer.';
     if (s.way >= POST) return 'They have been as far as the post, and that was not the end of it.';
     return s.open.includes('edge') ? 'There is another light out there, and nobody from here has been as far as that.' : 'They get by, and not everything that can happen to them has happened.';

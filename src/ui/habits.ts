@@ -194,6 +194,8 @@ const [GATE, SHUT] = [' gate', ' shut'];
 const FEW = 4;
 /** So many new words are named, and the rest counted. */
 const SOME = 4;
+/** And on the key that begins one, which stands on the first screen. */
+const FEWER = 2;
 
 /** So many are named of those who take turns, beginning with the next. */
 const TURNS = 3;
@@ -268,14 +270,14 @@ function turns(game: Game, life: Life, habit: Habit, move: (before: number) => v
 /** So many are named of those that did harm. */
 const HARM = 3;
 
-/** What stands on the page of habits and is no habit: a night that somebody asks for, and whether there is still something to do for it, and whatever else leads somewhere from there. */
+/** What stands on the page of habits and is no habit: a night that somebody asks for, and whether there is still something to do for it, and whatever else leads somewhere from there, all of it in one line. */
 export interface Around {
   asked?: HTMLElement | undefined;
   open?: boolean;
-  others?: readonly HTMLElement[];
+  ways?: readonly HTMLElement[];
 }
 /** `own` is the pastime the player is looking at: what does something there comes first. With a `thing` it is only of those that have a hand in it. Of many the few that want something of the player come first, and all else is behind one door. */
-export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number, as?: HabitDraft) => void, several: (these?: readonly number[]) => void, thing?: Thing, { asked: night, open = false, others: entries = [] }: Around = {}): HTMLElement {
+export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number, as?: HabitDraft) => void, several: (these?: readonly number[]) => void, thing?: Thing, { asked: night, open = false, ways: some = [] }: Around = {}): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
@@ -345,6 +347,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** What is known of those who are at the door is found out before anything else: somebody is about to answer them. */
   const asked: Generator<void, void>[] = [];
   const beside = (x: HabitDraft, answers: Answers) => { const it = foretold(game, session, x, answers); if (it) asked.push(it.work); return it?.el; };
+  const ways = some.length > 0 && h('div', { class: 'ways' }, ...some);
   const visitors = callers(life).map((c, i) => h('article', { class: 'caller' },
     h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${times(c.done)}, in the life before.` : ''}${i === 0 ? ` ${sayLeaves(life)}` : ''}`),
     cards(game, life, c.draft, c.silent ? -1 : c.card),
@@ -571,7 +574,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       },
     },
     h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', under(life) === habit && h('small', { class: 'lost' }, 'The cat lies on it, and it does not get up.'), astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
-      : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}. ${sayHurdle(game, session, habit)}`), line)),
+      : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}.`, h('span', { class: 'hurdle' }, ` ${sayHurdle(game, session, habit)}`)), line)),
     more,
     athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
     last,
@@ -769,10 +772,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const fresh = words.length > SOME ? h('details', { class: 'new-words' }, h('summary', {}, `New words to write with: ${quote(words.slice(0, SOME))}, and ${words.length - SOME} more.`), h('p', {}, `${quote(words.slice(SOME))}.`))
     : words.length > 0 && h('p', { class: 'new-words' }, `New words to write with: ${quote(words)}.`);
   const free = `Trying it out is free. To keep it takes ${BLANK_COST} ennui, or less where it does something that you are tired of.`;
-  const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(game, life, own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, SOME))}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.` : free));
+  const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(game, life, own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, FEWER))}${words.length > FEWER ? `, and ${words.length - FEWER} more` : ''}.` : free));
   if (many) {
-    if (anew) first.append(anew);
-    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, ...entries, words.length > SOME && fresh, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
+    first.append(...[anew, ways].filter((x) => x !== false));
+    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, words.length > FEWER && fresh, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
   }
   page.append(...[
     // Whoever has seen the dot on the button comes for these. Of many habits they stand with the way to write one.
@@ -784,7 +787,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         h('span', { class: 'note' }, x.done === 0 ? 'You never had it do this.' : `You had it do this ${times(x.done)}.`))))),
     ...visitors,
     ...(many ? [first, gate]
-      : [night, ...entries, asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }), gone, aloud,
+      : [night, ways, asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
         ...notes, judges && h('p', { class: 'note' }, SCALE)]),

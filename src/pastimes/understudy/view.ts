@@ -70,6 +70,9 @@ interface Strip {
 /** On how much of their book they try a card in their own hand, by how often it has fooled them lately. */
 const DOUBTED = ['nothing', 'the last evening', 'the last two evenings', 'every evening'] as const;
 
+/** What is said of it where nothing waits here any more. */
+const OVER = 'Nothing next door is waiting for you, except whoever lives there.';
+
 export const understudyView: View = {
   ownControls: true,
   describe(life) {
@@ -87,11 +90,12 @@ export const understudyView: View = {
     'Next door nobody has noticed.',
     'Next door somebody has stopped to listen. It was nothing.',
   ],
+  over: OVER,
   left(life) {
     const s = state(life);
     if (s.own && !s.own.done) return 'Somebody has been at one of your own cards, and they have not said at which.';
     if (s.folk.sat) return s.folk.sat.who === YOU && s.folk.sat.open === 0 ? 'The last pages of their book are glued together, and nobody will say why.' : 'Somebody has sat with their candle, and nobody has written down who.';
-    if (isDone(life, 'understudy')) return 'Nothing next door is waiting for you, except whoever lives there.';
+    if (isDone(life, 'understudy')) return OVER;
     if (s.end > 0) return 'Something next door is done on purpose, and nobody has asked them about it.';
     return s.written > 0 ? 'They are writing cards of their own next door, and have not come to an end with it.' : 'They have your cards next door, and somebody ought to see how long that goes well.';
   },

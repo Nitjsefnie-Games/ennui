@@ -33,13 +33,14 @@ import { ASLEEP, foretoldAlone, NOT_YET, sayWake } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
-import { knowsNames, wondersAt } from './left.ts';
+import { knowsNames, sayOver, wondersAt } from './left.ts';
 import { findBetter, sayFound } from './nobody.ts';
 import { called, Nothing } from './nothing.ts';
 import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { handsIn, isKnown, sayHand as sayHandIn, type Thing } from './many.ts';
 import { isStill, justNow } from './justnow.ts';
+import { bestOf } from './older.ts';
 import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
@@ -56,7 +57,7 @@ import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
-import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/telling.ts';
+import { before, forGood, isFound, nightsBefore, tellingOf, type Line } from '../twists/telling.ts';
 import { foretoldOf, type How } from '../twists/foretold.ts';
 import { spoilt } from './spoilt.ts';
 import { Nights, type Place } from './tasks.ts';
@@ -87,6 +88,7 @@ const voice = h('div', { class: 'voice', role: 'log', 'aria-live': 'polite', 'ar
 const bar = h('div', { class: 'bar', role: 'group', 'aria-label': 'What you can do' });
 const tabs = h('nav', { class: 'tabs', 'aria-label': 'Pastimes' });
 const mood = h('button', { class: 'mood', 'aria-haspopup': 'dialog', onclick: () => showEnnui() }, '', h('small', { class: 'gain', hidden: true }));
+const chronicleButton = h('button', { onclick: () => showStory() }, 'Chronicle');
 const habitsButton = h('button', { onclick: () => { foldUp(); showHabits(); } }, 'Habits');
 /** Whoever waits for an answer on another page, with how long yet. It has its place beside the number on every page, and leads there. */
 const calling = h('button', { class: 'awaits', hidden: true, onclick: () => { const x = caller; if (x) { if (x.want === undefined) goTo(x.p, x.at); else leadTo(x.p, x.want); } } });
@@ -95,7 +97,7 @@ const cat = catKey(() => open('The cat', catSheet(game, session.life, shown, (in
 const callsAloud = h('p', { class: 'unseen', role: 'status' });
 const top = h('header', {}, tabs, cat.el, calling, callsAloud, mood,
   habitsButton,
-  h('button', { onclick: () => showStory() }, 'Chronicle'),
+  chronicleButton,
   speaker.button,
   h('button', { 'aria-label': 'Keep, move or end this life', onclick: () => showLife() }, '⋯'));
 const sheet = h('dialog', { class: 'sheet' });
@@ -236,11 +238,18 @@ function show(id: string, about?: string) {
   drawn = '';
 }
 
+/** The page of which they have been told that nothing waits there any more: that is said once for all that are like it. */
+let atRest: string | undefined;
 /** Whoever presses the name of the page they are on wants to know what is still open there. */
 function askName(id: string) {
   // What a night has left here is told as well, one thing at each press.
   const stays = staysIn(session.life, game.pastimes, id);
-  const text = [pages[id]!.left?.(session.life), stays[(session.said.names ?? 0) % Math.max(1, stays.length)]].filter(Boolean).join(' ');
+  const say = (p: string) => pages[p]!.left?.(session.life);
+  const isAtRest = (p: string) => !!pages[p]!.over && say(p) === pages[p]!.over;
+  const stay = stays[(session.said.names ?? 0) % Math.max(1, stays.length)] ?? '';
+  if (isAtRest(id)) atRest ??= id;
+  const left = isAtRest(id) ? sayOver(pages[id]!.over!, opened(session.life).filter((p) => p !== id && isAtRest(p)).length, atRest !== id, stay !== '') : say(id);
+  const text = [left, stay].filter(Boolean).join(' ');
   if (!text) return;
   session.saying('names');
   hush();
@@ -607,6 +616,7 @@ function refresh() {
   mood.classList.toggle('counts', eager);
   mood.setAttribute('aria-label', `Ennui ${life.ennui}${more ? ', and something to want' : ''}${eager ? ', and what is new counts' : ''}`);
   mood.hidden = life.ennui === 0 && life.habits.length === 0;
+  if (chronicleButton.classList.toggle('fresh', missed.isGrave) !== !!chronicleButton.firstElementChild) chronicleButton.replaceChildren('Chronicle', missed.isGrave ? h('span', { class: 'unseen' }, ', something you may have missed') : '');
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
   // How many there are, and nothing of their cards before there is hardly room for another one.
@@ -1244,14 +1254,12 @@ function putBack({ row, y = 0 }: Place): void {
 function showHabits(at = 0) {
   looked = session.life.now;
   const redraw = () => { showHabits(sheet.scrollTop); refresh(); };
-  const [task, entry] = [tasksOf(session.life), nights.entry()];
-  const asked = entry && task?.now ? entry.firstElementChild as HTMLElement : undefined;
-  const others = [entry, mine.entry(), tellers.entry()].filter((x) => x !== false);
-  asked?.remove();
+  const asked = nights.entry() || undefined;
+  const ways = [...nights.ways(), mine.way(), tellers.way()].filter((x) => x !== false);
   open('Habits', h('div', {}, habitList(game, session, shown, redraw, (habit, mark, as) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
-  }, (these) => showTogether(undefined, these), undefined, { asked, open: !task?.slate.lent, others }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session))));
+  }, (these) => showTogether(undefined, these), undefined, { asked, open: !tasksOf(session.life)?.slate.lent, ways }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session))));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
@@ -1668,22 +1676,22 @@ interface Remedy {
   none(...ways: string[]): void;
 }
 /** What there is to do about something, in a sentence that is read, and under it the button that does it. It is found out while the sheet is read, and has its room from the beginning. */
-function remedy(waits: string): Remedy {
+function remedy(waits: string, row: string): Remedy {
   let [go, soon] = [() => {}, 0];
   const say = h('p', { role: 'status' }, waits);
   const key = h('button', { class: 'main', onclick: () => go() });
-  const row = h('div', { class: 'row waits' }, key);
+  const keys = h('div', { class: 'row waits' }, key);
   const tell = (ways: readonly string[]) => { say.textContent = quoted(ways.find((x) => x.length <= FOUR) ?? ways.at(-1)!); clearTimeout(soon); };
-  return { el: h('div', { class: 'remedy' }, say, row), tell(ways, name, press) {
+  return { el: h('div', { class: 'remedy', 'data-row': row }, say, keys), tell(ways, name, press) {
     tell(ways);
     [go, key.textContent, key.disabled] = [press, name, true];
-    row.classList.remove('waits');
-    row.hidden = false;
+    keys.classList.remove('waits');
+    keys.hidden = false;
     // What has only just come under a finger is not what it meant to press.
     soon = window.setTimeout(() => { key.disabled = false; }, UNSEEN);
   }, none(...ways) {
     tell(ways);
-    row.hidden = true;
+    keys.hidden = true;
   } };
 }
 /** Whose doing the worst of it was, and what there is to do about it, which takes a moment to find: `ask` is given the habit, and says whether what it hears is told on the key for the one thing, or whether something else might help more. */
@@ -1777,8 +1785,8 @@ function wereRight(to: number, back: () => void): HTMLElement | false {
     `. Nobody was there to be bored by it. That is ${last!.all.length * PAYS} ennui, now that you are.`);
 }
 
-/** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. */
-function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = [], lacks: readonly { p: string; say: string }[] = []): HTMLElement {
+/** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. What somebody had asked for is told in full until they have `read` it. */
+function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = [], lacks: readonly { p: string; say: string }[] = [], read = true): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => stoppedIn(x, story);
   // One that has opened since was not there to tell of.
@@ -1792,15 +1800,17 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
   /** What there is to do about that, and what else helps, which stands by itself: what is said under a trouble is about whoever has caused it. */
-  const [thing, other] = [remedy('The page looks for what would have helped.'), remedy('The page looks for what helps most nights most.')];
+  const [thing, other] = [remedy('The page looks for what would have helped.', 'against'), remedy('The page looks for what helps most nights most.', 'else')];
   /** What a press does at once is said where it was, with the way back, on the same sheet laid out anew: all else on it goes by that. */
   const does = (at: 'against' | 'else') => (say: string, key: string, input: Input, undo: Input) => () => {
     session.send(input);
     done = { night: story.to, at, say, key, undo, back: () => { done = undefined; session.send(undo); refresh(); back(); } };
     refresh();
-    const top = sheet.scrollTop;
+    const place = where((at === 'against' ? thing : other).el);
     back();
-    sheet.scrollTop = top;
+    sheet.scrollTop = place.at;
+    // What has been read by then is a line, and takes less room above it.
+    putBack(place);
   };
   /** The habit that the other one is about. */
   let about: number | undefined;
@@ -1822,7 +1832,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** What has only just been done here, and by which of the two. */
   const just = done?.night === story.to && isStill(game, session.life, done.undo) ? done : undefined;
   const against = !!blame && (!!blame.ask || !!blame.prove || just?.at === 'against');
-  const asked = story === night && nights.morning(story.to, back);
+  const asked = story === night && nights.morning(story.to, back, read);
   // What was lent has its line where it is said what went wrong, if anything did.
   const lent = asked && asked.lent;
   if (lent && !worst && lacks.length === 0) asked.el.append(lent);
@@ -1985,7 +1995,7 @@ const unnamed = () => isFound(tellingOf(session.life));
 /** So many things that have just gone wrong are told of. */
 const JUST_NOW = 3;
 /** What has gone wrong in the last few minutes, for as long as it can still be asked what another habit would have made of it. */
-function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
+function tellJustNow(back: () => void): { tale?: Tale | undefined; el: HTMLElement }[] {
   const { life } = session;
   return matters(game, session).flatMap((matter) => {
     const { tale, call } = matter;
@@ -1996,25 +2006,29 @@ function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
     const last = habit?.calls.findLast((c) => c.card > 0)?.card;
     if (call && habit && !last) return [];
     // Where it had better rest on that is all there is to say, and no key says anything else.
-    const wake = rests && waking(rests, showStory);
+    const wake = rests && waking(rests, back);
     return [{ tale, rests: !!rests, el: h('article', {}, h('p', {}, !!tale && tale.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), tale ? sayHere(tale) : sayMatter(game, life, matter)),
-      tale ? tellBehind(tale, life.story, showStory, undefined, matter)
-        : habit ? behind(habit, last!, `“${nameIn(game, life, habit)}” ${last! <= habit.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, showStory, undefined, undefined, matter)
+      tale ? tellBehind(tale, life.story, back, undefined, matter)
+        : habit ? behind(habit, last!, `“${nameIn(game, life, habit)}” ${last! <= habit.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, undefined, undefined, matter)
           : rests ? h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” does something about it, and is resting.`), wake || ''), foretoldAlone(game, session, rests, ASLEEP, (v) => { if (wake) wake.hidden = v.word === 'rest'; }))
-            : seeTo(draft as HabitDraft, showStory, undefined, matter)) }];
+            : seeTo(draft as HabitDraft, back, undefined, matter)) }];
   }).sort((a, b) => Number(a.rests) - Number(b.rests)).slice(0, JUST_NOW);
 }
 
-/** What was large, what came of what somebody has worked for, and of those whom they have done something with: the narrator goes on to the next thing, and here it can be read again. */
-function tellKept(gone: readonly Tale[]): readonly (HTMLElement | false)[] {
+/** So many of what is worth reading twice are in sight. */
+const TWICE = 2;
+/** What was large, what came of what somebody has worked for, and of those whom they have done something with: the narrator goes on to the next thing, and here it can be read again. What nobody could read (`gone`) stands by itself, before all else. */
+function tellKept(gone: readonly Tale[]): { missed: HTMLElement | false; twice: HTMLElement | false } {
   const { life } = session;
   type Kept = Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>;
-  const list = (name: string, all: readonly Kept[], open = true) => all.length > 0 && h('details', { class: 'kept-told', open }, h('summary', {}, name),
-    h('ul', {}, ...all.map((t) => h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - t.at)} ago. `), t.p !== shown && game.pastimes.get(t.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(t.p)!.name}: `), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes)))));
+  const list = (all: readonly Kept[]) => h('ul', { class: 'kept-told' }, ...all.map((t) => h('li', {}, t.p !== shown && game.pastimes.get(t.p)!.no > 0 && placed(t.p), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes), h('span', { class: 'note' }, ` ${capital(sayTime(life.now - t.at))} ago.`))));
   const told = opened(life).flatMap((id) => pages[id]?.kept?.(life) ?? []);
   const all = [...told, ...session.earned.filter((t) => !told.some((x) => isSame(x, t)))].filter((t) => !gone.some((x) => isSame(x, t))).sort((a, b) => b.at - a.at);
-  // Whoever has missed something reads that first.
-  return [list('What you may have missed', gone), list('What is worth reading twice', all, gone.length === 0)];
+  // Two of one place read like one another.
+  const front = all.filter((x, i) => all.findIndex((y) => y.p === x.p) === i).slice(0, TWICE);
+  const more = all.filter((x) => !front.includes(x));
+  return { missed: gone.length > 0 && h('section', {}, h('h3', {}, 'What you may have missed'), list(gone)),
+    twice: all.length > 0 && h('section', {}, h('h3', {}, 'Worth reading twice'), list(front), more.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${more.length} more like that`), list(more))) };
 }
 
 /** What each of these is called on the page of what is written beforehand. */
@@ -2037,19 +2051,39 @@ function showForetold() {
     ill && life.habits.length > 0 && h('p', { class: 'note' }, 'A habit can read it as well, and do something before it happens. ', h('button', { class: 'who-did', onclick: () => edit(blank(game, session.life, shown, { p: 'foretold', key: 'ill' }), -1, () => sheet.close()) }, 'Write one'))));
 }
 
-function showStory() {
+/** Those of the older stories that somebody has opened, by when they ended. */
+const reopened = new Set<number>();
+/** A story that is older than the last night: when it was, and the best line of it. The rest is behind that, and laid out once somebody wants to read it. */
+function olderOne(s: Story, best: Line | undefined, back: () => void): HTMLElement {
+  const lay = () => { if (el.childElementCount < 2) el.append(tellStory(s, back)); };
+  const el: HTMLDetailsElement = h('details', { class: 'older', 'data-row': `story ${s.to}`, open: reopened.has(s.to), ontoggle: () => { reopened[el.open ? 'add' : 'delete'](s.to); if (el.open) lay(); } },
+    h('summary', {}, h('span', {}, h('small', {}, `${capital(sayTime(session.life.now - s.to))} ago, over ${sayTime(s.to - s.from)}${best && game.pastimes.get(best.t.p)!.no > 0 ? `. ${game.pastimes.get(best.t.p)!.name}:` : '.'}`), best ? tellers.say(best) : 'Nothing much.')));
+  if (el.open) lay();
+  return el;
+}
+/** `at` is where on it they were. What nobody could read comes first, then what can still be asked about, and then one story after the other: of what is older than the last night the best line is enough. */
+function showStory(at?: Place) {
   cures = [];
   const { life } = session;
-  const now = tellJustNow();
+  let place = at;
+  const back = () => showStory(place);
+  const now = tellJustNow(back);
   const told = now.flatMap((x) => x.tale ?? []);
   const gone = missed.show().filter((t) => !told.some((x) => isSame(x, t)));
-  open('Chronicle', h('div', {},
-    !!foretoldOf(life) && h('p', { class: 'note' }, 'It is written before it happens. ', h('button', { class: 'who-did', onclick: () => showForetold() }, 'Who crosses things out?')),
+  const { missed: unheard, twice } = tellKept(gone);
+  const past = life.past.filter((s) => s.best.length > 0).slice(-8).reverse();
+  const since = session.night()?.to ?? past[0]?.to ?? 0;
+  const [near, far] = [past.filter((s) => s.to >= since), past.filter((s) => s.to < since)];
+  const best = bestOf(game.pastimes, far.map((s) => tellers.tell(s).lines));
+  open('Chronicle', h('div', { class: 'chronicle' },
+    unheard,
     ...(now.length > 0 ? [h('h3', {}, 'Just now'), ...now.map((x) => x.el)] : []),
-    ...tellKept(gone),
-    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory, [...told, ...gone]),
-    ...life.past.filter((s) => s.best.length > 0).slice(-8).reverse().flatMap((s) => [
-      h('h3', {}, `${sayTime(life.now - s.to)} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, showStory)])));
+    h('h3', {}, 'Since you sat down'), tellStory(life.story, back, [...told, ...gone]),
+    twice,
+    ...near.flatMap((s) => [h('h3', {}, `${capital(sayTime(life.now - s.to))} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, back)]),
+    far.length > 0 && h('h3', {}, 'Before that'), ...far.map((s, i) => olderOne(s, best[i], back)),
+    !!foretoldOf(life) && h('p', { class: 'note' }, 'It is written before it happens. ', h('button', { class: 'who-did', onclick: () => showForetold() }, 'Who crosses things out?'))), at);
+  sheet.querySelector('.chronicle')!.addEventListener('click', (e) => { place = where(e.target as Element); }, true);
 }
 
 function welcomeBack() {
@@ -2081,10 +2115,12 @@ function welcomeBack() {
     return ready?.what === 'several' && session.said.several !== KNOWN
       && h('p', { class: 'ready' }, 'Many of your habits were at work, and it might have gone better without some of them. ', h('button', { onclick: () => showTogether(tell) }, 'Leave out several, and see'));
   };
+  let read = false;
   const tell = () => {
     cures = [];
     // After what happened, and before how each place went.
-    const story = tellStory(session.night()!, tell, [], [unbored && h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'), hint() || false], lacks);
+    const story = tellStory(session.night()!, tell, [], [unbored && h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'), hint() || false], lacks, read);
+    read = true;
     open(`You were gone for ${sayTime(away)}`, story);
   };
   tell();
@@ -2099,6 +2135,7 @@ function renew() {
   sheet.close();
   forgets();
   missed.forget();
+  atRest = undefined;
   heardOf.forget();
   wanted = [];
   voice.replaceChildren();

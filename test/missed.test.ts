@@ -35,3 +35,13 @@ test('whoever looks up is told the one thing that matters most, and nothing of t
   expect(at(lookingUp(all, () => false, true))).toEqual([undefined, [1, 2, 3]]);
   expect(at(lookingUp(all, (t) => t.at === 1, true))).toEqual([1, [2, 3]]);
 });
+
+test('only what somebody would be sorry to have missed is worth a mark, and only until they have looked', () => {
+  const missed = new Missed();
+  missed.add(tale(1, 9));
+  expect(missed.isGrave).toBe(false);
+  missed.add(tale(2, 12));
+  expect(missed.isGrave).toBe(true);
+  missed.show();
+  expect(missed.isGrave).toBe(false);
+});

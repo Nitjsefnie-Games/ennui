@@ -86,9 +86,8 @@ export class Tellers {
   }
 
   /** The way to it from the page of habits. */
-  entry(): HTMLElement | false {
-    const n = this.#all.filter((x) => x.on).length;
-    return this.#known && h('div', { class: 'row' }, h('button', { onclick: () => this.open() }, 'How it is told'), h('span', { class: 'note' }, n === 0 ? 'by nobody' : isPlain(this.#all) ? 'by one that has always done it' : n === 1 ? 'by one of them' : `by ${n} of them`));
+  way(): HTMLElement | false {
+    return this.#known && h('button', { onclick: () => this.open() }, 'How it is told');
   }
 
   /** What stands at the end of a story: that somebody has told it, for whoever reads that far, and after that what was not told. */
@@ -138,7 +137,7 @@ export class Tellers {
     this.#to.open('“Say it”', h('div', {},
       this.#cards(s.tellers.find((x) => x.id === NARRATOR)!),
       h('p', {}, `It has done this ${s.said} times.${busiest ? ` “${nameIn(this.#to.game, life, busiest)}”, which does more than any other habit of yours, has done what it does ${busiest.done} times.` : ''} You did not write this one. It does not say who did.`),
-      h('p', { class: 'note' }, 'It can be rewritten like any of the others, and others can be put beside it. Whatever is not said can still be read, at the end of each story. All this can be found again at the top of your habits.'),
+      h('p', { class: 'note' }, 'It can be rewritten like any of the others, and others can be put beside it. Whatever is not said can still be read, at the end of each story. All this can be found again on the page of habits.'),
       h('div', { class: 'row foot' }, h('button', { class: 'main', onclick: () => this.open() }, 'See how it tells a night'))));
   }
   #cards(x: Teller): HTMLElement {
