@@ -252,7 +252,7 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
   const i = s.last.cast.findIndex((p) => p.name === d.who);
   if (!law || i < 0) {
     over(s, REST);
-    if (d.on) speak(s, ctx, 'dare-off', 8, { who: d.who });
+    if (d.on) speak(s, ctx, 'dare-off', d.stake ? 12 : 8, { who: d.who, ...yes({ stake: d.stake }) });
     return;
   }
   // Nobody forgets a line that somebody is standing before.
@@ -408,6 +408,7 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `You have other things to do. ${d.who} understands that. ${d.who} has told everybody how well.`,
   ] },
   'dare-off': { many: 'dares that came to nothing', say: [
+    has('stake', (d) => `The line is gone from the board, and so are the ${d.stake} ennui that you had on it. ${d.who} has looked for them under the sponge, to be fair, and has found it very interesting there.`),
     (d) => `The line is gone from the board, so there is nothing to get past. ${d.who} had trained for it.`,
     (d) => `${d.who} came out ready for anything, and the line was not there any more. It has been agreed that this was not nice of it.`,
   ] },

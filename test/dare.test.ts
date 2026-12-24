@@ -314,3 +314,29 @@ test('whoever owes a favour asks after it, where there is somebody to be seen to
   const next = morning(morning(start));
   expect(next.lately.filter((t) => t.kind === 'favour-back')).toHaveLength(1);
 });
+
+test('ennui that was on a line does not go with it without a word', () => {
+  const over = (stake: boolean) => morning(staged((s) => { Object.assign(s.dares.open!, { on: true, ...(stake && { stake: 25 }) }); s.laws = [law(71, 'eat', 'pie')]; }, dared()));
+  const told = (life: Life) => life.lately.findLast((t) => t.kind === 'dare-off')!;
+  expect(of(over(true)).dares.open).toBeNull();
+  expect(told(over(true))).toMatchObject({ d: { stake: 25 } });
+  expect(statute.tales['dare-off']!.say[told(over(true)).way!]!(told(over(true)).d)).toContain('25 ennui');
+  expect(told(over(false)).d.stake).toBeUndefined();
+});
+
+test('whoever has been taken home does nobody a favour meanwhile', () => {
+  // Every day it is another one's turn, so each of them would have it once.
+  for (let k = 0; k < 8; k++) {
+    const life = staged((s) => {
+      s.day += k;
+      const left = s.cast.filter((p) => !p.for && !WANTS[p.want]!.self && p.name !== s.sides.open!.a.who && p.name !== s.sides.open!.b.who);
+      expect(left.length).toBeGreaterThan(1);
+      s.dares.minds = [{ name: left[0]!.name, who: left[1]!.name, want: left[0]!.want, day: s.day + 9 }];
+      Object.assign(s.sides.open!, { mine: 'a', rush: RUSH - 1 });
+      delete s.sides.open!.help;
+    });
+    const { help } = of(morning(life)).sides.open!;
+    if (help) expect(of(life).dares.minds.map((m) => m.name)).not.toContain(help.who);
+    else expect.fail('nobody has been asked');
+  }
+});
