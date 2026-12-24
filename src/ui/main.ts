@@ -67,7 +67,7 @@ import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced } from './why.ts';
-import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
+import { capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
@@ -942,8 +942,9 @@ function ofHabit({ h: id }: Tale, text: string): (() => void) | undefined {
   return x ? () => edit(x, -1, () => sheet.close()) : undefined;
 }
 /** The same line with the name of the habit, where it says that one has done something: a pastime knows none by name. */
-function byName({ h: id }: Tale, text: string): string {
-  const x = id > 0 && session.life.habits.find((y) => y.id === id);
+function byName({ h: id, at }: Tale, text: string): string {
+  // What it was called then is not known any more once it has been rewritten, and then it is only a habit.
+  const x = id > 0 && session.life.habits.find((y) => y.id === id && y.made <= at);
   return x ? withName(text, `“${nameIn(game, session.life, x)}”`) : text;
 }
 /** A habit of theirs has done for the first time what they have written it for. The line leads to it. */
@@ -1224,8 +1225,11 @@ const justDone = ({ p, what }: Thing) => { const last = session.life.hands.all.f
 function handKey(thing: Thing): HTMLElement | undefined {
   // Where a habit has changed what a hand had chosen, or has only just done it, it is named at once.
   const undone = session.worked.undone(session.life, thing.p, thing.what) ?? justDone(thing);
-  const by = undone && session.life.habits.find((x) => x.id === undone.by);
-  if (by) return h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); if (hasMany(session)) showHands(thing); else edit(by, -1, () => sheet.close()); } }, `“${nameIn(game, session.life, by)}” ${undone.say}.`);
+  if (undone) {
+    const { name, h: by } = doneBy(game, session.life, undone);
+    const say = `${name} ${undone.say}.`;
+    return by || hasMany(session) ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); if (hasMany(session)) showHands(thing); else edit(by!, -1, () => sheet.close()); } }, say) : h('span', {}, say);
+  }
   if (!hasMany(session)) return undefined;
   // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
   if (!isKnown(session) && !bookOf(session)) goThrough(game, session, () => !isKnown(session), () => {});

@@ -232,6 +232,8 @@ export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
 
 /** Whoever is named in a line about somewhere else need not be known here, and is introduced, once for each `met`. */
 const CERTAIN = ['a certain', 'somebody called'];
+/** Whoever has one of these before their name is introduced by that: “Another Ibb”, “There is an Ibb now”. */
+const HAS_ONE = /(?<!\p{L})(an?|the|another|other|this|that|same|no|every|old|late|little|earlier) $/iu;
 export function introduced({ d, at }: Tale, text: string, met = new Set<string>()): string {
   let said = text;
   let n = at;
@@ -239,6 +241,7 @@ export function introduced({ d, at }: Tale, text: string, met = new Set<string>(
     const i = said.search(new RegExp(`(?<![\\p{L}“‘-])${name}(?!\\p{L})`, 'u'));
     if (i < 0 || met.has(name)) continue;
     met.add(name);
+    if (HAS_ONE.test(said.slice(0, i))) continue;
     const how = CERTAIN[n++ % CERTAIN.length]!;
     const begins = /(^|[.?!:]\s)$/.test(said.slice(0, i));
     said = `${said.slice(0, i)}${begins ? how[0]!.toUpperCase() + how.slice(1) : how} ${said.slice(i)}`;

@@ -11,6 +11,7 @@ import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { against, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
 import { leftAt, leftOnIt } from './left.ts';
+import { lately, takenAway } from './moved.ts';
 import { writeNames } from './names.ts';
 import { BROKEN, lastDays, questions, unsay, WAITS, type Answer } from './questions.ts';
 import { lay, PAD, type Cell } from './rows.ts';
@@ -22,7 +23,7 @@ import { sayFewer, sayHelp, sayRate, sayWanes, sends, wanes } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, WAITED, waitedFor, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -171,18 +172,6 @@ function goes(s: Hamlet): string {
 /** Whether the days are long: it has folded, and nobody is looking yet. */
 const long = (life: Life) => life.pastimes.hamlet!.folded && life.at !== 'hamlet';
 
-/** What befell people today, for whoever has not heard it said. */
-function lately(s: Hamlet, folded: boolean): string {
-  const lost = mourned(s);
-  const { day, moved, died } = s.just;
-  if (s.day - day > (folded ? 0 : 1)) return lost;
-  // Whoever has been sent about more than once is where they came to last, and whom something else has moved since, or who has died, is not there out of habit.
-  const last = [...new Map(moved.map((m) => [m.who, m.to]))].filter(([name, to]) => s.people.some((p) => p.name === name && p.at === to && (to === 'edge' || !p.kept)));
-  const to = [...new Set(last.map(([, x]) => x))].map((x) => `${some(last.filter((m) => m[1] === x).map(([name]) => name))} to ${PLACE_SAY[x]}`);
-  // Whoever is spoken of as somebody the player knew is not counted among the others.
-  return [lost, ...died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`].filter(Boolean).join(' ');
-}
-
 /** `brief` where two places share a row. */
 function caption(s: Hamlet, at: Place, bleak: number, brief = false): string {
   const n = Math.max(1, s.people.length);
@@ -307,11 +296,11 @@ function question(s: Hamlet): string {
   return owed(s) || owing(s) || (p && d ? `${p.name} has asked what ${late(s, d)} was like.` : '');
 }
 /** What there is to tell of somebody, and who will hear it as well. */
-function was(s: Hamlet, d: Dead, p?: Person): string {
+export function was(s: Hamlet, d: Dead, p?: Person): string {
   const { widow, foe } = p ? listening(s, p, d) : {};
   const { alike, craft } = wanting(s, d, p);
   const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
-    : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
+    : p?.trait === d.trait ? `Nobody but ${p!.name} is like that now.` : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
   const passed = d.knows ? ` Whoever has heard it knows ${crafts(d.knows).length > MANY ? `all ${NUMBER[crafts(d.knows).length]} things that ${d.name} knew` : listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))}.` : '';
   const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter, in the next ${days(s.word.till - s.day)}${WAITS}${passed} ${BROKEN}` : '';
   return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${d.after ? ` That was since somebody was told about ${d.after}, and it was ${d.name}.` : ''}${(d.waited ?? 0) >= WAITED ? ` ${d.waited} more went by in waiting for you, and there is nothing to tell about those.` : ''}${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''}${word || ` ${now}`}`;
@@ -322,8 +311,8 @@ function lostWith(s: Hamlet, d: Dead): string {
   return all.length === 0 ? '' : ` Nobody but ${d.name} knew ${all.length > MANY ? `${NUMBER[all.length]} things` : listed(all)}, and that would be gone as well.`;
 }
 /** Whoever is told, and what is lost and gained by it. */
-const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and nobody else is like that'}.`
-  + (d && d.trait !== p.trait ? ` Would then take after ${d.name}${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}${d.id === s.word.who && s.word.given ? '' : ', and know no more than before: only with your word does what somebody knew go along'}.` : '');
+export const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and nobody else is like that'}.`
+  + (d && d.trait !== p.trait ? ` Would then take after ${d.name}${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}${d.id === s.word.who && s.word.given ? '' : ', and know no more than before: only with your word does what somebody knew go along'}.${twinOf(s, p) ? ` So would ${twinOf(s, p)!.name}, whom nobody can tell from ${p.name}.` : ''}` : '');
 
 /** What somebody would come up with if they stood in the right place. */
 const ITCH: Record<Craft, string> = {
@@ -380,7 +369,7 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
   else if (grown(s, p) && !rooted(p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
   const like = s.dead.find((d) => d.name === p.name && d.trait && d.id !== p.id);
-  if (like && p.name !== s.soul) more.push(`Is not the ${p.name} who ${WAS[like.trait!]}. That one is dead.`);
+  if (like && p.name !== s.soul) more.push(like.trait === p.trait ? `Is not the other ${p.name}. That one is dead, and ${WAS[like.trait!]} as well.` : `Is not the ${p.name} who ${WAS[like.trait!]}. That one is dead.`);
   // A day off somebody’s life is noticed by whoever counts along.
   if (s.grain < s.people.length * 10 && s.without.who !== 'all' && (faster(s) ?? eldest(s)) === p) more.push('Goes without whenever there is not enough, and a day of that is as long as five.');
   const waited = age(s, p) - lived(s, p);
@@ -407,7 +396,7 @@ export const hamletView: View = {
     const s = state(life);
     const going = (s: Hamlet) => (wanes(s) === undefined ? '' : sayWanes(s, 700));
     const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
-    return [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s), going(s), ending(s)?.say, ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s) || wanted(s) || lately(s, long(life), false, some) || question(s), going(s), ending(s)?.say, ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
   now(life) {
@@ -1100,7 +1089,10 @@ export const hamletView: View = {
       const scarce = asked === undefined ? undefined : ((x) => x && ([x[0], [x[1], asked === 'field' && (host.harm.hidden || host.harm.dataset.what !== 'field') && against(s, life.habits)].filter(Boolean).join(' ')] as const))(shortAt(s, asked, ...sky()));
       const withSent = ([x, y]: readonly [string, string]) => [sent + x, y] as const;
       const open = pending(s) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky())) : '');
-      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : naming === 'days' ? list.some((x) => x.key === 'lend') ? ['has not long left. Nobody here has any days over, so they would have to be somebody’s: twelve, which is as long as it takes to teach somebody something.', 'Whoever gives them dies so much sooner.'] : ['has not long left, and there is nobody just now who would give them any days.', ''] : portrait(s, me, ruled, signed(life, me)) : naming === 'cradle' ? [`${refused ? `${refused} ` : ''}Who would you like another one of?`, 'Whoever has the cradle has a child in spring, who takes after them and knows one thing that they know. It is one more to feed.'] : naming ? [`${refused ? `${refused} ` : ''}Who is to go without? Touch them.`, `${risks(s, ...sky())}${s.people.some((p) => p.trait === 'goat' && whyFull(s, p) === undefined) ? ' The goat would do it as well, until it gets hungry.' : ''}`] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? withSent(scarce ?? [purpose(life, asked), knowers(s, asked)]) : bowls ? spoken(s, bowlsSay(s, host.world('light', 700))) : [weather(s), open || (wanes(s) === undefined ? lately(s, long(life)) || question(s) : mourned(s)) || (life.pastimes.hamlet!.folded && wanes(s) === undefined ? 'The days go by while you look. Otherwise they are long here now.' : '')];
+      // Whoever has had their hand undone reads whose doing that was in the same place, by its name.
+      const taken = open === '' && wanes(s) === undefined && !me && !pail && !bowls && !naming && asked === undefined ? takenAway(s, long(life)) : undefined;
+      const away = taken && host.habits(`p${taken.p.id}`, taken.p.name);
+      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : naming === 'days' ? list.some((x) => x.key === 'lend') ? ['has not long left. Nobody here has any days over, so they would have to be somebody’s: twelve, which is as long as it takes to teach somebody something.', 'Whoever gives them dies so much sooner.'] : ['has not long left, and there is nobody just now who would give them any days.', ''] : portrait(s, me, ruled, signed(life, me)) : naming === 'cradle' ? [`${refused ? `${refused} ` : ''}Who would you like another one of?`, `Whoever has the cradle has a child in spring, who takes after them and knows one thing that they know, unless they have nobody by then or there is no room for one more. ${s.people.length >= MOST ? 'There are as many of them now as there can be. ' : ''}It is one more to feed.`] : naming ? [`${refused ? `${refused} ` : ''}Who is to go without? Touch them.`, `${risks(s, ...sky())}${s.people.some((p) => p.trait === 'goat' && whyFull(s, p) === undefined) ? ' The goat would do it as well, until it gets hungry.' : ''}`] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? withSent(scarce ?? [purpose(life, asked), knowers(s, asked)]) : bowls ? spoken(s, bowlsSay(s, host.world('light', 700))) : [weather(s), open || (wanes(s) === undefined ? lately(s, long(life), !!away, some) || question(s) : mourned(s)) || (life.pastimes.hamlet!.folded && wanes(s) === undefined ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
       // The first step out of it, for whoever asks where it is lacking.
@@ -1108,7 +1100,7 @@ export const hamletView: View = {
       const graves = asked === 'hill' && s.lost.length > 0 && (!me || !!reader);
       stage.classList.toggle('reads', graves);
       const would = asked === undefined && !refused && reader && reader.at !== 'hill' ? (stone ?? stoneOf(s, me)) : undefined;
-      const hands = pail && asked === undefined ? host.habits('bucket', 'the bucket') : asked && !naming ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : bowls && (!isFewer(s) || life.habits.some((x) => s.most.since.by[x.id])) ? host.habits('field', PLACE_SAY.field) : undefined;
+      const hands = pail && asked === undefined ? host.habits('bucket', 'the bucket') : asked && !naming ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : bowls && (!isFewer(s) || life.habits.some((x) => s.most.since.by[x.id])) ? host.habits('field', PLACE_SAY.field) : away;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
       const idle = asked === undefined && !me && !pail && !naming && !refused;
@@ -1141,7 +1133,7 @@ export const hamletView: View = {
       // What they were lost to is behind it, for whoever wants to know.
       unfolded &&= bowls;
       const lost = bowls && idle && isFewer(s) ? shrunk(s, (id) => life.habits.find((h) => h.id === id)) : undefined;
-      const say = `${undoing(s)?.id}|${ebbs}|${whose ? host.ebb.textContent : ''}|${lost && unfolded}|${lost}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${!!begin}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const say = `${undoing(s)?.id}|${ebbs}|${whose ? host.ebb.textContent : ''}|${lost && unfolded}|${lost}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${hands ? hands.textContent : ''}|${harm}|${lacking ?? ''}|${!!begin}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.
       const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away.' : ebbs ?? `${heads(s, open !== '')}.${open === '' && isFewer(s) ? ' Why?' : ''}`) : '';
       const back = undoing(s);

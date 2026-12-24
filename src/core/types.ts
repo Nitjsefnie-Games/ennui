@@ -701,6 +701,8 @@ export interface Spent {
   what: string;
   /** The habit that did it, or 0 for a hand. */
   by: number;
+  /** As in `Touched`. */
+  as?: string;
 }
 
 /** Something that a habit did to a thing of a pastime: see `Touch`. */
@@ -710,6 +712,8 @@ export interface Touched {
   say: string;
   by: number;
   at: Tick;
+  /** What the habit was called then, once it is another one or has been forgotten. In a save from before anybody wrote that down it is missing. */
+  as?: string;
 }
 /** Something that it took from there: see `Touch.less`. */
 export interface Taken extends Touched {

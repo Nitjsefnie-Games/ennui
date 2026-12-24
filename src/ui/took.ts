@@ -6,7 +6,7 @@ import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import { takes } from './odds.ts';
 import type { Session } from './session.ts';
-import { nameIn, sayTime } from './words.ts';
+import { doneBy, sayTime } from './words.ts';
 
 /** What habits have used up of the ennui: it is said once it is gone, with whose doing it was and a way there. */
 
@@ -29,11 +29,10 @@ export const sumOf = (all: readonly Spent[]): number => all.reduce((sum, x) => s
 
 /** Whose doing it was and what for, in a sentence. `of` is the one habit that has done all of it. */
 export function sayTook(game: Game, life: Life, all: readonly Spent[]): { text: string; of?: Habit } {
-  const each = [...new Set(all.map((x) => x.by))].map((id) => ({ of: life.habits.find((x) => x.id === id), n: sumOf(all.filter((x) => x.by === id)) }));
-  const name = (x: Habit | undefined) => (x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten');
-  if (each.length > 1) return { text: `Your habits took ${sumOf(all)} ennui: ${each.map((x) => `${name(x.of)} ${x.n}`).join(', ')}.` };
-  const [of, same] = [each[0]!.of, all.every((x) => x.what === all[0]!.what)];
-  return { text: `${of ? name(of) : 'A habit since forgotten'} took ${sumOf(all)} ennui${same ? '' : ', the last of it'} ${all.at(-1)!.what}.`, ...(of && { of }) };
+  const each = [...new Set(all.map((x) => x.by))].map((id) => ({ ...doneBy(game, life, all.findLast((x) => x.by === id)!), n: sumOf(all.filter((x) => x.by === id)) }));
+  if (each.length > 1) return { text: `Your habits took ${sumOf(all)} ennui: ${each.map((x) => `${x.name.replace(/^A /, 'a ')} ${x.n}`).join(', ')}.` };
+  const [{ name, h: of }, same] = [each[0]!, all.every((x) => x.what === all[0]!.what)];
+  return { text: `${name} took ${sumOf(all)} ennui${same ? '' : ', the last of it'} ${all.at(-1)!.what}.`, ...(of && { of }) };
 }
 
 /** Whether habits may go on using it, for whoever has one that does. */
