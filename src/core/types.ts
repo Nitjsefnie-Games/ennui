@@ -331,10 +331,9 @@ export type Need = { say: string } & (
  * There is more than one way to do it. Nothing is lost by a night that is none.
  */
 export interface TaskSpec<S = unknown> {
-  /**
-   * Who asks and what else it is about, where somebody could ask just now, with every word there that it takes. `done` is how often they have had it: then it asks for more, or for nothing,
-   * and there is an end to it.
-   */
+  /** How often it can be had, once if it does not say: each time it asks for something else. */
+  times?: number;
+  /** Who asks and what else it is about, where somebody could ask just now, with every word there that it takes. `done` is how often they have had it, which is less than there are `times`. */
   asks(s: S, done: number, ctx: Ctx): TaleData | undefined;
   /** What it is called: “a night on twelve matches”. */
   called(d: TaleData): string;

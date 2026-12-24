@@ -12,6 +12,7 @@ const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${
 export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   /** Whoever gives nothing away gets nothing, and there are five places. What lies there and is not wanted has to go, so each thing on the table has to be known by its name. */
   wedding: {
+    times: 2,
     asks: (s, done, ctx) => (WEDDING[done]?.every((x) => s.met.includes(x)) && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a wedding with a cake by the morning' : 'a wedding on the table by the morning'),
     say: ({ n }) => (n
@@ -34,7 +35,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   },
   /** Whoever swaps with everybody has five hens, and whoever swaps nothing has five things and nobody who is glad. Each has its number, and one falls as the other rises. */
   drawn: {
-    asks: (s, done, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) && done < 1 ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 0 } : undefined),
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
     needs: () => [

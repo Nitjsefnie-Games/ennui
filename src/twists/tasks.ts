@@ -173,7 +173,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
   const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
     const done = s.done[`${p}.${key}`] ?? 0;
-    const d = spec.asks(life.pastimes[p]!.s, done, look(p));
+    const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
     return d ? [{ p, key, d, order: done * 3 + (again ? 2 : 0) - (fresh ? 1 : 0) }] : [];

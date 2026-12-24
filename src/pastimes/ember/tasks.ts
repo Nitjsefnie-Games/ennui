@@ -21,7 +21,8 @@ const bare = (s: Ember): number | undefined => (BARE as Partial<Record<Ember['ki
 export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   /** It goes dark some ninety times a night by the habits that everybody has, and all but a dozen of those are the doing of the hand that is to keep it lit. */
   box: {
-    asks: (s, done, ctx) => (ctx.folded && s.kind === '' && done < 2 && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'ember' && d.key === 'shield')) ? { n: done ? DRAWER : BOX } : undefined),
+    times: 2,
+    asks: (s, done, ctx) => (ctx.folded && s.kind === '' && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'ember' && d.key === 'shield')) ? { n: done ? DRAWER : BOX } : undefined),
     called: (d) => (again(d) ? 'a night on what there is in the drawer' : 'a night on twelve matches'),
     say: (d) => (again(d)
       ? 'It is about the matches again. They were very pleased, and somebody has asked what else there is in that drawer. There are the scissors. Each time they snap, everybody on the wall ducks. And there is the tallow, and that was somebody. So it is twelve matches as before, and not so much snapping, and not so much of whoever it was.'
@@ -47,7 +48,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   },
   /** The only thing that puts it out by the habits’ own doing and by nobody else’s are the scissors, so there can be exactly so many, and something has to count them. */
   thirteen: {
-    asks: (_, done, ctx) => (ctx.folded && nightsHad(ctx) >= 2 && ctx.world<readonly string[]>('left', []).includes('chalk') && done < 1 ? { n: STRIKES } : undefined),
+    asks: (_s, _, ctx) => (ctx.folded && nightsHad(ctx) >= 2 && ctx.world<readonly string[]>('left', []).includes('chalk') ? { n: STRIKES } : undefined),
     called: () => 'a night on which it strikes thirteen',
     say: () => 'They have no clock down there. They have you: when the candle goes out it has struck, and when it is light again they say how late it is. Now one of them has heard of a clock that struck thirteen, and that nothing was the same after that. They would like to see. Only the scissors count. A draught has no idea what time it is.',
     needs: () => [
@@ -67,7 +68,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   },
   /** Whoever comes to the light is somebody to be got rid of, and here they are not. A thief wants more in the dish than there mostly is, and the small dog a lower flame. */
   guests: {
-    asks: (s, done, ctx) => (ctx.folded && nightsHad(ctx) >= 4 && 'thief' in s.guests.ends && 'fox' in s.guests.ends && done < 1 ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (ctx.folded && nightsHad(ctx) >= 4 && 'thief' in s.guests.ends && 'fox' in s.guests.ends ? { n: 0 } : undefined),
     called: () => 'a night on which you have company',
     say: () => 'It is about those who come to your candle at night. Down there they have made a list of what can become of one here. A thief can be taken out by its ear. A fox can be shown a dog as tall as three houses. They would like you to have them in for once, as other people do: a place at the wick for every thief, and for the fox the small dog. It is so fond of that one.',
     needs: () => [
@@ -85,7 +86,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   },
   /** What everybody’s first habit does is what is not wanted, and the moth and the fox are good for something: each keeps the doors shut for a while. */
   hand: {
-    asks: (s, done, ctx) => { const n = bare(s); return ctx.folded && n !== undefined && nightsHad(ctx) >= 6 && 'moth' in s.guests.ends && 'fox' in s.guests.ends && done < 1 && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'ember' && d.key === 'shield')) ? { n } : undefined; },
+    asks: (s, _, ctx) => { const n = bare(s); return ctx.folded && n !== undefined && nightsHad(ctx) >= 6 && 'moth' in s.guests.ends && 'fox' in s.guests.ends && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'ember' && d.key === 'shield')) ? { n } : undefined; },
     called: () => 'a night without your hand',
     say: () => 'It is about your hand. On the wall it is as large as the village. It comes a hundred times in a night, and each time they hold on to something. They know that it means well. They would like to be without it for one night. As for the draughts, they have asked whether you do not know anybody who could stand in the door.',
     needs: ({ n }) => [

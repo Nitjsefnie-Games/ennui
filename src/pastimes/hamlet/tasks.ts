@@ -28,7 +28,8 @@ const puts = (habits: readonly { on: boolean; dos: readonly { p: string; key: st
 export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   /** One habit that fills the Watch when it is empty fills it twice over, and one that empties it empties it altogether. Everybody else’s habits send people there as well. */
   stool: {
-    asks: (s, done, ctx) => (s.open.includes('watch') && puts(ctx.habits) >= 2 && done < 2 ? { n: done ? BENCH : STOOL } : undefined),
+    times: 2,
+    asks: (s, done, ctx) => (s.open.includes('watch') && puts(ctx.habits) >= 2 ? { n: done ? BENCH : STOOL } : undefined),
     called: (d) => (benched(d) ? 'a night with one of them at the Watch, and two in the snow' : 'a night with one of them at the Watch'),
     say: (d) => (benched(d)
       ? 'The one with the stool has been back. It was a good night, but for the winters. In the snow nobody can sit there alone: first the feet go to sleep, then the rest, and there is nobody to say so. So they have found a second stool, and it is only for the snow, which is a quarter of the time. Once that has gone they would like to be one again. They have begun to tell each other things.'
@@ -48,7 +49,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   },
   /** What is had for something goes by what was left there the last time, and there is a word for that. The goat is not always there, and grain not either. */
   rounds: {
-    asks: (s, done, ctx) => (nightsHad(ctx) >= 1 && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat') && done < 1 ? { n: EACH } : undefined),
+    asks: (s, _, ctx) => (nightsHad(ctx) >= 1 && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat') ? { n: EACH } : undefined),
     called: () => 'a night on which the post has had some of everything',
     say: () => 'It is about the post, and about whoever is on the other side of it. Things have come from over there for years, and from here there has gone back whatever stood nearest. That is not how one treats neighbours. For one night they would like it to go round: grain, and somebody comes for it. Wood, and it comes back as good earth. And the goat, which would also like to have been asked.',
     needs: () => [
@@ -66,7 +67,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   },
   /** Nobody has a habit that leaves it dark, and one that waits a little is at it all night. */
   stars: {
-    asks: (_, done, ctx) => (['chalk', 'egg'].every((x) => ctx.world<readonly string[]>('left', []).includes(x)) && done < 2 ? { n: done } : undefined),
+    times: 2,
+    asks: (_, done, ctx) => (['chalk', 'egg'].every((x) => ctx.world<readonly string[]>('left', []).includes(x)) ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a night with stars in it whenever there is snow' : 'a night with stars in it'),
     say: ({ n }) => (n
       ? 'They have seen the stars, and cannot agree on how many there were, since it was spring, and they had to be up. In winter nobody has to be up. They would like it to be dark whenever there is snow, which is a quarter of the time, and light in between, to do in all the other things what one does by light.'
@@ -96,7 +98,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   },
   /** It takes the stars, and somebody who goes home and comes back by them: whatever is still putting people at the Watch does so in the dark as well. */
   shift: {
-    asks: (s, done, ctx) => ((ctx.world<Readonly<Record<string, number>>>('had', {})['hamlet.stars'] ?? 0) > 0 && s.open.includes('watch') && done < 1 ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => ((ctx.world<Readonly<Record<string, number>>>('had', {})['hamlet.stars'] ?? 0) > 0 && s.open.includes('watch') ? { n: 0 } : undefined),
     called: () => 'a night on which the Watch goes home when it is dark',
     say: () => 'It is about the stars. The one at the Watch has seen them every time, and says that they are nothing much, and has a cold. They would like to go home when it gets dark, as there is nothing to be seen from there then. But when it is light somebody has to be there, or who would see that it is light?',
     needs: () => [
@@ -114,7 +116,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   },
   /** It takes somebody who goes: for as long as all of them are in there is nobody whom a light would be for. They are out for four days, and nothing says that they are back. */
   lamp: {
-    asks: (s, done, ctx) => (nightsHad(ctx) >= 5 && s.way >= POST && s.people.length >= ENOUGH && done < 1 ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (nightsHad(ctx) >= 5 && s.way >= POST && s.people.length >= ENOUGH ? { n: 0 } : undefined),
     called: () => 'a night with a light for whoever is still out',
     say: () => 'Somebody has come home from the Edge, and has said that one sees your candle from out there, all the way, very small, and that one goes by it. After that they have not said anything for a while. They would like it to burn whenever one of them is out. And when nobody is, they would like it to be dark. Then they would know that all of them are in, and nobody would have to get up and count.',
     needs: () => [
