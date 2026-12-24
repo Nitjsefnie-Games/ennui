@@ -75,6 +75,8 @@
 .nextdoor.folded-eves .eve { max-height: none; }
 .nextdoor.folded-eves .eve:not(.turned) { display: none; }
 .nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--guest); }
+/* Of what is over all is said, and there is room for it. */
+.nextdoor[data-is='over'] .eve span { white-space: normal; }
 .nextdoor .eve b { color: var(--plum); }
 .nextdoor .eve em { font-style: normal; font-weight: 700; color: var(--red); }
 .nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--plum); }
