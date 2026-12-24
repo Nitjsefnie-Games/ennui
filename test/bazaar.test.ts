@@ -6,7 +6,7 @@ import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, easy, fits, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
-import { isOpen } from '../src/pastimes/bazaar/snatch.ts';
+import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -804,7 +804,7 @@ describe('where a habit gives away what a hand was after', () => {
     expect(isOpen(at(life))).toBe(true);
     expect(isOpen(at(looks(life, 64)))).toBe(false);
     expect(at(lost('is-food')).snatch).toMatchObject({ why: 'like' });
-    for (const other of [lost('is-loud'), lost('leaves'), lost(undefined, false)]) expect(at(other).snatch).toBeUndefined();
+    for (const other of [lost('is-loud'), lost('leaves'), lost(undefined, false)]) expect(at(other).snatch).toBeNull();
     // The next of them is not said again so soon.
     const next = structuredClone(does(life, 'letgo', { what: 'egg' }));
     at(next).table[2] = { kind: 'egg', since: 0 };
@@ -812,6 +812,21 @@ describe('where a habit gives away what a hand was after', () => {
     const later = looks(next, 12);
     expect(lies(later)).not.toContain('egg');
     expect(isOpen(at(later))).toBe(false);
+  });
+  test('what is said of it is so: whether it comes back, whether it counts, and that there is more than one flower', () => {
+    const say = (change: (s: Bazaar) => void) => { const life = structuredClone(lost()); change(at(life)); return sayTaken(at(life)).join(' '); };
+    expect(say(() => {})).toBe('An egg is gone. A habit has given it to Oda, for a bell. They will be back with whatever comes of it, and that counts for what stands over the table. For half a minute they wait at the bend, to see whether that was all right.');
+    expect(say((s) => { s.known = ['egg']; })).toContain('back with a cake');
+    // Whoever would take anything is not coming back, and whoever brought nothing comes to pay for it.
+    for (const change of [(s: Bazaar) => { s.due = []; }, (s: Bazaar) => { Object.assign(s.due.find((d) => d.id === 90)!, { because: '', owes: 'egg' }); }]) expect(say(change)).not.toContain('counts');
+    expect(say((s) => { s.due = []; })).toContain('no having it back');
+    expect(say((s) => { s.snatch!.kind = 'flowers'; })).toMatch(/^Flowers are gone\. A habit has given them to/);
+    for (const { say: all } of Object.values(snatchTales)) for (const one of all) expect(one({ what: 'flowers', who: 'Oda', paid: 'flowers' })).not.toMatch(/flowers (is|has)|there is flowers/i);
+  });
+  test('they wait at the bend for as long as it can be answered, and go on once it has been', () => {
+    const back = (life: Life) => at(life).due.find((d) => d.id === 90)!.at - at(life).n;
+    expect(back(lost())).toBe(10);
+    expect(back(does(lost(), 'letgo', { what: 'egg' }))).toBeLessThanOrEqual(3);
   });
   test('it can be had back for as long as they are on the road, and what they gave for it goes with them', () => {
     const life = does(lost(), 'recall', { what: 'egg' });
@@ -831,6 +846,7 @@ describe('where a habit gives away what a hand was after', () => {
     const life = structuredClone(does(lost(), 'keepnext', { what: 'egg' }));
     expect(isOpen(at(life))).toBe(false);
     stands('egg', 'warm', 92)(at(life));
+    expect(at(does(life, 'letgo', { what: 'egg' })).spare).toBe('');
     const has = structuredClone(does(life, 'swap', { give: 'wool', who: 'g92' }));
     expect(at(has).table.find((t) => t?.kind === 'egg')!.mine).toBe(true);
     stands('egg', 'loud', 93)(at(has));
@@ -845,4 +861,14 @@ test('a sentence that has become true is large, and is not said any more once so
   const stays = bazaar.tales['sign-true']!.stays!;
   expect(stays(at(life))).toBe(true);
   expect(stays(at(does({ ...life, ennui: 99 }, 'dry', { over: 'free' })))).toBe(false);
+});
+
+test('a table from before habits were asked about what they take goes on as it was', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v6-pastime-3.json', import.meta.url), 'utf8');
+  const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
+  expect(old.v).toBe(6);
+  const { life } = read(text, whole.pastimes);
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '' });
+  expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).signs.aim).toBe(at(life).signs.aim);
 });

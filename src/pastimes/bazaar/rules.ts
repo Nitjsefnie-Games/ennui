@@ -234,8 +234,8 @@ export interface Bazaar {
   /** What there was no room for on the table, and is held for the player by whoever has brought it. */
   gifts: Gift[];
   /** What a habit has last given away that a hand was after, and what is to be kept for the hand as soon as there is one. */
-  snatch?: Snatch;
-  spare?: Kind | '';
+  snatch: Snatch | null;
+  spare: Kind | '';
 }
 const unspoken = (): Pick<Bazaar, 'voice' | 'hand' | 'by' | 'before'> => ({ voice: newVoice(), hand: -99, by: 0, before: {} });
 /** Beats between two deals that habits make before somebody’s eyes. */
@@ -1228,7 +1228,7 @@ export const bazaar: Pastime<Bazaar> = {
   id: 'bazaar',
   no: 3,
   name: 'Bazaar',
-  v: 6,
+  v: 7,
   migrations: {
     1: (s) => ({ ...(s as object), over: null }),
     2: (s) => ({ ...(s as object), nap: null }),
@@ -1237,13 +1237,14 @@ export const bazaar: Pastime<Bazaar> = {
     4: (s) => ({ ...(s as object), ...noSales(), eyes: false, pause: 0 }),
     // Whatever the road knew by then it has only just found out.
     5: (s, life) => ({ ...(s as object), signs: newSigns(), gifts: [], since: life.now, dared: 0 }),
+    6: (s) => ({ ...(s as object), snatch: null, spare: '' }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [],
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '',
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1445,7 +1446,8 @@ export const bazaar: Pastime<Bazaar> = {
         if (!g.yours) s.word += trick ? 0 - (s.word >> (s.dared > 0 ? 5 : 6)) : (1000 - s.word) >> 6;
         s.guests.splice(s.guests.indexOf(g), 1);
         if (g.has !== '' && gets(s, ctx, g.has, place) && g.hand) s.table[place]!.gift = true;
-        if (g.more !== '' && !gets(s, ctx, g.more)) {
+        const two = g.more !== '' && gets(s, ctx, g.more);
+        if (g.more !== '' && !two) {
           ctx.first('failure', 'dropped');
           const { more } = g;
           tell(s, ctx, 'dropped', 4, { who: g.name, what: GOODS[more].say }, undefined, () => so.falls(s, more));
@@ -1472,7 +1474,7 @@ export const bazaar: Pastime<Bazaar> = {
           loser.lost = { kind, to: g.name, n: (lost?.n ?? 0) + 1 };
           tell(s, ctx, 'wasted', s.eyes ? 12 : 6, { who: g.name, what: GOODS[kind].say, for: g.has === '' ? 'nothing' : GOODS[g.has].say, sitter: loser.name }, undefined, () => so.loses(loser, kind, lost, errand(loser.key).pays.length > 0));
         }
-        if (ctx.habit !== 0 && s.eyes) snatched(s, ctx, thing, { who: g.name, id: g.id, paid: [g.has, g.more].flatMap((k) => (k !== '' && has(s, k) ? [k] : [])) }, loser);
+        if (ctx.habit !== 0 && s.eyes) snatched(s, ctx, thing, { who: g.name, id: g.id, paid: [g.has, two ? g.more : ''].filter((k) => k !== '') }, loser);
         ready(s, ctx);
         gave(s, ctx, kind);
         return !loser && !trick;
