@@ -18,7 +18,7 @@ import { BROKEN, lastDays, questions, unsay, WAITS, type Answer } from './questi
 import { lay, PAD, type Cell } from './rows.ts';
 import { risks, shortAt, some, winterEats } from './short.ts';
 import { bowlsAt, COUNTED, heads, isFewer, laid as bowlsSay, wears, without as unfed } from './table.ts';
-import { because, mourned, shrunk, weigh } from './since.ts';
+import { because, inDays, mourned, shrunk, weigh } from './since.ts';
 import { undoing } from './undo.ts';
 import { sayFewer, sayHelp, sayRate, sayWanes, sends, wanes, wantsHands } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
@@ -366,7 +366,7 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (last) more.push(last);
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
-  if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}: ${((n) => (n === 1 ? 'one day' : `${spelt(n)} days`))(daysLeft(s, p, lesson.what))} yet.`);
+  if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}: ${inDays(daysLeft(s, p, lesson.what))} yet.`);
   if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read, on a stone,' : p.lesson < 6 ? 'Is halfway down a stone, about' : 'Has nearly made out, on a stone,'} ${CRAFT_SAY[p.stone as Craft]}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);

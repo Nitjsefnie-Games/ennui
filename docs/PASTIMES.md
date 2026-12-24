@@ -106,7 +106,7 @@ smallest complete example.
 - **`settled` puts what a hand has settled for as long as the life lasts into the state in which a night began.** That night can be lived again, and somebody who has just changed what their habits look after
   wants to know what those make of it as it is by now. What was told of the night stays as it was.
 - **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:
-  “put Osk there”. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
+  “put Osk there”. What the deed is about is called *them* or *it* in its own line (“put them at the Field”): by that it is told apart from where it happens, and a habit has undone what a hand did only if it did something to that. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
   the habits that had a hand in it. It is nothing while there are few habits, or none that had. No rule may lean on it, and asking changes nothing.
   Where a pastime says what it `lacks` it is asked at every deed of a habit, right after `can`, so it has to be as cheap as that.
 - **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after

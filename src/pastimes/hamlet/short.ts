@@ -36,7 +36,7 @@ function grain(s: Hamlet, o: Outlook, none: boolean, light: number): string {
     const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : lasting(s, 'grain', 0, light)!.short > 0 ? `What there is will be gone just before the snow is, ${inDays(o.till)}.` : `What there is lasts until ${goes}${bareAfter(s, light) ? ', and no longer' : ''}.`;
     const found = none ? foraged(s) : '';
     if (all.length === 0) return `${now} ${found}${nobody}`;
-    return `${now} ${found}Then the Field ${enough ? 'feeds all of them' : `will feed ${part(o.share)}`}.`;
+    return `${now} ${found}Then the Field ${enough ? (bareAfter(s, light) ? 'feeds all of them from one day to the next, and nothing is left over' : 'feeds all of them') : `will feed ${part(o.share)}`}.`;
   }
   if (all.length === 0) return `${nobody} Next to nothing comes in${none ? '' : `, and what there is ${gone}`}.`;
   const soon = o.over !== undefined && o.over < o.till ? `there is something over again ${inDays(o.over)}` : undefined;
@@ -142,7 +142,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const all: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
   // In autumn it can be said beforehand, and nobody has to go without bread altogether.
-  if (early && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', ...(s.without.who === 'all' && { on: true as const }) }];
+  if (early && season(s.day) === 2 && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', ...(s.without.who === 'all' && { on: true as const }) }];
   // Nobody is told to go without while there is something for some days yet, unless somebody has been.
   const soon = outlook(s, 'grain', light, bleak).out;
   if (at !== 'field' || s.grain >= s.people.length * 10 * LOW || (s.grain >= s.people.length * 10 && (soon ?? Infinity) > SOON && s.without.who === '' && !s.without.hand)) return all;

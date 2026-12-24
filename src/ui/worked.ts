@@ -9,7 +9,7 @@ export const EARNED = 4;
 /** So much of what came of it can be read again. */
 export const REMEMBERED = 12;
 
-/** What a deed is about is spoken of as itself (“put them at the Field”). The other things that it touches were only where that was (“put Nell there”): whoever does the same there with somebody else has undone nothing. */
+/** What a deed is about is spoken of as itself (“put them at the Field”). The other things that it touches were only where that was (“put Nell there”): whoever does the same there with somebody else has undone nothing. It goes by the words of `Touch.say`, so a touch on what a deed is about has to have one of these in it (docs/PASTIMES.md). */
 const isAbout = ({ say }: Touch): boolean => /\b(them|their|it)\b/.test(say);
 
 /**
