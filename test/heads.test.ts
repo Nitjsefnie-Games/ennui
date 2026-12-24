@@ -125,9 +125,9 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ wish: people, costs: 150 })).toBe('On most nights 2 more people, without it, but all in all worse by 15.');
   expect(say({ wish: people, costs: 4 })).toBe('On most nights 2 more people, without it.');
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
-  expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. That is the price of it: most nights are better with “Cup a hand round it” all the same, by about 9.');
-  expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('“The one it is about” would have done something, and most nights are no better for it.');
-  expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('Nothing that came to mind would have helped. It can rest, or be rewritten.');
+  expect(say({ word: 'leave' })).toBe('Keep it as it is: most nights are better with “Cup a hand round it”, by about 9. Nothing that came to mind helps against this.');
+  expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('Leave it as it is. “The one it is about” would have done something, and most nights are no better for it.');
+  expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('It can rest, or be rewritten. Nothing that came to mind helps against this.');
 });
 
 test('of a trouble that many had a hand in the one is named without which there is less of it, and it is one that the page of the place names as well', () => {
@@ -153,6 +153,8 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(isShared(game, { p: 'hamlet', kinds: ['hamlet.fight'] })).toBe(false);
   expect([sayDoerOf('“X”', doer!), sayDoerOf('“X”', { hands: doer!.hands.slice(0, 3) })]).toEqual(['“X” did most towards that.', '“X” had a hand in that, and 2 more.']);
   expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
+  // Two numbers say what they are of.
+  expect([sayProof({ ...doer!, now: 50, without: 36 }, 'days without a child'), sayProof({ ...doer!, now: 50, without: 0 })]).toEqual(['Days without a child on nights like this one: 50 a night, and 36 without that one.', 'On nights like this one that is told 50 times, and never without that one.']);
 });
 
 test('what would have helped is looked for in the numbers of the others that had a hand in it as well, a step up and a step down', () => {
@@ -186,13 +188,13 @@ test('where nothing helped it says what was tried, and what did only that night 
   const [h, other] = life.habits.filter((x) => x.on) as [Habit, Habit];
   const worth = { odds: { better: 0 as const, by: 0, changes: [] }, minded: [], idle: false };
   const say = (more: Partial<Answer>) => sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, ...more });
-  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Nothing helped of what the page tried: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
-  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Nothing helped of what the page tried: leaving it out.');
+  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: leaving it out.');
   // What to do has to be read whole: whoever only wants that is not told all that was tried.
-  expect(sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, tried: { ways: 9, numbers: 1, out: 3 } }, false, true)).toBe('Nothing helped of what the page tried.');
+  expect(sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, tried: { ways: 9, numbers: 1, out: 3 } }, false, true)).toBe('Leave it as it is. Nothing that the page tried helps against this.');
   // It would have spared them that, and that is no reason to do it.
-  expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Nothing helped of what the page tried: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
-  expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
+  expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Leave it as it is. Nothing that the page tried helps against this: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Leave it as it is. Nothing that came to mind helps against this.');
   expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Of other nights some do, and some go worse.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
 });

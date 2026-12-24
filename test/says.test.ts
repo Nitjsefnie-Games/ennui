@@ -108,7 +108,7 @@ test('what is promised of an evening tells its price after what weighs more', ()
   const same = { better: 0 as const, by: 0, changes: [] };
   expect(sayPromise(game, 2, same, [], blown)).toBe('What you have changed since the last night, both together: most nights come to the same, all in all. Times that a draught put it out: 11 a night, and not 92.');
   expect(sayPromise(game, 1, same, [], undefined, true, blown, 1)).toMatch(/^Times that a draught put it out: 11 a night, and not 92\. /);
-  expect(sayPromiseShort(2, same, clearOf([], blown))).toBe('Your 2 changes: fewer times that a draught put it out.');
+  expect(sayPromiseShort(2, same, clearOf([], blown))).toBe(`Your 2 changes: ${Math.abs(blown.now - blown.was)} fewer times that a draught put it out.`);
 });
 
 test('wherever nights do not agree, what is clear is said, and that they do not agree only where nothing is', () => {

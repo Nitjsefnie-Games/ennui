@@ -11,7 +11,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayBefore } from '../src/ui/ahead.ts';
 import { canLookBack } from '../src/ui/habits.ts';
-import { sayPromised } from '../src/ui/morning.ts';
+import { sayKept } from '../src/ui/promise.ts';
 import { asTold, foresee, gainsOf, hasSlept, nightAhead, oddsBetween, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
 import { readyFor } from '../src/ui/ready.ts';
 import { Session } from '../src/ui/session.ts';
@@ -96,7 +96,7 @@ test('before anybody has been away a change is tried on the night to come, and t
   expect(evening(session)[draft.id!]!.said).toMatchObject({ by: odds.by, to: 0, on: 'most' });
   away(session, NIGHT);
   expect(hasSlept(session.life)).toBe(true);
-  expect(sayPromised(game, session.tried![draft.id!]!.said!)).toMatch(/^ It was to be worse by about \d+ \(less light\)\.$/);
+  expect(sayKept(1, session.tried![draft.id!]!.said!)).toMatch(/^Your change: worse by \d+, you had been told\./);
 });
 
 test('a break in the first evening is no night: the first one is still to be gone through again, and no change is held against the break', () => {

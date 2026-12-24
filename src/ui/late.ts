@@ -30,7 +30,10 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
       door.el.classList.add('more');
       some = cutTo();
     }
-    door.el.classList.toggle('whole', door.el.open);
+    // One of the class `all` is never cut off: what it says has a number in it.
+    const whole = door.el.open || (known && some !== text && door.el.classList.contains('all'));
+    if (whole) some = text;
+    door.el.classList.toggle('whole', whole);
     line.textContent = quoted(door.el.open ? text : some);
     door.opens(known && (all || some !== text));
   };

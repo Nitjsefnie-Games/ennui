@@ -128,7 +128,7 @@ test('whatever is in the way of a wish comes before what is in the way of anythi
   const of = (x: (typeof habits)[number]) => all[habits.indexOf(x)];
   expect(toDo(habits, of).map((x) => habits.indexOf(x))).toEqual([2, 1, 0]);
   // Among those that stand out for the good they do is what helps the wish, although nights are worse for it.
-  expect(theFew({ life: { ...session.life, habits } } as Session, of, () => false).map((x) => habits.indexOf(x))).toEqual([2, 1, 0, 3]);
+  expect(theFew({ life: { ...session.life, habits }, worked: session.worked } as Session, of, () => false).map((x) => habits.indexOf(x))).toEqual([2, 1, 0, 3]);
 });
 
 test('the evening says first what comes for the wish, and only then what comes for all places', () => {
@@ -202,11 +202,11 @@ test('what a habit does for the wish stays the same for the evening, whatever is
 test('the morning answers what was wanted by its own count, and a life that is taken back has its wish again', () => {
   const night = (blown: number, light: number) => ({ counts: { 'ember.blown': blown }, parts: { ember: { light: [light] } } }) as never;
   const blown: Wish = { p: 'ember', tale: 'blown' };
-  expect(sayWantedLast(game, blown, night(4, 0))).toBe('You wanted fewer times that a draught put it out. Ember: 4 last night.');
-  expect(sayWantedLast(game, blown, night(4, 0), night(0, 0), { was: night(4, 0), undone: night(9, 0) })).toBe('You wanted fewer times that a draught put it out. Ember: 4 last night, and none the night before. Without your changes: 9.');
+  expect(sayWantedLast(game, blown, night(4, 0))).toBe('You wanted fewer times that a draught put it out: 4 last night.');
+  expect(sayWantedLast(game, blown, night(4, 0), night(0, 0), { was: night(4, 0), undone: night(9, 0) })).toBe('You wanted fewer times that a draught put it out: 4 last night, and 9 without your changes.');
   const light: Wish = { p: 'ember', part: 'light' };
-  expect(sayWantedLast(game, light, night(4, 500))).toBe('You wanted more light. Ember: the page goes through the night once more.');
-  expect(sayWantedLast(game, light, night(4, 500), undefined, { was: night(4, 500), undone: night(4, 500) })).toBe('You wanted more light. Ember: 50 last night. Your changes made no difference to that.');
+  expect(sayWantedLast(game, light, night(4, 500))).toBe('You wanted more light: the page goes through the night once more.');
+  expect(sayWantedLast(game, light, night(4, 500), undefined, { was: night(4, 500), undone: night(4, 500) })).toBe('You wanted more light: 50 last night, with your changes or without.');
   const finished = readFileSync(new URL('./saves/v5-second-life-finished.json', import.meta.url), 'utf8');
   const session = opened(finished);
   session.wants(light);

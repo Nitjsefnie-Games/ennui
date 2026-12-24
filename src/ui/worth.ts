@@ -1,10 +1,11 @@
 import { again, changes as changesOf, gain, judge, parting, withDraft, type Change, type Night } from '../core/again.ts';
 import { isLeft, without } from '../core/byhand.ts';
-import { undoAll } from '../core/evening.ts';
+import { changed, undoAll } from '../core/evening.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { isLeave, livedWith, placeOf, written } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
+import { loanOf } from '../twists/tasks.ts';
 import { BUDGET, drawnAs, nightsOf, sayFared, strips, type Lived } from './again.ts';
 import type { Proof } from './blame.ts';
 import type { Doer } from './doer.ts';
@@ -80,9 +81,7 @@ export interface Book {
   lacked: readonly Lacked[];
   /** The absence as it would have gone another way, by `keyOf`. */
   ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: OtherNight }>;
-  /** Whether it went better (1) or worse (-1) for all that the player had changed before it. */
-  came?: -1 | 0 | 1;
-  /** The absence as it would have been without any of that. */
+  /** The absence as it would have been without anything that the player had changed before it. */
   undone?: Night;
   /** Whose doing the worst of it was, where many had a hand in that. */
   doer?: Doer;
@@ -190,11 +189,14 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
       then(book);
     }
     if (!tried) return;
-    if (book.came === undefined && session.tried) {
+    if (!book.undone && session.tried) {
       const undone = undoAll(left.habits, session.tried);
       if (livedWith(undone) !== livedWith(left.habits)) {
         book.undone = yield* live(undone);
-        book.came = judge(book.undone, was).better;
+        then(book);
+      // What was changed rested for the night in which something was lent: it made no difference to that one.
+      } else if (changed(loanOf(left)?.own ?? left.habits, session.tried).length > 0) {
+        book.undone = was;
         then(book);
       }
     }

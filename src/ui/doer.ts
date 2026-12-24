@@ -7,7 +7,8 @@ import { harmsIn } from './harm.ts';
 import type { Hand } from './many.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
-import type { Book } from './worth.ts';
+import { capital } from './words.ts';
+import { times, type Book } from './worth.ts';
 
 /** Whose doing something was that no single deed has brought about: a barn is empty for all that took from it, and for all that wore out its field. */
 
@@ -73,8 +74,8 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
 /** In a line, by its `name`. Where nobody alone has made it that is said of the one that the place has named. */
 export const sayDoerOf = (name: string, { h, hands }: Pick<Doer, 'h' | 'hands'>): string =>
   `${name} ${h ? 'did most towards that' : `had a hand in that${hands.length > 1 ? `, and ${hands.length - 1} more` : ''}`}.`;
-/** What that goes by. */
-export const sayProof = ({ h, hands, now, without }: Doer): string => (h ? `On nights like this one it is ${now} a night, and ${without === 0 ? 'none' : without} without that one.`
+/** What that goes by. Two numbers say what they are of: what a lot of it is called (`many`), or how often it is told. */
+export const sayProof = ({ h, hands, now, without }: Doer, many?: string): string => (h ? many ? `${capital(many)} on nights like this one: ${now} a night, and ${without === 0 ? 'none' : without} without that one.` : `On nights like this one that is told ${times(now)}, and ${without === 0 ? 'never' : times(without)} without that one.`
   : hands.length > ASKED ? `Without any one of the ${ASKED} that were at it most it is much the same.` : `Without ${hands.length > 1 ? 'any one of them' : 'it'} it is much the same.`);
 /** Whoever was behind it by what was told of it, the one that was so oftenest first. */
 export function behindIt({ was }: Pick<Book, 'was'>, kinds: readonly string[], habits: readonly Habit[]): Habit[] {

@@ -279,6 +279,7 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed .row { margin: 8px 0 2px; }
 /* Whoever looks for one has only what they have found before them. */
 :has(> .finding) > :not(.finding) { display: none; }
+.gate.finding > :not(.find-one) { display: none; }
 /* The field stays under the finger that writes in it, however few there are. */
 .sheet:has(.finding) { height: 86dvh; }
 .find-one { margin: 4px 0 10px; }
@@ -286,7 +287,6 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .find-one input::placeholder { color: var(--dim); opacity: 1; }
 .find-one > .note { margin: 6px 0; }
 .find-one > .note:empty { display: none; }
-.finding > :not(.find-one) { display: none; }
 /* Of many habits a few stand out, and the others are folded up by place. */
 .standing-out h3, .folded-up h3 { margin: 0.8em 0 0.2em; }
 .by-place .habit:not([open]) > summary small:not(.lost) { display: inline; }
@@ -370,10 +370,12 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .foremost .behind { margin: 0; }
 .sheet .foremost .behind .card { padding: 5px 10px; min-height: 44px; line-height: 1.3; gap: 0 10px; }
 .foremost + .foremost, .foremost + .morning { margin-top: 0; }
-/* What there is to do comes late, into room for three lines, and is never cut off. */
-.sheet .foremost .answer { width: 100%; margin: 0; background: #e9dcc4; color: #2b1d10; border: 0 solid #a5502d; border-left-width: 6px; border-radius: 6px; text-align: left; opacity: 1; padding: 5px 10px; line-height: 1.3; gap: 0 10px; }
-.sheet .foremost .answer > span { flex-basis: 100%; height: 3.9em; overflow: hidden; overflow-wrap: anywhere; }
-.sheet .foremost .answer.long > span { height: auto; }
+/* What there is to do comes late, into room for two lines and the button under them. */
+.remedy { margin-top: 4px; }
+.remedy > p { min-height: 2.7em; margin: 0; }
+.remedy > .row { margin: 6px 0 2px; }
+.remedy > .waits { visibility: hidden; }
+.remedy > .row > button { overflow-wrap: anywhere; }
 .doers > summary { min-height: 40px; text-decoration: none; line-height: 1.35; }
 .doers > summary::after { content: '+'; margin-left: auto; padding-left: 0.6em; color: var(--dim); }
 .doers[open] > summary::after { content: '−'; }
@@ -402,9 +404,29 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .late-door.two { margin-bottom: 4px; }
 .new-words { margin-bottom: 12px; }
 .came-to ul, .harms ul, .whose ul { margin: 0; padding-left: 1.2em; }
-/* What the evening promises is in sight wherever somebody is on the page of habits. */
-.promise { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); color: var(--light); }
+/* What the evening promises is in sight wherever somebody is on the page of habits, and so is the way back from what has just been done there. */
+.at-foot { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); z-index: 2; background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); }
+.at-foot:empty { display: none; }
+.promise { color: var(--light); }
 .promise p { margin: 4px 0; font-size: 0.92rem; }
+.just-now { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.just-now p { flex: 1; margin: 0; line-height: 1.3; }
+.just-now button { flex: none; }
+.just-now + .promise { border-top: 1px solid var(--edge); }
+/* The few things that want something of the player: each is a box of its own, and the first screen of a phone holds all of them. */
+.first-calls { display: grid; gap: 8px; margin-bottom: 10px; }
+.first-calls > :is(.wide, .weak, .habit) { margin: 0; }
+.first-calls > .note { margin: 0; }
+.first-calls > .note:empty { display: none; }
+.first-calls > .habit, .first-lot { border: 1px solid var(--edge); border-radius: 10px; padding: 0 10px; }
+.first-calls > .habit.harm { border-left: 4px dashed #e8694a; }
+.first-calls > .habit > summary { line-height: 1.3; }
+/* What it does is read by whoever opens it: before that it is said what it wants. */
+.first-calls > .habit:not([open]) > summary small:not(.lost, .worth) { display: none; }
+.first-calls > .habit > summary { border-top: 0; }
+.first-lot > summary { border-top: 0; line-height: 1.35; font-size: 0.94rem; }
+.weak { display: grid; gap: 6px; }
+.gate > summary { font-size: 1.05rem; }
 /* Most evenings are told in one line, and it is over everything else: a second one is there only when it is needed. */
 .late-door.promise.two:not(.whole) > summary > .cut { height: auto; max-height: 2.7em; }
 .each p { margin: 0 0 4px; }

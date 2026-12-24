@@ -576,6 +576,13 @@ export function saidThen(session: Session, of: Habit | readonly Habit[]): SaidTh
   }
   return undefined;
 }
+/**
+ * What comes of waking what somebody has laid to rest, where four nights speak for it. They were laid to rest because it came to the same on some evening, and on the next one four nights go one way by chance as often as not: so it takes what it takes to tell somebody to lay
+ * one to rest, eight nights and the evening before, or it makes no odds.
+ */
+export function* ifSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[], odds: Told): Generator<void, Told> {
+  return { ...((yield* isSure(game, session, was, now)) ?? { ...NOTHING, nights: SURE }), wish: odds.wish };
+}
 /** What comes of waking these all at once. It stays said for the evening, whatever is changed beside them, like the number of a habit. */
 export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): Generator<void, Told> {
   const [{ life }, { waking, beside }] = [session, courtOf(game, session)];
@@ -587,7 +594,8 @@ export function* ifAwake(game: Game, session: Session, all: readonly Habit[]): G
   if (told) return { ...opposite(told.odds), wish: told.wish };
   const eve = tonight(game, session);
   const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: life.habits.map((x) => (isAmong(all, x) ? { ...x, on: true } : x)) }];
-  const odds: Told = { ...asTold(life, yield* oddsBetween(game, nightAhead(session), ...both)), wish: yield* wishBetween(game, session, ...both) };
+  let odds: Told = { ...asTold(life, yield* oddsBetween(game, nightAhead(session), ...both)), wish: yield* wishBetween(game, session, ...both) };
+  if (!odds.wish && odds.better > 0) odds = yield* ifSure(game, session, both[0].habits, both[1].habits, odds);
   waking.set(key, odds);
   beside.set(key, life.habits);
   return odds;
@@ -828,6 +836,8 @@ export function sayForWish(game: Game, session: Session): string {
   const all = life.habits.flatMap((x) => { const v = verdictOf(game, session, x); return v?.wish ? [{ x, wish: v.wish }] : []; });
   const [helps, hinders] = [1, -1].map((way) => all.filter(({ wish }) => wish.way === way).sort((a, b) => b.wish.by - a.wish.by)) as [typeof all, typeof all];
   const it = sayWanted(game, subjectOf(session.wish));
+  // Whoever has undone what the player's own hand had done this evening is not the one to be praised first.
+  helps.sort((a, b) => Number(session.worked.against(life).has(a.x.id)) - Number(session.worked.against(life).has(b.x.id)));
   const more = (n: number, say: string) => (n > 1 ? `, and ${n - 1} more ${say}` : '');
   const said = [helps[0] && `“${nameIn(game, life, helps[0].x)}” does most for ${it}${more(helps.length, helps.length === 2 ? 'does something for it' : 'do something for it')}.`,
     hinders[0] && `“${nameIn(game, life, hinders[0].x)}” is most in the way of ${helps[0] ? 'that' : it}${more(hinders.length, hinders.length === 2 ? 'is as well' : 'are as well')}.`].filter(Boolean).join(' ');

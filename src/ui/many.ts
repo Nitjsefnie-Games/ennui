@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { but, waitsLike } from '../core/habits.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Tale, Tick, Touched } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { beginning } from './habits.ts';
@@ -16,25 +16,37 @@ import { bookOf } from './worth.ts';
 /** So many stand out for the good they do. */
 const GOOD = 2;
 
+/** For so many seconds somebody has in mind what a habit has undone of what their own hand had done. */
+const MINDED = 1800;
+/** The last of that, with whose doing it was. */
+export const undoesHands = ({ life, worked }: Pick<Session, 'life' | 'worked'>): Touched | undefined => [...worked.against(life).values()].filter((x) => life.now - x.at <= MINDED).sort((a, b) => b.at - a.at)[0];
 /** The few of many that are worth a look, in the order in which somebody comes to look for them: whoever wants an answer, those that something is to be done about or has been said against, and the best. What was changed last has its line at the foot of the page. */
 export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): Habit[] {
   const awake = session.life.habits.filter((x) => x.on);
+  const [undone, against] = [undoesHands(session), session.worked.against(session.life)];
   const known = awake.flatMap((x) => { const v = verdict(x); return v ? [{ x, v }] : []; });
   return [...new Set([
     ...awake.filter(asks),
     ...toDo(awake, verdict),
     ...awake.filter((x) => verdict(x)?.blamed),
+    ...awake.filter((x) => undone?.by === x.id),
     // Which are the best is known once all of them are.
-    ...(known.length === awake.length ? known.filter(({ v }) => weightOf(v) > 0).sort((a, b) => weightOf(b.v) - weightOf(a.v)).slice(0, GOOD).map(({ x }) => x) : []),
+    ...(known.length === awake.length ? known.filter(({ x, v }) => weightOf(v) > 0 && !against.has(x.id)).sort((a, b) => weightOf(b.v) - weightOf(a.v)).slice(0, GOOD).map(({ x }) => x) : []),
   ])];
 }
 
-/** All that is folded away in one line: how many, beside those that stand out if there are any, that nothing is to be done about any of them once `known` says so, and how many of them rest. */
-export function sayFolded(all: readonly Habit[], known: boolean, whole = false): string {
-  const [n, rest] = [all.length, all.filter((x) => !x.on).length];
-  const them = n - rest === 1 ? 'it' : 'them';
-  return `${n} ${whole ? '' : 'other '}${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
-}
+/** So many things stand on the first screen of a phone beside the way to write one. */
+export const FIRST = 2;
+/** From so many habits on all else is behind a door that is shut: with fewer somebody finds their way among them. */
+const CROWD = 30;
+export const isCrowd = ({ habits }: Pick<Life, 'habits'>): boolean => habits.length >= CROWD;
+/** Whether one of those that stand out wants something of the player: an answer, or that something is done about it. Those that only do the most good want nothing. */
+export const wants = (x: Habit, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): boolean => { const v = verdict(x); return asks(x) || !!v?.blamed || ['rest', 'change', 'redo'].includes(v?.word ?? ''); };
+/** What the door says: how many more behind it want something. Those that want nothing are not counted for anybody. */
+export const sayDoor = (more: number): string => `All your habits${more > 0 ? `, and ${more} more that ${more === 1 ? 'wants' : 'want'} something of you` : ''}`;
+
+/** All that is folded away in one line: of those that want nothing nobody is told how many there are. `whole` says that there are no others. */
+export const sayFolded = (all: readonly Habit[], whole = false): string => (all.every((x) => !x.on) ? 'Those that rest' : whole ? 'All of them, by place' : 'All the others, by place');
 
 /** Several with which the same is wrong. It is said once, and one press settles it for all of them. */
 export interface Lot {
@@ -130,12 +142,6 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
 export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
-
-/** Counts what of one place is among them. `whole` says that it is all there is of the place. */
-export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
-  const rest = all.filter((x) => !x.on).length;
-  return `${name}: ${all.length}${whole ? '' : ' more'}.${rest > 0 ? ` ${rest} ${rest === 1 ? 'is' : 'are'} resting.` : ''}`;
-}
 
 /** Those that wait for the same thing, each lot in the order in which it is asked, and before them whoever has nobody to share with. */
 export function byOccasion(all: readonly Habit[]): { alone: Habit[]; groups: Habit[][] } {

@@ -163,14 +163,14 @@ const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ?
 /** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
 export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, costs = 0, was, then, named, once, tried, spared: leaving }: Answer, vain = false, brief = false): string {
   if (word === 'leave') {
-    if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
-    const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
+    if (named) return `Leave it as it is. “${capital(named)}” would have done something, and most nights are no better for it.`;
     const good = worth.odds.better > 0 && !(vain && worth.idle);
-    // The best and the worst of one night can be the same habit, and nobody is told of both as if they were two things.
-    const price = good ? `That is the price of it: most nights are better with ${brief ? 'it' : `“${nameIn(game, life, h)}”`} all the same, by about ${points(worth.odds.by)}.` : '';
-    if (brief) return price ? `Nothing helped of what was tried. ${price}` : 'Nothing helped of what the page tried.';
+    // Where leaving it is best that is what it says, first of all: that it is the price of something was read as a riddle.
+    const keep = vain && worth.idle ? 'It can rest, or be rewritten.' : good ? `Keep it as it is: most nights are better with ${brief ? 'it' : `“${nameIn(game, life, h)}”`}, by about ${points(worth.odds.by)}.` : 'Leave it as it is.';
+    if (brief) return `${keep} Nothing that the page tried helps against this.`;
+    const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
     const would = leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`;
-    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${would}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : price}`.trim();
+    return `${keep} ${all?.length ? `Nothing that the page tried helps against this: ${listed(all)}.${would}` : 'Nothing that came to mind helps against this.'}`;
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;

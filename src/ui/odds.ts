@@ -8,6 +8,7 @@ import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
 import { headsIn, helps, outweighs, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
+import { ifSure } from './verdict.ts';
 import { Reasons } from './why.ts';
 import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
 import { capital, sayIf, sayTime, sayWord } from './words.ts';
@@ -443,7 +444,8 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
     const then = cure.wakes ? habits.map((x) => (x.id === cure.draft.id ? { ...x, on: true } : x)) : withDraft(session.life, cure.draft);
     const [was, now]: [Eve, Eve] = [{ life, habits }, { life, habits: then }];
-    const odds: Told = { ...asTold(session.life, yield* oddsBetween(game, seconds, was, now)), wish: yield* wishBetween(game, session, was, now) };
+    let odds: Told = { ...asTold(session.life, yield* oddsBetween(game, seconds, was, now)), wish: yield* wishBetween(game, session, was, now) };
+    if (cure.wakes && !odds.wish && odds.better > 0) odds = yield* ifSure(game, session, habits, then, odds);
     const idle = !cure.wakes && isMostlyIdle(seconds, now, session.life.nextHabit);
     const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
     // What makes no difference is no cure either, nor is what goes either way and does nothing for what it is for.
@@ -474,6 +476,7 @@ export function sayWaking({ better, by, torn, wish }: Pick<Told, 'better' | 'by'
   const they = it === 'it' ? it : 'they';
   if (wish) return `${wish.way > 0 ? `Wake ${it}.` : `Let ${it} rest on.`} ${what}${better === 0 ? '' : ` All in all ${they} would make most nights ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`}`;
   if (torn && what) return `Awake, ${they} would make a difference to one thing. ${what}`;
+  if (better === 0 && !torn && !what) return `It makes no odds whether ${they} ${it === 'it' ? 'rests' : 'rest'}.`;
   const said = better < 0 ? `Let ${it} rest on: awake, ${they} would make most nights worse, by about ${points(by)}.`
     : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would ${torn ? 'help on some nights, and do harm on others' : 'make little difference'}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
