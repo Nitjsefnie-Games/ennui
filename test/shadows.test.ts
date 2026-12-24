@@ -5,10 +5,10 @@ import { createGame } from '../src/core/game.ts';
 import { fresh } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { DoCard, Life } from '../src/core/types.ts';
-import { change, type Hall, type Mood, type Picture, restless, runsFrom, type Shape, SIZES, type Size, stageOf, stale, THEIRS } from '../src/pastimes/ember/hall.ts';
+import { change, coming, type Hall, type Mood, type Picture, restless, runsFrom, type Shape, SIZES, type Size, stageOf, stale, THEIRS } from '../src/pastimes/ember/hall.ts';
 import { JOKES } from '../src/pastimes/ember/jokes.ts';
 import { flame } from '../src/pastimes/ember/kinds.ts';
-import { came, HIGHEST, WISHES } from '../src/pastimes/ember/roofs.ts';
+import { came, HIGHEST, spoils, WISHES } from '../src/pastimes/ember/roofs.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { emberView } from '../src/pastimes/ember/view.ts';
 import { apart, house, says, theirs, windows, wishes } from '../src/pastimes/ember/tells.ts';
@@ -364,7 +364,7 @@ test('it leads on: more chairs, a sign, a hand that answers, and a chair for who
   // They go on by themselves with what they have been shown most often, once it is loud, and not if a hand is quicker.
   const answer = up(['dog', 'hen', 'fox'], undefined, { fame: 22, known: ['dog', 'hen', 'fox', 'goat'], after: { 'hen>goat': 3 } });
   const loud = row(answer, 'fox', 'thumb', 'roofs', 'hen');
-  expect(last(watch(loud, 6))).toMatchObject({ what: 'goat', by: 'them' });
+  expect(last(watch(loud, 10))).toMatchObject({ what: 'goat', by: 'them' });
   expect(hall(watch(row(loud, 'thumb'), 1)).play!.row.some((x) => x.by === 'them')).toBe(false);
   // Theirs is seen in parts, the candle waits for it, and it comes once.
   let life = does(at(34), 'sit', { whom: 'them' });
@@ -377,6 +377,35 @@ test('it leads on: more chairs, a sign, a hand that answers, and a chair for who
   }
   expect(hall(life)).toMatchObject({ theirs: null, seen: true });
   expect(does(life, 'sit', { whom: 'them' })).toBe(life);
+});
+
+test('whoever is about to put up a hand can be seen, and told to wait, by hand or by a habit', () => {
+  const asks = { fame: 22, known: ['dog', 'hen', 'fox', 'goat'] as Shape[], after: { 'fox>goat': 3 }, best: { worth: 9, size: 1 as const, mood: '' as const }, roofs: { 1: 'dog', 2: 'dog', 4: 'dog', 5: 'dog' } as Hall['roofs'] };
+  const loud = row(up(['dog', 'hen', 'fox'], undefined, asks), 'fox', 'thumb', 'roofs');
+  // The round one would like the same thing in it all along, and that is what they would put an end to.
+  expect(wishes(candle(loud))).toContain('the same thing');
+  expect(coming(candle(loud))).toBe('goat');
+  expect(spoils(hall(loud), 'goat', 'murmur')).toBe(true);
+  expect(spoils(hall(loud), 'fox', 'murmur')).toBe(false);
+  const { still } = hall(loud).play!;
+  const waits = does(loud, 'wait');
+  expect(coming(candle(waits))).toBeUndefined();
+  expect(hall(watch(waits, 30)).play!.row.some((x) => x.by === 'them')).toBe(false);
+  // It costs a picture, and holds for the whole evening.
+  expect(hall(waits).play!.still).toBe(still - 1);
+  expect(coming(candle(row(waits, 'life', 'roofs', 'thumb', 'roofs')))).toBeUndefined();
+  expect(does(waits, 'wait')).toBe(waits);
+  const wait = fresh({ name: 'not yet', when: { p: 'ember', key: 'raised' }, ifs: [], dos: [{ p: 'ember', key: 'wait', args: {} }] }, 1, 0);
+  const minded = row({ ...up(['dog', 'hen', 'fox'], undefined, asks), habits: [wait] }, 'fox', 'thumb', 'roofs');
+  expect(hall(minded).play!.replies).toBeGreaterThan(3);
+  expect(coming(candle(minded))).toBeUndefined();
+});
+
+test('no wish is spoilt by what the candle does, or by a habit that looks after it', () => {
+  for (const by of ['bow', 'hand', 'jump', 'moth'] as const) {
+    const play = { n: 4, mood: 'laugh' as const, row: [{ what: 'hen' as const, size: 0 as const, got: 'murmur' as const }, { what: by === 'hand' || by === 'moth' ? by : 'hen' as const, size: 2 as const, got: 'gasp' as const, by }] };
+    for (const wish of WISHES) expect(wish.off?.(play) ?? false, `${wish.one}: ${by}`).toBe(false);
+  }
 });
 
 test('whoever has seen it in a life before hears of it in other words', () => {

@@ -23,10 +23,10 @@ interface Wish {
   least: number;
   lamps: number;
 }
-/** What has been on the wall by somebody's doing. The hand of a habit and a moth have only come by. */
-const things = ({ row }: Seen): Picture[] => row.filter((x) => x.by !== 'hand' && x.by !== 'moth');
+/** What has been on the wall by somebody's doing. What the candle does by itself, the hand of a habit and a moth have only come by, and nobody has a wish spoilt by them. */
+const things = ({ row }: Seen): Picture[] => row.filter((x) => !x.by || x.by === 'them');
 export const WISHES: readonly Wish[] = [
-  { house: 2, who: 3, one: 'without a fright', off: ({ row }) => row.some((x) => x.got === 'gasp'), least: 4, lamps: 1 },
+  { house: 2, who: 3, one: 'without a fright', off: (play) => things(play).some((x) => x.got === 'gasp'), least: 4, lamps: 1 },
   { house: 5, who: 10, one: 'that ends with what it began with', is: (play) => { const all = things(play); return all[0]?.what === all.at(-1)?.what && all.some((x) => x.what !== all[0]!.what); }, least: 5, lamps: 2 },
   { house: 1, who: 4, one: 'that is over before the soup is cold', off: ({ n }) => n > 4, least: 2, lamps: 2 },
   { house: 4, who: 1, one: 'that ends quietly', is: ({ row }) => row.at(-1)?.got === 'hush', least: 4, lamps: 3 },
@@ -42,6 +42,12 @@ export type Came = 'got' | 'poor' | 'not';
 export function came(wish: Wish, play: Seen, lit: number): Came {
   if (wish.off?.(play) || wish.is?.(play) === false) return 'not';
   return play.n >= wish.least && lit >= wish.lamps ? 'got' : 'poor';
+}
+
+/** Whether somebody's wish is still possible, and would not be once another hand is up with this. */
+export function spoils({ best, roofs, play }: Pick<Hall, 'best' | 'roofs' | 'play'>, what: Shape, got: Picture['got']): boolean {
+  const wish = wanted({ best, roofs });
+  return !!wish?.off && !!play && !wish.off(play) && wish.off({ ...play, row: [...play.row, { what, size: play.size, got, by: 'them' }] });
 }
 
 /** An evening is over that was worth so much. Says on which roof there is something new, if any: whoever has asked comes first, then anybody else who has waited for just that, and then the highest. */
