@@ -207,12 +207,13 @@
 [data-pastime='hamlet'] .evening .left { opacity: 0.2; cursor: default; }
 [data-pastime='hamlet'] .flame { flex: none; width: 10px; height: 20px; margin: 4px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: #fff3cf; box-shadow: 0 0 22px 12px rgb(255 214 130 / 0.85); }
 [data-pastime='hamlet'].dark .flame { width: 4px; height: 8px; background: #6d5f50; box-shadow: none; }
-/* Whoever can be chosen can be read. It is those behind the light who give way, and of more than two rows the third is seen by half. */
+/* Whoever can be chosen can be read. It is those behind the light who give way. */
 [data-pastime='hamlet'] .round { flex: none; padding: 10px 0 4px; width: 100%; max-width: 34rem; display: flex; flex-wrap: wrap; justify-content: center; }
 [data-pastime='hamlet'] .round .one { flex: 0 0 48px; height: 66px; }
 [data-pastime='hamlet'] .round .one svg { animation-duration: 6s; }
 [data-pastime='hamlet'] .round .one::before { left: 88%; bottom: calc(100% - 26px); }
 [data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one { flex-basis: 45px; height: 56px; }
+[data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one > span { font-size: 0.67rem; letter-spacing: -0.02em; }
 /* So many are behind it only on the Hill where the bucket has been. */
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) { flex-wrap: wrap; row-gap: 0; min-height: 112px; }
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) .one { flex: 0 0 18%; height: 50%; }
@@ -265,7 +266,8 @@
   /* Nothing of what else there is to do has to do with the evening, and it is all there again after it. */
   [data-pastime='hamlet']:has(.late) > :is(.bar, .offers) { display: none; }
   [data-pastime='hamlet'] .evening { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
-  [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 158px; overflow: hidden auto; }
+  /* In three rows they are lower, and all of them are whole. */
+  [data-pastime='hamlet'] .round:has(.one:nth-child(17)) .one { height: 48px; }
   [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 5px; padding-inline: 4px; }
   [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .situp { flex: 0 1 auto; min-width: 0; padding: 1px 0.5em; font-size: 0.8rem; line-height: 1.05; }
   [data-pastime='hamlet'] .answers b { font-size: 0.86rem; }
@@ -302,7 +304,8 @@
   [data-pastime='hamlet'] .gone .one > small { margin-top: -3px; }
   [data-pastime='hamlet'] .flame { height: 16px; margin: -2px 0 -4px; }
   [data-pastime='hamlet'] .round .one { height: 54px; }
-  [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 146px; overflow: hidden auto; }
+  [data-pastime='hamlet'] .round:has(.one:nth-child(17)) { padding: 7px 0 1px; }
+  [data-pastime='hamlet'] .round:has(.one:nth-child(17)) .one { height: 46px; }
   [data-pastime='hamlet'] .spoken { min-height: 7.4em; margin: 2px 0; font-size: 0.86rem; line-height: 1.22; }
   [data-pastime='hamlet'] .choice { margin-bottom: 3px; }
   [data-pastime='hamlet'] .matter { gap: 2px; }
