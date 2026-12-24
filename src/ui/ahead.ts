@@ -7,12 +7,12 @@ import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { leadFrom, type Lead } from './nobody.ts';
-import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, tonight, whichEvening, askAnew, type Eve } from './odds.ts';
+import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isOfDays, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayNeither, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { sayInstead, wishBetween } from './wish.ts';
-import { sayWord } from './words.ts';
+import { nameIn, sayWord } from './words.ts';
 
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'You could lie awake over nights like this one. With one other word on a card they might be others.';
@@ -95,6 +95,9 @@ export function* otherWord(game: Game, session: Session, habits: readonly Habit[
   if (n === 0) return { say: '' };
   const { way, by = 0 } = yield* wordFor(game, session, habits, it, v);
   if (!way) return { say: `${n === 1 ? 'Another way to write it for the same occasion does' : `${n} other ways to write it for the same occasion do`} no better. Another occasion might.` };
+  const twin = twinOf(life, way.draft);
+  // Nobody is shown how to write what they have already.
+  if (twin) return { say: `With “${nameIn(game, life, twin)}” in its place, which rests, most nights would be better, by ${points(by)}.` };
   const more = way.at < 0 && way.draft.ifs.at(-1);
   return { way, say: `With ${more ? `one more card on it, about ${sayWord(game, 'senses', more, life) ?? 'something'},` : `something else in the place of “${sayCard(game, life, it, way.at)}”`} most nights would be better, by ${points(by)}.` };
 }

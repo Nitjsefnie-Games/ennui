@@ -133,6 +133,8 @@ test('the evening says first what comes for the wish, and only then what comes f
   expect(sayPromiseShort(20, odds(210), [], { say: '2 fewer people', way: -1 })).toBe('Your 20 changes: 2 fewer people, but better by 21.');
   expect(sayPromiseShort(20, odds(210), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: better by 21, and nothing clear for more people.');
   expect(sayPromiseShort(20, odds(0), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: much the same, and nothing clear for more people.');
+  const side = (n: number) => ({ n, by: 0, changes: [] });
+  expect(sayPromiseShort(2, { better: 0, by: 0, torn: true, nights: 8, split: { better: side(5), worse: side(3) } }, [], { say: 'more light', way: 0 })).toBe('Your 2 changes: 5 of 8 nights better, 3 worse, and nothing clear for more light.');
   expect(sayPromiseShort(20, odds(210))).toBe('Your 20 changes: better by 21.');
 });
 

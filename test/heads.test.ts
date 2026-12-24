@@ -163,6 +163,18 @@ test('what would have helped is looked for in the numbers of the others that had
   expect(sayAnswer(game, session.life, other, answer)).toContain('on “Strike a match”');
 });
 
+test('an answer that is the way somebody had it before says so, and so does one that lies there at rest', () => {
+  const { life: mine } = page();
+  const x = mine.habits.find((y) => y.on)!;
+  const draft = { id: x.id, name: x.name, when: x.when, ifs: [], dos: x.dos };
+  const answer = { worth: { odds: { better: 0 as const, by: 0, changes: [] }, minded: [], idle: false }, word: 'change' as const, way: { at: 1, draft }, by: 260, was: 0, then: 0 };
+  const turned = { then: -40, now: 260 };
+  expect(sayAnswer(game, mine, x, { ...answer, turned })).toMatch(/^Better by about 26 most nights: .+ You had it like that until last evening, and nights were worse for it then, by 4\. They are others now\.$/);
+  expect(sayAnswer(game, mine, x, { ...answer, turned }, false, true)).toMatch(/ So it was until last evening\.$/);
+  const life = { ...mine, habits: [...mine.habits, { ...x, ...draft, id: 991, name: 'the old one', on: false }] };
+  expect(sayAnswer(game, life, x, answer)).toMatch(/ “the old one” is just that, and rests\.$/);
+});
+
 test('where nothing helped it says what was tried, and what did only that night good says so', () => {
   const { life } = page();
   const [h, other] = life.habits.filter((x) => x.on) as [Habit, Habit];
