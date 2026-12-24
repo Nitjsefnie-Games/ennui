@@ -20,6 +20,7 @@ import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded,
 import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
+import { sayMeaning } from './meaning.ts';
 import { nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, notThen, twinOf } from './odds.ts';
 import type { Session } from './session.ts';
@@ -1088,7 +1089,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         (v) => { tried(c, (draft.ifs[i] = firstIf(game, life, split(v)))); }, 'sense', sayWord(game, 'senses', c, life)),
       choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
       choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }, undefined, sayValue(game, c)),
-      drop(draft.ifs, i), ...note(c), i < from.ifs.length && hint(i + 1));
+      drop(draft.ifs, i), ...note(c), h('small', { class: 'means' }, sayMeaning(game, life, c)), i < from.ifs.length && hint(i + 1));
   }
 
   function doCard(c: DoCard, i: number) {

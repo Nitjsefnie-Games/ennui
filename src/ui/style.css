@@ -209,6 +209,8 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .wide { width: 100%; margin-top: 14px; }
 .wide > small { display: block; margin-top: 2px; font-size: 0.86rem; color: var(--dim); }
 
+.editor .cards small.means { display: block; flex-basis: 100%; font-size: 0.82rem; line-height: 1.3; opacity: 0.85; }
+.editor .cards small.means:empty { display: none; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .card {
   background: #e9dcc4; color: #2b1d10; border-radius: 6px; padding: 0.6em 0.9em; border-left: 6px solid #b08d57;

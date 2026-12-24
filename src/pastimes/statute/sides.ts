@@ -340,7 +340,7 @@ export const sideSignals: Readonly<Record<string, SignalSpec>> = {
 };
 const WHYS: Readonly<Record<string, string>> = { law: 'a line forbids it', nearer: 'something else comes sooner', nights: 'nobody has thought of it yet', done: 'nothing' };
 export const sideSenses: Readonly<Record<string, SenseSpec<Statute>>> = {
-  between: { say: 'what is between them and it', read: (s) => { const m = s.sides.open?.mine; const it = m ? between(s, m) : undefined; return !it || it.why === 'done' ? 'done' : it.shut ? 'law' : it.why; }, show: (v) => WHYS[String(v)]!, options: () => Object.entries(WHYS).map(([value, say]) => ({ value, say })) },
+  between: { say: 'what is between them and it', means: 'What keeps whoever has you on their side from the next thing that they need.', read: (s) => { const m = s.sides.open?.mine; const it = m ? between(s, m) : undefined; return !it || it.why === 'done' ? 'done' : it.shut ? 'law' : it.why; }, show: (v) => WHYS[String(v)]!, options: () => Object.entries(WHYS).map(([value, say]) => ({ value, say })) },
   waits: { say: 'what the one you side with still waits for', read: (s) => { const q = s.sides.open; return q?.mine ? STEPS - q[q.mine].step : 0; }, steps: [1, 2, 3], show: (v) => (v === 1 ? 'one thing' : `${['no', 'one', 'two', 'three'][Number(v)]} things`) },
 };
 const WHICH: Readonly<Record<string, string>> = { '@near': 'whoever is nearer to it', '@far': 'whoever is further from it' };

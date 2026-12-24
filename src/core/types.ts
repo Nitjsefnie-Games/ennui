@@ -37,6 +37,8 @@ export interface SignalSpec<S = unknown> {
 export interface SenseSpec<S> {
   /** Completes "if …", before the comparison. */
   say: string;
+  /** What it measures, and whose doing counts, in a sentence or two, for whoever has only its name before them: where the name does not say so by itself, or counts in something of its own. It says what is so, and never what to do about it. */
+  means?: string;
   /** As in `SignalSpec`. */
   now?(s: S): string | undefined;
   read(s: S, ctx: Ctx): Value;

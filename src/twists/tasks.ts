@@ -379,8 +379,8 @@ export const tasks: Room<Tasks> = {
 
   signals: { rings: { say: 'the egg timer rings', quiet: true } },
   senses: {
-    marks: { say: 'the number of marks on the door frame', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
-    egg: { say: 'the egg timer', read: (s) => (s.egg > 0 ? 'running' : 'still'), show: (v) => (v === 'still' ? 'standing still' : 'running'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
+    marks: { say: 'the number of marks on the door frame', means: 'Habits make them, and they stay until a habit wipes them off. There is one door frame, and all of them share it.', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
+    egg: { say: 'the egg timer', means: 'There is only the one, for all habits. Whoever turns it while it is running begins again from the beginning.', read: (s) => (s.egg > 0 ? 'running' : 'still'), show: (v) => (v === 'still' ? 'standing still' : 'running'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
   },
 
   deeds: {

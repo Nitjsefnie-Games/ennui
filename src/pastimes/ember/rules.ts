@@ -376,26 +376,26 @@ export const ember: Pastime<Ember> = {
 
   senses: {
     force: {
-      say: 'the draught', read: (s) => s.force, steps: [1, 2, 3],
+      say: 'the draught', means: 'How strong the draught is that is on its way, or else the last one that was.', read: (s) => s.force, steps: [1, 2, 3],
       show: (v) => ['', 'a sigh', 'a gust', 'a gale'][Number(v)] ?? '',
     },
     air: {
-      say: 'the air', read: (s) => (s.coming > 0 ? 'moving' : 'still'),
+      say: 'the air', means: 'It moves from the moment at which a draught sets out until it is here.', read: (s) => (s.coming > 0 ? 'moving' : 'still'),
       options: () => [{ value: 'still', say: 'still' }, { value: 'moving', say: 'moving' }],
     },
     flame: { say: 'the flame', read: flame, steps: TENTHS.slice(3), show: tenths },
     wax: { say: 'the tallow', read: (s) => s.wax, steps: TENTHS, show: tenths },
     wick: { say: 'the wick', read: longest, steps: TENTHS, show: tenths },
     stale: {
-      say: 'the air in your hand', read: (s) => s.stale, steps: [2, 4, 6, 8, 10],
+      say: 'the air in your hand', means: 'How many breaths there has been a hand round it, less those since it is gone. A breath is two seconds, and later on, when you do not look, ten.', read: (s) => s.stale, steps: [2, 4, 6, 8, 10],
       show: (v) => `${v} breaths old`,
     },
     // Nobody meets it: it is there to be drawn.
     hand: { say: 'the hand', read: (s) => (s.shield > 0 ? 'up' : 'down') },
     lent: { say: 'the box of matches', read: (s) => (s.lent ? 'lent' : 'here') },
     ...hallSenses,
-    pool: { say: 'what has melted', read: (s) => s.pool, steps: TENTHS, show: tenths },
-    calm: { say: 'the time nobody has touched it', read: (s) => s.calm, steps: [10, 20, 30, 40, 50], show: (v) => `${v} breaths` },
+    pool: { say: 'what has melted', means: 'How far up the wick of a thick candle it has melted. Of any other candle it is always none.', read: (s) => s.pool, steps: TENTHS, show: tenths },
+    calm: { say: 'the time nobody has touched it', means: 'Breaths for which nobody has fed or cut it or put a hand round it, neither you nor a habit: each time half of them are gone. Only beeswax counts them. A breath is two seconds, and later on, when you do not look, ten.', read: (s) => s.calm, steps: [10, 20, 30, 40, 50], show: (v) => `${v} breaths` },
     lit: {
       say: 'the candle', read: (s) => (s.lit ? 'lit' : 'out'),
       options: () => [{ value: 'lit', say: 'lit' }, { value: 'out', say: 'out' }],

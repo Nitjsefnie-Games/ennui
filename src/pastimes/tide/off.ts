@@ -409,7 +409,7 @@ export const offSignals: Readonly<Record<string, SignalSpec<Tide>>> = {
   listens: { say: 'the sea stops to listen' },
 };
 export const offSenses: Readonly<Record<string, SenseSpec<Tide>>> = {
-  missed: { say: 'the sea has been kept waiting', read: (s) => s.off.missed, steps: [1, 2, 3], show: (v) => TIMES[Number(v)] || 'not at all' },
+  missed: { say: 'the sea has been kept waiting', means: 'For how many tides in a row it has waited to be called, and nobody has.', read: (s) => s.off.missed, steps: [1, 2, 3], show: (v) => TIMES[Number(v)] || 'not at all' },
 };
 
 export const called = (x: Pick<Speaker, 'kind' | 'who'>): string => (x.kind === 'folk' ? (x.who === 'Somebody' ? 'whoever lives in the hut' : x.who) : `the ${x.kind}`);
