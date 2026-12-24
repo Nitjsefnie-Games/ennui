@@ -174,16 +174,18 @@ const PLENTY = 8;
 const BEGUN = 9;
 /** The same for the thoughts behind a card: each evening is lived twice, and closely. */
 const THOUGHT = 12;
-/** Hours next door that are lived in a beat while somebody looks at what came of an evening, and while they think about tonight or are in no hurry any more. */
+/** Hours next door that are lived in a beat while somebody looks at what came of an evening, and while they think about tonight or are in no hurry any more, unless somebody waits for them. */
 const HOURS = 80;
 const MEANWHILE = 36;
+/** So many beats without an evening are enough. */
+const IDLE = 8;
 /** While everybody waits for the evening there are more in each beat, up to a limit. */
 const MORE = 10;
 const WAITING = 240;
 /** Whoever has just come has a page to open first: for so many beats there are none, then a few, and twice as many in each beat after that. */
 const ARRIVING = 2;
 const arriving = ({ there }: Understudy): number => (there > ARRIVING ? 5 * 2 ** (there - ARRIVING) : 0);
-const hoursNow = (s: Understudy): number => Math.min(arriving(s), s.end >= 4 || (s.tonight && !s.slipped) ? MEANWHILE : s.tonight ? HOURS : Math.min(WAITING, HOURS + MORE * s.waited));
+const hoursNow = (s: Understudy): number => Math.min(arriving(s), (s.end >= 4 && (s.tonight || s.waited <= IDLE)) || (s.tonight && !s.slipped) ? MEANWHILE : s.tonight || s.end >= 4 ? HOURS : Math.min(WAITING, HOURS + MORE * s.waited));
 /** A result that a habit has brought about is looked at for so long, and with nobody there for an hour. */
 const LOOKED_AT = 40;
 const HOUR = 3600;
@@ -970,6 +972,8 @@ export const understudy: Pastime<Understudy> = {
         // Nobody waits for it, so it comes after all the rest.
         else if (!s.ready && s.learnt.length >= ARMED && !isOpen(s)) Object.assign(s, remembered(s, ctx, schemes));
       }
+      // While everybody waits for the evening there is something to do over here.
+      if (s.end >= 4 && s.waited > IDLE && s.ready) s.due = true;
       comes(s, ctx);
     }
     const wait = away ? HOUR : LOOKED_AT;
