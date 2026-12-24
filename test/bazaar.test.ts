@@ -3,14 +3,15 @@ import { describe, expect, test } from 'vitest';
 import { moments } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Ctx, Life, Pastime } from '../src/core/types.ts';
+import type { Ctx, Life, Pastime, TaleData } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
-import { bazaarView, sayAlone } from '../src/pastimes/bazaar/view.ts';
+import { bazaarView, sayAlone, sayLying } from '../src/pastimes/bazaar/view.ts';
 import { clue, isWay } from '../src/pastimes/bazaar/yours.ts';
 import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, wanting, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
-import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
+import { goneAsWell, isLarge, lostTales } from '../src/pastimes/bazaar/lost.ts';
+import { canReturn, isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -988,7 +989,7 @@ describe('where a habit gives away what a hand was after', () => {
     expect(at(life).snatch).toMatchObject({ kind: 'egg', who: 'Oda', paid: ['bell'], why: 'hand', open: true });
     expect(isOpen(at(life))).toBe(true);
     expect(isOpen(at(looks(life, 64)))).toBe(false);
-    for (const other of [lost(50), lost(20, false)]) expect(at(other).snatch).toBeNull();
+    expect(at(lost(50)).snatch).toBeNull();
     // The next of them is not said again so soon.
     const next = structuredClone(does(life, 'letgo', { what: 'egg' }));
     at(next).table[2] = { kind: 'egg', since: at(next).n - 20, gift: true };
@@ -1066,13 +1067,101 @@ test('a sentence that has become true is large, and is not said any more once so
   expect(stays(at(does({ ...life, ennui: 99 }, 'dry', { over: 'free' })))).toBe(false);
 });
 
+describe('what a habit gives away of a hand’s while they look elsewhere', () => {
+  const DOES = { ...act('cow'), name: 'Give a cow' };
+  /** A cow and a ring that a hand has got, and somebody for each. `here` is whether they are on another page, or not there at all. */
+  const gone = (here = true, more: (s: Bazaar) => void = () => {}) => {
+    let life = known(pencil(['cow', 'ring', 'wool'], {}, (s) => { s.roads = ['village']; for (const t of s.table) if (t) Object.assign(t, { since: s.n - 99, gift: true }); }));
+    if (!here) life.here = -9999;
+    stands('drum', 'cow')(at(life));
+    more(at(life));
+    life = structuredClone(game.step(life, { do: 'write', habit: DOES }));
+    return here ? game.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'ember' }) : pass(life, 320);
+  };
+  const other = (life: Life, seconds: number) => { for (const to = life.now + seconds; life.now < to;) life = game.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'ember' }); return life; };
+  const panel = (life: Life) => sayTaken(at(life), 'Give a cow', goneAsWell(at(life))).join(' ');
+
+  test('is told on whatever page they are, and waits for them at the bend with what was given for it', () => {
+    const life = gone();
+    expect(lies(life)).toEqual(['drum', 'ring', 'wool']);
+    const tale = life.lately.findLast((t) => t.kind === 'gone-away')!;
+    expect(tale.w).toBeGreaterThanOrEqual(12);
+    expect(tale.h).toBe(life.habits[0]!.id);
+    const help = (l: Life) => bazaar.tales['gone-away']!.help!(at(l), tale.d);
+    expect(help(life)).toBe('');
+    expect(bazaar.waits!(at(life), game.look(life, 'bazaar')).map((x) => x.say)).toContain('Somebody has a cow of yours');
+    // Whoever has it comes back by themselves only once nobody can be expected to answer any more, and no habit has the drum before that.
+    const later = other(life, 400);
+    expect(canReturn(at(later))).toBe(true);
+    expect(bazaar.deeds.swap!.can(at(((l) => { stands('egg', 'drum', 95)(at(l)); return l; })(structuredClone(later))), { give: 'drum', who: '@any' }, habit(later))).toBe(false);
+    expect(help(other(life, 700))).toBeUndefined();
+    // And at the table they have as long as if it had only just happened.
+    const back = looks(later, 4);
+    expect(help(back)).toBeUndefined();
+    const { so } = bazaar.tales['gone-away']!;
+    expect([so!(at(later), tale.d), so!(at(back), tale.d)]).toEqual([true, false]);
+    expect(panel(back)).toMatch(/^A cow is gone\. “Give a cow” has given it to Oda, for a drum, while you were not looking\./);
+    const has = does(back, 'recall', { what: 'cow' });
+    expect(lies(has)).toContain('cow');
+    expect(lies(has)).not.toContain('drum');
+    expect(at(has).lost).toEqual([]);
+    expect(isOpen(at(looks(back, 60)))).toBe(false);
+  });
+  test('what has gone as well is said with it, and the best of it is what they can have back', () => {
+    const life = structuredClone(gone(true, (s) => { stands('egg', 'wool', 91)(s); }));
+    const both = game.step(life, { do: 'write', habit: { ...act('wool'), name: 'Give wool' } });
+    const after = looks(other(both, 8), 4);
+    expect(at(after).snatch!.kind).toBe('cow');
+    expect(panel(after)).toContain('Gone as well: wool, to Oda.');
+  });
+  test('of a night it is only said, nobody waits, and the morning begins with it', () => {
+    const life = gone(false);
+    expect(at(life).lost.map((x) => x.kind)).toEqual(['cow']);
+    expect(at(life).snatch!.till).toBeUndefined();
+    const night = structuredClone({ ...life, habits: [] });
+    // What comes of a cow is known, or whoever has it would keep that for somebody to tell.
+    at(night).known.push('cow');
+    const morning = looks(pass(night, 2400), 4);
+    expect(panel(morning)).toContain('There is no having it back');
+    const was = { ...life, now: 0 };
+    expect(bazaarView.became!(was, life, 0)).toBe('“Give a cow” has given away a cow that was yours, to Oda, for a drum.');
+    expect(bazaarView.became!(life, life, 0)).toBeUndefined();
+    expect(bazaarView.kept!(life).map(({ kind, d }) => [kind, d.by])).toEqual([['gone-away', '“Give a cow”']]);
+  });
+  test('what no hand had got is nobody’s loss, but for a cow', () => {
+    const all = (gift: boolean) => at(gone(true, (s) => { if (!gift) for (const t of s.table) if (t) delete t.gift; stands('egg', 'wool', 91)(s); })).lost.map((x) => x.kind);
+    expect(all(false)).toEqual(['cow']);
+    expect(KINDS.filter(isLarge).sort()).toEqual(['cow', 'goose', 'ring']);
+  });
+  test('there are words for it whatever it is', () => {
+    for (const { say } of Object.values(lostTales)) for (const one of say) for (const d of [{ what: 'flowers', who: 'Oda' }, { what: 'a ring', who: 'Oda', paid: 'an egg', by: '“Give a ring”' }] as TaleData[]) expect(one(d)).not.toMatch(/flowers has|undefined|\bit.*flowers it\b/i);
+  });
+});
+
+test('a table that one thing has taken over says so, and so does whoever could give nothing away for it', () => {
+  const life = table(['ring', 'ring', 'wool', 'ring', 'ring'], stands('egg', 'alive'));
+  expect(sayLying(at(life))).toBe('On the table: four rings and wool. There is no room for anything else, for all the rings.');
+  expect(bazaar.deeds.swap!.because!(at(life), { give: 'hen', who: '@any' }, habit(life))).toBe('you did not have a hen on the table, and four of its five places were taken by rings');
+  expect(sayLying(at(table(['ring', 'ring', 'wool'])))).toBe('On the table: two rings and wool.');
+});
+
+test('a table from before anybody wrote down what habits had given away has lost nothing', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v21-pastimes-1-3-4-and-5.json', import.meta.url), 'utf8');
+  expect((JSON.parse(text) as { life: Life }).life.pastimes.bazaar!.v).toBeLessThan(bazaar.v);
+  const { life } = read(text, whole.pastimes);
+  expect(at(life).lost).toEqual([]);
+  expect(bazaarView.kept!(life)).toEqual([]);
+  expect(bazaarView.became!(life, whole.step(life, { do: 'pass', to: life.now + 28_800 }), 0)).toBeUndefined();
+});
+
 test('a table from before habits were asked about what they take goes on as it was', () => {
   const whole = createGame(pastimes, twists, rooms);
   const text = readFileSync(new URL('./saves/v6-pastime-3.json', import.meta.url), 'utf8');
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(6);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', lost: [], fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).signs.aim).toBe(at(life).signs.aim);
 });
 
@@ -1082,7 +1171,7 @@ test('a table from before anything was left there for somebody goes on as it was
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(7);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), lost: [], fame: null, parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).table.filter((t) => t)).toHaveLength(5);
 });
 
