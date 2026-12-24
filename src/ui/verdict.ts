@@ -499,7 +499,7 @@ export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' |
   const same = nights - good.n - bad.n;
   return [good.n > 0 && `${of(good.n)} better ${who}${by(good, 1)}`,
     bad.n > 0 && `${good.n > 0 ? `${is(bad.n)} worse` : `${of(bad.n)} worse ${who}`}${by(bad, -1)}`,
-    good.n > 0 && bad.n > 0 && good.changes.length + bad.changes.length === 0 && 'It is the same things that go one way and the other, and that is luck.',
+    better.changes.length > 0 && worse.changes.length > 0 && good.changes.length + bad.changes.length === 0 && 'It is the same things that go one way and the other, and that is luck.',
     same > 0 && `${same === 1 ? 'One comes' : `${same} come`} to the same.`].filter(Boolean).join(' ');
 }
 /** Which way it goes with a habit: there is good to be said of it (1), it does harm (-1), or neither. Fewer of what goes wrong is no good where there is only less left to go wrong. */
