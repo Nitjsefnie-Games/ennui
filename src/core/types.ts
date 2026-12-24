@@ -748,7 +748,7 @@ export interface Life {
   ennui: number;
   /** The player has said that no habit may use any of it. */
   shut: boolean;
-  /** What has been gone through to know it by heart, so that more than usual can be kept of it: by its pastime how often, and when last. The last of them stands last. */
+  /** How many moments of each pastime are known by heart, so that more than usual can be kept of this life, and when the last was learnt. The last of them stands last. */
   learnt: Readonly<Record<string, { n: number; at: Tick }>>;
   /** The last few times that a deed has used some of it up, the oldest first. What habits were bought with is not among them. */
   spent: Spent[];
@@ -789,8 +789,6 @@ export type Input =
   | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>>; lately?: true; ahead?: true }
   /** The player goes: what happens from here on is another story. */
   | { do: 'leave' }
-  /** What has happened in this pastime is gone through, to know this life by heart when it ends. */
-  | { do: 'learn'; p: string }
   /** A finished life ends, and the next one begins with what is kept of it: what counts most comes first. */
   | { do: 'end'; keep: readonly Pick<Keepsake, 'kind' | 'p' | 'key'>[] }
   | { do: 'return' };
