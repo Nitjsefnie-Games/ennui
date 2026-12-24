@@ -41,6 +41,10 @@
 .nextdoor .sheaf small, .nextdoor .acts small { display: block; font-size: 0.7rem; font-weight: 400; }
 .nextdoor .sheaf.own { flex: 0 0 84px; padding: 0 4px; }
 .nextdoor .sheaf.own:not([hidden]) + .sheaf:not([hidden]) { flex: 0 0 62px; padding: 0 2px; }
+/* With nothing to be found there the two of them leave the room to what is wanted. */
+.nextdoor .sheaf.own:not(.waits) { flex-basis: 62px; min-width: 0; padding: 0 2px; }
+.nextdoor .sheaf.own:not(.waits, [hidden]) + .sheaf:not([hidden]) { flex-basis: 48px; min-width: 0; }
+.nextdoor .sheaf.own:not(.waits, [hidden]) + .sheaf small { display: none; }
 .nextdoor .sheaf.waits { background: var(--red); border-color: var(--red); color: var(--cream); }
 .nextdoor .guests { grid-column: 1 / -1; display: flex; gap: 4px; }
 .nextdoor .guests button { flex: 1 1 44px; min-width: 0; min-height: 44px; padding: 0; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; }
@@ -72,8 +76,25 @@
 .nextdoor .reads { flex: none; padding: 1px 6px; font-size: 0.82rem; line-height: 1.22; min-height: 2.44em; text-align: center; text-wrap: balance; }
 .nextdoor .reads:empty { min-height: 0; }
 
+/* What the marks mean lies where the cards are, and the pictures stay in sight above it. */
+.nextdoor .told { flex: none; display: flex; gap: 4px; align-items: stretch; }
+.nextdoor .told .reads { flex: 1; }
+.nextdoor .what { flex: 0 0 34px; font-weight: 700; }
+.nextdoor.asking[data-is] > :is(.papered, .after, .lines, .whens, .acts) { display: none; }
+.nextdoor.asking .eves { min-height: 150px; }
+.nextdoor .meant { flex: 0 1 auto; min-height: 0; overflow: hidden auto; padding: 8px 10px; background: var(--cream); box-shadow: 0 1px 3px rgb(42 28 54 / 0.4); }
+.nextdoor .meant[hidden] { display: none; }
+.nextdoor .meant dl { margin: 0; display: grid; gap: 5px 14px; }
+.nextdoor .meant dl div { display: flex; gap: 10px; align-items: center; }
+.nextdoor .meant dt { flex: none; height: 18px; background: #fdf3d6; box-shadow: 0 0 0 1px var(--edge); }
+.nextdoor .meant dt svg { display: block; }
+.nextdoor .meant dd { margin: 0; font-size: 0.8rem; line-height: 1.18; }
+.nextdoor .meant button { width: 100%; min-height: 44px; margin-top: 8px; }
+.nextdoor .pinned .asks { display: inline; padding: 0; border: 0; background: none; line-height: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.nextdoor .pinned .asks s { color: var(--red); }
+
 .nextdoor .papered { flex: none; display: flex; flex-direction: column; gap: 6px; }
-.nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered, .nextdoor[data-is='pages'] .papered, .nextdoor[data-is='mine'] .papered { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered, .nextdoor[data-is='pages'] .papered, .nextdoor[data-is='mine'] .papered, .nextdoor[data-is='mine quiet'] .papered { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .nextdoor .pinned { position: relative; min-height: 46px; padding: 8px 8px 3px; font-size: 0.78rem; line-height: 1.14; text-align: left; background: var(--cream); border: 0; border-radius: 1px; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45); transition: transform 0.15s; }
 .nextdoor .pinned::before { content: ''; position: absolute; top: 2px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3c96b, #a8701c 70%); box-shadow: 0 1px 1px rgb(42 28 54 / 0.5); }
 .nextdoor .pinned:nth-child(3n + 1) { transform: rotate(-0.6deg); }
@@ -146,6 +167,7 @@
   .nextdoor:is([data-is='writing'], [data-is='before']) .eve.tonight:has(+ .mine) { display: none; }
 }
 @media (min-width: 40.01rem) {
+  .nextdoor .meant dl { grid-template-columns: 1fr 1fr; }
   .nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered { grid-template-columns: repeat(3, 1fr); }
   .nextdoor .pinned { font-size: 0.92rem; }
 }

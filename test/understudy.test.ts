@@ -6,11 +6,12 @@ import { read } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
-import { cardBy, changesOf, FEW, plain, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
-import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { cardBy, changesOf, FEW, plain, readingOf, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
+import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, READ, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
+import { stopsOf, turn } from '../src/pastimes/understudy/lines.ts';
 import { asItWent } from '../src/pastimes/understudy/own.ts';
-import { backsOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { backsOf, doorOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { rooms } from '../src/rooms.ts';
@@ -422,6 +423,36 @@ describe('over here', () => {
     const next = deed(life, 'forge', { habit: String(a!.id), way: a!.key });
     expect(next.lately.filter((t) => t.p === 'understudy' && t.at === life.now).map((t) => t.kind)).toContain('did-burn');
     expect(next.lately.map((t) => t.kind)).not.toContain('forged');
+  });
+
+  test('whoever leaves the door open has them over once more, whatever evening it is, and what they changed bores whoever finds it again and again', () => {
+    let life = deed(waits.at(-1)!, 'told');
+    life = deed(life, 'close');
+    expect(doorOf(at(life))).toBe('shut');
+    life = deed(life, 'invite');
+    expect(doorOf(at(life))).toBe('thinking');
+    expect(game.step(life, { do: 'deed', p: 'understudy', key: 'invite' })).toBe(life);
+    for (let i = 0; i < 40 && !at(life).own; i++) {
+      for (let t = 0; t < 60 && !at(life).own; t++) life = pass(life, 1);
+      if (!at(life).own) life = on(answered(life));
+    }
+    const own = at(life).own!;
+    const other = waysOf(beside(life), own.e, own.wall, own.wall.find((c) => c.id === own.id)!).find((w) => at(find(life, { id: own.id, key: w.key })).own!.wrong)!;
+    const wrong = find(life, { id: own.id, key: other.key });
+    expect(wrong.ennui).toBe(life.ennui);
+    const practised = { ...life, tired: { ...life.tired, 'understudy.find': 3 }, rested: {} };
+    expect(find(practised, own).ennui).toBeGreaterThan(life.ennui);
+    expect(at(find(life, own)).fronts.at(-1)).toEqual(asItWent(beside(life), own).find((c) => c.id === own.id));
+  });
+
+  test('a card in their hand that was won before anybody wrote down what stands on it can still be used', () => {
+    const { life } = read(readFileSync(new URL('./saves/v18-pastime-8.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+    expect(at(life)).toMatchObject({ pens: 2, fronts: [] });
+    const found = find(life, at(life).own!);
+    expect(at(found)).toMatchObject({ pens: 3 });
+    expect(at(found).fronts).toHaveLength(1);
+    const next = on(answered(deed(found, 'close')));
+    if (at(next).open[0] && !isWhose(next)) expect(at(deed(next, 'forge', { habit: String(at(next).open[0]!.id), way: at(next).open[0]!.key }))).toMatchObject({ pens: 2, fronts: at(found).fronts });
   });
 
   test('a life that was left while they asked about its wall, before it was the player’s to find, has it come the new way, and a habit from then keeps evenings still', () => {
@@ -884,6 +915,41 @@ test.each(['v13-pastime-8', 'v13-pastime-8-after'])('a life that was left in the
   const next = on(answered(life));
   expect(at(next).evenings).toBe(n + 1);
   expect(at(next).tonight!.goal.kind).not.toBe(tonight!.goal.kind);
+});
+
+test('whatever would do it tonight can be done with the four lines and by pressing their names, also where a curtain has to come off, and what they know is in nobody’s way', () => {
+  let off = 0;
+  const all = [...games.flat(), ...evenings.map((l) => ({ ...l }))].filter((l) => !at(l).none && !at(l).hole && at(l).end === 0 && !isWhose(l));
+  const wants = (card: Card, ways: ReturnType<typeof waysOf>, key: string, known: (w: (typeof ways)[number]) => string | false) => {
+    const k = READ.find((x) => x === readingOf(key, card))!;
+    const stops = stopsOf(card, k, ways, known);
+    expect([...stops.atLeast, ...stops.under].find((x) => x.key === key), key).toMatchObject({ key });
+    expect([...stops.atLeast, ...stops.under].find((x) => x.key === key)!.shut || false).toBe(false);
+    // Pressing goes round, and never stops at what is refused.
+    const seen: string[] = [];
+    let hangs = { atLeast: '', under: '' };
+    for (let i = 0; i < 4; i++) {
+      const { op, key: to } = turn({ stops, hangs });
+      if (to === '') break;
+      expect(stops[op].find((x) => x.key === to)!.shut || false).toBe(false);
+      seen.push(to);
+      hangs = { atLeast: '', under: '', [op]: to };
+    }
+    const way = (x: string) => (x.startsWith('-') ? x : x.split('.')[1]);
+    expect(seen.map(way), key).toContain(way(key));
+  };
+  for (const life of all) for (const a of at(life).open) for (const { id, key } of changesOf(a.id, a.key)) {
+    if (key.startsWith('>')) continue;
+    const card = at(life).wall.find((c) => c.id === id)!;
+    const ways = waysOf(beside(life), at(life).tonight!, at(life).wall, card);
+    wants(card, ways, key, (w) => at(life).known.some((k) => k.id === id && k.kind === w.kind) && 'known');
+  }
+  // A card that asks for a gust before it strikes a match, and they know every other number.
+  const life = evenings[0]!;
+  const card: Card = { id: 1, name: '', when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'force', op: 'atLeast', v: 2 }], dos: [{ p: 'ember', key: 'light', args: {} }] };
+  const ways = waysOf(beside(life), at(life).tonight!, [card], card);
+  for (const w of ways.filter((x) => x.key.startsWith('-'))) { wants(card, ways, w.key, (x) => x.kind === 'dark.force.atLeast' && 'known'); off += 1; }
+  expect(off).toBe(1);
 });
 
 test('a curtain covers just what its card says no to', () => {
