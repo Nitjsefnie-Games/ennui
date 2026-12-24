@@ -431,9 +431,9 @@ test('each of the others takes a thought of its own: the plain card for it is no
   const fed = [...everybody, card('hamlet.grown', [], 'hamlet.put who=@it to=@missed')];
   const nights: readonly [p: string, key: string, n: number, plain: readonly HabitDraft[], ...ways: readonly HabitDraft[][]][] = [
     ['ember', 'thirteen', 13, [...everybody, card('hamlet.snow', [], ...snip)],
-      [...everybody, card('ember.draught', [`${TASKS}.marks under 13`], ...snip, `${TASKS}.mark`)], [...everybody, card('hamlet.snow', [], ...snip), card('hamlet.thaw', [`${TASKS}.marks under 3`], ...snip, `${TASKS}.mark`)]],
+      [...everybody, card('ember.draught', [`${TASKS}.marks under 10`], ...snip, `${TASKS}.mark`), card('ember.smoke', [`${TASKS}.marks atLeast 10`, `${TASKS}.marks under 15`], ...snip, `${TASKS}.mark`, `${TASKS}.mark`)], [...everybody, card('hamlet.snow', [], ...snip), card('hamlet.thaw', [`${TASKS}.marks under 3`], ...snip, `${TASKS}.mark`)]],
     ['ember', 'guests', 0, [...everybody, sup, small],
-      [...everybody, card('ember.thief', ['ember.wax under 500'], 'ember.feed'), sup, card('ember.fox', ['ember.flame atLeast 600'], 'ember.trim'), small], [...everybody, card('ember.draught', ['ember.wax under 550'], 'ember.feed'), sup, card('ember.draught', ['ember.wick atLeast 400'], 'ember.trim'), small]],
+      [...everybody, card('ember.thief', ['ember.wax under 500'], 'ember.feed'), sup, card('ember.fox', ['ember.flame atLeast 600'], 'ember.trim'), small], [...everybody, card('ember.draught', ['ember.wax under 500'], 'ember.feed'), sup, card('ember.draught', ['ember.wick atLeast 400'], 'ember.trim'), small]],
     ['ember', 'hand', 150, [...bare, moth],
       [...bare, moth, dusk], [...bare, card('ember.moth', ['ember.air is moving'], 'ember.moth how=wave'), moth, dusk, card('ember.thief', ['ember.wax atLeast 500'], 'ember.thief how=join')]],
     ['hamlet', 'rounds', 0, [...fed, left('grain'), left('wood'), left('goat')],
@@ -441,6 +441,8 @@ test('each of the others takes a thought of its own: the plain card for it is no
     ['hamlet', 'lamp', 0, [...fed.slice(1), lamp, snuff],
       [...fed.slice(1), lamp, snuff, ...['frost', 'snow', 'thaw'].map((x) => card(`hamlet.${x}`, [], 'hamlet.put who=@oldest to=edge'))], [...fed.slice(1), lamp, snuff, card('hamlet.post', [], 'hamlet.put who=@idle to=edge', 'hamlet.put who=@oldest to=edge')]],
   ];
+  // Each number on them is one that a card can say.
+  for (const x of nights.flatMap(([, , , ...all]) => all.flat().flatMap((h) => h.ifs))) if (typeof x.v === 'number' && x.p !== 'hamlet') expect((pastimes.find((y) => y.id === x.p) ?? tasks).senses[x.key]!.steps, x.key).toContain(x.v);
   for (const [p, key, n, plain, ...ways] of nights) {
     for (const some of [everybody, plain]) for (const met of comes(life, p, key, n, some)) expect(met, `${key}: ${some.length}`).toContain(false);
     for (const [i, way] of ways.entries()) for (const met of comes(life, p, key, n, way)) expect(met, `${key}, way ${i}`).not.toContain(false);
