@@ -315,7 +315,7 @@ export const cipherView: View = {
 
     /** What the wall waits for, or what there is of it once it has said everything. */
     const waitsFor = (s: Cipher): string => {
-      if (s.read) return 'The wall has said all that it had to say to you. They were your habits once.';
+      if (s.read) return 'The wall has said all that it had to say to you. The lines on it were your habits once.';
       const i = s.lines.length === 0 ? 0 : s.wall.findIndex((_, k) => !s.lines.includes(k));
       if (i < 0 || !lineSeen(s, i)) return '';
       const none = s.wall[i]!.row.filter((x) => !readAs(s.gloss, x)).length;
@@ -330,7 +330,7 @@ export const cipherView: View = {
         + `${tired ? 'At present they rest.' : 'They cut your stones as well, and listen to what is said down there.'}`),
       h('div', { class: 'ways' }, h('button', { 'data-at': 'fall', onclick: fall }, 'Go down there'), h('button', { 'data-at': 'say-down', onclick: () => go('own') }, 'Say something down there')));
     };
-    const wallPage = (s: Cipher) => h('section', { class: 'page wall-page', 'aria-label': 'The wall' }, waitsFor(s) !== '' && h('p', { class: 'note' }, waitsFor(s)), crackLine(s), ...s.wall.map((l, i) => (lineSeen(s, i)
+    const wallPage = (s: Cipher) => h('section', { class: 'page wall-page', 'aria-label': 'The wall' }, ...s.wall.map((l, i) => (lineSeen(s, i)
       ? h('div', { class: `line${s.lines.includes(i) ? ' given' : ''}${lineRead(s, l) ? ' whole' : ''}` }, h('div', { class: 'signs' }, ...l.row.map((x, k) => signButton(s, x, `wall-${i}-${k}`,
         () => open(x), 'Write under it.'))),
       s.lines.includes(i) && h('p', { class: 'read' }, sayReading(s, l.row), l.name !== '' && h('small', {}, l.cut ? ` You called it “${l.name}”, and had it cut.${l.says ? l.off ? ' Nobody keeps it at present.' : ' It is kept.' : ''}` : ` You called it “${l.name}”.`)),
@@ -338,7 +338,7 @@ export const cipherView: View = {
       : s.lines.length === i && h('p', { class: 'note' }, 'Below this the wall is smooth, by this light.'))),
     !!s.coined.line && h('div', { class: 'line given own' }, h('div', { class: 'signs' }, ...s.coined.line.row.map((x, k) => signButton(s, x, `theirs-${k}`, () => open(x), 'Look at it.'))),
       h('p', { class: 'read' }, h('small', {}, `By ${sayIt(s.coined.name as Word)}: `), sayReading(s, s.coined.line.row))),
-    chiselled(s) && h('button', { class: 'wide room', 'data-at': 'room', 'data-want': 'line', onclick: () => go('cut') }, s.cut.smooth ? 'Go on with the line that you are cutting' : 'Here there is room for one more'), ownLine(s));
+    chiselled(s) && h('button', { class: 'wide room', 'data-at': 'room', 'data-want': 'line', onclick: () => go('cut') }, s.cut.smooth ? 'Go on with the line that you are cutting' : 'Here there is room for one more'), ownLine(s), waitsFor(s) !== '' && h('p', { class: 'note' }, waitsFor(s)), crackLine(s));
 
     function wordPage(s: Cipher, sign: Sign): HTMLElement {
       const gloss = readAs(s.gloss, sign);
@@ -413,7 +413,7 @@ export const cipherView: View = {
         if (here === before || before.startsWith(`${page} s`)) main.scrollTop = (places.get(here) ?? 0) + (under && lay > 0 && scraps() > 0 ? scraps() - lay : 0);
         else if (page === 'wall' && !word) {
           // It opens where it last gave in.
-          const line = (main.querySelector('.room, .own') ?? main.children[s.lines.at(-1) ?? 0]) as HTMLElement | undefined;
+          const line = (main.querySelector('.room') ?? main.querySelector('.floor') ?? main.querySelector('.own') ?? main.children[s.lines.at(-1) ?? 0]) as HTMLElement | undefined;
           if (line) main.scrollTop = line.offsetTop - main.offsetTop - (main.clientHeight - line.offsetHeight) / 2;
         }
         // What it says is there before the focus goes back to it.
