@@ -24,10 +24,12 @@ export const CHECK_SHORT: Record<Check, string> = {
   pushed: 'somebody pushed', down: 'one of yours is down', friend: 'one of yours is before', large: 'a large one is before',
 };
 
-export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'light'] as const;
+export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'both', 'light'] as const;
 export type Banner = (typeof BANNERS)[number];
+/** Whether it is one of the bands that have a way of their own, and no guest from another life, two of them at once, or the other light. */
+export const isBand = (b: Banner): boolean => b !== 'light' && b !== 'match' && b !== 'both';
 export const BANNER_SAY: Record<Banner, string> = {
-  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', match: 'a match', light: 'no banner at all',
+  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', match: 'a match', both: 'two banners', light: 'no banner at all',
 };
 
 export const THINGS = ['shoes', 'soup', 'door', 'goat'] as const;

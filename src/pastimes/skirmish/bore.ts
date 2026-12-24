@@ -3,7 +3,7 @@ import { keptElsewhere } from '../gifts.ts';
 import { DEEP, WIDE } from './fight.ts';
 import type { Foe, Skirmish } from './rules.ts';
 import { tell } from './tongue.ts';
-import { BANNER_SAY, type Banner } from './words.ts';
+import { BANNER_SAY, isBand, type Banner } from './words.ts';
 
 /**
  * One of theirs is told about the player's life, from the beginning, and does not get up any more. So there is one fewer of that band, for as long as it takes. Then it is back, and has told the others, and somebody else would
@@ -25,7 +25,7 @@ export const telling = ({ bores }: Skirmish): number => Math.min(MOST, LEAST + M
 const ready = (s: Skirmish): boolean => s.bores >= 0;
 const sits = (s: Skirmish): Listener | undefined => (s.listens && s.listens.banner !== s.supper.friend ? s.listens : undefined);
 /** The bands of which somebody could be made to sit down. */
-export const listeners = (s: Skirmish): Banner[] => (ready(s) && !sits(s) && s.phase !== 'fight' ? s.clans.filter((c) => c.past && c.line.length > 1 && c.banner !== 'light' && c.banner !== 'match' && c.banner !== s.supper.friend).map((c) => c.banner) : []);
+export const listeners = (s: Skirmish): Banner[] => (ready(s) && !sits(s) && s.phase !== 'fight' ? s.clans.filter((c) => c.past && c.line.length > 1 && isBand(c.banner) && c.banner !== s.supper.friend).map((c) => c.banner) : []);
 /** Which of them: the large one, if there is one, or whoever stands nearest. */
 const whom = (line: readonly Foe[]): Foe => line.find((f) => f.large) ?? line.reduce((a, b) => (b.y > a.y ? b : a));
 
@@ -56,7 +56,7 @@ export const boreDeeds: Readonly<Record<string, DeedSpec<Skirmish>>> = {
   bore: {
     say: 'tell one of those with {of} about your life', chore: 'talking about yourself', answers: 'held', light: true, needs: ready,
     called: ({ of = '' }) => `tell one of ${of === '@it' ? 'those it is about' : `those with ${BANNER_SAY[of as Banner] ?? 'a banner'}`} about your life`,
-    slots: [{ name: 'of', options: (s, forHabit) => (!ready(s) ? [] : [...(forHabit ? [{ value: '@it', say: 'the band it is about' }] : []), ...(forHabit ? s.clans.map((c) => c.banner).filter((b) => b !== 'light' && b !== 'match') : listeners(s)).map((value) => ({ value, say: BANNER_SAY[value] }))]) }],
+    slots: [{ name: 'of', options: (s, forHabit) => (!ready(s) ? [] : [...(forHabit ? [{ value: '@it', say: 'the band it is about' }] : []), ...(forHabit ? s.clans.map((c) => c.banner).filter(isBand) : listeners(s)).map((value) => ({ value, say: BANNER_SAY[value] }))]) }],
     fits: (_, { of }, ctx) => (of === ctx.subject ? ['of=@it'] : []),
     costs: (s) => `${telling(s)} ennui`,
     can: (s, { of = '' }, ctx) => ready(s) && ctx.ennui >= telling(s) + (ctx.habit === 0 ? 0 : keptElsewhere(ctx)) && listeners(s).includes((of === '@it' ? ctx.subject : of) as Banner),

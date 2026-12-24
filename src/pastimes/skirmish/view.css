@@ -114,6 +114,7 @@
 [data-pastime='skirmish'] .flags .now.edge { border-bottom-color: var(--light); }
 [data-pastime='skirmish'] .flags .holds { border-bottom-color: #6f9a4a; }
 [data-pastime='skirmish'] .flags .fails { border-bottom: 5px dotted #d4583a; }
+[data-pastime='skirmish'] .flags .unsure { border-bottom: 5px dashed #a08f78; }
 /* A small card on it: that is how it goes with the habits, and not as everybody stands. */
 [data-pastime='skirmish'] .flags .by-habit { position: relative; }
 [data-pastime='skirmish'] .flags .by-habit::after { content: ''; position: absolute; right: 4px; top: 4px; width: 9px; height: 12px; border-radius: 1px; background: linear-gradient(var(--thread), var(--thread)) center 3px / 5px 1px no-repeat, linear-gradient(var(--thread), var(--thread)) center 6px / 5px 1px no-repeat, #f4ecd8; }
@@ -264,8 +265,8 @@
 @media (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish']:has(.verdict:not(:empty)) > .voice:not(.long) p { --said: 6s !important; } }
 /* What is said goes again also for whoever wants nothing to move. */
 @media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p:not(.large) { animation: told var(--said, 11s) forwards !important; } }
-/* It is there at once, over the whole row, and stays for as long as it is being said. */
-@keyframes told { 0%, 95% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+/* It is there at once, over the whole row, stays for as long as it is being said, and goes at once: a verdict waits under it, and two sentences on top of each other are none. */
+@keyframes told { 0%, 99% { visibility: visible; } 100% { visibility: hidden; } }
 @media (min-width: 60rem) {
   [data-pastime='skirmish'] > .stage { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 36rem) minmax(0, 26rem); justify-content: center; column-gap: 28px; max-width: 74rem; }
   [data-pastime='skirmish'] .frame { grid-area: 1 / 1 / 4 / 2; }
