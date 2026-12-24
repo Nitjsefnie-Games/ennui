@@ -91,6 +91,16 @@ test('so can what stands on something of its own', () => {
     expect(contrast(rgb(ink), rgb(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(ENOUGH);
 });
 
+test('what lies on the table of pastime 3 at night, and what stands over it, is as easy to read as by day', () => {
+  const dark = [...bazaar.matchAll(/\.dark \.(cloth|signs)[^{]*\{([^}]*)\}/g)];
+  expect(dark.length).toBeGreaterThan(1);
+  // A filter would darken the words together with what they stand on.
+  for (const [, , rule] of dark) expect(rule).not.toContain('filter');
+  const [, a, b] = /\.dark \.cloth \{[^}]*linear-gradient\((#\w+), (#\w+)\) 0 0/.exec(bazaar)!;
+  const [, c, d] = /\.dark \.signs \.pencil[^{]*\{[^}]*?(#\w+) 0 9px, (#\w+)/.exec(bazaar)!;
+  for (const [ink, ground] of [['#fff4da', a], ['#fff4da', b], ['#2c1b3d', c], ['#2c1b3d', d], ['#2c1b3d', '#f2ab27']] as const) expect(contrast(rgb(ink!), rgb(ground!)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(7);
+});
+
 test('the narrator is never paler than that where a page says so itself, nor in the room without a page', () => {
   expect(share(hamlet, `${page('hamlet')} > .voice p`)).toBeGreaterThanOrEqual(share(shared, '.voice p'));
   expect(share(tide, `${page('tide')} > .voice p`)).toBeGreaterThanOrEqual(share(shared, '.voice p'));

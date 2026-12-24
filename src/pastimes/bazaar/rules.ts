@@ -6,6 +6,7 @@ import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type C
 import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import * as so from './occasion.ts';
 import { lotOf, LOTS, lots, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
+import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatch.ts';
 import { became, comeFor, gave, newSigns, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { tales } from './tales.ts';
@@ -65,6 +66,8 @@ export interface Guest {
   /** What they were given to begin with, when each time they have come back with what came of it, and how often that was. */
   first?: Kind;
   turns?: number;
+  /** What they bring has come of something that a hand gave them, and so it is a hand's as well. */
+  hand?: true;
   /** They have come to deal with whoever is looking at a finished table, and with none of the habits. This is what they would like to come back with. */
   yours?: Quality;
 }
@@ -105,6 +108,7 @@ interface Due {
   sought?: Quality;
   first?: Kind;
   turns?: number;
+  hand?: true;
 }
 
 /** One deal, for showing it. */
@@ -229,6 +233,9 @@ export interface Bazaar {
   signs: Signs;
   /** What there was no room for on the table, and is held for the player by whoever has brought it. */
   gifts: Gift[];
+  /** What a habit has last given away that a hand was after, and what is to be kept for the hand as soon as there is one. */
+  snatch?: Snatch;
+  spare?: Kind | '';
 }
 const unspoken = (): Pick<Bazaar, 'voice' | 'hand' | 'by' | 'before'> => ({ voice: newVoice(), hand: -99, by: 0, before: {} });
 /** Beats between two deals that habits make before somebody’s eyes. */
@@ -334,6 +341,7 @@ const gets = (s: Bazaar, ctx: Ctx, kind: Kind, place = s.table.indexOf(null)): b
 function lay(s: Bazaar, ctx: Ctx, kind: Kind, place = s.table.indexOf(null)): boolean {
   if (place < 0) return false;
   s.table[place] = { kind, since: s.n };
+  if (s.spare) spared(s, ctx, place);
   meet(s, ctx, kind);
   return true;
 }
@@ -551,7 +559,7 @@ function caravan(s: Bazaar, ctx: Ctx) {
 /** What they will want when they are back. */
 const wants = (s: Bazaar, d: Due): Want => (d.because === '' ? 'any' : comesOf(d.because, undefined, s.signs.up)![1]);
 function comesBack(s: Bazaar, ctx: Ctx, d: Due): Guest {
-  const base = { id: s.next++, name: d.name, road: d.road, till: s.n + PATIENCE + 6, more: '' as Kind | '', because: d.because, ...(d.turns !== undefined && { first: d.first!, turns: d.turns }) };
+  const base = { id: s.next++, name: d.name, road: d.road, till: s.n + PATIENCE + 6, more: '' as Kind | '', because: d.because, ...(d.turns !== undefined && { first: d.first!, turns: d.turns }), ...(d.hand && { hand: d.hand }) };
   if (d.found !== '') {
     ctx.first('rule', 'returned');
     const { found } = d;
@@ -1428,6 +1436,7 @@ export const bazaar: Pastime<Bazaar> = {
       act(s, args, ctx) {
         const { guest: g, place } = match(s, args, ctx)!;
         const before = s.sitters.map((x) => covered(s, x.wants));
+        const thing = s.table[place]!;
         const kind = take(s, place);
         s.swaps += 1;
         if (ctx.habit !== 0 && s.eyes) slowly(s, ctx);
@@ -1435,7 +1444,7 @@ export const bazaar: Pastime<Bazaar> = {
         // What the road says of the table is not about those who only come because somebody is looking.
         if (!g.yours) s.word += trick ? 0 - (s.word >> (s.dared > 0 ? 5 : 6)) : (1000 - s.word) >> 6;
         s.guests.splice(s.guests.indexOf(g), 1);
-        if (g.has !== '') gets(s, ctx, g.has, place);
+        if (g.has !== '' && gets(s, ctx, g.has, place) && g.hand) s.table[place]!.gift = true;
         if (g.more !== '' && !gets(s, ctx, g.more)) {
           ctx.first('failure', 'dropped');
           const { more } = g;
@@ -1449,6 +1458,7 @@ export const bazaar: Pastime<Bazaar> = {
           if (s.due.length > 8) s.due.splice(Math.max(0, s.due.findIndex((d) => d.owes === '')), 1);
           s.due.push({
             id: g.id, name: g.name, road: g.road, because: owes ? '' : kind, owes: owes ? kind : '', found: '', pressed: false,
+            ...(ctx.habit === 0 && !owes && { hand: true as const }),
             ...(!owes && { first: g.turns === undefined ? kind : g.first!, turns: (g.turns ?? 0) + 1 }),
             at: s.n + (owes ? 50 + ctx.roll(30, 50) : kind === 'goat' ? 60 : 3 + ctx.roll(30, 4)),
           });
@@ -1462,6 +1472,7 @@ export const bazaar: Pastime<Bazaar> = {
           loser.lost = { kind, to: g.name, n: (lost?.n ?? 0) + 1 };
           tell(s, ctx, 'wasted', s.eyes ? 12 : 6, { who: g.name, what: GOODS[kind].say, for: g.has === '' ? 'nothing' : GOODS[g.has].say, sitter: loser.name }, undefined, () => so.loses(loser, kind, lost, errand(loser.key).pays.length > 0));
         }
+        if (ctx.habit !== 0 && s.eyes) snatched(s, ctx, thing, { who: g.name, id: g.id, paid: [g.has, g.more].flatMap((k) => (k !== '' && has(s, k) ? [k] : [])) }, loser);
         ready(s, ctx);
         gave(s, ctx, kind);
         return !loser && !trick;
@@ -1727,6 +1738,7 @@ export const bazaar: Pastime<Bazaar> = {
     ...napDeeds,
     ...saleDeeds,
     ...signDeeds,
+    ...snatchDeeds(ready),
   }),
 
   gives: {
@@ -1759,5 +1771,5 @@ export const bazaar: Pastime<Bazaar> = {
       : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },
 
-  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales }),
+  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales, ...snatchTales }),
 };
