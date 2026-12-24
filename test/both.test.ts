@@ -1,0 +1,109 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { nameOf, titleOf } from '../src/core/habits.ts';
+import type { Habit, Life } from '../src/core/types.ts';
+import { bazaarView } from '../src/pastimes/bazaar/view.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { foremost, sayBoth, sayDoer, thatNight } from '../src/ui/foremost.ts';
+import { sayNotYet } from '../src/ui/habits.ts';
+import { Session } from '../src/ui/session.ts';
+import { Theirs } from '../src/ui/theirs.ts';
+import { isBad, numberOf, sayAlso, sayVerdict, side, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { asNamed, nameIn } from '../src/ui/words.ts';
+
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+/** Whoever has read of a habit in the Chronicle and goes to the list is not told the opposite there, and finds it by the same name. */
+
+const game = createGame(pastimes, twists, rooms);
+function page(name: string): Session {
+  const text = readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8');
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem() {} });
+  return new Session(game);
+}
+const SAVES = ['v25-first-morning', 'v25-rewritten-since', 'v25-second-morning'];
+/** The one that a habit with these cards has in the save of somebody who had rewritten it. */
+const POST = 36;
+
+test.each(SAVES)('of the morning of %s and the list of habits neither says the opposite of the other', (name) => {
+  const session = page(name);
+  const { life } = session;
+  const { worst, best, lost } = foremost(game, session);
+  let n = 0;
+  for (const [all, way] of [[worst, -1], [lost, -1], [best, 1]] as const) for (const m of all) for (const x of [m.h!, ...m.with]) {
+    const now = life.habits.find((y) => y.id === x.id)!;
+    const v = verdictOf(game, session, now);
+    if (!v?.word) continue;
+    const [chronicle, list] = [`${sayDoer(thatNight(game, session, x).name, m)} ${sayBoth(game, session, x, way)}`, `${numberOf(game, v)} ${sayVerdict(game, life, now, v)}`];
+    n++;
+    if (now.made >= session.night()!.to) expect(chronicle).toMatch(/”, as you had it then, did that/);
+    else if (way > 0) expect(/Let it rest/.test(chronicle), `${chronicle} | ${list}`).toBe(/Let it rest/.test(list));
+    else expect(/Keep it/.test(chronicle), `${chronicle} | ${list}`).toBe(/Keep it/.test(list));
+  }
+  expect(n).toBeGreaterThan(0);
+});
+
+test('what a habit costs and what it is good for is said in the same order on both pages', () => {
+  const session = page('v25-rewritten-since');
+  const x = foremost(game, session).best.flatMap((m) => [m.h!, ...m.with]).find((y) => { const v = verdictOf(game, session, y); return v && isBad(v); })!;
+  const v = verdictOf(game, session, x)!;
+  expect(sayBoth(game, session, x, 1)).toBe('Let it rest all the same. Without it: more light, by 5. That weighs more than this.');
+  expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Without it: more light, by 5\. That weighs more than this: times that a draught put it out: none with it, and 4 a night without it\.$/);
+});
+
+test('nothing is added where both say the same, and what is to be rewritten is not praised without a word of that', () => {
+  const session = page('v25-second-morning');
+  for (const x of session.life.habits) {
+    const v = verdictOf(game, session, x);
+    if (!v?.word) continue;
+    const says = (way: 1 | -1, of: Verdict = v) => sayAlso(game, session.life, x, of, way);
+    if (side(game, v) > 0) expect([says(1), says(-1).startsWith('Keep it all the same')]).toEqual(['', true]);
+    if (v.word === 'rest') expect(says(-1)).toBe('');
+    expect(says(1, { ...v, word: 'redo' })).toMatch(/had better be rewritten/);
+  }
+});
+
+test('one that has been rewritten is told of a night by the name that it had, and says itself that it is another one since', () => {
+  const session = page('v25-rewritten-since');
+  const { life, left } = session;
+  const x = life.habits.find((y) => y.id === POST)!;
+  expect(thatNight(game, session, x).name).toBe(`“${nameIn(game, left!, x)}”, as you had it then,`);
+  // What the list says is of the one that it is now.
+  expect(sayBoth(game, session, x, -1)).toBe('');
+  expect(sayNotYet(session, x, verdictOf(game, session, x))).toMatch(/^Has not done anything yet since you rewrote it\. On a night like this one it does something \d+ times$/);
+  expect(sayNotYet({ left }, { id: 999, heard: 0, made: life.now }, undefined)).toBe('Not called yet');
+  const gone = { life: { ...life, habits: life.habits.filter((y) => y !== x) }, left, night: () => session.night() } as unknown as Session;
+  expect(thatNight(game, gone, x).name).toMatch(/”, which you have forgotten since,$/);
+});
+
+test('that a habit has done something for the first time is not said where it had done it before it was rewritten, also once the page has been closed', () => {
+  const { life, left } = page('v25-rewritten-since');
+  const x = life.habits.find((y) => y.id === POST)!;
+  const first = (then: readonly Habit[]) => { const theirs = new Theirs(game, life, [], then); theirs.called(life, x, x.dos, true); return theirs.first.map(({ id }) => id); };
+  expect(first([])).toEqual([POST]);
+  expect(first(left!.habits)).toEqual([]);
+});
+
+test('the page of a pastime calls a habit what every other page calls it, and what its cards do', () => {
+  const { life } = page('v25-second-morning');
+  const seen = asNamed(game, life);
+  expect(asNamed(game, life)).toBe(seen);
+  expect(seen.habits.map((x) => x.name)).toEqual(life.habits.map((x) => nameIn(game, life, x)));
+  expect(new Set(seen.habits.map((x) => x.name)).size).toBe(life.habits.length);
+  const x = life.habits.find((y) => y.name === 'Give a cow')!;
+  const s = life.pastimes.bazaar!.s as { lost: { by: number; at: number; d: object }[] };
+  const gave: Life = { ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...s, lost: [{ kind: 'thread', who: 'Una', by: x.id, at: life.now, d: { who: 'Una', what: 'thread' } }] } } } };
+  expect(bazaarView.kept!(asNamed(game, gave))[0]!.d.by).toBe('“Give whatever they will take, every time”');
+});
+
+test('a habit that goes by what it does is called something else once it does something else, and one that somebody has named is not', () => {
+  const { life } = page('v25-second-morning');
+  const x = life.habits.find((y) => y.name === 'Give whatever they will take')!;
+  const written = (name: string) => game.step(life, { do: 'write', habit: { id: x.id, name, when: x.when, ifs: x.ifs, dos: x.dos } }).habits.find((y) => y.id === x.id)!;
+  expect(written('Give a cow').name).toBe(nameOf(game.pastimes, x));
+  expect(titleOf(game.pastimes, written('The one with the hens'))).toBe('The one with the hens');
+});
