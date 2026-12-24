@@ -1,6 +1,7 @@
 import { h } from '../../ui/dom.ts';
-import { EDGE, nearest, paintLine, taken, type Mark, type Op, type Sense, type Stop } from './curtain.ts';
-import { READ } from './hour.ts';
+import { EDGE, hemOf, nearest, paintLine, taken, type Mark, type Op, type Sense, type Stop } from './curtain.ts';
+import type { Way } from './deal.ts';
+import { READ, type Card } from './hour.ts';
 import { isSharp } from './strip.ts';
 
 /** One line of a card that is open: what there is to see on it, and where its curtains can hang. */
@@ -19,6 +20,40 @@ export interface Line {
 
 const NAMES: Readonly<Record<Sense, string>> = { wick: 'Wick', wax: 'Tallow', stale: 'Air', force: 'Draught' };
 const OPS: readonly Op[] = ['atLeast', 'under'];
+const SPOKEN: Readonly<Record<string, string>> = { draw: 'draw a curtain', 'take off': 'take the curtain off', 'turn round': 'turn the curtain round', move: 'move the curtain', 'put back': 'put the curtain back' };
+/** Where the curtains of a line can hang, by what can be changed about this card. `shut` says what is in the way of a change. */
+export function stopsOf(card: Card, k: Sense, ways: readonly Way[], shut: (w: Way) => string | false): Line['stops'] {
+  const own = card.ifs.findIndex((c) => c.key === k);
+  const is = card.ifs[own];
+  const these = ways.filter((w) => (is ? w.card === own + 1 : w.card === -1 && w.draft.ifs.at(-1)!.key === k));
+  const drop = these.find((w) => w.key.startsWith('-'));
+  const stops = (op: Op): Stop[] => {
+    if (is && is.op !== op) return [];
+    const edge = op === 'atLeast' ? 0 : 1;
+    return [is ? { x: edge, key: drop?.key ?? '', shut: !!drop && shut(drop) } : { x: edge, key: '' }, ...(is ? [{ x: hemOf(k, Number(is.v)), key: '' }] : []),
+      ...these.filter((w) => w.key.split('.')[1] === op).map((w) => ({ x: hemOf(k, Number(w.key.split('.')[2])), key: w.key, shut: shut(w) }))].filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i || (is && x.x !== edge));
+  };
+  return { atLeast: stops('atLeast'), under: stops('under') };
+}
+/** What a press on the name of a line does to it: one after the other all that can be done there, and nothing that something is in the way of. A curtain that is on the card comes off first. */
+export function turn({ stops, hangs }: Pick<Line, 'stops' | 'hangs'>): { op: Op; key: string; say: string } {
+  const isOff = (key: string) => key.startsWith('-');
+  const all = OPS.flatMap((op) => stops[op].map((s) => ({ op, ...s })));
+  // A card that asks about it already has the place of its own curtain among the stops, beside the edge.
+  const own = OPS.find((op) => stops[op].filter((s) => s.key === '' || isOff(s.key)).length > 1);
+  const off = all.find((s) => isOff(s.key) && !s.shut);
+  const drawn = (op: Op) => { const free = stops[op].filter((s) => s.key !== '' && !isOff(s.key) && !s.shut); return free[free.length >> 1]; };
+  const goes = [...(off ? [{ op: off.op, key: off.key, say: 'take off', is: (key: string) => isOff(key) }] : []),
+    ...OPS.flatMap((op, i) => { const to = drawn(op); return to ? [{ op, key: to.key, say: own ? 'move' : i > 0 && drawn('atLeast') ? 'turn round' : 'draw', is: (key: string, at: Op) => at === op && key !== '' && !isOff(key) }] : []; })];
+  const hung = OPS.find((op) => hangs[op] !== '');
+  const next = goes[hung ? goes.findIndex((g) => g.is(hangs[hung], hung)) + 1 : 0];
+  if (next) return next;
+  if (hung) return { op: hung, key: '', say: own ? 'put back' : 'take off' };
+  // Nothing can be done there, and whoever presses it is told why.
+  const shut = all.find((s) => s.shut);
+  return { op: shut?.op ?? 'atLeast', key: shut?.key ?? '', say: '' };
+}
+
 const HOW: Readonly<Record<Op, string>> = { atLeast: 'at least', under: 'under' };
 
 /**
@@ -33,15 +68,6 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
     const why = line.stops[op].find((s) => s.key === key)?.shut;
     if (why) shut(why);
     else if (key !== line.hangs[op]) pick(k, key);
-  };
-  /** What a press on the name of a line does to it: a curtain from the left, one from the right, and none. */
-  const next = ({ stops, hangs }: Line): { op: Op; key: string; say: string } => {
-    const drawn = (op: Op) => hangs[op] !== '' && !hangs[op].startsWith('-');
-    const from = (op: Op) => stops[op].filter((s) => s.key !== '' && !s.key.startsWith('-'));
-    const [a, b] = [from('atLeast'), from('under')];
-    if (drawn('under') || (drawn('atLeast') && b.length === 0)) return { op: drawn('under') ? 'under' : 'atLeast', key: '', say: 'take off' };
-    if (drawn('atLeast') || a.length === 0) return { op: 'under', key: b[b.length >> 1]?.key ?? '', say: a.length === 0 ? 'draw' : 'turn round' };
-    return { op: 'atLeast', key: a[a.length >> 1]!.key, say: 'draw' };
   };
   const rows = READ.map((k) => {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
@@ -82,7 +108,7 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
     const name = h('button', { class: 'sensed', 'data-key': k, onclick: () => {
       if (!now) return;
       touched(k);
-      const { op, key } = next(now[k]);
+      const { op, key } = turn(now[k]);
       hang(k, op, key);
     } }, NAMES[k], read);
     return { k, el: h('div', { class: 'line' }, name, line), canvas, sliders, name, read };
@@ -104,8 +130,9 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
         const line = all[k];
         row.classList.toggle('pale', line.pale);
         row.classList.toggle('changed', OPS.some((op) => line.hangs[op] !== ''));
-        read.textContent = line.read || next(line).say;
-        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}, ${next(line).say === 'draw' ? 'draw a curtain' : next(line).say === 'take off' ? 'take the curtain off' : 'turn the curtain round'}${line.pale ? ', can do nothing tonight' : ''}`);
+        const { say } = turn(line);
+        read.textContent = line.read || say;
+        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}, ${SPOKEN[say] ?? 'nothing can be done here'}${line.pale ? ', can do nothing tonight' : ''}`);
         paintLine(canvas, k, lanes, line.marks, { left: hemAt(line, 'atLeast'), right: hemAt(line, 'under') }, line.pale);
         OPS.forEach((op, i) => {
           const one = sliders[i]!;
