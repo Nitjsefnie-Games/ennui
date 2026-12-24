@@ -11,7 +11,7 @@ import { lateFold } from './late.ts';
 import { sayHeadsFor, type Hand } from './heads.ts';
 import { headsIn, sayPurposeLast, subjectsOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, doesHarm, isGood, isSaidBefore, judgeOne, numberOf, sayAll, sayBeside, sayVerdict, toDo, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, doesHarm, isGood, isSaidBefore, judgeOne, judgeWhole, numberOf, sayAll, sayBeside, sayVerdict, toDo, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { sayMuch, sayWanted, sayWished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
@@ -126,10 +126,10 @@ export interface Mine {
 }
 /**
  * Of several that were changed the one that did the most good, and the one that did the most harm or was there for nothing. `hand` is the one that makes the difference to how many there are of those whom somebody looks after, which counts more
- * than any number. Where none stands out on a side there is none.
+ * than any number, but one of which there is good to be said all the same is not the worst: whoever opens it reads that it is to be kept. Where none stands out on a side there is none.
  */
 export function extremes(all: readonly Mine[], hand?: Pick<Hand, 'h' | 'by'> | null): { best?: Mine; worst?: Mine } {
-  const of = (way: number) => (hand && hand.by * way > 0 ? all.find(({ x }) => x.id === hand.h.id) : undefined);
+  const of = (way: number) => (hand && hand.by * way > 0 ? all.find(({ x, good }) => x.id === hand.h.id && (way > 0 || !good)) : undefined);
   const by = [...all].sort((a, b) => weightOf(b.v) - weightOf(a.v));
   const best = of(1) ?? by.find(({ v }) => weightOf(v) > 0) ?? by.find(({ good }) => good);
   const vain = all.filter((m) => m.did === 0).sort((a, b) => b.called - a.called)[0];
@@ -224,9 +224,12 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   };
   /** What is said behind each of these lines: what is to be done about one is known later than what it is worth. */
   const sayBehind = () => own.forEach((id, i) => { const x = now(id ?? 0); if (x) lines[i]!.behind.replaceChildren(verdict(x, edit, deed(x))); });
+  /** What is known in full of those that seemed to do harm at first: as many nights as the page of habits asks before it says so. */
+  const inFull = new Map<number, Verdict>();
+  const ofMine = (): Mine[] => mine.flatMap((x): Mine[] => { const v = inFull.get(x.id) ?? verdictOf(game, session, x); return v ? [{ x, v, called: asked?.called[x.id] ?? 0, did: asked?.did[x.id] ?? 0, good: isGood(game, v) }] : []; });
   /** The best and the worst of several, once each of them is known. */
   const choose = (hand?: Hand | null, many = '') => {
-    const all = mine.flatMap((x): Mine[] => { const v = verdictOf(game, session, x); return v ? [{ x, v, called: asked?.called[x.id] ?? 0, did: asked?.did[x.id] ?? 0, good: isGood(game, v) }] : []; });
+    const all = ofMine();
     if (chosen || lines.length === 0 || all.length < mine.length) return;
     chosen = true;
     if (lines.length === 1) {
@@ -259,6 +262,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     /** Those that somebody went to bed over do not wait for all the others. */
     *judge(hand, many) {
       for (const x of mine) yield* judgeOne(game, session, life.habits, x);
+      // Nobody is called the worst here and told to be kept on the page of habits.
+      for (let worst = extremes(ofMine(), hand).worst; worst && doesHarm(worst.v) && !inFull.has(worst.x.id); worst = extremes(ofMine(), hand).worst) inFull.set(worst.x.id, yield* judgeWhole(game, session, life.habits, worst.x));
       choose(hand, many);
     },
     /** The one that has been named as the worst of what was changed. */

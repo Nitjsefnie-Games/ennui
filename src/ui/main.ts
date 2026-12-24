@@ -1774,7 +1774,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     const room = (x: Tried) => { const old = x.wakes && life.habits.find((y) => y.id === x.draft.id); return !old || old.nature || cardsHeld(life) + roomFor(life, old) <= mind(life); };
     const most = mostHelpful(life.habits, (x) => verdictOf(game, session, x), offered.flatMap((x) => (x.helps && room(x.helps) ? [x.helps] : [])));
     // Of one that is not to blame nobody is told that this is the price of it.
-    if (!most) return void (blame?.ask && answer && !blame.prove?.cleared && !blame.prove?.known ? blame.ask.tell(answer, true) : thing.none('Nothing that the page tried makes most nights better.'));
+    if (!most) return void (blame?.ask && answer && !blame.prove?.cleared && !blame.prove?.known ? blame.ask.tell(answer, true) : thing.none('With the habits that you have now nothing that the page tried makes most nights better.'));
     // What is named above as the worst is not named again.
     const say = 'x' in most && most.v.word === 'rest' && most.x.id === (mine && mine.worst()) ? 'The worst of what you changed, above, had better rest.' : sayMost(game, life, most);
     const ways = blame?.prove?.known ? [`Not for that: ${say.charAt(0).toLowerCase()}${say.slice(1)}`] : blame?.ask ? [`Nothing helped against that. ${say}`, `Not for that: ${say.charAt(0).toLowerCase()}${say.slice(1)}`] : [say];

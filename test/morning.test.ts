@@ -326,6 +326,8 @@ test('of several that were changed the best and the worst are named, each with w
   // Whoever makes the difference to how many there are of somebody comes before any number.
   expect(extremes([good, better, same], { h: same.x, by: 3 })).toEqual({ best: same });
   expect(extremes([good, better, same], { h: same.x, by: -3 })).toEqual({ best: better, worst: same });
+  // One that is to be kept all the same is not called the worst.
+  expect(extremes([good, better], { h: good.x, by: -3 })).toEqual({ best: better });
   expect(sayMine('“X”', 'Best of what you changed', better)).toBe('Best of what you changed, by about 9: “X”.');
   expect(sayMine('“X”', 'Best of what you changed', better, 'Dishes that ran over: 2 last night, and 10 a night without it.')).toBe('Best of what you changed: “X”. Dishes that ran over: 2 last night, and 10 a night without it.');
   expect(sayMine(`“${'long '.repeat(12)}”`, 'Worst', bad, 'Dishes that ran over: 12 last night, and 10 a night without it.')).toMatch(/^Worst, by about 8: “long/);
