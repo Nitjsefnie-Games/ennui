@@ -47,17 +47,18 @@ export interface Gap {
 export type Past =
   /** One of its cards said no, or what it does could not be done. */
   | ({ how: 'held' } & Held)
-  /** It came with something that nobody waits for. `h` waits for something else that comes with the same trouble, and had done something `after` so many seconds before it, if it had. */
-  | { how: 'other'; when: string; h: number; after?: Tick }
-  /** It had done what it does, so many seconds before, and `then` had done something in the same place since. */
-  | { how: 'did'; h: number; after: Tick; then?: number }
+  /** It came with something that nobody waits for. `h` waits for something else that comes with the same trouble. */
+  | { how: 'other'; when: string; h: number }
+  /** It had done what it does, and `then` had done something in the same place since. */
+  | { how: 'did'; h: number; then?: number }
   /** Nothing had come up that anybody could wait for. This one had done something just before. */
   | { how: 'unheard'; then?: number }
   /** It is not told what a habit could wait for, but whose doing it was. */
   | { how: 'by'; h: number }
   /** Nobody is there for it. */
   | { how: 'nobody'; when: string };
-export interface Pasts { n: number; of: Past; }
+/** `after` holds how many seconds before it something had been done, of each time where something had. */
+export interface Pasts { n: number; of: Past; after: number[]; }
 
 export interface Watched {
   /** For each thing that cards go by, as `pastime.sense`, how often each habit has changed it. */
@@ -75,7 +76,7 @@ const nameOf = ({ p, key }: { p: string; key: string }): string => `${p}.${key}`
 const isRoom = (game: Pick<Game, 'pastimes'>, p: string): boolean => (game.pastimes.get(p)?.no ?? 0) < 0;
 /** What the slate goes by: whatever its cards ask, and what can be asked of a room in which it does something. */
 export function goesBy(game: Pick<Game, 'pastimes'>, habits: readonly Habit[]): { p: string; key: string }[] {
-  const all = habits.filter((x) => x.on && x.id >= SLATE).flatMap((x) => [...x.ifs, ...x.dos.filter((d) => isRoom(game, d.p)).flatMap((d) => Object.keys(game.pastimes.get(d.p)!.senses).map((key) => ({ p: d.p, key })))]);
+  const all = habits.filter((x) => x.on && x.id >= SLATE).flatMap((x) => [...x.ifs, ...[x.when, ...x.dos].filter((c) => isRoom(game, c.p)).flatMap((c) => Object.keys(game.pastimes.get(c.p)!.senses).map((key) => ({ p: c.p, key })))]);
   return [...new Map(all.map(({ p, key }) => [`${p}.${key}`, { p, key }])).values()];
 }
 
@@ -87,7 +88,7 @@ function fieldsOf(read: (s: unknown) => unknown, s: unknown): string[] {
 }
 
 /** Watches one night as it is lived. */
-export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' | 'stuck'> {
+export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' | 'stuck' | 'sent'> {
   readonly #game: Game;
   readonly #needs: readonly Need[];
   readonly #habits: ReadonlyMap<number, Habit>;
@@ -99,6 +100,8 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   readonly #changes = new Map<string, Tally<number>>();
   readonly #held = new Map<number, Map<number, Times>>();
   #before: string[] = [];
+  /** What the slate waits for in a room, each with what that goes by. */
+  readonly #waited: ReadonlyMap<string, Set<string>>;
   readonly #so: (boolean | undefined)[];
   readonly #gaps: Gap[][];
   /** The last thing that has gone wrong in each place since anybody looked. */
@@ -113,6 +116,9 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   readonly #doerFor = new Map<string, number>();
   readonly #past = new Map<string, Map<string, Pasts>>();
   #no = 0;
+  /** What one place has sent to another last, and from where each thing that comes up has come so far. */
+  #sent: { at: Tick; from: string; to: string } | undefined;
+  readonly #from = new Map<string, Set<string>>();
   /** Who has been asked, and has not been heard of yet: whatever is told meanwhile is their doing. */
   acting: number | undefined;
 
@@ -122,6 +128,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#habits = new Map(habits.filter((x) => x.on).map((x) => [x.id, x]));
     this.#reasons = new Reasons(game, new Set(habits.filter((x) => x.dos.some((d) => places.includes(d.p))).map((x) => x.id)));
     this.#goes = goesBy(game, habits);
+    this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p)).map((x) => [nameOf(x.when), new Set<string>()]));
     this.#so = needs.map(() => undefined);
     this.#gaps = needs.map(() => []);
     for (const p of places) for (const [key, { shows = [] }] of Object.entries(game.pastimes.get(p)?.signals ?? {})) for (const kind of shows) within(this.#shows, `${p}.${kind}`, () => []).push(`${p}.${key}`);
@@ -132,6 +139,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   look(life: Life): void {
     this.#life = life;
     this.#look ??= (p) => this.#game.look(life, p);
+    if (this.#before.length === 0) this.#before = this.#now();
     this.#sees();
   }
   #read({ p, key }: { p: string; key: string }): unknown {
@@ -153,7 +161,8 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     const life = this.#life;
     if (!life) return;
     this.#needs.forEach((need, i) => {
-      if (need.of !== 'time' && need.of !== 'morning') return;
+      // Of what counts only each so many-th time nothing is over in between.
+      if ((need.of !== 'time' || need.every) && need.of !== 'morning') return;
       const cards = need.of === 'time' ? need.so : [need.so];
       const so = cards.every((c) => { const v = this.#read(c); return v !== undefined && passes(c, v as string); });
       const [was, gaps] = [this.#so[i], this.#gaps[i]!];
@@ -175,8 +184,16 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#before = this.#now();
   }
   stuck(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void { this.#reasons.stuck(h, card, tried, s, ctx); }
+  sent(at: Tick, from: string, _: string, to: string): void { this.#sent = { at, from, to }; }
   signal(at: Tick, p: string, key: string): void {
     const name = `${p}.${key}`;
+    if (this.#sent?.at === at && this.#sent.to === p) within(this.#from, name, () => new Set<string>()).add(this.#sent.from);
+    // What has become another in the moment in which it comes up is what it goes by: a timer that has run out.
+    if (this.#life && this.#waited.has(name)) {
+      const now = this.#now();
+      this.#goes.forEach((x, i) => { if (x.p === p && now[i] !== this.#before[i]) this.#waited.get(name)!.add(nameOf(x)); });
+      this.#before = now;
+    }
     if (this.#shown.has(name)) this.#heard.set(name, { at, no: ++this.#no, asked: [], since: [] });
   }
   call(h: Habit, call: Call, did: readonly DoCard[]): void {
@@ -227,35 +244,37 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     const blamed = this.#habits.get(t.h);
     const by = signals || !blamed ? undefined : t.h === this.acting ? t.h : this.#doerFor.get(`${t.p} ${nameOf(blamed.when)}`);
     if (!signals && by === undefined) return;
-    const of: Past = !signals ? { how: 'by', h: by! } : this.#gotPast(t, signals, this.#last.get(name) ?? 0);
+    const [of, after]: [Past, Tick?] = !signals ? [{ how: 'by', h: by! }] : this.#gotPast(t, signals, this.#last.get(name) ?? 0);
     this.#last.set(name, ++this.#no);
-    // How long before it was, and whom it was about, is another each time, and the same way all the same.
-    const { after: _, say: __, ...way } = of as Past & { after?: Tick; say?: string };
-    const mine = within(within(this.#past, name, () => new Map<string, Pasts>()), JSON.stringify(way), () => ({ n: 0, of }));
+    // Whom it was about is another each time, and the same way all the same.
+    const { say: _, ...way } = of as Past & { say?: string };
+    const mine = within(within(this.#past, name, () => new Map<string, Pasts>()), JSON.stringify(way), (): Pasts => ({ n: 0, of, after: [] }));
     mine.n += 1;
+    if (after !== undefined) mine.after.push(after);
   }
-  /** Whether a habit is there for such trouble: it waits for what comes with it, and does something in that place, or somewhere else where nobody does anything there. */
+  /** Whether a habit is there for such trouble: it waits for what comes with it, and does something in that place, or, where nobody does anything there, in the one that it has come from. Whoever does something else on the same occasion has nothing to do with it. */
   #isThere(p: string, signals: readonly string[]): Habit[] {
     const all = [...this.#habits.values()].filter((x) => signals.includes(nameOf(x.when)) && x.dos.some((d) => !isLeave(d)));
     const near = all.filter((x) => x.dos.some((d) => d.p === p));
-    return near.length > 0 ? near : all;
+    return near.length > 0 ? near : all.filter((x) => x.dos.some((d) => this.#from.get(nameOf(x.when))?.has(d.p)));
   }
-  #gotPast({ p, at }: Tale, signals: readonly string[], since: number): Past {
+  #gotPast({ p, at }: Tale, signals: readonly string[], since: number): [Past, Tick?] {
     const heard = signals.flatMap((name) => { const x = this.#heard.get(name); return x && x.no > since ? [{ name, ...x }] : []; }).sort((a, b) => b.no - a.no);
     const there = this.#isThere(p, signals);
     const [last] = heard;
     const doer = this.#doer.get(p);
-    if (!last) return { how: 'unheard', ...(doer && at - doer.at <= JUST && { then: doer.h }) };
-    if (there.length === 0) return { how: 'nobody', when: last.name };
+    if (!last) return [{ how: 'unheard', ...(doer && at - doer.at <= JUST && { then: doer.h }) }];
+    if (there.length === 0) return [{ how: 'nobody', when: last.name }];
     const mine = last.asked.filter((x) => there.some((y) => y.id === x.h));
     const did = mine.find((x) => x.did);
-    if (did) { const then = last.since.at(-1); return { how: 'did', h: did.h, after: at - last.at, ...(then !== undefined && { then }) }; }
-    // What came first was the time to do something, and something held them back just then.
-    const no = mine[0] ?? heard.flatMap((x) => (x.asked.some((y) => y.did) ? [] : x.asked)).find((x) => x.card > 0 && there.some((y) => y.id === x.h));
-    if (no && no.card > 0) return { how: 'held', h: no.h, card: no.card, ...(no.card > this.#habits.get(no.h)!.ifs.length && { say: this.#reasons.at(no.h, last.at) }) };
-    const earlier = heard.find((x) => x.asked.some((y) => y.did && there.some((z) => z.id === y.h)));
+    if (did) { const then = last.since.at(-1); return [{ how: 'did', h: did.h, ...(then !== undefined && { then }) }, at - last.at]; }
+    // What came just before that was the time to do something as well, and something held them back then. What is longer ago has nothing to do with this.
+    const near = heard.filter((x) => at - x.at <= NEAR);
+    const no = mine[0] ?? near.flatMap((x) => (x.asked.some((y) => y.did) ? [] : x.asked)).find((x) => x.card > 0 && there.some((y) => y.id === x.h));
+    if (no && no.card > 0) return [{ how: 'held', h: no.h, card: no.card, ...(no.card > this.#habits.get(no.h)!.ifs.length && { say: this.#reasons.at(no.h, last.at) }) }];
+    const earlier = near.find((x) => x.asked.some((y) => y.did && there.some((z) => z.id === y.h)));
     const h = earlier?.asked.find((y) => y.did && there.some((z) => z.id === y.h))!.h ?? there.find((x) => nameOf(x.when) !== last.name)?.id;
-    return h === undefined ? { how: 'unheard' } : { how: 'other', when: last.name, h, ...(earlier && { after: at - earlier.at }) };
+    return h === undefined ? [{ how: 'unheard' }] : [{ how: 'other', when: last.name, h }, earlier && at - earlier.at];
   }
 
   /** The night is over. */
@@ -264,9 +283,11 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#gaps.forEach((gaps, i) => { if (this.#so[i] === false) Object.assign(gaps.at(-1)!, { to: now, last: true }); });
     // What somebody could ask of a room, and nobody on the slate asks or changes, is no concern of theirs.
     const asked = new Set([...this.#habits.values()].filter((x) => x.id >= SLATE).flatMap((x) => x.ifs.map(nameOf)));
+    // What never came up all night may be just what somebody else keeps from coming, and nobody knows by which of these.
+    for (const [name, by] of this.#waited) for (const x of by.size > 0 ? by : this.#goes.map(nameOf).filter((y) => y.startsWith(name.slice(0, name.indexOf('.') + 1)))) asked.add(x);
     const theirs = new Map(this.#goes.map(nameOf).filter((x) => asked.has(x) || [...(this.#changes.get(x)?.keys() ?? [])].some((id) => id >= SLATE)).map((x) => [x, this.#changes.get(x) ?? new Map<number, number>()]));
     return { changes: theirs, gaps: this.#gaps, held: this.#held, past: new Map([...this.#past].map(([name, x]) => [name, [...x.values()]])) };
   }
 }
-/** Seconds in which somebody who has done something has only just done so. */
-const JUST = 60;
+/** Seconds in which somebody who has done something has only just done so, and in which one sign of trouble belongs to the next. */
+const [JUST, NEAR] = [60, 90];

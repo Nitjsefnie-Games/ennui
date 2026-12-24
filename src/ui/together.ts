@@ -15,6 +15,7 @@ import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { countedBy, helps, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
+import { SPARE, spoilt } from './spoilt.ts';
 import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, opposite, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { isAgainst, isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
@@ -50,6 +51,8 @@ export function asleep(game: Game, session: Session, woke: (all: readonly Habit[
   const { life } = session;
   const lots = session.asleep();
   if (lots.length === 0) return false;
+  /** What would spoil the night that somebody works at says so beside the press, one after the other. */
+  const warnings: Generator<void, void>[] = [];
   const [good, lines] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, lots.flat().length === 1 ? 'One habit that you have laid to rest' : `${lots.flat().length} habits that you have laid to rest`))];
   const helpful = (el: HTMLElement) => { good.append(el); lines.hidden = lines.childElementCount < 2; };
   const each = lots.map((all) => {
@@ -62,16 +65,20 @@ export function asleep(game: Game, session: Session, woke: (all: readonly Habit[
     const givers = giversIn(game, life, fitting);
     const others = fitting.filter((x) => !givers.some((y) => y.x === x));
     const key = h('button', { disabled: fit === 0, onclick: () => { session.wake(all); woke(fitting); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again');
+    const warns = spoilt(session);
+    if (fit > 0) warnings.push(warns.asks(life.habits.map((x) => (fitting.includes(x) ? { ...x, on: true } : x)), fit === 1 ? undefined : ['with them', 'without them']));
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
       one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { if (isGood(game, v)) helpful(el); key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0 && first) first.append(el); else if (!odds.wish && odds.better > 0) helpful(el); if (isAgainst(odds)) key.textContent = sayWake({ word: 'rest' }, key.textContent!); }),
-      givers.length > 0 && h('p', { class: 'in-your-name' }, sayGivers(game, life, givers)),
+      warns.el, givers.length > 0 && h('p', { class: 'in-your-name' }, sayGivers(game, life, givers)),
       h('div', { class: 'row' }, key,
         givers.length > 0 && others.length > 0 && h('button', { onclick: () => { session.wake(others); woke(others); } }, `Wake ${others.length === 1 ? 'the other one' : `the other ${others.length}`}`),
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
     return el;
   });
   lines.append(...each);
-  return h('section', { class: 'asleep' }, good, lines);
+  const all = h('section', { class: 'asleep' }, good, lines);
+  inFrames((function* (): Generator<void, void> { for (const x of warnings) yield* x; })(), () => all.isConnected, SPARE);
+  return all;
 }
 
 /** So many of the things that they were written for are named. */
@@ -113,8 +120,8 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const body = h('div', { class: 'together' });
   const much = figure();
   const said = h('p', { role: 'status' });
-  const spoilt = h('p', { class: 'spoils', role: 'status' });
-  const sum = h('div', { class: 'ahead' }, much.el, said, spoilt);
+  const warns = spoilt(session);
+  const sum = h('div', { class: 'ahead' }, much.el, said, warns.el);
   /** What is marked comes first, and each by itself while nothing else is wanted. */
   let turn = 0;
 
@@ -177,7 +184,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     light(0);
     much.draw('');
     said.textContent = 'You go through a few nights without that.';
-    spoilt.textContent = '';
+    warns.el.textContent = '';
     const [eve, seconds] = [tonight(game, session), nightAhead(session)];
     const [without, has] = [{ life: eve, habits: life.habits.filter((x) => !chosen.has(x.id)) }, { life: eve, habits: life.habits }];
     inFrames((function* (): Generator<void, void> {
@@ -194,9 +201,8 @@ export function together(game: Game, session: Session, own: string, back: () => 
         said.textContent = `${wish ? `${sayWished(game, life, wish, undefined, now.length > 1)} ` : ''}${sayWithout(game, purposes, odds, mainly, sayTogether(game, odds, minded, now.map((id) => (wish ? NaN : -1) * (verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)), mainly !== ''))}`;
         light(wish ? -wish.way : minded.some((x) => x.good) ? -1 : odds.better);
         // What somebody is working at for a night weighs more than what most nights are.
-        const bad = yield* session.spoils(without.habits, now.length > 1 ? ['without them', 'with them'] : ['without it', 'with it']);
-        spoilt.textContent = bad;
-        if (bad) light(-1);
+        yield* warns.asks(without.habits, now.length > 1 ? ['without them', 'with them'] : ['without it', 'with it']);
+        if (warns.el.textContent) light(-1);
       }
       yield* judgeAll(game, session, (x) => {
         for (const y of x ? all.filter((z) => z.id === x.id) : all) tell(y);

@@ -68,7 +68,7 @@ function sayMorning(to: Among, x: Tried, i: number, all: readonly Gap[], on: str
   const night = x.last.now - x.from;
   if (last.first) return last.last && gaps.length === 1 ? 'it never came to that, at any hour.' : '';
   const long = last.to - last.from;
-  const share = 1 - sum(gaps.map((y) => y.to - y.from)) / Math.max(1, night);
+  const share = Math.min(0.99, 1 - sum(gaps.map((y) => y.to - y.from)) / Math.max(1, night));
   const luck = long < BRIEF && share >= HALF ? ` It was so for ${Math.round(100 * share)} of a hundred hours, and you came back in one of the others.` : '';
   return `${on}it was so until ${sayTime(long).replace(/^1 /, 'a ').replace(/^a hour/, 'an hour')} before the end. Then ${sayOver(to, last)}. ${sayNotBack(to, last, all)}${luck}`;
 }
@@ -128,23 +128,21 @@ export function sayTooFew(to: Among, doers: readonly number[], nights: readonly 
   if (id === undefined) return '';
   const [asked, held] = [sum(nights.map((x) => x.asked.get(id) ?? 0)) / nights.length, heldOn(nights.flatMap((x) => x.watched.held.get(id) ?? []))];
   const often = Math.round(sum([...held.values()].map((x) => x.n)) / nights.length);
-  if (asked < 1) return `Nothing calls ${nameOf(to, id)} on such a night.`;
-  return `${nameOf(to, id)} is called ${times(Math.round(asked))} a night${often > 0 ? `, and does nothing ${times(often)} of those. Mostly ${sayHeld(to, id, held)}` : ''}.`;
+  if (asked === 0) return `Nothing calls ${nameOf(to, id)} on such a night.`;
+  return `${nameOf(to, id)} is called ${times(Math.max(1, Math.round(asked)))} a night${often > 0 ? `, and does nothing ${times(often)} of those. Mostly ${sayHeld(to, id, held)}` : ''}.`;
 }
 
 /** A habit is there for a trouble that comes as often as this in a night all the same: that is worth a word. */
 const COMES = 2;
-/** So many seconds after somebody has done something it has still to do with that. */
-const NEAR = 90;
 /** How something that goes wrong got past the habits that are there for it, on these nights, and which habit it is about. Nothing where it hardly ever does. */
 export function sayPast(to: Among, p: string, kind: string, tried: readonly Tried[]): { say: string; h?: number | undefined } | undefined {
   const { game, life } = to;
   const lots = new Map<string, { n: number; of: Past; after: number[]; then: Map<number, number> }>();
-  for (const { n, of } of tried.flatMap((x) => x.watched.past.get(`${p}.${kind}`) ?? [])) {
+  for (const { n, of, after } of tried.flatMap((x) => x.watched.past.get(`${p}.${kind}`) ?? [])) {
     const key = JSON.stringify([of.how, 'h' in of && of.h, 'card' in of && of.card, 'when' in of && of.when]);
     const lot = lots.get(key) ?? { n: 0, of, after: [], then: new Map<number, number>() };
     lot.n += n;
-    if ('after' in of && of.after !== undefined) lot.after.push(of.after);
+    lot.after.push(...after);
     if ('then' in of && of.then !== undefined) lot.then.set(of.then, (lot.then.get(of.then) ?? 0) + n);
     lots.set(key, lot);
   }
@@ -153,14 +151,15 @@ export function sayPast(to: Among, p: string, kind: string, tried: readonly Trie
   const { of } = most;
   const sayCame = (name: string) => `“${sayWord(game, 'signals', { p: name.slice(0, name.indexOf('.')), key: name.slice(name.indexOf('.') + 1) }, life)}”`;
   const share = most.n === all ? 'Each time' : `${times(Math.max(1, Math.round(most.n / tried.length)))} a night`;
-  const [after] = [...most.after].sort((a, b) => a - b);
+  const after = [...most.after].sort((a, b) => a - b)[most.after.length >> 1];
   const then = mostOf([...most.then], ([, n]) => n);
   const by = then && then[1] >= most.n * HALF ? nameOf(to, then[0]) : '';
   switch (of.how) {
     case 'held': return { h: of.h, say: `${nameOf(to, of.h)} is there for that. ${capital(share)} ${sayHeld(to, of.h, new Map([[of.card, { n: 1, say: of.say }]]))}.` };
     case 'other': {
       const mine = to.habits.find((x) => x.id === of.h)!;
-      return { h: of.h, say: `${nameOf(to, of.h)} is there for that, and waits for ${sayCame(`${mine.when.p}.${mine.when.key}`)}. ${capital(share)} it was ${sayCame(of.when)}, and nobody waits for that${after !== undefined && after <= NEAR ? `. ${sayAgo(after)} before, it had done something, and that was over by then` : ''}.` };
+      const waits = to.habits.some((x) => x.on && `${x.when.p}.${x.when.key}` === of.when);
+      return { h: of.h, say: `${nameOf(to, of.h)} is there for that, and waits for ${sayCame(`${mine.when.p}.${mine.when.key}`)}. ${capital(share)} it was ${sayCame(of.when)}, and ${waits ? `of those who wait for that nobody does anything about it in the ${game.pastimes.get(p)!.name}` : 'nobody waits for that'}${after !== undefined && most.after.length * 2 > most.n ? `. ${sayAgo(after)} before, it had done something, and that was over by then` : ''}.` };
     }
     case 'did': return { h: of.h, say: `${nameOf(to, of.h)} is there for that. ${capital(share)} it had done something ${after === undefined ? 'before' : `${sayAgo(after).toLowerCase()} before`}, and ${by ? `after it ${by} had done something as well` : 'it came all the same'}.` };
     case 'unheard': return by ? { say: `${capital(share)} nothing had come up that a habit could wait for: ${by} had only just done something.` } : undefined;

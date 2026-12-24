@@ -57,6 +57,7 @@ import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, isFound, nightsBefore, tellingOf } from '../twists/telling.ts';
 import { foretoldOf, type How } from '../twists/foretold.ts';
+import { spoilt } from './spoilt.ts';
 import { Nights } from './tasks.ts';
 import { Tellers } from './telling.ts';
 import type { Decision, Instance, View } from './view.ts';
@@ -1460,10 +1461,10 @@ function asleep(x: Habit, back: () => void): HTMLElement {
     wake.hidden = isAgainst(odds);
   } };
   cures.push(cure);
-  return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), h('p', { class: 'in-your-name' }, sayGivers(game, session.life, giversIn(game, session.life, [x]))), tried.el);
+  const warns = spoilt(session);
+  warns.ask(session.life.habits.map((y) => (y.id === x.id ? { ...y, on: true } : y)));
+  return h('div', {}, warns.el, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), h('p', { class: 'in-your-name' }, sayGivers(game, session.life, giversIn(game, session.life, [x]))), tried.el);
 }
-/** Milliseconds of each frame for what is read beside something else. */
-const SPARE = 3;
 /** Offers to write a habit, or says why there cannot be one now. The game has thought of it, so it says as well what comes of it, or that nobody knows. */
 function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const { life } = session;
@@ -1474,13 +1475,9 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   // It is looked at and tried for nothing, and what it takes is said by the button that keeps it.
   const key = h('button', { onclick: () => edit(mine, -1, back, leave, matter) }, 'See to it');
   const tried = lateFold(`A suggestion, ${called(draft)}. Nobody has tried yet what comes of it.`, 'cure two');
-  const spoilt = h('p', { class: 'spoils', role: 'status' });
   /** Nobody is led to what spoils a night that they are working at without hearing of it. */
-  const warn = () => inFrames((function* (): Generator<void, void> {
-    const it = mine;
-    const say = it === own ? '' : yield* session.spoils(withDraft(session.life, it));
-    if (it === mine) spoilt.textContent = say;
-  })(), () => key.isConnected, SPARE);
+  const warns = spoilt(session);
+  const warn = () => warns.ask(mine === own ? undefined : withDraft(session.life, mine));
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; warn(); };
   let did = 'did nothing';
   const cure: Offered = { draft, tell(odds, what, idle, against) {
@@ -1496,7 +1493,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   } };
   cures.push(cure);
   warn();
-  return h('div', {}, tried.el, spoilt, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
+  return h('div', {}, tried.el, warns.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
 }
 /** Tries all that is offered, and then looks for something better than what did no good. */
 function* cured(all: readonly Offered[]): Generator<void, void> {
