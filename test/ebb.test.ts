@@ -33,7 +33,7 @@ function six(grain: number, soil = 1000): Life {
   const s = village(life);
   s.people = folk(s).filter((p) => p.name !== s.soul).slice(0, 6);
   expect(s.people).toHaveLength(6);
-  Object.assign(s, { day: 24 * 9 + 6, grain, fuel: 800, soil, tired: false, short: { grain: false, fuel: false, heads: false, soil: false }, choice: '', waits: '', cough: 9999, lost: [], bucket: { ...s.bucket, at: '', whose: '' }, without: { who: '', days: 0, hand: false }, holy: '', word: { who: 0, given: false, till: 9999 } });
+  Object.assign(s, { day: 24 * 9 + 6, grain, fuel: 800, soil, tired: false, short: { grain: false, winter: false, fuel: false, heads: false, soil: false }, choice: '', waits: '', cough: 9999, lost: [], bucket: { ...s.bucket, at: '', whose: '' }, without: { who: '', days: 0, hand: false }, holy: '', word: { who: 0, given: false, till: 9999 } });
   s.people.forEach((p, i) => Object.assign(p, { born: s.day - (i < 3 ? 25 : 10), till: s.day + (i < 3 ? 8 : 25), trait: 'counts', wish: 'field', at: 'wood', since: s.day - 5, knows: 0, lesson: 0, love: 0, hate: 0, ill: 0, hurt: 0, sulks: false, kept: false, held: 0, moved: 0, had: 0, asked: 0, parents: [], by: 0, dugTill: -1, leftBy: 0, warned: false }));
   const [, , , a, b] = s.people as [Person, Person, Person, Person, Person];
   [a.love, b.love] = [b.id, a.id];
@@ -298,7 +298,7 @@ test('a village from before anybody said that it was getting quiet goes on, and 
   expect(old.v).toBe(12);
   expect(old.s.short).toEqual({ grain: true, fuel: false });
   let life = saved('v12-pastime-2');
-  expect(village(life).short).toEqual({ grain: true, fuel: false, heads: false, soil: old.s.soil < THIN });
+  expect(village(life).short).toEqual({ grain: true, winter: false, fuel: false, heads: false, soil: old.s.soil < THIN });
   expect(village(life).people.map((p) => p.dugTill)).toEqual(old.s.people.map(() => -1));
   let told = 0;
   for (let i = 0; i < 60; i++) {

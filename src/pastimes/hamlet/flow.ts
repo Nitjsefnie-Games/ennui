@@ -1,0 +1,42 @@
+import type { Habit, HabitDraft, Life } from '../../core/types.ts';
+import { lacks, lasting, listed, season, spelt, type Hamlet } from './rules.ts';
+
+/** Whom each habit has put in the Field, and taken from there while something grew, by its number and as it was written then: this year, and in the one before it. */
+export interface Flow { now: Record<string, Pushed>; last: Record<string, Pushed> }
+interface Pushed { made: number; put: number; took: number }
+export const noFlow = (): Flow => ({ now: {}, last: {} });
+export function pushes(s: Hamlet, habit: number, made: number, key: 'put' | 'took'): void {
+  if (habit <= 0) return;
+  const old = s.flow.now[habit];
+  // What it did as it was written before is no matter of what it says now.
+  const it = old?.made === made ? old : (s.flow.now[habit] = { made, put: 0, took: 0 });
+  it[key] += 1;
+}
+export function turnsYear(s: Hamlet): void { s.flow = { now: {}, last: s.flow.now }; }
+
+/** So many are named on either side. */
+const NAMED = 2;
+/** Which of the habits there are now stand against each other in the Field, where some take people from there: “…” and “…” have taken nine of them out of the Field within a year, and “…” has put four there. */
+export function against(s: Hamlet, habits: readonly Habit[]): string {
+  const all = habits.filter((h) => h.on).map((h) => {
+    const [x, y] = [s.flow.now[h.id], s.flow.last[h.id]].map((of) => (of?.made === h.made ? of : undefined));
+    return { name: `“${h.name}”`, put: (x?.put ?? 0) + (y?.put ?? 0), took: (x?.took ?? 0) + (y?.took ?? 0) };
+  });
+  const side = (key: 'put' | 'took') => {
+    const those = all.filter((x) => x[key] > 0).sort((a, b) => b[key] - a[key]);
+    const names = [...new Set(those.map((x) => x.name))];
+    const more = names.length - NAMED;
+    return { n: those.reduce((sum, x) => sum + x[key], 0), one: names.length === 1, who: listed([...names.slice(0, NAMED), ...(more > 0 ? [`${spelt(more)} more`] : [])]) };
+  };
+  const [took, put] = [side('took'), side('put')];
+  if (took.n === 0) return '';
+  return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'nothing of yours has put anybody there' : `${put.who} ${put.one ? 'has' : 'have'} put ${spelt(put.n)} there`}.`;
+}
+
+/** What a habit begins with that sees to it in time, where there is not enough and none does: while something still grows, and not once there is nothing. */
+export function inTime(life: Life): HabitDraft | undefined {
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  if (!('signal:hamlet.scant' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'scant')) return undefined;
+  if (!lacks(s).some((x) => x.key === 'grain') && !(season(s.day) >= 2 && lasting(s, 'grain')!.short > 0)) return undefined;
+  return { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@youngest', to: 'field' } }] };
+}
