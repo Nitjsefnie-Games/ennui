@@ -1401,7 +1401,9 @@ export const bazaar: Pastime<Bazaar> = {
       dull: (s, { give = '' }) => !GOODS[give as Kind].then || s.known.includes(give as Kind),
       called: ({ give = '', who = '' }) => {
         const what = GIVES[give]?.say ?? GOODS[give as Kind]?.say ?? 'something';
-        return who.startsWith('@has-') ? `${what} for ${GOODS[who.slice(5) as Kind]?.say ?? 'nothing'}` : `give ${what}`;
+        const brings = who.startsWith('@has-') && (GOODS[who.slice(5) as Kind]?.say ?? 'nothing');
+        // “Something nobody sitting needs for flowers” is read as something that is needed for them.
+        return !brings ? `give ${what}` : GIVES[give] ? `give ${what} to whoever brings ${brings}` : `${what} for ${brings}`;
       },
       slots: [
         {
@@ -1485,7 +1487,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     hand: {
-      say: 'give {who} all they came for', chore: 'handing everything over', answers: 'ready',
+      say: 'give {who} all they came for', chore: 'handing everything over', answers: 'ready', called: ({ who }) => `give ${who === '@it' ? 'the one it is about' : 'whoever sits'} all they came for`,
       slots: [{
         name: 'who',
         options: (s, forHabit) => (forHabit ? [{ value: '@any', say: 'whoever sits' }, { value: '@it', say: 'the one it is about' }] : s.sitters.map((x) => ({ value: `s${x.id}`, say: x.name }))),

@@ -1,5 +1,5 @@
 import { canLeave, isLeave, isOutdated, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
-import { sayWord } from './say.ts';
+import { sayDo, sayWord } from './say.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
@@ -50,43 +50,55 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
 
 /** What is so where the other is not. */
 const OTHERWISE: Record<IfCard['op'], IfCard['op']> = { atLeast: 'under', under: 'atLeast', is: 'isNot', isNot: 'is' };
-/** What is different about a habit that is otherwise like this one, a phrase for each card. */
-function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): string[] {
+/** What a name says to be told from another one: something after it, or all of the deed in its place, where the name had left out just what is different. */
+type Difference = { add: string } | { whole: string };
+const unquoted = (text: string): string => text.replace(/[“”‘’]/g, '');
+/** What is different about a habit that is otherwise like this one, one for each card. */
+function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): Difference[] {
   const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));
   const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
   // A habit that was kept may be about a pastime that has not opened, and there is nothing to choose from there.
   const chosen = (p: string, v: unknown, options?: (s: unknown) => readonly Option[]) => (life.pastimes[p] ? options?.(life.pastimes[p].s).find((o) => o.value === v)?.say : undefined);
   const say = (c: IfCard) => `if ${sayWord({ pastimes }, 'senses', c, life)} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? chosen(c.p, c.v, spec(c).options) ?? c.v}`;
   const [more, less] = [only(now.ifs, old.ifs), only(old.ifs, now.ifs)];
-  const deeds = only(now.dos, old.dos).map((is) => {
+  const add = (all: readonly string[]): Difference[] => all.map((x) => ({ add: unquoted(x) }));
+  const deeds = only(now.dos, old.dos).map((is): Difference => {
     const was = old.dos.find((d) => d.p === is.p && d.key === is.key);
     const deed = pastimes.get(is.p)!.deeds[is.key]!;
-    const slot = was && deed.slots?.find((x) => is.args[x.name] !== was.args[x.name]);
-    return slot ? `or rather ${chosen(is.p, is.args[slot.name], (s) => slot.options(s, true)) ?? deed.called?.(is.args, life.pastimes[is.p]?.s) ?? 'something else'}`
-      : `and ${deed.called?.(is.args, life.pastimes[is.p]?.s) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
+    if (!was) return { add: unquoted(`and ${deed.called?.(is.args, life.pastimes[is.p]?.s) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`) };
+    const whole = unquoted(sayDo({ pastimes }, is, life.pastimes[is.p]?.s));
+    // Only what it is named after can stand in the place of its name.
+    return is === now.dos[0] && isPlain(pastimes, life, now) ? { whole: whole.charAt(0).toUpperCase() + whole.slice(1) } : { add: `but ${whole}` };
   });
   return [
-    ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${sayWord({ pastimes }, 'signals', now.when, life)}`]),
-    ...more.map(say),
+    ...add(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${sayWord({ pastimes }, 'signals', now.when, life)}`]),
+    ...add(more.map(say)),
     ...deeds,
     // One that asks the same thing with another number has said so already.
-    ...less.filter((c) => !more.some((x) => x.p === c.p && x.key === c.key))
+    ...add(less.filter((c) => !more.some((x) => x.p === c.p && x.key === c.key))
       // One that asks nothing any more does it whenever it is called, whatever the other one asks.
-      .map((c) => (now.ifs.length === 0 ? 'every time' : `also ${say({ ...c, op: OTHERWISE[c.op] })}`)),
-  ].map((x) => x.replace(/[“”‘’]/g, ''));
+      .map((c) => (now.ifs.length === 0 ? 'every time' : `also ${say({ ...c, op: OTHERWISE[c.op] })}`))),
+  ];
 }
+/** Whether nobody has given it another name than that of what it does. */
+const isPlain = (pastimes: ReadonlyMap<string, Pastime>, life: Life, h: HabitDraft): boolean => [undefined, life].some((x) => titleOf(pastimes, h, x) === nameOf(pastimes, h, x)) || isOutdated(pastimes, h, life);
+/** A name with what is different: `title` is what it began with. */
+const told = (name: string, title: string, x: Difference): string => ('whole' in x ? x.whole + name.slice(title.length) : `${name}, ${x.add}`);
+/** Those that are the same in every word are counted. */
+const AGAIN = ['', '', 'the same again', 'the same a third time', 'the same a fourth time'];
 
 /** What one of the `variants` of a habit is called, to be kept: what the habit is called, and what is different. */
 export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { draft }: Pick<Variant, 'draft'>): string {
   const plain = nameOf(pastimes, draft);
   const title = titleOf(pastimes, old);
   if (title === nameOf(pastimes, old) && plain !== title) return plain;
-  return [title.replace(/[“”‘’]/g, ''), ...differences(pastimes, life, old, draft).slice(0, 1)].join(', ');
+  const [first] = differences(pastimes, life, old, draft);
+  return first ? told(unquoted(title), unquoted(title), first) : unquoted(title);
 }
 
 /** Tells of each of the `variants` of a habit whether what it is called is taken. Most have one more card, and are called like the habit and then something else: where nothing is, none of those needs to be named. */
 export function takenBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, taken: ReadonlySet<string>): (v: Pick<Variant, 'card' | 'draft'>) => boolean {
-  const begins = `${titleOf(pastimes, old).replace(/[“”‘’]/g, '')}, `;
+  const begins = `${unquoted(titleOf(pastimes, old))}, `;
   const near = [...taken].some((name) => name.startsWith(begins));
   return (v) => (near || v.card !== -1) && taken.has(nameVariant(pastimes, life, old, v));
 }
@@ -104,8 +116,12 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);
     else {
-      const more = differences(pastimes, life, other, h);
-      while (taken.has(name.toLowerCase())) name += `, ${more.shift() ?? 'once more'}`;
+      for (const x of differences(pastimes, life, other, h)) {
+        if (!taken.has(name.toLowerCase())) break;
+        name = told(name, title.get(h)!, x);
+      }
+      const same = name;
+      for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${same}, ${AGAIN[n] ?? `the same, number ${n}`}`;
       taken.add(name.toLowerCase());
     }
     named.set(h.id, name);

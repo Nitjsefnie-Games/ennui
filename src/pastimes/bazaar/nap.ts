@@ -135,7 +135,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   rouse: {
-    say: 'wake {who}', light: true,
+    say: 'wake {who}', light: true, called: () => 'wake whoever sleeps under the table',
     slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : [{ value: '@any', say: 'whoever sleeps under the table' }]) : s.nap && s.nap.over !== '' ? [{ value: `n${s.nap.id}`, say: s.nap.name }] : []) }],
     can: (s, { who }) => !!s.nap && s.nap.over !== '' && (who === '@any' || who === `n${s.nap.id}`),
     because: () => 'nobody was asleep under the table',

@@ -130,7 +130,30 @@ test('of habits with the same name all but the first say what is different', () 
   const one: HabitDraft = { name: 'Strike a match', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] };
   const life = { ...add({ ...evening, habits: [] }, one, { ...one, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] }, { ...one, when: { p: 'ember', key: 'smoke' } }, one) };
   expect([...titles(game.pastimes, life).values()]).toEqual([
-    'Strike a match', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match, once more']);
+    'Strike a match', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match, the same again']);
+  // However many are the same in every word, no name says so more than once.
+  expect([...titles(game.pastimes, add({ ...evening, habits: [] }, one, one, one, one, one)).values()].slice(1)).toEqual(
+    ['Strike a match, the same again', 'Strike a match, the same a third time', 'Strike a match, the same a fourth time', 'Strike a match, the same, number 5']);
+});
+
+test('where a name leaves out just what is different all of the deed stands in its place, and after a name of the player what is different', () => {
+  const give = (who: string, name = 'Give an egg'): HabitDraft => ({ name, when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'egg', who } }] });
+  const { life } = read(readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8'), game.pastimes);
+  const names = (...all: HabitDraft[]) => [...titles(game.pastimes, add({ ...life, habits: [] }, ...all)).values()];
+  expect(names(give('@it'), give('@any'))).toEqual(['Give an egg', 'Give an egg to whoever will take it']);
+  expect(names(give('@it', 'Mine'), give('@any', 'Mine'))).toEqual(['Mine', 'Mine, but give an egg to whoever will take it']);
+});
+
+/** What a name can end up with that nobody understands who reads it for the first time. */
+const CLUMSY = /or rather|once more|never mind|something forgotten|undefined|…|(the same [^,]+).*\1/;
+test.each(readdirSync(new URL('./saves/', import.meta.url)))('every habit in %s goes by a name of its own that can be read', (save) => {
+  const { life } = read(readFileSync(new URL(`./saves/${save}`, import.meta.url), 'utf8'), game.pastimes);
+  const names = [...titles(game.pastimes, life).values()];
+  expect(names.filter((x) => CLUMSY.test(x))).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
+  // What it waits for says nothing of what it does.
+  const waits = new Set([...game.pastimes.values()].flatMap(({ signals }) => Object.values(signals).map((x) => x.say.toLowerCase())));
+  expect(names.filter((x) => waits.has(x.toLowerCase()))).toEqual([]);
 });
 
 test('one that asks less than another of the same name is called by what it does then, and not by what it does not ask', () => {
