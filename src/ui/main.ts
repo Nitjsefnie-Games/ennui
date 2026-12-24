@@ -41,7 +41,7 @@ import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
-import { enough, LARGE, nextOf, Standing } from './large.ts';
+import { enough, isOver as isNoMore, LARGE, nextOf, Standing } from './large.ts';
 import { lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
@@ -835,10 +835,10 @@ function takeIn(): Tale[] {
   waiting.push(...all);
   return all;
 }
-/** Whether what it tells of was there to be seen, or was asked, and is not any more. */
-function isPast({ p, kind }: Tale): boolean {
-  const place = session.life.pastimes[p];
-  return !!place && game.pastimes.get(p)?.tales[kind]?.stays?.(place.s) === false;
+/** Whether what it tells of was there to be seen, or was asked, or was so, and is not any more. */
+function isPast(t: Tale): boolean {
+  const place = session.life.pastimes[t.p];
+  return !!place && isNoMore(t, game.pastimes.get(t.p)!, place.s);
 }
 /** What came of something that they had set going they hear of in any case, however often the page is closed over it. */
 function tellUnread() {

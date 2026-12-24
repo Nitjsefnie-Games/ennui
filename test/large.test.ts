@@ -5,7 +5,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { enough, LARGE, nextOf, Standing } from '../src/ui/large.ts';
+import { enough, isOver, LARGE, nextOf, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -91,6 +91,18 @@ test('what has been answered is not asked any more', () => {
   expect(asked.map((x) => tales[x]!.stays!(s))).toEqual(asked.map(() => true));
   Object.assign(s, { waits: '', holder: 0, soul: '', word: { ...s.word, given: true } });
   expect(asked.map((x) => tales[x]!.stays!(s))).toEqual(asked.map(() => false));
+});
+
+test('what has stopped being so while it waited is not said, whatever it was told with', () => {
+  const tales: Pastime<string[]>['tales'] = {
+    lost: { say: [(d) => `Nobody knows ${d.what}.`], so: (s, d) => !s.includes(String(d.what)) },
+    asks: { say: [() => 'What is that?'], stays: (s) => s.length === 0 },
+    fell: { say: [() => 'It fell.'] },
+  };
+  const over = (kind: string, known: string[]) => isOver({ kind, d: { what: 'letters' } }, { tales } as Pick<Pastime, 'tales'>, known);
+  expect(['lost', 'asks', 'fell'].map((x) => over(x, []))).toEqual([false, false, false]);
+  expect(['lost', 'asks', 'fell'].map((x) => over(x, ['letters']))).toEqual([true, true, false]);
+  expect(over('lost', ['candles'])).toBe(false);
 });
 
 test('a handful of things in an hour are large', () => {

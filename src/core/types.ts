@@ -174,6 +174,11 @@ export interface TaleSpec<S = unknown> {
    */
   stays?(s: S): boolean;
   /**
+   * Whether what it says is so still, of what may be over before its turn comes to be said on the page: somebody who is the last to know something, a sky that is out. What is not so any more is not said. Unlike
+   * `stays` it puts nothing at the beginning of a morning. Asked for as long as the tale waits or stands there, and never in a night.
+   */
+  so?(s: S, d: TaleData): boolean;
+  /**
    * Where on its page something can still be done about what it tells of: a name as in `touches`, or '' for the page itself. Nothing once it is too late, or has been seen to.
    * Said on another page the line leads there, and for as long as nobody has been there the name of the page is marked. That is so of what is
    * told with 12 or more: trouble that goes on, and is told again with less, is not announced again.
