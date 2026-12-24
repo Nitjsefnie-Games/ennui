@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, judge, type Night } from '../src/core/again.ts';
+import { again, gain, judge, type Night } from '../src/core/again.ts';
 import { changed, isForetold, latest, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
@@ -11,11 +11,12 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { loanOf, TASKS } from '../src/twists/tasks.ts';
 import { points } from '../src/ui/again.ts';
-import { extremes, sayCame, sayCounted, sayDeeds, sayMine, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
+import { cameTo, extremes, namesOf, sayDeeds, sayMine, sayName, sayPaid, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { askAnew, foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
-import { promisedIn, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
+import { isKept, promisedIn, sayKept, sayMissed, sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
 import { goThrough, type Book } from '../src/ui/worth.ts';
@@ -106,7 +107,7 @@ test('a save from before anybody took note says what was written since the last 
   const session = page();
   sleep(session);
   expect(changed(session.left!.habits, session.tried!)).toEqual([]);
-  expect(gone(session).came).toBeUndefined();
+  expect(gone(session).undone).toBeUndefined();
   // Where there has been no night nobody knows which are of today.
   const first = JSON.parse(old) as { life: { past: unknown[] } };
   first.life.past = [];
@@ -141,8 +142,10 @@ test('whether a night kept to what had been promised is the night held against t
   expect(session.send({ do: 'write', habit: { ...draftOf(light), ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] } })).toBe(true);
   session.send({ do: 'rest', id: other.id, on: false });
   sleep(session);
-  const { came, was } = gone(session);
-  expect(came).toBe(judge(live(session, undoAll(session.left!.habits, session.tried!)), was!).better);
+  const { undone, was } = gone(session);
+  const without = live(session, undoAll(session.left!.habits, session.tried!));
+  expect(judge(undone!, was!)).toEqual(judge(without, was!));
+  expect(cameTo(game, undefined, undone!, was!)).toEqual({ by: gain(without, was!) });
   // One that was rewritten and then laid to rest goes by the name it had on the nights when it did something.
   const later = { ...session.life, habits: session.life.habits.map((x) => (x.id === light.id ? { ...x, name: 'as it is', dos: other.dos } : x)) };
   expect(sayName(game, later, { ...light, name: 'as it was' })).toBe('“as it was”');
@@ -166,8 +169,6 @@ test('of a habit that is changed twice in an evening nobody has said what comes 
   const once = touch({}, [a], [{ ...a, on: false }], undefined, said);
   expect(once[a.id]!.said).toEqual(said);
   expect(touch(once, [{ ...a, on: false }], [a], undefined, { ...said, by: -10 })[a.id]!.said).toBeNull();
-  expect(sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5 })).toBe(' Tried on the night before, it was better by 8 (more light).');
-  expect(sayPromised(game, { by: 2, to: 5 })).toBe(' Tried on the night before, it made no difference.');
 });
 
 function through<T>(work: Generator<void, T>): T {
@@ -189,7 +190,7 @@ test('the number that stands under the habits in the evening is the number of th
     expect(points(odds.by)).toBeGreaterThan(10);
     expect(sayPromiseShort(1, odds)).toContain(`Your change: worse by ${points(odds.by)}`);
     sleep(session);
-    expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
+    expect(sayKept(1, session.promised)).toContain(`Your change: worse by ${points(odds.by)}, you had been told.`);
   }
 });
 
@@ -218,7 +219,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   expect(sayPromiseShort(2, odds)).toContain(`Your 2 changes: worse by ${points(odds.by)}`);
   sleep(later);
   expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
-  expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
+  expect(sayKept(2, later.promised)).toContain(`Your 2 changes: worse by ${points(odds.by)}, you had been told.`);
   // Of what comes to less than can be counted on it is said that there is no difference.
   const idle = begun();
   idle.send({ do: 'lookBack', ahead: true });
@@ -259,13 +260,46 @@ test('a break of a quarter of an hour ends no evening after a night of eight hou
   expect(changed(session.left!.habits, session.tried!)).toEqual([{ id: a.id, how: 'woken' }]);
 });
 
-test('a number that was promised is answered by a number, and nobody is told that it was so where it was not', () => {
-  const said = (by: number, on: 'most' | 'torn' = 'most') => ({ by, on });
-  expect([sayCame(1, said(60), 90), sayCame(-1, said(-60), -90)]).toEqual(['The night went better, by 9.', 'The night went worse, by 9.']);
-  expect([sayCame(-1, said(60), -30), sayCame(1, said(-60), 30), sayCame(0, said(60))]).toEqual(['This once the night went worse, by 3.', 'This once the night went better, by 3.', 'This once nothing came of it.']);
-  // Where nothing was promised there is nothing that it could have kept to.
-  for (const was of [undefined, null, said(0), said(0, 'torn')]) expect([sayCame(1, was), sayCame(0, was)]).toEqual(['The night went better for it.', 'It made no difference to the night.']);
-  for (const came of [-1, 0, 1] as const) for (const was of [undefined, said(60), said(-60)]) expect(sayCame(came, was, came * 120).length).toBeLessThanOrEqual(43);
+test('the morning answers the line of the evening in its own measure, with what the night would have been without the changes', () => {
+  const said = (by: number, more: Partial<Said> = {}): Said => ({ by, to: 5, on: 'most', ...more });
+  const bread = { say: 'Days without bread', of: ['hamlet.bare'], was: 41, now: 17, wanted: true as const };
+  const wanted = said(83, { clear: bread });
+  // One line in the evening, and the same one in the morning.
+  expect(sayPromiseShort(18, { better: 1, by: 83 }, [], { say: '24 fewer days without bread', way: 1 })).toBe('Your 18 changes: 24 fewer days without bread, and better by 8.');
+  expect(sayKept(18, wanted, { by: 40, has: 10, without: 33 })).toBe('Your 18 changes: 23 fewer days without bread, and you had been told 24. 10 with them, and 33 without.');
+  expect(sayKept(18, wanted, { by: 40, has: 9, without: 33 })).toBe('Your 18 changes: 24 fewer days without bread, as you had been told. 9 with them, and 33 without.');
+  expect(sayKept(1, wanted, { by: 40, has: 37, without: 33 })).toBe('Your change: 4 more days without bread, and you had been told 24 fewer. 37 with it, and 33 without.');
+  expect(sayKept(2, wanted, { by: 40, has: 0, without: 0 })).toBe('Your 2 changes: no difference to days without bread, and you had been told 24 fewer. None with them or without.');
+  // What else had been said stands behind it, and nothing where that was all.
+  expect(sayKept(18, wanted, { by: 40, has: 10, without: 33 }, true)).toBe('Your 18 changes: better by 4, and you had been told 8.');
+  expect(sayKept(18, said(83, { clear: { ...bread, wanted: undefined } as never }), { by: 40, has: 10, without: 33 })).toBe('Your 18 changes: better by 4, and you had been told 8.');
+  expect(sayKept(18, said(83, { clear: { ...bread, wanted: undefined } as never }), { by: 40, has: 10, without: 33 }, true)).toMatch(/^Your 18 changes: 23 fewer days without bread/);
+  expect(sayKept(2, said(83), { by: 40 }, true)).toBe('');
+  // Nights have their number, and it says so where the night was the other way round.
+  expect(sayKept(9, said(922), { by: 718 })).toBe('Your 9 changes: better by 72, and you had been told 92.');
+  expect(sayKept(9, said(922), { by: 922 })).toBe('Your 9 changes: better by 92, as you had been told.');
+  expect(sayKept(5, said(56), { by: -200 })).toBe('Your 5 changes: worse by 20, and you had been told better by 6.');
+  expect([sayKept(5, said(0), { by: -200 }), sayKept(5, said(0), { by: 3 })]).toEqual(['Your 5 changes: worse by 20, and you had been told much the same.', 'Your 5 changes: much the same, as you had been told.']);
+  // Where nobody had said anything that is said, and not that a promise was kept.
+  expect([sayKept(14, null, { by: -70 }), sayKept(14, undefined, { by: -70 }), sayKept(1, said(0, { on: 'torn' }), { by: 70 })]).toEqual(['Your 14 changes: worse by 7. Nobody had said what would come of them.', 'Your 14 changes: worse by 7.', 'Your change: better by 7. Nobody could have said what would come of it.']);
+  expect([sayKept(3, wanted), sayKept(3, null)]).toEqual(['Your 3 changes: 24 fewer days without bread, you had been told. The page goes through the night once more.', 'The page goes through the night once more.']);
+});
+
+test('a night that was clearly another than had been said is held against others, which say whether it was that night or what had been said', () => {
+  expect([isKept(922, 718), isKept(60, 20), isKept(320, -12), isKept(56, -200)]).toEqual([true, true, false, false]);
+  expect(sayMissed(320, 300)).toBe('That was one night. Eight others from that evening are better by 30, on average.');
+  expect(sayMissed(320, 2)).toBe('What you had been told was asked some time before you left. Eight other nights from that moment on are much the same, on average.');
+});
+
+test('what was lent for a night takes nothing from what the player is said to have changed in the evening', () => {
+  const session = page();
+  const [a, b] = session.life.habits.filter((x) => x.on) as [Habit, Habit];
+  // Both were written in the evening, and one of them rests for the night.
+  const [own, tried] = [session.life.habits, { [a.id]: {}, [b.id]: {} }];
+  expect(namesOf(game, session.life, own, tried)).toHaveLength(2);
+  const left = { ...session.life, habits: own.map((x) => (x.id === a.id ? { ...x, on: false } : x)), pastimes: { ...session.life.pastimes, [TASKS]: { v: 1, opened: 0, folded: false, next: 0, s: { slate: { drafts: [], struck: [a.id] }, out: { lent: [], rest: [a.id] } } } } } as Life;
+  expect(namesOf(game, session.life, left.habits, tried)).toHaveLength(1);
+  expect(namesOf(game, session.life, loanOf(left)!.own, tried)).toHaveLength(2);
 });
 
 test('the morning tells what has become well since the evening, and how those fared whom somebody looks after, the good of it first', () => {
@@ -355,15 +389,6 @@ test('what was changed in a life before it was brought here, or by a clock that 
   };
   expect(goesOn(300)).toEqual([String(a.id)]);
   expect(goesOn(5 * HOUR)).toEqual([]);
-});
-
-test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {
-  expect(sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5, on: 'most' })).toBe(' It was to be better by about 8 (more light).');
-  expect(sayPromised(game, { by: 0, to: 5, on: 'most' })).toBe(' No difference was to be expected.');
-  expect(sayPromised(game, { by: 0, to: 5, on: 'torn' })).toBe(' Nobody could have said what would come of it.');
-  expect(sayPromised(game, null)).toBe(' Nobody had said what would come of it.');
-  expect(sayPromised(game, undefined)).toBe('');
-  expect([sayPromised(game, null, true), sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5, on: 'most' }, true)]).toEqual(['', ' It was to be better by 8.']);
 });
 
 test('the morning promises what the evening has said of all changes together, and never adds anything up', () => {
@@ -473,13 +498,12 @@ test('what habits used up of the ennui in a night is known to the last bit, with
 
 test('what the evening had promised with a number is answered with the number of the night', () => {
   const heard = { say: 'times nobody listened any more', of: ['cipher.worn'], was: 93, now: 0 };
-  expect(sayCounted(game, heard, { 'cipher.worn': 4 })).toBe('Times nobody listened any more: 4 last night, and you had been told none.');
-  expect(sayCounted(game, heard, {})).toBe('Times nobody listened any more: none last night, as you had been told.');
-  // How many there are is known once the night has been lived again.
-  const people = { say: 'people', of: ['hamlet.people'], was: 8, now: 11, there: true as const };
-  expect(sayCounted(game, people, {})).toBe('');
+  const night = (n: number, people: number): Night => ({ counts: { 'cipher.worn': n }, parts: { hamlet: { people: [(people - 1) * each, (people + 1) * each] } }, fared: {}, wrongs: [] }) as unknown as Night;
   const { each } = game.pastimes.get('hamlet')!.fares!.counted!.people!;
-  expect(sayCounted(game, people, {}, { parts: { hamlet: { people: [10 * each, 12 * each] } } } as unknown as Night)).toBe('People: 11 last night, as you had been told.');
+  expect(cameTo(game, heard, night(93, 8), night(4, 11))).toMatchObject({ has: 4, without: 93 });
+  // How many there are is an average of the night.
+  const people = { say: 'people', of: ['hamlet.people'], was: 8, now: 11, there: true as const };
+  expect(cameTo(game, people, night(93, 8), night(4, 11))).toMatchObject({ has: 11, without: 8 });
   // What the only change is for comes first, then what somebody minds, and what merely happens more often last.
   const minded = { say: 'births', good: true, of: 'hamlet.born', often: { say: 'births', was: 9, now: 26 } };
   expect(promisedIn([minded], heard)).toEqual({ say: 'births', of: ['hamlet.born'], was: 9, now: 26 });

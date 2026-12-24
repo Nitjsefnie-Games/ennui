@@ -8,7 +8,7 @@ import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayPromised } from '../src/ui/morning.ts';
+import { sayKept } from '../src/ui/promise.ts';
 import { findBetter } from '../src/ui/nobody.ts';
 import { askAnew, eveOf, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayOccasion, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
@@ -252,5 +252,5 @@ test('a save from when one night was all that anybody asked says so of what it h
   raw.tried = { [raw.life.habits[0]!.id]: { said: { by: 90, p: 'ember', key: 'light', to: 5 } } };
   const save = read(JSON.stringify(raw), game.pastimes);
   expect(save.went).toEqual([{ to: 5, said: { ember: 'It burnt.' }, cured: ['ember.draught'] }]);
-  expect(sayPromised(game, Object.values(save.tried!)[0]!.said!)).toBe(' Tried on the night before, it was better by 9 (more light).');
+  expect(sayKept(1, Object.values(save.tried!)[0]!.said!)).toMatch(/^Your change: better by 9, you had been told\./);
 });

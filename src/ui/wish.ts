@@ -142,17 +142,18 @@ export function wantedLast(game: Pick<Game, 'pastimes'>, session: Pick<Session, 
   const { wished } = session;
   const night = session.night();
   if (!wished || !night) return undefined;
-  const line = lateFold(sayWantedLast(game, wished, night, last), 'wanted-last two');
+  const line = lateFold(sayWantedLast(game, wished, night, last), 'wanted-last two all');
   return { el: h('section', { class: 'foremost' }, line.el), tell(book) { if (book.was) line.tell(sayWantedLast(game, wished, night, last, book), false); } };
 }
-/** “You wanted fewer coughs passed on. Hamlet: 19 last night, and 11 the night before. Without your changes: 14.” */
+/** “You wanted fewer coughs passed on: 19 last night, and 14 without your changes.” The night before stands there for as long as that is not known. */
 export function sayWantedLast(game: Pick<Game, 'pastimes'>, wished: Wish, night: Pick<Story, 'counts'>, last?: Pick<Story, 'counts'>, { was, undone }: Pick<Book, 'was' | 'undone'> = {}): string {
   const x = subjectOf(wished);
   const often = (n: number) => (n === 0 ? 'none' : String(n));
-  const times = ({ counts }: Pick<Story, 'counts'>) => often(counts[`${wished.p}.${x.shows![0]!}`] ?? 0);
+  const times = ({ counts }: Pick<Story, 'counts'>) => counts[`${wished.p}.${x.shows![0]!}`] ?? 0;
   const [a, b] = [was, undone].map((y) => y && Math.round(timesOf(game, x, y)));
-  const said = x.part === undefined ? `${times(night)} last night${last ? `, and ${times(last)} the night before` : ''}.` : a === undefined ? 'the page goes through the night once more.' : `${often(a)} last night.`;
-  return `You wanted ${sayWanted(game, x)}. ${game.pastimes.get(wished.p)!.name}: ${said}${b === undefined ? '' : b === a ? ' Your changes made no difference to that.' : ` Without your changes: ${often(b)}.`}`;
+  const n = x.part === undefined ? times(night) : a;
+  const said = n === undefined ? 'the page goes through the night once more' : `${often(n)} last night${b !== undefined ? b === n ? ', with your changes or without' : `, and ${often(b)} without your changes` : last && x.part === undefined ? `, and ${often(times(last))} the night before` : ''}`;
+  return `You wanted ${sayWanted(game, x)}: ${said}.`;
 }
 
 /** Several that wait for the same thing and have a hand in the place where something is wanted. Each of them alone can be of no account where one of the others does the same in its place. */

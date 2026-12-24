@@ -41,6 +41,16 @@ export class Worked {
   }
   /** Whether a hand was the last to do something to it. */
   isMine(p: string, what: string): boolean { return this.#things.get(`${p} ${what}`)?.mine === true; }
+  /** What habits have done to things that a hand was still working with, the last of each, by its number. Of what it did in that moment it is said with a name in it, where there is one: “put Orrin there”. */
+  against({ hands }: Pick<Life, 'hands'>): ReadonlyMap<number, Touched> {
+    const all = new Map<number, Touched>();
+    for (const [key, { at, mine }] of this.#things) {
+      const x = mine ? undefined : hands.all.findLast((y) => `${y.p} ${y.what}` === key && y.at >= at);
+      if (!x || x.at - at > BUSY || (all.get(x.by)?.at ?? -1) >= x.at) continue;
+      all.set(x.by, hands.all.find((y) => y.by === x.by && y.at === x.at && y.p === x.p && /[A-Z]/.test(y.say)) ?? x);
+    }
+    return all;
+  }
   /** What a habit has done last to a thing after a hand had, if one has. */
   undone({ hands }: Pick<Life, 'hands'>, p: string, what: string): Touched | undefined {
     const thing = this.#things.get(`${p} ${what}`);

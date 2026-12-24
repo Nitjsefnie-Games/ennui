@@ -289,30 +289,35 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
   return worst && { say: `${sayWeak(game, life, worst)} ${from(worst.when)}`.trim(), write: worst.plain };
 }
 
-/** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. */
-export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void): { el: HTMLElement; work: Generator<void, void> } {
+/** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. */
+export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
-  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; of: Weak }>();
+  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; key: HTMLButtonElement; of: Weak }>();
   const tell = (all: readonly Weak[], over: boolean) => {
     for (const x of all) {
-      const key = lotOf(x);
-      const row = rows.get(key) ?? (() => {
+      const of = lotOf(x);
+      const row = rows.get(of) ?? (() => {
         const [say, does] = [h('span', {}), h('small', {})];
-        const mine = { say, does, of: x, el: h('button', { class: 'wide', onclick: () => { const { helps, plain } = mine.of; const twin = helps && restingIn(life, helps.draft); if (twin && cardsHeld(life) + roomFor(life, twin) <= mind(life)) wake(twin); else edit(helps?.draft ?? plain); } }, say, does) };
-        rows.set(key, mine);
+        const key = h('button', { onclick: () => wake(restingIn(life, mine.of.helps!.draft)!) }, 'Wake it');
+        const mine = { say, does, key, of: x, el: h('div', { class: 'weak' }, h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does), key) };
+        rows.set(of, mine);
         return mine;
       })();
       row.of = x;
       row.say.textContent = quoted(sayWeak(game, life, x));
       row.does.textContent = quoted(sayHelp(game, life, x));
+      const twin = x.helps && restingIn(life, x.helps.draft);
+      row.key.hidden = !twin || cardsHeld(life) + roomFor(life, twin) > mind(life);
     }
-    const now = all.map((x) => rows.get(lotOf(x))!.el);
+    const best = over ? all.find((x) => x.helps) : undefined;
+    const first = best && rows.get(lotOf(best))!.el;
+    const now = all.map((x) => rows.get(lotOf(x))!.el).filter((x) => x !== first || !top(x));
     // Under a finger nothing is put anew that has not changed.
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;
     // Where there is nothing to suggest nobody need read that.
-    if (over) el.hidden = all.length === 0;
+    if (over) el.hidden = now.length === 0;
   };
   const el = h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list);
   return { el, work: weakSpots(game, session, tell) };

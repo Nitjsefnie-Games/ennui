@@ -8,7 +8,7 @@ import { sayFor } from './again.ts';
 import { lateFold } from './late.ts';
 import { sayOccasion, sayWaking } from './odds.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
+import { doesHarm, ifSure, inFrames, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
 
 /** What there is to do with something that is offered, where the list says of one that is there to keep it, and where it says to let it rest. */
 export type Answers = readonly [yes: string, no: string];
@@ -38,7 +38,12 @@ export function foretold(game: Game, session: Session, draft: HabitDraft, answer
   const { x, habits } = withIt(session, draft);
   const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
   const tell = (v: Verdict) => { line.tell(sayOffered(game, session, x, v, answers)); then(v); };
-  return { el: line.el, work: (function* (): Generator<void, void> { tell(yield* judgeWhole(game, session, habits, x, (v) => { if (doesHarm(v)) tell(v); })); })() };
+  return { el: line.el, work: (function* (): Generator<void, void> { 
+    const v = yield* judgeWhole(game, session, habits, x, (y) => { if (doesHarm(y)) tell(y); });
+    // One that rests was laid to rest for a reason, and four nights are no reason to wake it.
+    const wakes = answers === ASLEEP && v.word === 'leave' && !v.wish && v.odds.better > 0;
+    tell(wakes ? { ...v, odds: yield* ifSure(game, session, habits.filter((y) => y.id !== x.id), habits, v.odds) } : v);
+  })() };
 }
 /** The same for a sheet on which nothing else is found out. */
 export function foretoldAlone(game: Game, session: Session, draft: HabitDraft, answers: Answers, then?: (v: Verdict) => void): HTMLElement | false {

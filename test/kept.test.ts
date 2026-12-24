@@ -4,13 +4,13 @@ import { again, judge, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { witnessed } from '../src/core/harm.ts';
 import { read } from '../src/core/save.ts';
-import type { Habit, Life, Twist } from '../src/core/types.ts';
+import type { Habit, Life, Touched, Twist } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayDoor, sayYielded, theFew, theHands, undoesHands, wants } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import type { Verdict } from '../src/ui/verdict.ts';
 import { Reasons } from '../src/ui/why.ts';
@@ -209,14 +209,18 @@ test('of many habits those stand out that want an answer, that something is to b
   expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, d, e].map((h) => h.id));
   // While it is not all known, nothing is taken for the best.
   expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b].map((h) => h.id));
-  // The others take one line together, and what is in it is told place by place.
-  expect(sayFolded([d, e, i], true)).toBe('3 other habits. You need do nothing about them. 1 is resting.');
-  expect(sayFolded([d], true)).toBe('1 other habit. You need do nothing about it.');
-  expect(sayFolded([d, e], false)).toBe('2 other habits.');
-  expect(sayFolded([d, e], true, true)).toBe('2 habits. You need do nothing about them.');
-  expect(sayFolded([i], true)).toBe('1 other habit. It is resting.');
-  expect(sayOthers('Hamlet', [d, e, i])).toBe('Hamlet: 3 more. 1 is resting.');
-  expect(sayOthers('Hamlet', [d, e], true)).toBe('Hamlet: 2.');
+  // Only those that want something are counted for anybody.
+  expect([asks, c, b, d, e].map((h) => wants(h, verdict, (x) => x === asks))).toEqual([true, true, true, false, false]);
+  expect([sayDoor(0), sayDoor(1), sayDoor(3)]).toEqual(['All your habits', 'All your habits, and 1 more that wants something of you', 'All your habits, and 3 more that want something of you']);
+  expect([sayFolded([d, e, i]), sayFolded([d, e], true), sayFolded([i])]).toEqual(['All the others, by place', 'All of them, by place', 'Those that rest']);
+  // Whoever has just undone what a hand had done is not praised for the good that they do.
+  session.worked.hand('hamlet', [{ what: 'p7', say: 'gave them your word' }], session.life.now);
+  const put = (say: string, what: string): Touched => ({ p: 'hamlet', what, say, by: d.id, at: session.life.now });
+  session.life = { ...session.life, hands: { since: 0, all: [put('put Osk there', 'edge'), put('put them at the Edge', 'p7')] } };
+  session.worked.habit('hamlet', [{ what: 'p7', say: '' }], session.life.now);
+  expect(undoesHands(session)).toMatchObject({ by: d.id, say: 'put Osk there' });
+  expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, d, e].map((h) => h.id));
+  expect(theFew(session, verdict, () => false).at(-1)!.id).toBe(e.id);
 });
 
 test('from a thing one gets to the habits that had a hand in it, in the order in which they are asked, with what each did last', () => {
