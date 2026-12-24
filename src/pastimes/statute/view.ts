@@ -9,7 +9,7 @@ import { ON_ITS_WAY } from '../../ui/offers.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { boardOf, countsAs, edited, sayShort, type Board } from './law.ts';
-import { guesses, hurried, NEED, owing as owes, seesTo, sitting, stakeOf, useful } from './dare.ts';
+import { guesses, hurried, NEED, type Ended, owing as owes, seesTo, sitting, stakeOf, useful } from './dare.ts';
 import { advice, deedOf, sayStep, wouldStep, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sufferer, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe, wouldGo,
@@ -28,7 +28,7 @@ const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const many = (n: number) => NUM[n] ?? String(n);
 /** So many mornings of a dare went like that: 1 for whoever tries, 0 for the player. */
-const marks = (s: Statute, x: '0' | '1'): number => [...(s.dares.open?.marks ?? '')].filter((m) => m === x).length;
+const marks = (s: Statute, x: '0' | '1'): number => [...((s.dares.open ?? s.dares.done)?.marks ?? '')].filter((m) => m === x).length;
 const state = (life: Life) => life.pastimes.statute!.s as Statute;
 /** Milliseconds for which what a hand has opened is not taken away by a new day: somebody, or a word. */
 const READING = 15_000;
@@ -281,7 +281,7 @@ export const statuteView: View = {
     /** What is before whoever has picked nothing: the one whose side they are on, two who have only just begun, or whoever went without. */
     const rests = (s: Statute): Chosen => {
       const q = s.sides.open;
-      return waits(s) === 'petition' ? { at: 'petition' } : q && !s.last.fest && !s.last.still && !(s.end > 0 && s.end < 7) ? { at: 'side', x: q.mine || 'a' } : s.dares.open && !s.last.fest && !s.last.still ? { at: 'dare' } : { at: 'who', i: worst(s) };
+      return waits(s) === 'petition' ? { at: 'petition' } : s.dares.done && !s.last.fest && !s.last.still ? { at: 'dare' } : q && !s.last.fest && !s.last.still && !(s.end > 0 && s.end < 7) ? { at: 'side', x: q.mine || 'a' } : s.dares.open && !s.last.fest && !s.last.still ? { at: 'dare' } : { at: 'who', i: worst(s) };
     };
     const SELF = (p: Person) => WANTS[p.want]!.self;
 
@@ -581,14 +581,14 @@ export const statuteView: View = {
         const dots = q ? [...Array(STEPS).keys()].map((i) => h('i', { class: i < q[x].step ? 'got' : '' })) : [];
         sides[x].replaceChildren(...(q ? [h('button', { class: `who-${x}${on ? ' chosen' : ''}${q.mine === x ? ' mine' : ''}`, 'data-key': `side-${x}`, 'data-want': 'sides', 'aria-pressed': String(on), 'aria-label': `${q[x].who} ${storyOf(q, x).wants}: ${q[x].step === 0 ? 'none' : NUM[q[x].step]} of three${q.mine === x ? ', and you are on that side' : ''}`, onclick: () => pick({ at: 'side', x }) }, h('b', {}, q[x].who), h('span', { class: 'dots' }, ...dots))] : []));
       }
-      const d = s.dares.open;
-      if (d && !q) {
+      const d = s.dares.open ?? s.dares.done;
+      if (d && (!q || !s.dares.open)) {
         const on = chosen.at === 'dare';
         // Theirs stand on the left and yours on the right, and nobody needs more than there are dots.
         const row = (x: '0' | '1') => h('span', { class: 'dots' }, ...[...Array(NEED).keys()].map((i) => h('i', { class: i < marks(s, x) ? 'got' : '' })));
         const side = (x: '0' | '1', name: string, say: string, cls: string) => h('button', { class: `${cls}${on ? ' chosen' : ''}`, 'data-key': `dare-${x}`, 'aria-pressed': String(on), 'aria-label': say, onclick: () => pick({ at: 'dare' }) }, h('b', {}, name), row(x));
         sides.a.replaceChildren(side('1', d.who, `${d.who} has got past you on ${many(marks(s, '1'))} of ${many(NEED)} mornings`, 'who-a'));
-        sides.b.replaceChildren(...(d.on ? [side('0', 'You', `You have been ahead of ${d.who} on ${many(marks(s, '0'))} of ${many(NEED)} mornings`, 'who-b')] : []));
+        sides.b.replaceChildren(...(!('on' in d) || d.on ? [side('0', 'You', `You have been ahead of ${d.who} on ${many(marks(s, '0'))} of ${many(NEED)} mornings`, 'who-b')] : []));
       }
       slate.classList.toggle('quarrel', !!q || !!d);
     }
@@ -704,7 +704,17 @@ export const statuteView: View = {
       return [h('p', { class: `did ${last === '1' ? 'bad' : last ? 'good' : ''}` }, !last ? `${who} ${WANTS[s.last.cast[i]?.want ?? 'bird']!.say}, and has gone home to think.` : last === '1' ? `${d.did}.` : `${who} had thought of nothing that you had not thought of first.`),
         h('p', { class: 'now' }, all.length === 0 ? `There is nothing left that ${who} could think of.` : d.said === 0 ? `What will ${who} think of ${last ? 'next' : 'first'}? Say one word before it is morning.` : `You have said your word. ${d.said > 1 ? `You have also said ${many(d.said - 1)} more, and ${who} is thinking harder.` : `With another one ${who} would think further too.`}`),
         h('div', { class: 'acts' }, ...all.map((e) => { const worse = versusNow(s, e); return h('button', { 'data-key': `g-${e.atom}`, onclick: () => doEdit(e) }, sayEdit(s, e), worse.length > 0 ? h('small', {}, `${list(worse)} would be the worse for it.`) : ''); })),
-        h('p', { class: 'dim' }, `It is about “${sayLaw(law)}”. Whoever has three mornings first has won${d.stake ? `, and there are ${d.stake} ennui on it` : ''}. What your habits say costs nothing.`)];
+        h('p', { class: 'dim' }, `${last ? `${who} ${WANTS[s.last.cast[i]?.want ?? 'bird']!.say}. ` : ''}It is about “${sayLaw(law)}”. Whoever has three mornings first has won${d.stake ? `, and there are ${d.stake} ennui on it` : ''}. What your habits say costs nothing.`)];
+    }
+    /** What has come of one that is over, for whoever has not read it yet. What was said about it is not said again. */
+    function aboutEnd({ who, law, marks: all, won, came, act, stake }: Ended): (Node | string)[] {
+      const n = (x: string) => [...all].filter((m) => m === x).length;
+      const mornings = (k: number) => (k === 0 ? 'none' : many(k));
+      return [h('p', { class: `did ${won ? 'good' : 'bad'}` }, won ? `You have won: ${mornings(n('0'))} of the mornings are yours, and ${mornings(n('1'))} ${n('1') === 1 ? 'is' : 'are'} ${who}’s.` : `${who} has won: ${mornings(n('1'))} of the mornings, and you have ${mornings(n('0'))}.`),
+        h('p', {}, { favour: `${who} owes you a favour for it. When somebody waits for something, ${who} can do it on the next morning, or can see to somebody for some days, so that they are not in the street.`,
+          large: `${who} owes you a large favour for it. When two people want something of each other and both have got some of it, ${who} can sit between them in your place.`,
+          mends: `${who} means no harm to anybody from now on.`, custom: `Nobody minds ${sayAtom(act)} any more, and no line speaks of it.${stake > 0 ? ` The ${stake} ennui are gone.` : ''}` }[came]),
+        h('p', { class: 'dim' }, `It was about “${law}”.`)];
     }
     /** The same with something on it, and what that is, whether or not there is enough. */
     const bet = (s: Statute): HTMLElement => {
@@ -779,7 +789,7 @@ export const statuteView: View = {
       const law = 'law' in chosen ? lawOf(s, chosen.law) : undefined;
       const body = s.last.still ? [h('p', {}, s.end === 7 ? 'They have all put down what they were carrying. Nobody says anything. There is something left on the board.' : 'Nobody wrote it, and everybody has kept it. It will be morning when you say so.')]
         : s.end === 6 ? [h('p', {}, 'The board is wet. It will be dry in the morning.')]
-          : told !== Infinity && chosen.at === 'who' ? aboutWho(s, chosen.i).slice(0, 1) : chosen.at === 'side' && s.sides.open ? aboutSide(s, chosen.x) : chosen.at === 'dare' && s.dares.open ? aboutDare(s) : chosen.at === 'petition' && s.petition ? aboutPetition(s) : chosen.at === 'answered' && s.answered ? aboutAnswered(s) : chosen.at === 'head' && heads(s).length > 0 ? aboutHead(s, chosen.law) : chosen.at === 'stay' && undecided(s) ? aboutStay(s) : chosen.at === 'customs' && hasCustoms(s) ? aboutCustoms(s) : chosen.at === 'won' ? aboutWon(s, chosen.all) : chosen.at === 'day' && invited(s, 0) ? aboutDay(host, s, host.life().ennui) : chosen.at === 'word' && law && law[chosen.kind] ? aboutWord(s, law, chosen.kind) : chosen.at === 'more' && law ? aboutLine(s, law) : aboutWho(s, chosen.at === 'who' ? chosen.i : worst(s));
+          : told !== Infinity && chosen.at === 'who' ? aboutWho(s, chosen.i).slice(0, 1) : chosen.at === 'side' && s.sides.open ? aboutSide(s, chosen.x) : chosen.at === 'dare' && s.dares.open ? aboutDare(s) : chosen.at === 'dare' && s.dares.done ? aboutEnd(s.dares.done) : chosen.at === 'petition' && s.petition ? aboutPetition(s) : chosen.at === 'answered' && s.answered ? aboutAnswered(s) : chosen.at === 'head' && heads(s).length > 0 ? aboutHead(s, chosen.law) : chosen.at === 'stay' && undecided(s) ? aboutStay(s) : chosen.at === 'customs' && hasCustoms(s) ? aboutCustoms(s) : chosen.at === 'won' ? aboutWon(s, chosen.all) : chosen.at === 'day' && invited(s, 0) ? aboutDay(host, s, host.life().ennui) : chosen.at === 'word' && law && law[chosen.kind] ? aboutWord(s, law, chosen.kind) : chosen.at === 'more' && law ? aboutLine(s, law) : aboutWho(s, chosen.at === 'who' ? chosen.i : worst(s));
       // Once a word has been touched, what can be done about it needs the room.
       const adding = chosen.at === 'word' && !chosen.other && !barred(s, 'add');
       const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
@@ -792,7 +802,7 @@ export const statuteView: View = {
         slate.classList.remove('unrolled');
         unroll.setAttribute('aria-expanded', 'false');
       }
-      slate.classList.toggle('sided', ((chosen.at === 'side' && !!s.sides.open) || (chosen.at === 'dare' && !!s.dares.open)) && !s.last.still);
+      slate.classList.toggle('sided', ((chosen.at === 'side' && !!s.sides.open) || (chosen.at === 'dare' && !!(s.dares.open ?? s.dares.done))) && !s.last.still);
       slate.classList.toggle('invites', (chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       // Whatever waits for somebody is answered in the row of buttons, which has to stay for it.
       const stays = chosen.at === 'stay' || (chosen.at === 'who' && told === Infinity && !!s.last.fest && undecided(s));
@@ -844,7 +854,7 @@ export const statuteView: View = {
       if (waited === 'petition' && waiting !== 'petition' && s.petition) [chosen, follows, held] = [{ at: 'petition' }, false, performance.now() + WRITING];
       if (waited === 'line' && waiting !== 'line' && lawOf(s, s.theirs) && !('law' in chosen)) [chosen, follows, held] = [{ at: 'more', law: s.theirs }, false, performance.now() + WRITING];
       waited = waiting;
-      if ((chosen.at === 'petition' && !s.petition) || (chosen.at === 'side' && !s.sides.open) || (chosen.at === 'dare' && !s.dares.open) || (chosen.at === 'day' && !invited(s, 0)) || (chosen.at === 'answered' && !s.answered) || (chosen.at === 'head' && !heads(s).some((l) => chosen.at !== 'head' || chosen.law === undefined || l.id === chosen.law)) || (chosen.at === 'stay' && !undecided(s)) || (chosen.at === 'customs' && !hasCustoms(s))) [chosen, held] = [rests(s), 0];
+      if ((chosen.at === 'petition' && !s.petition) || (chosen.at === 'side' && !s.sides.open) || (chosen.at === 'dare' && !s.dares.open && !s.dares.done) || (chosen.at === 'day' && !invited(s, 0)) || (chosen.at === 'answered' && !s.answered) || (chosen.at === 'head' && !heads(s).some((l) => chosen.at !== 'head' || chosen.law === undefined || l.id === chosen.law)) || (chosen.at === 'stay' && !undecided(s)) || (chosen.at === 'customs' && !hasCustoms(s))) [chosen, held] = [rests(s), 0];
       if ((chosen.at === 'word' && !lawOf(s, chosen.law)?.[chosen.kind]) || (chosen.at === 'more' && !lawOf(s, chosen.law))) [chosen, held] = [rests(s), 0];
       // Whoever has been seen to is left for the next one, once nothing is wrong with them any more.
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;

@@ -140,3 +140,11 @@ test('where every line that could have the next day off is needed for it, none h
   expect(rested(s).every((l) => !retold({ ...s, last: { ...s.last, off: l.id } }).some((o) => happens(o, wishOf(s.sides.open!, x))))).toBe(true);
   expect(offers(s)).toBe(false);
 });
+
+test('a board from before there was anything to be told of a dare goes on as it was', () => {
+  const { life: was } = JSON.parse(text('v20-pastimes-2-6-and-8')) as { life: Life };
+  const { v, s: old } = was.pastimes.statute! as unknown as { v: number; s: Statute };
+  expect(v).toBeLessThan(statute.v);
+  expect(of(saves[1]!)).toMatchObject({ laws: old.laws, amends: old.amends, day: old.day, dares: { ...old.dares, done: null } });
+  expect(of(pass(tries(saves[1]!, 'morning'), 9)).day).toBeGreaterThanOrEqual(old.day);
+});

@@ -149,6 +149,6 @@ test('in a save from before any of this nobody has been given anything, and whoe
   const [then, now] = [was.pastimes, saved.pastimes];
   expect(village(saved)).toMatchObject({ loans: [], people: (then.hamlet!.s as Hamlet).people, word: (then.hamlet!.s as Hamlet).word });
   expect(saved.firsts).toHaveProperty(['sense:hamlet.season']);
-  expect((now.statute!.s as Statute).dares).toEqual({ ...(then.statute!.s as Statute).dares, large: [], minds: [], asks: 0 });
+  expect((now.statute!.s as Statute).dares).toEqual({ ...(then.statute!.s as Statute).dares, large: [], minds: [], asks: 0, done: null });
   expect(now.understudy!.s as Understudy).toMatchObject({ doubt: 0, pens: (then.understudy!.s as Understudy).pens });
 });

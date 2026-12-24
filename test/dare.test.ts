@@ -4,7 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
-import { challenges, guesses, hurried, NEED, noDares, seesTo, stakeOf } from '../src/pastimes/statute/dare.ts';
+import { challenges, guesses, hurried, NEED, noDares, reachable, seesTo, stakeOf } from '../src/pastimes/statute/dare.ts';
 import type { Law, Person } from '../src/pastimes/statute/law.ts';
 import { advice, sayStep } from '../src/pastimes/statute/near.ts';
 import { due, goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statute/sides.ts';
@@ -69,6 +69,7 @@ test('whoever only ever forbids what was done yesterday loses, and nobody minds 
   expect(last).not.toBe('');
   expect(of(life).dares.owes).toEqual([]);
   expect(of(life).customs).toHaveLength(1);
+  expect(of(life).dares.done).toMatchObject({ won: false, came: 'custom', act: of(life).customs[0]!.act });
 });
 
 test('the first word of a morning is free, and with each one more they think further', () => {
@@ -225,11 +226,38 @@ test('what somebody has got past with is told as it was, whatever has been said 
 
 test('whoever has nothing left to try gives up, and nobody waits for mornings without anything to say', () => {
   let life = dared(1);
-  while (guesses(of(life)).length > 1) life = say(life, guesses(of(life))[0]!.atom);
+  while (reachable(of(life)).length > 1) life = say(life, reachable(of(life))[0]!.atom);
   life = deed(life, 'dare', { what: 'yes' });
   const { who } = of(life).dares.open!;
-  life = morning(say(life, guesses(of(life))[0]!.atom));
+  life = say(life, reachable(of(life))[0]!.atom);
   expect(of(life).dares).toMatchObject({ open: null, owes: [who], large: [] });
+});
+
+test('there are more words to choose from than mornings, and one is about what only somebody else is after', () => {
+  const life = deed(dared(), 'dare', { what: 'yes' });
+  const s = of(life);
+  const words = guesses(s).map((g) => g.atom);
+  expect(words.length).toBeGreaterThan(2 * NEED - 1);
+  const [other] = words.filter((a) => !(a.split(':')[1]! in { ...WANTS.seat!.act, ...WANTS.seat!.thing, ...WANTS.seat!.when, ...WANTS.seat!.who, ...WANTS.seat!.why }));
+  expect(s.last.cast.some((p) => p.want !== 'seat' && other!.split(':')[1]! in { ...WANTS[p.want]!.act, ...WANTS[p.want]!.thing })).toBe(true);
+  // It is of no use, so the morning is theirs.
+  expect(of(morning(say(life, other!))).dares.open).toMatchObject({ marks: '1' });
+});
+
+test('the last word that it takes says on the spot that it is won, and how it stood is there until it is let be morning', () => {
+  let life = deed(dared(), 'dare', { what: 'yes' });
+  const { who } = of(life).dares.open!;
+  for (const atom of ['act:lie', 'thing:bed', 'act:lean']) life = morning(say(life, atom));
+  expect(of(life).dares).toMatchObject({ open: { marks: '010' }, done: null });
+  // One that does not stop them is not the last.
+  expect(of(say(life, 'act:stand')).dares).toMatchObject({ open: { marks: '010' }, done: null, owes: [] });
+  // Down to the last there is something to be told apart.
+  expect(guesses(of(life)).length).toBeGreaterThan(2 * NEED - 1);
+  life = say(life, 'act:fall');
+  expect(of(life).dares).toMatchObject({ open: null, owes: [who], done: { who, won: true, came: 'favour', marks: '0100' } });
+  expect(life.lately.some((t) => t.kind === 'dare-won')).toBe(true);
+  expect(of(pass(life, 5)).dares.done).not.toBeNull();
+  expect(of(morning(life)).dares).toMatchObject({ open: null, done: null });
 });
 
 test('with ennui on it a bet is worth a large favour, which sits between two people once both have got something', () => {

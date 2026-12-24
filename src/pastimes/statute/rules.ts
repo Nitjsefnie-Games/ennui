@@ -6,7 +6,7 @@ import {
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { away, challenges, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
+import { away, challenges, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
 import { begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
@@ -711,6 +711,14 @@ function calms(s: Statute, ctx: Ctx, p: Person) {
   const free = harmless(s).filter((w) => !s.cast.some((q) => q.want === w));
   turnTo(s, ctx, p, free[ctx.roll(525, Math.max(1, free.length))] ?? 'cook', 526);
 }
+/** The same for whoever has lost what they had staked. There is always somebody who has been waiting for the place. */
+function mendsWays(s: Statute, ctx: Ctx, p: Person) {
+  const few = s.cast.filter((q) => !WANTS[q.want]!.nice && !WANTS[q.want]!.self).length <= ENOUGH;
+  const other = few ? longest(s, true) : undefined;
+  const { want } = p;
+  calms(s, ctx, p);
+  if (other) turnTo(s, ctx, other, want, 528);
+}
 /** Everybody does what they do, and it is told. On a day that is only lived for whoever looks, the candle stays as it is. */
 function live(s: Statute, ctx: Ctx, counts: boolean) {
   const snuffs = (way: Way) => keyOf(way.thing) === 'candle' && counts && ctx.send('blow', 1);
@@ -743,14 +751,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
   if (!theirs(s)) {
     nearer(s, ctx, all, here(ctx));
     repays(s, ctx, here(ctx), (p, want) => turnTo(s, ctx, p, want, 530));
-    settlesDare(s, ctx, all, here(ctx), (p) => {
-      const few = s.cast.filter((q) => !WANTS[q.want]!.nice && !WANTS[q.want]!.self).length <= ENOUGH;
-      const other = few ? longest(s, true) : undefined;
-      const want = p.want;
-      calms(s, ctx, p);
-      // There is always somebody who has been waiting for the place.
-      if (other) turnTo(s, ctx, other, want, 528);
-    });
+    settlesDare(s, ctx, all, here(ctx), (p) => mendsWays(s, ctx, p));
   } else if (s.sides.open) s.sides.open.since = s.day;
   let dark = false;
   // Of several who find something new on one day, only one is made much of.
@@ -1252,6 +1253,7 @@ function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'roo
       ctx.first('rule', 'counts');
       ctx.tell('counts', 9);
     }
+    concedes(s, ctx, (p) => mendsWays(s, ctx, p));
     return true;
   }
   s.routine += 1;
@@ -1342,7 +1344,7 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 10,
+  v: 11,
   migrations: {
     // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
     1: (old, life) => {
@@ -1359,6 +1361,8 @@ export const statute: Pastime<Statute> = {
     // Nobody owes anything more than was said then, and nobody has caught anything.
     9: (old) => { const s = old as Statute; return { ...s, dares: { ...noDares(), ...s.dares } }; },
     8: (old) => { const s = old as Statute; return { ...s, dares: noDares(), sides: { ...s.sides, open: s.sides.open && { ...s.sides.open, rush: 0, said: 0, at: 0 } } }; },
+    // Nothing had ended yet that somebody could still want to read.
+    10: (old) => { const s = old as Statute; return { ...s, dares: { ...s.dares, done: null } }; },
   },
   later: true,
 
@@ -1742,7 +1746,8 @@ export const statute: Pastime<Statute> = {
       },
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;
-        if (ctx.habit === 0) [s.called, s.same] = [true, s.same + 1];
+        // Whoever goes on has read how it has ended.
+        if (ctx.habit === 0) [s.called, s.same, s.dares.done] = [true, s.same + 1, null];
         s.until = ctx.now + (ctx.habit === 0 ? 1 : 5);
         return true;
       },
