@@ -22,7 +22,7 @@ import { affordable, dearly, ennuiSheet, isDear, isEmpty, NUMBERS, plenty, sayFe
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
-import { ASLEEP, foretoldAlone, NOT_YET } from './foretold.ts';
+import { ASLEEP, foretoldAlone, NOT_YET, sayWake } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
@@ -54,7 +54,6 @@ import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
-import { sayLuck } from './purpose.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { EARNED, isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
@@ -916,12 +915,13 @@ function form(key: string) {
   session.catchUp();
   const old = had(key);
   if (old && !old.on) {
+    const wake = waking(old, () => sheet.close());
     // Nobody pays twice for the same thing.
     open('Never again', h('div', {},
       h('p', {}, 'You have said that before. That one is resting.'),
       cards(game, session.life, old),
-      foretoldAlone(game, session, old, ASLEEP),
-      h('div', { class: 'row' }, waking(old, () => sheet.close()), h('button', { onclick: () => buy(key) }, 'Write another'))));
+      foretoldAlone(game, session, old, ASLEEP, (v) => { wake.textContent = sayWake(v); }),
+      h('div', { class: 'row' }, wake, h('button', { onclick: () => buy(key) }, 'Write another'))));
     return;
   }
   buy(key);
@@ -1185,7 +1185,7 @@ function asleep(x: Habit, back: () => void): HTMLElement {
   const tried = lateFold('Nobody has tried yet what comes of waking it.', 'cure two');
   const cure: Offered = { draft: x, wakes: true, other() {}, tell(odds, what, _, against) {
     if (!isAgainst(odds)) cure.helps = { draft: x, wakes: true, by: odds.better * odds.by, wish: odds.wish };
-    tried.tell(sayWaking(odds, what, 'it', against, sayLuck(game, odds)));
+    tried.tell(sayWaking(odds, what, 'it', against));
     wake.hidden = isAgainst(odds);
   } };
   cures.push(cure);
@@ -1206,7 +1206,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const cure: Offered = { draft, tell(odds, what, idle, against) {
     if (!isAgainst(odds) && !idle) cure.helps = { draft, by: odds.better * odds.by, wish: odds.wish };
     did = idle ? 'did nothing' : isAgainst(odds) ? 'did harm' : odds.torn ? 'made some nights better, and some worse' : 'made little difference';
-    tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
+    tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (isAgainst(odds) || idle) offer(own, 'Write one yourself');
   }, other(found) {
@@ -1591,12 +1591,14 @@ function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
     if (!habit && !draft) return [];
     const last = habit?.calls.findLast((c) => c.card > 0)?.card;
     if (call && habit && !last) return [];
-    return [{ tale, el: h('article', {}, h('p', {}, !!tale && tale.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), tale ? sayHere(tale) : sayMatter(game, life, matter)),
+    // Where it had better rest on that is all there is to say, and no key says anything else.
+    const wake = rests && waking(rests, showStory);
+    return [{ tale, rests: !!rests, el: h('article', {}, h('p', {}, !!tale && tale.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), tale ? sayHere(tale) : sayMatter(game, life, matter)),
       tale ? tellBehind(tale, life.story, showStory, undefined, matter)
         : habit ? behind(habit, last!, `“${nameIn(game, life, habit)}” ${last! <= habit.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, showStory, undefined, undefined, matter)
-          : rests ? h('div', {}, foretoldAlone(game, session, rests, ASLEEP), h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” is resting.`), waking(rests, showStory)))
+          : rests ? h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” does something about it, and is resting.`), wake || ''), foretoldAlone(game, session, rests, ASLEEP, (v) => { if (wake) wake.hidden = v.word === 'rest'; }))
             : seeTo(draft as HabitDraft, showStory, undefined, matter)) }];
-  }).slice(0, JUST_NOW);
+  }).sort((a, b) => Number(a.rests) - Number(b.rests)).slice(0, JUST_NOW);
 }
 
 /** What was large, what came of what somebody has worked for, and of those whom they have done something with: the narrator goes on to the next thing, and here it can be read again. */

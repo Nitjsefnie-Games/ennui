@@ -7,10 +7,10 @@ import type { Habit, Life } from '../core/types.ts';
 import { figure, SCALE } from './ahead.ts';
 import { points, sayFor as saySide } from './again.ts';
 import { h } from './dom.ts';
-import { ASLEEP, foretoldAlone } from './foretold.ts';
+import { ASLEEP, foretoldAlone, sayWake } from './foretold.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
-import { countedBy, helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
+import { countedBy, helps, outweighs, sayPurpose, sayTorn, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
@@ -24,7 +24,7 @@ export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.
 
 /** What comes of waking several that rest, in one breath with what is to be done: where nights do not agree and most of them are better for it that is said, and nobody is told that they can rest on. */
 export const sayAwake = (game: Game, odds: Told, life?: Life): string => odds.wish && life ? sayWaking(odds, sayWished(game, life, odds.wish, undefined, true), 'them') : !odds.split ? sayWaking(odds, '', 'them')
-  : `${odds.split.better.n === odds.split.worse.n ? 'To wake them could go either way:' : odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them, and that is not certain:' : 'They can rest on, though that is not certain:'} ${saySplit(game, odds, undefined, 'with them awake')}`;
+  : `${odds.split.better.n === odds.split.worse.n ? sayTorn('whether to wake them') : odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them.' : 'They can rest on.'} ${saySplit(game, odds, undefined, 'with them awake')}`;
 /** That it was the other way round when that was first asked, with the number that was read then. Both are right, of two evenings. */
 export const sayTurned = ({ better, wish }: Pick<Told, 'better' | 'wish'>, was: Said): string => !wish && better !== 0 && Math.sign(was.by) === -better
   ? ` When that was first asked it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. Those were other nights, and things have changed since.` : '';
@@ -46,9 +46,10 @@ export function asleep(game: Game, session: Session, redraw: () => void, first?:
     let fit = 0;
     for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
     const [one, some] = [all.length === 1, fit < all.length];
+    const key = h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again');
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
-      one ? foretoldAlone(game, session, all[0]!, ASLEEP) : awake(game, session, all, () => first?.append(el)),
-      h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, () => first?.append(el)),
+      h('div', { class: 'row' }, key,
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
     return el;
   }));
@@ -71,7 +72,7 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
   const { better, by, torn, changes } = without;
   const lost = minded.filter((x) => x.good).map((x) => `${capital(/ without it$/.test(x.say) ? x.say.replace(/it$/, them) : `${x.say} with ${them}`)}.`).slice(0, 1);
   const [why] = saySide(game, changes, better);
-  const it = torn && (clear || lost.length > 0) ? sayLuck(game, without).replace(' for it ', ' ') : torn ? (without.split ? saySplit(game, without, undefined, `without ${them}`) : `Without ${them} some nights are better, and some worse.`) : better === 0 ? `Without ${them} it comes to the same.`
+  const it = torn && (clear || lost.length > 0) ? '' : torn ? [sayTorn('what is better'), without.split ? saySplit(game, without, undefined, `without ${them}`) : ''].filter(Boolean).join(' ') : better === 0 ? `Without ${them} it comes to the same.`
     : `Without ${them} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`;
   // What several come to that is not the sum of each of them is what somebody looks for here.
   const odd = n < 2 || torn ? '' : better < 0 && alone.every((x) => x > 0) ? 'They make up for each other.' : better < 0 && alone.every((x) => x > -2 * MOVED) ? 'Any one of them could be spared. All of them cannot.'

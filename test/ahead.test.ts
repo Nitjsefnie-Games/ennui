@@ -58,17 +58,17 @@ test('on a first evening a number is said only of what stands out', () => {
 
 test('a word is held against the one that somebody had, by what most nights say of the two', () => {
   const change = (by: number, torn = false) => ({ better: Math.sign(by) as 1, by, changes: [], ...(torn && { torn: true as const }) });
-  expect(sayBefore(change(20), '+3')).toBe('All in all most nights are better than as you had it (+3).');
-  expect(sayBefore(change(-20), '+3')).toBe('All in all most nights are worse than as you had it (+3).');
+  expect(sayBefore(change(20), '+3')).toBe('Most nights are better like that than as you had it (+3).');
+  expect(sayBefore(change(-20), '+3')).toBe('Most nights are worse like that than as you had it (+3).');
   // A little more is no reason to change a word.
-  expect(sayBefore(change(0), '+3')).toBe('All in all most nights come to the same as you had it (+3).');
-  expect(sayBefore(change(0, true), '+3')).toBe('All in all any difference to what you had (+3) is luck.');
+  expect(sayBefore(change(0), '+3')).toBe('Most nights come to the same as you had it (+3).');
+  expect(sayBefore(change(0, true), '+3')).toBe('Nights differ too much to say whether that is better than what you had (+3).');
   // One that has no number in the list has none here.
-  expect(sayBefore(change(120), '')).toBe('All in all most nights are better than as you had it.');
+  expect(sayBefore(change(120), '')).toBe('Most nights are better like that than as you had it.');
   // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.
-  expect(sayBefore(change(20), '+4', -1)).toBe('All in all it comes to much the same as you had it (+4).');
-  expect(sayBefore(change(20), '+15', 0)).toBe('All in all it comes to much the same as you had it (+15).');
-  expect(sayBefore(change(20), '+3', 2)).toBe('All in all most nights are better than as you had it (+3).');
+  expect(sayBefore(change(20), '+4', -1)).toBe('It comes to much the same as you had it (+4).');
+  expect(sayBefore(change(20), '+15', 0)).toBe('It comes to much the same as you had it (+15).');
+  expect(sayBefore(change(20), '+3', 2)).toBe('Most nights are better like that than as you had it (+3).');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {
