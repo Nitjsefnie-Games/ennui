@@ -42,12 +42,15 @@ export function isEmpty({ pastimes, look }: Pick<Game, 'pastimes' | 'look'>, lif
   return !!life.pastimes[p] && !deed?.slots && deed?.dull?.(life.pastimes[p].s, {}, look(life, p)) === false;
 }
 /** How a hand feels about doing this once more, and that there is nothing in it where nothing has asked for it, or where it is `empty`. */
-export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<DeedSpec<unknown>, 'answers'>, empty = false): string {
+export function sayFelt(life: Life, p: string, key: string, { answers, dull, slots }: Pick<DeedSpec<unknown>, 'answers' | 'dull' | 'slots'>, empty = false): string {
   if (empty) return 'nothing in it';
   const n = felt(life, `${p}.${key}`);
   // Whatever it is, there is nothing in it for a while.
   if (n > 0 && fedUp(life, p) === 2) return 'enough of all this';
-  return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers), p) === 0 ? 'nobody asked' : sayTired(n);
+  const more = n > 0 ? boredom(life, n + 1, isAsked(life, p, key, answers), p) : 0;
+  if (n > 0 && more === 0) return 'nobody asked';
+  // Where there is only so much in it, that is why somebody looks at these words at all, so they say it.
+  return dull && !slots && n > 0 ? `${more} ennui in it` : sayTired(n);
 }
 
 /** What a hand could do just now that there is ennui in, on one page: what has been asked for first, and how much there is in doing each a few times. */
