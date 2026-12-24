@@ -79,6 +79,6 @@ export function sayTell(game: Game, life: Life, { of, h, was, now }: Tell, [with
   return `${name} does ${does(now, ' a night')} ${with_}, and ${does(was, now === 0 ? ' a night' : '')} ${without}.`;
 }
 /** That there is something of which nobody has told them yet, and that it is not nice. */
-export const UNMET = 'Something comes of it as well that you have not seen yet, and nobody will thank you for it.';
+export const UNMET = 'Something comes of it that you have not seen yet, and nobody will thank you for it.';
 export const sayTells = (game: Game, life: Life, { tells, unmet }: { tells: readonly Tell[]; unmet?: true | undefined }, than?: readonly [string, string]): string =>
   [...tells.map((x) => sayTell(game, life, x, than)), unmet && UNMET].filter(Boolean).join(' ');

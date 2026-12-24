@@ -136,8 +136,10 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const others = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
     const way = first ? helps(game, purpose!) : 0;
     const clear = promisedIn(others, more, first, wished && asClear(game, wished));
-    all.textContent = [sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way)].filter(Boolean).join(' ');
-    const say = sayPromiseShort(n, odds, clearOf(others, more, first, way), session.wish && (wished ? { say: sayMuch(game, wished), way: wished.way } : { say: sayWanted(game, subjectOf(session.wish)), way: 0 }));
+    // What is wanted is asked of more nights than all else: where the others have found it clear, nobody is told in the same breath that it is not.
+    const isTold = !wished && !!session.wish && [...(first ? [first] : []), ...others.map((x) => ({ of: [x.of ?? ''] })), ...(more ? [more] : [])].some(({ of = [] }) => countedBy(subjectOf(session.wish!)).some((x) => of.includes(x)));
+    all.textContent = [!isTold && sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way)].filter(Boolean).join(' ');
+    const say = sayPromiseShort(n, odds, clearOf(others, more, first, way), !isTold && session.wish ? (wished ? { say: sayMuch(game, wished), way: wished.way } : { say: sayWanted(game, subjectOf(session.wish)), way: 0 }) : undefined);
     const said = { ...saidOfOdds(lastNight(session.life)?.to ?? 0, odds), ...(clear && { clear }), say };
     inFull.set(said, all.textContent);
     session.promises(said);

@@ -45,6 +45,7 @@ function faults(number: string, say: string): string[] {
   if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
   const each = say.split(/(?<=\.) (?=\p{Lu})/u);
   if (new Set(each).size < each.length) all.push('it is said twice');
+  for (const [, name] of say.matchAll(/(?:More|Fewer) ([^.:]+): no clear difference/g)) if (pairs(say).some((x) => x.name === name)) all.push(`${name} is clear, and is not`);
   if (/differ too much/.test(say)) all.push('it is said that nothing can be said');
   if (/^(It goes either way|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
   for (const { name, now, was, less } of pairs(say)) {
@@ -83,7 +84,7 @@ test('whatever is known of a habit, no two things that are said of it contradict
     for (const purpose of [undefined, ...[[9, 2], [2, 9], [5, 5], [0, 0]].flatMap(([was, now]) => [counts('ember', 'draught', 'blown', was!, now!), counts('hamlet', 'grown', 'undone', was!, now!), counts('hamlet', 'few', 'born', was!, now!)])])
       for (const undone of [undefined, { n: 25, times: 25, by: 1, most: 25 }, { n: 25, times: 15, by: 1, most: 15 }])
         for (const word of ['leave', 'rest', 'change', undefined] as const) {
-          const it: Verdict = { odds: Number.isNaN(by) ? { ...odds(0), torn: true } : odds(by), minded, idle: false, word, purpose, undone, ...(word === 'change' && { by: 31, way: { at: 1, draft: { ...draft, ifs: [] } } }) };
+          const it: Verdict = { wanted: 'tale hamlet.born', odds: Number.isNaN(by) ? { ...odds(0), torn: true } : odds(by), minded, idle: false, word, purpose, undone, ...(word === 'change' && { by: 31, way: { at: 1, draft: { ...draft, ifs: [] } } }) };
           // What does no harm is not told to rest, nor is what somebody would miss, and there is always more to say for a change of what does good.
           if (word === 'rest' && (!doesHarm(it) || minded.some((y) => y.good) || undone)) continue;
           // Both are counted on the same nights: births are not more of them and fewer.
