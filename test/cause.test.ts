@@ -4,15 +4,14 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { nameOf } from '../src/core/habits.ts';
 import type { Brief } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, HabitDraft, Lack } from '../src/core/types.ts';
+import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { causeOf, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn } from '../src/ui/cause.ts';
+import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, shortagesIn, type Close } from '../src/ui/cause.ts';
 import { answerTo } from '../src/ui/habits.ts';
 import { shortLots } from '../src/ui/many.ts';
 import { findHelp, leadFrom, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
-import { liveOthers, nightAhead, tonight } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -35,8 +34,8 @@ function evening(name: string): Session {
   vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
   return new Session(game);
 }
-const lived = (session: Session) => { whole(liveOthers(game, nightAhead(session), [{ life: tonight(game, session), habits: session.life.habits }])); return nightsNow(game, session); };
-const night = (of: Partial<Brief>): Brief => ({ fared: {}, parts: {}, wrongs: { length: 0 }, counts: {}, signals: {}, unanswered: {}, came: {}, lacked: {}, moved: {}, calls: {}, ...of });
+const night = (of: Partial<Brief>): Brief => ({ fared: {}, parts: {}, wrongs: { length: 0 }, counts: {}, signals: {}, unanswered: {}, came: {}, calls: {}, ...of });
+const close = (of: Partial<Close>): Close => ({ lacked: {}, moved: {}, ...of });
 
 test('something comes from another place where most of it came of what that one had sent, and where it says what that is', () => {
   const of = (sent: number, by = 'hamlet.tallow') => causeOf(game, [night({ signals: { 'ember.brim': 10 }, came: { 'ember.brim': { [by]: sent } } }), night({ signals: { 'ember.brim': 10 } })], brim);
@@ -50,7 +49,7 @@ test('something comes from another place where most of it came of what that one 
 test('it is said how many habits take away from a thing and how many add to it, by what each comes to in a night', () => {
   const habit = (id: number): Habit => fresh({ name: `h${id}`, when: brim, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] }, id, 0);
   const habits = [1, 2, 3, 4].map(habit);
-  const moved = (all: Record<number, [number, number]>) => movedAt({ habits }, [night({ moved: { 'hamlet.field': all } }), night({})], 'hamlet', 'field');
+  const moved = (all: Record<number, [number, number]>) => movedAt({ habits }, [close({ moved: { 'hamlet.field': all } }), close({})], 'hamlet', 'field');
   const say = (all: Record<number, [number, number]>, first?: 'put') => sayMoved(game, 'hamlet', 'field', moved(all), first);
   expect(say({ 1: [20, 0], 2: [30, 10] })).toBe('Two of your habits take people out of the Field, 20 times a night, and none puts people there.');
   // One that sends as many there as it takes away does neither, nor does one that hardly ever does it.
@@ -58,14 +57,14 @@ test('it is said how many habits take away from a thing and how many add to it, 
   expect(say({ 1: [20, 0], 3: [0, 2] }, 'put')).toBe('One of your habits puts people there, once a night, and one takes people out of the Field, 10 times a night.');
   expect(say({})).toBe('');
   // One that rests has nothing to do with it.
-  expect(movedAt({ habits: [{ ...habit(1), on: false }] }, [night({ moved: { 'hamlet.field': { 1: [9, 0] } } })], 'hamlet', 'field').takes).toEqual([]);
+  expect(movedAt({ habits: [{ ...habit(1), on: false }] }, [close({ moved: { 'hamlet.field': { 1: [9, 0] } } })], 'hamlet', 'field').takes).toEqual([]);
 });
 
 test('what is lacking for a good part of the night is said with what several habits do there, and nothing else is', () => {
-  const lack: Lack = { key: 'grain', say: 'There is no grain.', what: 'field', when: 'hungry', still: () => false };
+  const lack = { say: 'There is no grain.', what: 'field', when: 'hungry' };
   const { life } = evening('v15-pastime-2');
   const [a, b] = life.habits.filter((x) => x.on) as [Habit, Habit];
-  const of = (share: number, all: Record<number, [number, number]>) => shortagesIn(game, life, [night({ lacked: { 'hamlet.grain': { share, lack } }, moved: { 'hamlet.field': all } })]);
+  const of = (share: number, all: Record<number, [number, number]>) => shortagesIn(game, life, [close({ lacked: { 'hamlet.grain': { share, ...lack } }, moved: { 'hamlet.field': all } })]);
   expect(of(0.5, { [a.id]: [5, 0], [b.id]: [3, 0] }).map((x) => sayShort(game, x))).toEqual(['“There is no grain.” That is so for about half of a night like this one. Two of your habits take people out of the Field, 8 times a night, and none puts people there.']);
   expect(of(0.1, { [a.id]: [5, 0], [b.id]: [3, 0] })).toEqual([]);
   expect(of(0.5, { [a.id]: [5, 0] })).toEqual([]);
@@ -108,7 +107,7 @@ test('whoever has had a few drafts turned down, and has ennui, hears what is the
 
 test('the habits that take from where something is lacking stand together on the page, with those that add to it, and after a few evenings in one line', () => {
   const session = evening('v16-pastime-2');
-  lived(session);
+  whole(liveClosely(game, session));
   const [lot] = shortLots(game, session);
   expect(lot!.loud).toBe(true);
   expect(lot!.all).toHaveLength(2);
@@ -117,11 +116,11 @@ test('the habits that take from where something is lacking stand together on the
   // One that cannot be laid to rest is named among them, and one alone is not said to be spared.
   const [id] = lot!.all.map((x) => x.id);
   session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === id ? { ...x, nature: true as const } : x)) };
-  lived(session);
+  whole(liveClosely(game, session));
   const [other] = shortLots(game, session);
   expect([other!.all.length, other!.also!.some((x) => x.id === id)]).toEqual([0, true]);
   const later = evening('v16-pastime-2');
   for (let i = 0; i < 4; i++) later.saying('short');
-  lived(later);
+  whole(liveClosely(game, later));
   expect(shortLots(game, later)[0]!.loud).toBe(false);
 });

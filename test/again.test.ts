@@ -63,14 +63,14 @@ test('a night knows which of its signals came of something sent from elsewhere, 
   const kitchen = createGame([tap, jar] as unknown as Pastime[]);
   const start = kitchen.step(kitchen.begin(1), { do: 'pass', to: 10 });
   const all = ['dip', 'chip', 'pour'].map((key, i) => fresh({ name: key, when: { p: 'jar', key: 'full' }, ifs: [], dos: [{ p: 'jar', key, args: {} }] }, i + 1, 0));
-  const nights = again(kitchen, start, all, start.now + 2400);
+  const nights = again(kitchen, start, all, start.now + 2400, { closely: true });
   let next = nights.next();
   for (; !next.done; next = nights.next());
   const { signals, came, lacked, moved } = next.value;
   // Those that come by themselves in the very moment in which something is sent cannot be told apart.
   expect(came['jar.full']!['tap.drop']).toBeGreaterThanOrEqual(120);
   expect(came['jar.full']!['tap.drop']).toBeLessThan(signals['jar.full']!);
-  expect(lacked['jar.room']!.lack.say).toBe('There is no room.');
+  expect(lacked['jar.room']).toMatchObject({ what: 'rim', say: 'There is no room.' });
   expect(lacked['jar.room']!.share).toBeCloseTo(0.5, 1);
   const n = signals['jar.full']!;
   expect(moved).toEqual({ 'jar.rim': { 1: [n, 0], 3: [0, n] } });

@@ -3,7 +3,7 @@ import { waitsLike } from '../core/habits.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Ctx, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
-import { nightsNow, sayShort, shortagesIn } from './cause.ts';
+import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { h } from './dom.ts';
 import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
@@ -92,7 +92,7 @@ function isLoud(game: Game, session: Session): boolean {
 /** Those that together take the most from where something is lacking for longest, with what the others do there. What each of them does is true of it alone, and none says what all of them come to. */
 export function shortLots(game: Game, session: Session): Lot[] {
   const { life } = session;
-  return shortagesIn(game, life, nightsNow(game, session)).slice(0, 1).map((x) => {
+  return shortagesIn(game, life, closelyNow(game, session)).slice(0, 1).map((x) => {
     const takers = x.takes.map((y) => y.x);
     // Of those that can rest there have to be several, or nobody is told what comes of leaving them out together.
     const can = takers.filter((y) => !y.nature);

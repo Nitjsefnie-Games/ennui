@@ -20,6 +20,11 @@ export interface Heard {
   by?: number;
 }
 
+/** What was lacking in a night, and at what share of the looks. */
+export interface Lacked extends Pick<Lack, 'what' | 'say' | 'when'> {
+  share: number;
+}
+
 /** An absence as it went, or as it would have gone. */
 export interface Night {
   from: Tick;
@@ -40,8 +45,8 @@ export interface Night {
   signals: Readonly<Record<string, number>>;
   /** How often each of those came of what another pastime had just sent, by that one and the name it is sent under. */
   came: Readonly<Record<string, Readonly<Record<string, number>>>>;
-  /** What a place lacked, as `pastime.key`, as it said so last, and at what share of the looks. */
-  lacked: Readonly<Record<string, { share: number; lack: Lack }>>;
+  /** What a place lacked, as `pastime.key`, as it said so last, and at what share of the looks. Only of a night lived `closely`, like what comes after it. */
+  lacked: Readonly<Record<string, Lacked>>;
   /** What each habit took away from a thing and what it added, as `pastime.name`, where its pastime says of that thing that habits do so. */
   moved: Readonly<Record<string, Readonly<Record<number, readonly [took: number, put: number]>>>>;
   /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
@@ -72,31 +77,31 @@ const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
  * what is told, why a card did no good, what was done to which thing, and what it took of ennui. `doings` are done or sent on the way: in a night that is not one of the player's, or as somebody
- * who was there did them.
+ * who was there did them. Lived `closely` it is counted as well what was lacking and what each habit moved: that takes time, and hundreds of nights are only held against each other.
  */
 export function* again(
-  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'>, doings?: readonly (Doing | Done)[],
+  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Partial<Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'>> & { closely?: true }, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, came: {}, lacked: {}, moved: {}, told: {}, wrongs: [], late: [] };
   const signals: Record<string, number> = {};
   const came: Record<string, Record<string, number>> = {};
-  const lacked: Record<string, { share: number; lack: Lack }> = {};
+  const lacked: Record<string, Lacked> = {};
   const moved: Record<string, Record<number, [number, number]>> = {};
   Object.assign(night, { signals, came, lacked, moved });
   /** What was sent last, and where and when: its signals are heard in the same moment. */
   let sent = { at: -1, to: '', by: '' };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
-    touched: (h, at, p, all) => {
-      also?.touched?.(h, at, p, all);
-      const moves = game.pastimes.get(p)?.fares?.moves;
+    ...((also?.touched || also?.closely) && { touched: (h, at, p, all) => {
+      also.touched?.(h, at, p, all);
+      const moves = also.closely && game.pastimes.get(p)?.fares?.moves;
       if (moves) for (const { what, less } of all) {
         const x = moves[what];
         if (!x || (less !== undefined && !x.is(less))) continue;
         const mine = ((moved[`${p}.${what}`] ??= {})[h.id] ??= [0, 0]);
         mine[less === undefined ? 1 : 0] += 1;
       }
-    },
+    } }),
     sent: (at, from, key, to) => { sent = { at, to, by: `${from}.${key}` }; },
     ...(also?.spent && { spent: also.spent.bind(also) }),
     call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
@@ -111,7 +116,7 @@ export function* again(
     },
     late: (at, card, because) => { night.late.push({ at, card, because }); },
     tale: (t: Tale, worth: number) => {
-      also?.tale(t, worth);
+      also?.tale?.(t, worth);
       night.told[`${t.p}.${t.kind}`] ??= t;
       if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;
       night.wrongs.push(t);
@@ -131,7 +136,7 @@ export function* again(
       const until = () => Array<number>(look - 1).fill(0);
       const parts = fares.parts(place.s);
       (night.fared[id] ??= until()).push(sumOf(parts));
-      for (const lack of fares.lacks?.(place.s) ?? []) lacked[`${id}.${lack.key}`] = { share: (lacked[`${id}.${lack.key}`]?.share ?? 0) + 1 / LOOKS, lack };
+      if (also?.closely) for (const { key, what, say, when } of fares.lacks?.(place.s) ?? []) lacked[`${id}.${key}`] = { share: (lacked[`${id}.${key}`]?.share ?? 0) + 1 / LOOKS, what, say, ...(when !== undefined && { when }) };
       const mine = (night.parts[id] ??= {});
       for (const { key = '', n } of parts) (mine[key] ??= until()).push(n);
     }
