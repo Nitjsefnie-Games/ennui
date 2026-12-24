@@ -7,8 +7,9 @@ import type { Habit, HabitDraft, Life, WhenCard } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightsOf, points, sayChanges, sayDifference, strips } from './again.ts';
 import { causeOf, closelyNow, liveClosely, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn, type Cause } from './cause.ts';
+import { mostTowards, type Doer } from './doer.ts';
 import { h } from './dom.ts';
-import { allFor, answerTo, beginning } from './habits.ts';
+import { allFor, answerTo, beginning, blank } from './habits.ts';
 import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -54,6 +55,8 @@ export interface Weak {
   helps?: Helps | null;
   /** Where it comes from, where that is another place. */
   cause?: Cause | undefined;
+  /** Whose doing most of it is, where that is one of the habits that there are. */
+  whose?: Pick<Doer, 'h' | 'without'>;
 }
 
 const nameIt = ({ p, key }: WhenCard): string => `${p}.${key}`;
@@ -194,6 +197,24 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
   return null;
 }
 
+/** By what it is remembered that somebody has asked what the page would do about something, or has tried something themselves that did no good. Another life has other answers. */
+const askedOf = (game: Game, { no }: Pick<Life, 'no'>, when: WhenCard): string => `how ${no} ${subjectsOf(game, { when, dos: [] }).flatMap(countedBy).join() || nameIt(when)}`;
+/** Whether they get to read what the page has found, and not only that it has found something. */
+export const isAsked = (game: Game, { life, said }: Pick<Session, 'life' | 'said'>, when: WhenCard): boolean => (said[askedOf(game, life, when)] ?? 0) > 0;
+export const asks = (game: Game, session: Session, when: WhenCard): void => session.saying(askedOf(game, session.life, when));
+
+/** So many habits are asked whether something is their doing, those that have done the most first. */
+const DOERS = 12;
+/** Whose doing it is, of those that do something where it goes wrong or where it comes from. */
+function* whoseDoing(game: Game, session: Session, { of, cause }: Weak): Generator<void, Weak['whose']> {
+  if (!of) return undefined;
+  const those = session.life.habits.filter((x) => x.on && [of.of.p, cause?.p].includes(placeOf(x))).sort((a, b) => b.done - a.done).slice(0, DOERS);
+  const { h: x, without } = yield* mostTowards(game, session, those, (night) => timesOf(game, of, night),
+    // A candle that nobody lights is not blown out. That is no fault of whoever lights it.
+    (nights) => !nights.every(([a, b]) => gain(a, b) <= -MOVED));
+  return x && { h: x, without };
+}
+
 /** Those that are named: what something can be done about for what is wanted, whatever else something can be done about before the others, and in the order of how much goes wrong. */
 export function chosen(lots: readonly Weak[]): Weak[] {
   const those = [...lots.filter((x) => x.helps?.wish), ...lots.filter((x) => x.helps && !x.helps.wish), ...lots.filter((x) => !x.helps)].slice(0, FEW);
@@ -232,6 +253,12 @@ export function* weakSpots(game: Game, session: Session, tell: (all: readonly We
     else if (shown.has(lot)) shown.set(lot, last!);
     say(false);
   }
+  for (const x of chosen([...shown.values()])) {
+    const whose = yield* whoseDoing(game, session, x);
+    if (!whose) continue;
+    for (const [lot, y] of shown) if (y === x) shown.set(lot, { ...x, whose });
+    say(false);
+  }
   // That nothing helps is said once, and nobody is told of it again.
   for (const x of chosen([...shown.values()])) if (!x.helps && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
   say(true);
@@ -243,11 +270,17 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
   const what = sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => x.toUpperCase());
   return `“${what}.”${of ? ` ${nameSubject(game, life, of)}: ${n} a night.` : ''}`;
 }
-/** What there is to do about it, and what comes of that. */
-export function sayHelp(game: Game, life: Life, { of, helps: it, cause }: Weak): string {
-  const said = it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : sayFound(game, life, it, of);
-  return cause ? `${sayCause(game, cause)} ${said}` : said;
+/** What is said of it unasked: where it comes from, whose doing it is, and how far the page has got with it. How is for whoever asks, and the number is one to beat. */
+export function sayHelp(game: Game, life: Life, { helps: it, cause, whose }: Weak): string {
+  return [cause && sayCause(game, cause), whose?.h && `“${nameIn(game, life, whose.h)}” does most towards it: ${times(whose.without)} a night without that.`,
+    it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
 }
+function sayPar(game: Game, { odds, purpose, wish }: Helps): string {
+  if (wish) return sayMuch(game, wish);
+  return purpose && helps(game, purpose) > 0 ? `${times(purpose.now)}, and not ${times(purpose.was)}` : `most nights better by about ${points(odds.by)}`;
+}
+/** What the page would do about it, for whoever has asked. Where it would do something in another place it says no more than how it is made there. */
+export const sayAsked = (game: Game, life: Life, { of, cause }: Weak, it: Helps): string => `${it.there && cause ? `${cause.source.say} ` : ''}${sayFound(game, life, it, of)}`;
 /** The habit that rests and is what has been found: see `Helps.draft`. */
 const restingIn = ({ habits }: Pick<Life, 'habits'>, { id }: Pick<HabitDraft, 'id'>): Habit | undefined => habits.find((x) => x.id === id && !x.on);
 /** The same of something that has been found: with `of` it has been said already what is counted. Nobody has it yet, and so it is called a suggestion. */
@@ -291,35 +324,63 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
   if (mine) return { say: `${sayWhen(game, draft.when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${mine}` };
   const isMine = (when?: WhenCard) => !!when && nameIt(when) === nameIt(draft.when);
   const [short] = shortagesIn(game, life, closely);
-  if (short) return { say: sayShort(game, short), ...(!isMine(short.when) && beginning(game, life, short.when)) };
+  if (short) return { say: sayShort(game, short), ...(!isMine(short.when) && beginning(life, short.when)) };
   const worst = unseen(game, session, nights).find(([x]) => x!.of && !isMine(x!.when))?.[0];
-  return worst && { say: `${sayWeak(game, life, worst)} ${from(worst.when)}`.trim(), write: worst.plain };
+  return worst && { say: `${sayWeak(game, life, worst)} ${from(worst.when)}`.trim(), write: blank(worst.when.p, worst.when) };
 }
 
-/** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. */
+/** One thing that nobody sees to, as it stands on the page. */
+interface Row {
+  el: HTMLElement;
+  say: HTMLElement;
+  does: HTMLElement;
+  /** The press that asks what the page would do, and what it says to that. */
+  ask: HTMLElement;
+  how: HTMLElement;
+  found: HTMLElement;
+  key: HTMLButtonElement;
+  warns: ReturnType<typeof spoilt>;
+  tried: string;
+  of: Weak;
+}
+/** The place on the page of habits where that is said, with one press from each to a habit that waits for it and has nothing else on it yet, and another one for what the page would do. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. */
 export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
-  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; key: HTMLButtonElement; warns: ReturnType<typeof spoilt>; tried: string; of: Weak }>();
+  const rows = new Map<string, Row>();
+  /** What the page would do about it waits until somebody asks, or has tried something themselves. */
+  const draw = (row: Row) => {
+    const { of: x } = row;
+    row.say.textContent = quoted(sayWeak(game, life, x));
+    row.does.textContent = quoted(sayHelp(game, life, x));
+    const known = isAsked(game, session, x.when);
+    row.ask.hidden = !x.helps || known;
+    row.how.hidden = !x.helps || !known;
+    if (!x.helps || !known) return;
+    row.found.textContent = quoted(sayAsked(game, life, x, x.helps));
+    const twin = restingIn(life, x.helps.draft);
+    row.key.textContent = twin ? 'Wake it' : 'Try it like that';
+    row.key.hidden = twin ? cardsHeld(life) + roomFor(life, twin) > mind(life) : !!x.helps.there;
+    // What is suggested may spoil the night that somebody works at. Each suggestion is asked about once.
+    const tried = keyOf(x.helps.draft);
+    if (row.tried !== tried) row.warns.ask(twin ? life.habits.map((y) => (y === twin ? { ...y, on: true } : y)) : withDraft(life, x.helps.draft));
+    row.tried = tried;
+  };
   const tell = (all: readonly Weak[], over: boolean) => {
     for (const x of all) {
       const of = lotOf(x);
-      const row = rows.get(of) ?? (() => {
-        const [say, does, warns] = [h('span', {}), h('small', {}), spoilt(session)];
-        const key = h('button', { onclick: () => wake(restingIn(life, mine.of.helps!.draft)!) }, 'Wake it');
-        const mine = { say, does, key, warns, tried: '', of: x, el: h('div', { class: 'weak' }, h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does), warns.el, key) };
+      const row = rows.get(of) ?? ((): Row => {
+        const [say, does, found, warns] = [h('span', {}), h('small', {}), h('p', { role: 'status' }), spoilt(session)];
+        const twin = () => restingIn(life, mine.of.helps!.draft);
+        const key = h('button', { onclick: () => { const x = twin(); if (x) wake(x); else edit(mine.of.helps!.draft); } });
+        const how = h('div', { class: 'how' }, found, warns.el, key);
+        const ask = h('button', { class: 'ask-how', onclick: () => { asks(game, session, mine.of.when); draw(mine); } }, 'What would the page do?');
+        const mine: Row = { say, does, ask, how, found, key, warns, tried: '', of: x, el: h('div', { class: 'weak' }, h('button', { class: 'wide', onclick: () => edit(blank(mine.of.when.p, mine.of.when)) }, say, does), ask, how) };
         rows.set(of, mine);
         return mine;
       })();
       row.of = x;
-      row.say.textContent = quoted(sayWeak(game, life, x));
-      row.does.textContent = quoted(sayHelp(game, life, x));
-      const twin = x.helps && restingIn(life, x.helps.draft);
-      row.key.hidden = !twin || cardsHeld(life) + roomFor(life, twin) > mind(life);
-      // What is suggested may spoil the night that somebody works at. Each suggestion is asked about once.
-      const tried = x.helps ? keyOf(x.helps.draft) : '';
-      if (row.tried !== tried) row.warns.ask(!x.helps ? undefined : twin ? life.habits.map((y) => (y === twin ? { ...y, on: true } : y)) : withDraft(life, x.helps.draft));
-      row.tried = tried;
+      draw(row);
     }
     const best = over ? all.find((x) => x.helps) : undefined;
     const first = best && rows.get(lotOf(best))!.el;

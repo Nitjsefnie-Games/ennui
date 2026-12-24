@@ -106,7 +106,7 @@ export function shortLots(game: Game, session: Session): Lot[] {
     const all = can.length > 1 ? can : [];
     return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(session), named: true as const, say: sayShort(game, x),
       who: 'those that take from there', also: [...new Set([...takers, ...x.puts.map((y) => y.x)])].filter((y) => !all.includes(y)), does: new Map([...x.takes, ...x.puts].map(({ x: { id } }) => [id, [...x.takes.filter((y) => y.x.id === id).map((y) => `takes ${y.n} a night`), ...x.puts.filter((y) => y.x.id === id).map((y) => `puts ${y.n} there`)].join(', ')])),
-      ...beginning(game, life, x.when) };
+      ...beginning(life, x.when) };
   });
 }
 /** So many of those lots are named. */

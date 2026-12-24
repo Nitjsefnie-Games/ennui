@@ -11,7 +11,7 @@ import { twists } from '../src/twists/index.ts';
 import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, shortagesIn, type Close } from '../src/ui/cause.ts';
 import { answerTo } from '../src/ui/habits.ts';
 import { quoteLot, shortLots } from '../src/ui/many.ts';
-import { findHelp, leadFrom, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
+import { findHelp, leadFrom, sayAsked, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -80,10 +80,15 @@ test('a dish that brims has something done about it where the tallow comes from,
   let all: readonly Weak[] = [];
   whole(weakSpots(game, session, (x) => { all = x; }));
   const it = all.find((x) => x.when.key === 'brim')!;
-  expect(sayHelp(game, session.life, it)).toMatch(/^It comes from the Hamlet\. \d+, and not \d+, with something that can be done there\./);
+  expect(sayHelp(game, session.life, it)).toMatch(/^It comes from the Hamlet\. .*Something can be done about it: (none|\d+), and not \d+\.$/);
+  // A candle that nobody lights cannot be put out, and that is no fault of whoever lights it.
+  expect(it.whose?.h?.dos[0]!.key).not.toBe('light');
+  // Whoever asks is told how it is made there, and still not what to do.
+  const asked = sayAsked(game, session.life, it, it.helps!);
+  expect(asked).toMatch(/^It is made at the Chandlery, by whoever stands there\. (None|\d+), and not \d+, with something that can be done there\./);
   // The morning says the same by itself, and so it names the place.
   expect(sayFound(game, session.life, found)).toContain('with something that can be done in the Hamlet');
-  for (const said of [sayHelp(game, session.life, it), sayFound(game, session.life, found)]) expect(said.toLowerCase()).not.toContain(nameOf(game.pastimes, found.there!).toLowerCase());
+  for (const said of [sayHelp(game, session.life, it), asked, sayFound(game, session.life, found)]) expect(said.toLowerCase()).not.toContain(nameOf(game.pastimes, found.there!).toLowerCase());
   // Where nothing helps either, both have been tried.
   expect(sayHelp(game, session.life, { ...it, helps: null })).toBe('It comes from the Hamlet. Nothing that the page tried did any good, neither here nor there. Write one yourself.');
   expect(sayHelp(game, session.life, { when: brim, plain, helps: null })).toBe('Nothing that the page tried did any good. Write one yourself.');
@@ -96,12 +101,11 @@ test('whoever has had a few drafts turned down, and has ennui, hears what is the
   expect([says(draft('smoke', 'trim')), says(draft('smoke', 'light')), says(draft('smoke', 'light'))]).toEqual([undefined, undefined, undefined]);
   const short = says(draft('smoke', 'feed'))!;
   expect(short.say).toMatch(/^“There is no grain\.” That is so for .* of a night like this one\. \w+ of your habits take people out of the Field, /);
-  // It begins with what is meant for that, and not with what would undo it.
-  expect(short.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [{ key: 'without' }] });
-  // Where nothing is known that is meant for it, it begins with something that has nothing to do with it: what there is to do in that place may be the very thing.
+  // It begins with when that is so, and says nothing of what to do about it.
+  expect(short.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, ifs: [], dos: [] });
   const young = evening('v7-pastime-2');
   const [bare] = shortLots(game, (whole(liveClosely(game, young)), young));
-  expect(bare!.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [{ p: 'ember' }] });
+  expect(bare!.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [] });
   const mine = says(draft('brim', 'feed'))!;
   expect(mine.say).toContain('“The dish is brimming.” It comes from the Hamlet. It is made at the Chandlery, by whoever stands there. ');
   expect(mine.write).toBeUndefined();

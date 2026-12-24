@@ -102,7 +102,7 @@ export function takenBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, old:
   return (v) => (near || v.card !== -1) && taken.has(nameVariant(pastimes, life, old, v));
 }
 
-/** What each habit is called among the others. Of those that would go by the same name, all but the first say what is different about them. */
+/** What each habit is called among the others. Those that would go by the same name say what is different about them, the first of them as well: whoever reads only that one's has to see that there is another. */
 export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): ReadonlyMap<number, string> {
   const { habits } = life;
   const named = new Map<number, string>();
@@ -115,9 +115,13 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);
     else {
-      for (const x of differences(pastimes, life, other, h, name === nameOf(pastimes, h, life))) {
-        if (!taken.has(name.toLowerCase())) break;
-        name = told(name, title.get(h)!, x);
+      const isPlain = name === nameOf(pastimes, h, life);
+      const apart = (from: Habit, x: Habit) => differences(pastimes, life, from, x, isPlain).reduce((n, d) => (taken.has(n.toLowerCase()) ? told(n, title.get(x)!, d) : n), title.get(x)!);
+      name = apart(other, h);
+      const old = named.get(other.id) === title.get(other) ? apart(h, other) : title.get(other)!;
+      if (!taken.has(old.toLowerCase())) {
+        named.set(other.id, old);
+        taken.add(old.toLowerCase());
       }
       const same = name;
       for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${same}, ${AGAIN[n] ?? `the same, number ${n}`}`;

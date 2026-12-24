@@ -209,6 +209,14 @@ export function sayLost(game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'ifs'
   return `${who} needs something that is not ${place && place.no > 0 ? `in the ${place.name}` : 'here'} now, ${idle ? 'so it does nothing' : 'and passes over that card'}.`;
 }
 
+/** Whether a deed of a habit could be done at this moment, and what is in its way: that is still to be known once nobody knows any more what was. */
+export function sayNow(game: Game, life: Life, { id }: Pick<Habit, 'id'>, card: DoCard): string {
+  const [s, deed] = [life.pastimes[card.p]?.s, game.pastimes.get(card.p)?.deeds[card.key]];
+  if (isLeave(card) || !deed || s === undefined) return '';
+  const ctx = but(game.look(life, card.p), { habit: id });
+  return deed.can(s, card.args, ctx) ? 'At this moment it could be done.' : `At this moment it could not be done${because(game, card, s, ctx) || ' either'}.`;
+}
+
 /** One thing among others of its kind, by its number, such as one habit: that does not come back. A kind of thing does, such as what is on a stone for as long as nobody knows it. */
 const isOne = (value: string): boolean => /^[a-z]\d+$/.test(value);
 /**

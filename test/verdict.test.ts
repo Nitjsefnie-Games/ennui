@@ -245,11 +245,11 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(52) })).toBe('+5 Keep it. Without it: less light.');
   expect(say({ odds: odds(52), minded: [births] }, 2)).toBe('+5 Keep it. Births: 8 a night with it, and 1 without it. Without it: less light.');
   expect(say({ odds: odds(-52), minded: [births] })).toBe('Keep it. Births: 8 a night with it, and 1 without it. That weighs more than this: all in all most nights are worse with it, by 5.');
-  expect(say({ odds: odds(-12) })).toBe('It can stay or go: most nights come to the same without it.');
+  expect(say({ odds: odds(-12) })).toBe('Most nights come to the same without it.');
   expect(say({ odds: { ...odds(0), torn: true } })).toBe('It goes either way with it.');
-  expect(say({})).toBe('It can stay or go: most nights come to the same without it.');
+  expect(say({})).toBe('Most nights come to the same without it.');
   // The same of one of which nobody counts what it is for.
-  expect(say({ purpose: { of: { p: 'ember', key: 'smoke' }, was: 0, now: 0, differs: false, steady: false, never: false } })).toBe('It can stay or go: most nights come to the same without it.');
+  expect(say({ purpose: { of: { p: 'ember', key: 'smoke' }, was: 0, now: 0, differs: false, steady: false, never: false } })).toBe('Most nights come to the same without it.');
   expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
   expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
   // What it was written for comes first, also where it makes no difference to that.
@@ -268,7 +268,7 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ purpose: idle }, 0)).toBe('Keep it. Days on which work was left undone: 10 a night with it, and 18 without it.');
   expect(say({ purpose: { ...idle, was: 10, now: 18 } }, 0)).toBe('All in all it comes to the same, but for this: days on which work was left undone: 18 a night with it, and 10 without it.');
   expect([saysSomething(game, v({ purpose: idle })), saysSomething(game, v({}))]).toEqual([true, false]);
-  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('It can stay or go: most nights come to the same without it. Times that a draught put it out: none on nights like this one.');
+  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Most nights come to the same without it. Times that a draught put it out: none on nights like this one.');
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”. Without it: more light.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”. Without it: more light.');
@@ -409,12 +409,12 @@ test('what stands in the way of a habit of which little comes is said, with how 
   const x: Habit = { ...life.habits[0]!, done: 0, calls: [], ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 300 }] };
   const other = life.habits[1]!;
   const say = (acts: Partial<AskedOn>) => sayVerdict(game, life, x, { odds: { better: 0, by: 0, nights: 8, changes: [] }, minded: [], idle: acts.did === 0, asked: true, word: 'leave', acts: { asked: 0, did: 0, nights: 8, idle: 0, calling: 8, ...acts } });
-  expect(say({ asked: 400, did: 80, held: { card: 1, n: 300 } })).toBe('It can stay or go: most nights come to the same without it: “if the tallow is under 3 tenths” holds it back, 38 of the 50 times a night that it is called.');
-  expect(say({ asked: 400, did: 80, held: { card: 2, n: 300 }, first: { h: other.id, n: 290 } })).toMatch(/^It can stay or go: most nights come to the same without it: “.+” is asked before it and leaves it nothing to do, 36 of the 50 times a night that it is called\.$/);
-  expect(say({ asked: 1704, did: 10, held: { card: 2, n: 1694 } })).toBe('It can stay or go: most nights come to the same without it: it does something only once, of the 213 times a night that it is called.');
-  expect(say({ asked: 24, did: 20 })).toBe('It can stay or go: most nights come to the same without it: it does something only 3 times a night.');
-  expect(say({ asked: 400, did: 390 })).toBe('It can stay or go: most nights come to the same without it, though it does something 49 times a night.');
-  expect(say({ asked: 400, did: 0, held: { card: 1, n: 400 } })).toBe('It can stay or go: most nights come to the same without it: “if the tallow is under 3 tenths” holds it back, each of the 50 times a night that it is called.');
+  expect(say({ asked: 400, did: 80, held: { card: 1, n: 300 } })).toBe('Most nights come to the same without it: “if the tallow is under 3 tenths” holds it back, 38 of the 50 times a night that it is called.');
+  expect(say({ asked: 400, did: 80, held: { card: 2, n: 300 }, first: { h: other.id, n: 290 } })).toMatch(/^Most nights come to the same without it: “.+” is asked before it and leaves it nothing to do, 36 of the 50 times a night that it is called\.$/);
+  expect(say({ asked: 1704, did: 10, held: { card: 2, n: 1694 } })).toBe('Most nights come to the same without it: it does something only once, of the 213 times a night that it is called.');
+  expect(say({ asked: 24, did: 20 })).toBe('Most nights come to the same without it: it does something only 3 times a night.');
+  expect(say({ asked: 400, did: 390 })).toBe('Most nights come to the same without it, though it does something 49 times a night.');
+  expect(say({ asked: 400, did: 0, held: { card: 1, n: 400 } })).toBe('Most nights come to the same without it: “if the tallow is under 3 tenths” holds it back, each of the 50 times a night that it is called.');
 });
 
 test('what lies there at rest, word for word, is woken and not written anew', () => {

@@ -7,7 +7,7 @@ import { points, sayFor } from './again.ts';
 import { brief } from './brief.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
-import { leadFrom, type Lead } from './nobody.ts';
+import { asks, leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isOfDays, nameSubject, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -218,7 +218,11 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
       });
       if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tellMore(rest = `${rest} ${yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id)}`.trim());
       if (hooks && v.odds.better > 0) session.saying('ahead');
-      if (side(game, v) <= 0) leadTo(yield* leadFrom(game, session, it));
+      if (side(game, v) <= 0) {
+        // Whoever has tried something may read what the page would do.
+        asks(game, session, it.when);
+        leadTo(yield* leadFrom(game, session, it));
+      }
       // What no night can say is no matter of words.
       if (v.odds.better === 0 && v.word === 'leave' && !v.idle && side(game, v) === 0 && !v.tells?.length && !v.purpose?.differs && !(v.purpose && isOfDays(life, v.purpose))) {
         others.append(tries);

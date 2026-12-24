@@ -1,6 +1,6 @@
 import type { Game, Witness } from '../core/game.ts';
 import { isLeave, passes } from '../core/habits.ts';
-import type { Call, Ctx, DoCard, Habit, Life, Need, Tale, Tick } from '../core/types.ts';
+import type { Call, Ctx, DoCard, Habit, Life, Need, Tale, Tick, Touch } from '../core/types.ts';
 import { SLATE } from '../twists/tasks.ts';
 import { Reasons } from './why.ts';
 
@@ -77,6 +77,10 @@ export interface Watched {
   past: ReadonlyMap<string, readonly Pasts[]>;
   /** By which card each habit was held back, and how often. */
   held: ReadonlyMap<number, ReadonlyMap<number, Times>>;
+  /** What has come from other places, as `pastime.key` of its `sends`, where trouble was signalled as it came. */
+  came: ReadonlySet<string>;
+  /** How often each habit put somebody or something where such a thing is made, as `pastime.thing`. */
+  made: ReadonlyMap<string, ReadonlyMap<number, number>>;
 }
 
 const nameOf = ({ p, key }: { p: string; key: string }): string => `${p}.${key}`;
@@ -96,7 +100,7 @@ function fieldsOf(read: (s: unknown) => unknown, s: unknown): string[] {
 }
 
 /** Watches one night as it is lived. */
-export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' | 'stuck' | 'sent'> {
+export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' | 'stuck' | 'sent' | 'touched'> {
   readonly #game: Game;
   readonly #needs: readonly Need[];
   readonly #habits: ReadonlyMap<number, Habit>;
@@ -126,8 +130,12 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   readonly #past = new Map<string, Map<string, Pasts>>();
   #no = 0;
   /** What one place has sent to another last, and from where each thing that comes up has come so far. */
-  #sent: { at: Tick; from: string; to: string } | undefined;
+  #sent: { at: Tick; from: string; key: string; to: string } | undefined;
   readonly #from = new Map<string, Set<string>>();
+  readonly #came = new Set<string>();
+  /** Where other places make what they send. */
+  readonly #sources: ReadonlySet<string>;
+  readonly #made = new Map<string, Tally<number>>();
   /** Who has been asked, and has not been heard of yet: whatever is told meanwhile is their doing. */
   acting: number | undefined;
 
@@ -137,6 +145,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#habits = new Map(habits.filter((x) => x.on).map((x) => [x.id, x]));
     this.#goes = goesBy(game, habits);
     this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p)).map((x) => [nameOf(x.when), new Set<string>()]));
+    this.#sources = new Set([...game.pastimes].flatMap(([p, { sends = {} }]) => (places.includes(p) ? [] : Object.values(sends).map((x) => `${p}.${x.what}`))));
     this.#so = needs.map(() => undefined);
     this.#gaps = needs.map(() => []);
     this.#moved = needs.map((need) => (need.of === 'time' ? need.so.map(() => ({ on: new Map(), off: new Map() })) : []));
@@ -202,10 +211,16 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#before = this.#now();
   }
   stuck(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void { this.#reasons.stuck(h, card, tried, s, ctx); }
-  sent(at: Tick, from: string, _: string, to: string): void { this.#sent = { at, from, to }; }
+  sent(at: Tick, from: string, key: string, to: string): void { this.#sent = { at, from, key, to }; }
+  touched({ id }: Habit, _: Tick, p: string, all: readonly Touch[]): void {
+    for (const { what, less } of all) if (less === undefined && this.#sources.has(`${p}.${what}`)) add(within(this.#made, `${p}.${what}`, () => new Map<number, number>()), id);
+  }
   signal(at: Tick, p: string, key: string): void {
     const name = `${p}.${key}`;
-    if (this.#sent?.at === at && this.#sent.to === p) within(this.#from, name, () => new Set<string>()).add(this.#sent.from);
+    if (this.#sent?.at === at && this.#sent.to === p) {
+      within(this.#from, name, () => new Set<string>()).add(this.#sent.from);
+      if (this.#shown.has(name)) this.#came.add(`${this.#sent.from}.${this.#sent.key}`);
+    }
     // What has become another in the moment in which it comes up is what it goes by: a timer that has run out.
     if (this.#life && this.#waited.has(name)) {
       const now = this.#now();
@@ -304,7 +319,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     // What never came up all night may be just what somebody else keeps from coming, and nobody knows by which of these.
     for (const [name, by] of this.#waited) for (const x of by.size > 0 ? by : this.#goes.map(nameOf).filter((y) => y.startsWith(name.slice(0, name.indexOf('.') + 1)))) asked.add(x);
     const theirs = new Map(this.#goes.map(nameOf).filter((x) => asked.has(x) || [...(this.#changes.get(x)?.keys() ?? [])].some((id) => id >= SLATE)).map((x) => [x, this.#changes.get(x) ?? new Map<number, number>()]));
-    return { moved: this.#moved, changes: theirs, gaps: this.#gaps, held: this.#held, past: new Map([...this.#past].map(([name, x]) => [name, [...x.values()]])) };
+    return { moved: this.#moved, changes: theirs, gaps: this.#gaps, held: this.#held, past: new Map([...this.#past].map(([name, x]) => [name, [...x.values()]])), came: this.#came, made: this.#made };
   }
 }
 /** Seconds in which somebody who has done something has only just done so, and in which one sign of trouble belongs to the next. */
