@@ -286,6 +286,9 @@ life outside.
    which says how much more there is. Small text has a contrast of 4.5 to 1 in every light its page can stand in, and
    `test/contrast.test.ts` works that out from the colours: a new page, or a new ground on an old one, gets its line
    there. Where ink and paper change with the light, they change at the same moment.
+   `test/legible.test.ts` opens the pages of some saves in a browser as wide as a phone and names every line that is cut
+   off, covered, written over another or too pale: a page that can stand in a new way gets a line in its list. What is
+   written on a canvas it cannot see, so names there find a free place for themselves (`beside` in `src/pastimes/tide/chart.ts`).
 8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered. Whatever is open on the page and waits for the player, a question or the words
    to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
    Where nothing is open and the screen is low, what is on offer has a low row, or stands beside what there is to do where that is one thing or two. The page of the first pastime keeps the row, since it is read there for the first time.

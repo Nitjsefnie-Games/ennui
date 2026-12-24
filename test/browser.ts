@@ -1,0 +1,91 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+
+const NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome'];
+/** The browser that is there: the one that `ENNUI_BROWSER` names, or the first on the path. */
+export const browser: string | undefined = process.env.ENNUI_BROWSER
+  ?? (process.env.PATH ?? '').split(delimiter).flatMap((dir) => NAMES.map((name) => join(dir, name))).find((x) => existsSync(x));
+
+type Answer = { result?: Record<string, unknown>; error?: { message: string } };
+
+/** A browser without a window, asked in the browser's own protocol. */
+export class Browser {
+  #n = 0;
+  readonly #asked = new Map<number, (x: Answer) => void>();
+  readonly #process: ChildProcess;
+  readonly #home: string;
+  readonly #socket: WebSocket;
+
+  private constructor(process: ChildProcess, home: string, socket: WebSocket) {
+    [this.#process, this.#home, this.#socket] = [process, home, socket];
+    socket.onmessage = ({ data }) => {
+      const { id, ...answer } = JSON.parse(String(data)) as Answer & { id?: number };
+      if (id !== undefined) this.#asked.get(id)?.(answer);
+      this.#asked.delete(id!);
+    };
+  }
+
+  static async open(file: string): Promise<Browser> {
+    const home = mkdtempSync(join(tmpdir(), 'ennui-'));
+    const args = ['--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${home}`, 'about:blank'];
+    const child = spawn(file, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const at = await new Promise<string>((found, lost) => {
+      let said = '';
+      child.stderr.on('data', (x) => {
+        said += String(x);
+        const url = /DevTools listening on (\S+)/.exec(said)?.[1];
+        if (url) found(url);
+      });
+      child.on('exit', () => lost(new Error(`The browser has gone: ${said}`)));
+    });
+    const socket = new WebSocket(at);
+    await new Promise((open, failed) => { socket.onopen = open; socket.onerror = failed; });
+    return new Browser(child, home, socket);
+  }
+
+  async ask(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<Record<string, unknown>> {
+    const id = ++this.#n;
+    const { result, error } = await new Promise<Answer>((done) => {
+      this.#asked.set(id, done);
+      this.#socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+    if (error) throw new Error(`${method}: ${error.message}`);
+    return result!;
+  }
+
+  /** A page of its own, as large as a phone's or not, on which `before` runs before anything else does. */
+  async page(url: string, [width, height]: readonly [number, number], before: string): Promise<Page> {
+    const { browserContextId } = await this.ask('Target.createBrowserContext');
+    const { targetId } = await this.ask('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
+    const { sessionId } = await this.ask('Target.attachToTarget', { targetId, flatten: true });
+    const ask = (method: string, params?: Record<string, unknown>) => this.ask(method, params, sessionId as string);
+    await ask('Page.enable');
+    await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+    await ask('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await ask('Page.addScriptToEvaluateOnNewDocument', { source: before });
+    await ask('Page.navigate', { url });
+    return { ask, close: () => this.ask('Target.disposeBrowserContext', { browserContextId }) };
+  }
+
+  async close(): Promise<void> {
+    const gone = new Promise((done) => this.#process.on('exit', done));
+    this.#socket.close();
+    this.#process.kill();
+    await gone;
+    rmSync(this.#home, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+export interface Page {
+  ask(method: string, params?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  close(): Promise<unknown>;
+}
+
+/** What a function comes to on a page. It is sent there as it is written, so it knows nothing but what it is given. */
+export async function on<A extends unknown[], R>(page: Page, does: (...args: A) => R, ...args: A): Promise<Awaited<R>> {
+  const { result, exceptionDetails } = await page.ask('Runtime.evaluate', { expression: `(${does})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true }) as { result: { value: Awaited<R> }; exceptionDetails?: { exception?: { description?: string } } };
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? 'The page has thrown something');
+  return result.value;
+}
