@@ -793,7 +793,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const begun = thing ? [] : session.begun.map((x) => {
     const [old, { when, dos }] = [life.habits.find((y) => y.id === x.draft.id), x.draft];
     const said = Array.from({ length: cardsIn(x.draft) }, (_, at) => (at === 0 && when.key === '' ? '…' : sayCard(game, life, x.draft, at)));
-    return h('button', { class: 'wide begun', onclick: () => edit(old ?? x.from) }, old ? `Go on rewriting “${nameIn(game, life, old)}”` : 'Go on with what you were writing', h('small', {}, `${capital([...said, ...(dos.length === 0 ? ['…'] : [])].join(', '))}.`));
+    return h('button', { class: 'wide begun', onclick: () => edit(old ?? x.from) }, old ? `Go on rewriting “${nameIn(game, life, old)}”` : 'Go on with what you were writing', h('small', {}, capital([...said, ...(dos.length === 0 ? ['…'] : ['.'])].join(', ').replace(/, \.$/, '.'))));
   }).reverse();
   const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, SOME))}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.` : free));
   if (many) {
