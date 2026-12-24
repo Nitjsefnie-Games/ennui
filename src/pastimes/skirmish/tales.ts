@@ -8,6 +8,9 @@ const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c
 /** Where the goat is, if it is theirs, in words that belong to one telling. */
 const goatAt = (d: TaleData, say: (banner: string) => string): string => (d.goat ? ` ${say(String(d.goat))}` : '');
 
+/** Why they got in so often, if one habit is behind it, and what could be written beside it. The goat can wait for that. */
+const whyOr = (d: TaleData, why: string, goat: (banner: string) => string): string => (d.card ? ` ${why}` : goatAt(d, goat));
+
 export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ...supperTales,
   ...boreTales,
@@ -46,11 +49,19 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ] },
   across: { say: [() => 'It is five steps from their light to yours. Nobody here has ever counted them from this side.'] },
   morning: { many: 'times you were told what you had missed', say: [
-    (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${goatAt(d, (b) => `The goat is with the ones with ${b}.`)}`,
+    (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${whyOr(d,
+      `One habit has chosen for yours each time, ${d.card}, and they know it by heart. It could leave whoever ${d.whoever} to a second one: ${d.other}.`,
+      (b) => `The goat is with the ones with ${b}.`)}`,
     is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours have stayed up, so as to be asked.${goatAt(d, (b) => `The goat had gone along with the ones with ${b} by then.`)}`),
-    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without. Yours would like to talk about something else.${goatAt(d, (b) => `One can hear the goat, from where the ones with ${b} live.`)}`),
-    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing, and you hear a great deal about that. They got in ${d.lost}.${goatAt(d, (b) => `And the ones with ${b} have the goat.`)}`),
-    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}. It is not signed.${goatAt(d, (b) => `Under “goat” it only says: ${b}.`)}`),
+    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without.${d.card ? '' : ' Yours would like to talk about something else.'}${whyOr(d,
+      `The habit that chooses for yours only ever says: ${d.card}. A second one beside it could see to whoever ${d.whoever}: ${d.other}.`,
+      (b) => `One can hear the goat, from where the ones with ${b} live.`)}`),
+    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing${d.card ? '' : ', and you hear a great deal about that'}. They got in ${d.lost}.${whyOr(d,
+      `They did not have to guess: ${d.card}, says your habit, whatever happens. It could leave whoever ${d.whoever} to another: ${d.other}.`,
+      (b) => `And the ones with ${b} have the goat.`)}`),
+    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}.${d.card ? '' : ' It is not signed.'}${whyOr(d,
+      `Under “why” it says: always the same habit, ${d.card}. And below that: could a second one not see to whoever ${d.whoever}, ${d.other}?`,
+      (b) => `Under “goat” it only says: ${b}.`)}`),
   ] },
   nobody: { many: 'walks home in the dark', say: [
     () => 'They sent every one of you home. It was done quite kindly. You remember how it is done.',
@@ -118,6 +129,8 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `The ones with ${d.banner} came without thinking about it. That is what winning does.`,
     (d) => `Under ${d.banner} nobody has practised. You can tell from how they stand.`,
     has('fewer', (d) => `There is one fewer with ${d.banner} than the last time. It had not seemed worth everybody’s while.`),
+    has('still', (d) => `One of the ones with ${d.banner} has only come along to watch. They always win, so there is no need for everybody to do something.`),
+    has('still', (d) => `Under ${d.banner} they have won like this so often that one of them has brought a chair, and is not going to get up.`),
     (d) => `The ones with ${d.banner} have come in their slippers.`,
     from(4, (d) => `Under ${d.banner} they have talked about something else the whole way here, and are only just finishing.`),
     from(8, (d) => `Two wins, and the ones with ${d.banner} stand about like people waiting for a cake.`),
