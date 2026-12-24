@@ -426,6 +426,8 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 :is(.at-foot, .foot)::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--uncut, 0); background: inherit; pointer-events: none; }
 .at-foot::before { background: #17100a; }
 .at-foot:empty { display: none; }
+.at-foot .pays { margin: 2px 0; }
+.unread.pays { margin: 0; color: inherit; }
 .promise { color: var(--light); }
 .promise p { margin: 4px 0; font-size: 0.92rem; }
 .at-foot .promise .cut { font-size: 0.86rem; line-height: 1.3; }

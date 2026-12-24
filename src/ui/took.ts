@@ -5,6 +5,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import { takes } from './odds.ts';
+import { tollLine } from './pays.ts';
 import type { Session } from './session.ts';
 import { doneBy, sayTime } from './words.ts';
 
@@ -36,13 +37,13 @@ export function sayTook(game: Game, life: Life, all: readonly Spent[]): { text: 
 }
 
 /** Whether habits may go on using it, for whoever has one that does. */
-export function keeping(game: Game, session: Pick<Session, 'life' | 'send'>, redraw: () => void): HTMLElement | false {
+export function keeping(game: Game, session: Session, redraw: () => void): HTMLElement | false {
   const { life } = session;
   const kept = reserved(life);
   if (!life.shut && !life.spent.some((x) => x.by !== 0) && !life.habits.some((x) => x.on && takes(game, life, x.dos).any)) return false;
   return h('div', { class: 'keeping' },
-    h('p', {}, life.shut ? 'Your habits may not use any ennui, whatever they are asked for, until you let them.'
-      : `Your habits use up what is not put by for anything.${kept > 0 ? ` They leave ${kept} alone for what you are learning by heart.` : ''}`),
+    life.shut ? h('p', {}, 'Your habits may not use any ennui, whatever they are asked for, until you let them.') : tollLine(game, session),
+    !life.shut && kept > 0 && h('p', {}, `Your habits leave ${kept} alone for what you are learning by heart.`),
     h('div', { class: 'row' }, h('button', { 'data-key': 'shut', onclick: () => {
       session.send({ do: 'shut', on: !life.shut });
       redraw();

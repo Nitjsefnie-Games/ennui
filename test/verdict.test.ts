@@ -389,10 +389,10 @@ test('a habit that takes ennui says so where it is only listed, and how much it 
   const pays: Pick<Habit, 'id' | 'dos'> = { id: 7, dos: [{ p: 'ember', key: 'sit', args: {} }] };
   const on = createGame(pastimes.map((p) => (p.id === 'ember' ? { ...p, deeds: { ...p.deeds, sit: { ...p.deeds.trim!, costs: () => '34 ennui' } } } as Pastime : p)), twists, rooms);
   const spent = (...at: number[]): Life => ({ ...life, spent: at.map((x) => ({ at: x, n: 17, what: 'to sit', by: 7 })) });
-  expect(sayTakes(on, spent(), pays)).toBe('Takes 34 ennui at a time');
+  expect(sayTakes(on, spent(), pays)).toBe('Takes 34 ennui each time');
   expect(sayTakes(on, spent(night.from + 5, night.to - 5, night.to + 5), pays)).toBe('Took 34 ennui last night');
   // Only the last few times are remembered.
-  expect(sayTakes(on, spent(...Array.from({ length: 8 }, (_, i) => night.from + 10 + i)), pays)).toBe('Takes 34 ennui at a time');
+  expect(sayTakes(on, spent(...Array.from({ length: 8 }, (_, i) => night.from + 10 + i)), pays)).toBe('Takes 34 ennui each time');
   expect(sayTakes(on, spent(), { ...pays, dos: drowns.dos })).toBe('');
 });
 

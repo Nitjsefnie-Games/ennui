@@ -13,7 +13,7 @@ import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
 import { MANY } from './kept.ts';
 import { changedAt } from './moment.ts';
-import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, sayOccasion, sayOften, settledIn, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, range, sayOccasion, sayOften, settledIn, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { asClearly, countedBy, helps, isCounted, isOfDays, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayTurnedOver } from './since.ts';
@@ -1047,7 +1047,7 @@ export function sayAll(game: Game, session: Session): string {
 
 /** What a habit takes of ennui, for the list: what it took in the last night, where all of that is still remembered, or else what it takes. */
 export function sayTakes(game: Game, life: Life, { id, dos }: Pick<Habit, 'id' | 'dos'>): string {
-  const [night, { any, n }] = [lastNight(life), takes(game, life, dos)];
+  const [night, { any, n, most }] = [lastNight(life), takes(game, life, dos)];
   const all = night && (life.spent.length < REMEMBERED || life.spent[0]!.at <= night.from) ? life.spent.filter((x) => x.by === id && x.at > night.from && x.at <= night.to).reduce((sum, x) => sum + x.n, 0) : 0;
-  return all > 0 ? `Took ${all} ennui last night` : !any ? '' : n > 0 ? `Takes ${n} ennui at a time` : 'Takes ennui';
+  return all > 0 ? `Took ${all} ennui last night` : !any ? '' : n > 0 ? `Takes ${range(n, most)} ennui each time` : 'Takes ennui';
 }

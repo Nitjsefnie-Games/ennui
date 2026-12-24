@@ -18,6 +18,8 @@ export interface Heard {
   did: readonly DoCard[];
   /** It was not asked, because this one had left it be. */
   by?: number;
+  /** The ennui that it used up by them, where it did. */
+  took?: number;
 }
 
 /** What was lacking in a night, and at what share of the looks. */
@@ -90,6 +92,8 @@ export function* again(
   Object.assign(night, { signals, came, lacked, moved });
   /** What was sent last, and where and when: its signals are heard in the same moment. */
   let sent = { at: -1, to: '', by: '' };
+  /** What has been used up since the last call was over: a call is heard of once all of it has been done. */
+  let took = 0;
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     ...((also?.touched || also?.closely) && { touched: (h, at, p, all) => {
@@ -103,9 +107,10 @@ export function* again(
       }
     } }),
     sent: (at, from, key, to) => { sent = { at, to, by: `${from}.${key}` }; },
-    ...(also?.spent && { spent: also.spent.bind(also) }),
+    spent: (h, n, what) => { also?.spent?.(h, n, what); took += n; },
     call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
-      night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }) });
+      night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }), ...(took > 0 && { took }) });
+      took = 0;
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },

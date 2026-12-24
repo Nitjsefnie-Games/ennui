@@ -61,18 +61,24 @@ export interface Asked {
   did: number;
   held: Readonly<Record<number, number>>;
   first: Readonly<Record<number, number>>;
+  took?: Took;
 }
+/** The ennui that a habit used up in a night: how often, all of it, and the least and the most at one time. */
+export interface Took { times: number; n: number; low: number; high: number }
 export type Asks = Readonly<Record<number, Asked>>;
+/** One and the other together. */
+export const addTook = (a: Took | undefined, b: Took): Took => (a ? { times: a.times + b.times, n: a.n + b.n, low: Math.min(a.low, b.low), high: Math.max(a.high, b.high) } : b);
 function asksIn({ calls, habits }: Pick<Night, 'calls' | 'habits'>): Asks {
-  const all: Record<number, { asked: number; did: number; held: Record<number, number>; first: Record<number, number> }> = {};
+  const all: Record<number, { asked: number; did: number; held: Record<number, number>; first: Record<number, number>; took?: Took }> = {};
   const dos = new Map(habits.map((x) => [x.id, x.dos]));
   let now: Night['calls'] = [];
   for (const call of calls) {
-    const { at, h, did, by, card } = call;
+    const { at, h, did, by, card, took: n } = call;
     if (by !== undefined) continue;
     if (now[0]?.at !== at) now = [];
     const mine = (all[h] ??= { asked: 0, did: 0, held: {}, first: {} });
     mine.asked += 1;
+    if (n !== undefined) mine.took = addTook(mine.took, { times: 1, n, low: n, high: n });
     if (did.length > 0) { mine.did += 1; now.push(call); continue; }
     mine.held[card] = (mine.held[card] ?? 0) + 1;
     const quicker = now.find((x) => x.did.some((d) => dos.get(h)?.some((y) => y.p === d.p && y.key === d.key)));

@@ -36,6 +36,13 @@ export const learning = (life: Life): number | undefined =>
   gone(life) >= BY_HEART * GOES || (life.no === 1 && life.now < LIVED && life.deal.filter((p) => life.pastimes[p]).length < SEEN) ? undefined : GO + MORE * gone(life);
 /** What no habit uses up, beside what is put by in places: all of it, where the player has said so, or else what the next moment takes for whoever is in the middle of the four that make room for one thing more, and knows what that is. */
 export const reserved = (life: Life): number => (life.shut ? life.ennui : gone(life) % GOES > 0 && (life.no > 1 || isOver(life)) ? (learning(life) ?? 0) : 0);
+/** Seconds of company for which no habit uses up any ennui after an absence that is as long as this can be a break: whoever has only just come back has not read yet what there is. */
+const [BACK, BREAK] = [180, 600];
+export function isJustBack({ past, story, here, now }: Pick<Life, 'past' | 'story' | 'here' | 'now'>): boolean {
+  const last = past.at(-1);
+  // Whoever leaves begins another story as well, and is not there a moment later.
+  return !!last && last.to - last.from >= BREAK && here >= now && now - story.from < BACK;
+}
 /** The same with this one gone through once more. It is the last of them from then on: several can be gone through in one moment. */
 export function goneThrough({ learnt, now }: Pick<Life, 'learnt' | 'now'>, p: string): Life['learnt'] {
   const { [p]: was, ...others } = learnt;
