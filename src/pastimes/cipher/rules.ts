@@ -1520,7 +1520,7 @@ export const cipher: Pastime<Cipher> = {
     lay: {
       say: 'lay one sign on the other: {who}', chore: 'laying the same signs on one another',
       // A hand lays any two, and a habit those that a hand has laid.
-      slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? found(s).map((w) => option(`=${partsOf(w).map((x) => signOf(s.tongue, x)).join(' ')}`, `“${sayIt(w)}”`)) : SAID[0]!.options(s, false)) }], called: ({ who = '' }) => sayingOf({ who }).replace(/^Say/, 'Lay on one another'),
+      slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? found(s).map((w) => option(`=${partsOf(w).map((x) => signOf(s.tongue, x)).join(' ')}`, `“${sayIt(w)}”`)) : SAID[0]!.options(s, false)) }], called: ({ who = '' }, s) => { const w = s && laidOn(s, who.slice(1).split(' ')); return w && w !== 'none' ? `Lay “${sayIt(w)}”` : sayingOf({ who }).replace(/^Say/, 'Lay on one another'); },
       needs: canLay,
       can: (s, args, ctx) => canLay(s) && !s.below.down && laidOn(s, rowOf(s, args, ctx) ?? []) !== undefined,
       because: (s) => (s.below.down ? 'you were down there yourself' : canLay(s) ? 'those were not two signs' : 'nobody had thought of that yet'),
