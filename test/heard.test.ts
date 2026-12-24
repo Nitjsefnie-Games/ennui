@@ -479,7 +479,8 @@ test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 1], ['ciph
       }
     };
     if (p === 'statute') check(ON_BOARD, board(life), board(was));
-    else check(IN_YARD, yard(life), yard(was));
+    // Whoever was sent away after it was told, in the same second, was there for it.
+    else if (!life.lately.slice(life.lately.indexOf(t) + 1).some((x) => x.at === t.at && x.kind === 'done' && x.d.d === 'go' && x.d.w === t.d.there)) check(IN_YARD, yard(life), yard(was));
   });
   expect(met.size).toBeGreaterThan(least);
 });

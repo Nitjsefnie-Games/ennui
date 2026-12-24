@@ -8,8 +8,8 @@ const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c
 /** Where the goat is, if it is theirs, in words that belong to one telling. */
 const goatAt = (d: TaleData, say: (banner: string) => string): string => (d.goat ? ` ${say(String(d.goat))}` : '');
 
-/** Why they got in so often, if one habit is behind it, and what could be written beside it. The goat can wait for that. */
-const whyOr = (d: TaleData, why: string, goat: (banner: string) => string): string => (d.card ? ` ${why}` : goatAt(d, goat));
+/** Why they got in so often, if one habit is behind it or none has said anything, and what could be written. The goat can wait for that. */
+const whyOr = (d: TaleData, why: string, still: string, goat: (banner: string) => string): string => (d.card ? ` ${why}` : d.still ? ` ${still}` : goatAt(d, goat));
 
 export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ...supperTales,
@@ -51,16 +51,20 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   morning: { many: 'times you were told what you had missed', say: [
     (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${whyOr(d,
       `One habit has chosen for yours each time, ${d.card}, and they know it by heart. It could leave whoever ${d.whoever} to a second one: ${d.other}.`,
+      `Nobody has told yours anything since, and by now the others could draw how they stand.`,
       (b) => `The goat is with the ones with ${b}.`)}`,
     is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours have stayed up, so as to be asked.${goatAt(d, (b) => `The goat had gone along with the ones with ${b} by then.`)}`),
-    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without.${d.card ? '' : ' Yours would like to talk about something else.'}${whyOr(d,
+    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without.${d.card || d.still ? '' : ' Yours would like to talk about something else.'}${whyOr(d,
       `The habit that chooses for yours only ever says: ${d.card}. A second one beside it could see to whoever ${d.whoever}: ${d.other}.`,
+      `Yours have stood the same way all along. A habit could tell one of them something when somebody has got through.`,
       (b) => `One can hear the goat, from where the ones with ${b} live.`)}`),
-    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing${d.card ? '' : ', and you hear a great deal about that'}. They got in ${d.lost}.${whyOr(d,
+    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing${d.card || d.still ? '' : ', and you hear a great deal about that'}. They got in ${d.lost}.${whyOr(d,
       `They did not have to guess: ${d.card}, says your habit, whatever happens. It could leave whoever ${d.whoever} to another: ${d.other}.`,
+      `They did not have to guess how yours would stand: as always. Something could be done about that whenever they have got through.`,
       (b) => `And the ones with ${b} have the goat.`)}`),
-    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}.${d.card ? '' : ' It is not signed.'}${whyOr(d,
+    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}.${d.card || d.still ? '' : ' It is not signed.'}${whyOr(d,
       `Under “why” it says: always the same habit, ${d.card}. And below that: could a second one not see to whoever ${d.whoever}, ${d.other}?`,
+      `Under “why” it says: nobody has moved since you left. And below that: could nobody be put where they get through?`,
       (b) => `Under “goat” it only says: ${b}.`)}`),
   ] },
   nobody: { many: 'walks home in the dark', say: [
@@ -189,7 +193,14 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(5, (d) => `Whoever chooses for you could have stayed at home. The ones with ${d.banner} would have known what it was going to say.`),
     from(8, (d) => `Under ${d.banner} that card of yours is known by heart. It could do with saying something else.`),
   ] },
-  named: { stale: true, bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. A card need not name a night. It can say: as these have not seen for longest.`] },
+  dodge: { stale: true, many: 'bands who came another way', say: [
+    (d) => `The ones with ${d.banner} knew that something would have been done about how they got in. They have come another way.`,
+    (d) => `What let them in the last time never lets them in twice. The ones with ${d.banner} have nodded at it, and walked round.`,
+    (d) => `Under ${d.banner} they have asked themselves what your habit would mend, and have left that alone.`,
+    from(3, (d) => `Your habit has shut the door behind the ones with ${d.banner}, as it always does. They had been looking for the window.`),
+    from(6, (d) => `The ones with ${d.banner} are grateful to that habit of yours. It always shows them where not to go.`),
+  ] },
+  named: { stale: true, bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. That is good for one visit. If they come again the way they got in, a second card can say: ${d.other}.`] },
   seen: { stale: true, bad: true, many: 'nights they had been waiting for', say: [
     (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
     (d) => `Everybody had gone back to ${d.night}, except for the ones with ${d.banner}, who had used the time.`,
