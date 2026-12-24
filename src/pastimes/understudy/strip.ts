@@ -61,8 +61,12 @@ export const isSharp = (canvas: HTMLCanvasElement): boolean => sizeOf(canvas).jo
 
 /** Pixels from the lower edge to the numbers on the lowest line, from the upper edge to those on the highest, and between two lines. */
 const LOW = 15;
-const HIGH = 9;
-const LINE = 11;
+const HIGH = 10;
+const LINE = 12;
+/** How large they are. */
+const SIZE = 12;
+/** From so many pixels on a strip has room for somebody and for numbers below them. */
+const TALL = 24 + SIZE + LOW;
 /** Pixels between two numbers on one line. */
 const APART = 3;
 /** Where each number is written, so that all of them can be read: over its own ring on the lowest line that is free there, and where none is, as little to the side as can be. They come from left to right. */
@@ -152,7 +156,8 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.setLineDash(lit ? [3, 2] : []);
     g.strokeRect(x(from), 1, x(until - from), tall - 2);
     g.setLineDash([]);
-    figure(g, x((from + until) / 2), Math.min(tall - 6, 24), sits);
+    // On a low strip they would stand on the numbers, and the frame says when they come.
+    if (tall >= TALL || !rings.some((d) => d.say)) figure(g, x((from + until) / 2), Math.min(tall - 6, 24), sits);
     g.globalAlpha = 1;
   };
   if (kind === 'seen') pass(at, to);
@@ -174,7 +179,7 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.stroke();
   }
   // What the card that is being written asks, at each ring. Where two would touch, the later one steps up, and a thin line leads down to its ring.
-  g.font = '700 11px sans-serif';
+  g.font = `700 ${SIZE}px sans-serif`;
   g.textAlign = 'center';
   const said = rings.filter((d) => d.say && !d.idle);
   const spots = written(said.map((d) => ({ mid: x(d.at), half: g.measureText(d.say!).width / 2 })), w, 1 + Math.max(0, Math.floor((tall - LOW - HIGH) / LINE)));
@@ -189,12 +194,15 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.stroke();
     g.globalAlpha = 1;
   });
+  // Each on a ground of its own, or the wick and whatever hangs there would go through it.
+  spots.forEach(({ mid, up }, i) => {
+    const wide = g.measureText(said[i]!.say!).width + 2;
+    g.fillStyle = dark(n, said[i]!.at) ? INK.night : INK.light;
+    g.fillRect(mid - wide / 2, tall - LOW - up * LINE - SIZE + 2, wide, SIZE - 1);
+  });
   spots.forEach(({ mid, up }, i) => {
     const { at: t, say, no } = said[i]!;
     const y0 = tall - LOW - up * LINE;
-    g.lineWidth = 3;
-    g.strokeStyle = dark(n, t) ? INK.night : INK.light;
-    g.strokeText(say!, mid, y0);
     g.fillStyle = dark(n, t) ? INK.paper : no ? INK.no : INK.wick;
     g.fillText(say!, mid, y0);
   });
