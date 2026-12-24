@@ -506,7 +506,8 @@ export const understudyView: View = {
         mine.length === 0 ? 'First draw a curtain over one of the lines, or have the card wait for something else.' : wrong && `That is not it yet. ${wrong}`, found.length > 0 && !wrong ? 'and be found out' : '');
       if (s.pens === 0 || mine.length === 0 || wrong) return;
       pen.hidden = false;
-      pen.replaceChildren('In their hand', h('small', {}, s.doubt > 0 ? `tried on ${DOUBTED[Math.min(s.doubt, s.book.length)]}` : s.pens === 1 ? 'they will not try it' : `you have ${s.pens}`));
+      // It counts like the other key, and says so.
+      pen.replaceChildren(second ? 'Slip them in, in their hand' : 'Slip it in, in their hand', h('small', {}, `${s.pens === 1 ? 'takes the only one you have' : `takes one of your ${s.pens}`}, ${s.doubt > 0 ? `tried on ${DOUBTED[Math.min(s.doubt, s.book.length)]}` : 'and they will not try it'}`));
       pen.onclick = () => { host.deed('forge', { habit: String(first!.id), way: second ? `${first!.key}+${second.id}:${second.key}` : first!.key }); reset(); };
     }
 
@@ -610,7 +611,7 @@ export const understudyView: View = {
       now.textContent = refused || lay(s, s.mine.toReversed().map((e, i): Strip => ({ id: `kept${i}`, name: `In your own book: ${lower(inBook(s, s.mine, e))}`, e, wall: s.wall })), () => undefined, undefined, () => false)
         || (door === 'shut' ? 'Leave the door open, and they come over as soon as they have thought of something for one of your cards.'
           : door === 'stuck' ? 'They can think of nothing for your cards as they are. They try again tomorrow evening.' : 'They have your cards before them, and are thinking. That takes some minutes, and goes on while you play next door. Once they have been here a red sheet says so.');
-      said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in with “In their hand”: they hang it up without trying it on their book, the first time. After that they look twice, until some evenings have gone by.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
+      said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in “in their hand”: they hang it up without trying it on their book, the first time. After that they look twice, until some evenings have gone by.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
       wall.replaceChildren(...inHand(s));
       set(leave, '‹ Next door', () => { reset(); mine = false; });
       if (door === 'shut') set(go, 'Leave the door open', () => { host.deed('invite'); });
