@@ -282,6 +282,8 @@ export interface Pastime<S = unknown> {
   last?: true;
   /** It wants `ctx.beside`. */
   asks?: true;
+  /** Nights that somebody here asks for, and that only habits can bring about, by a name of their own. One is asked for at a time, of all places together. */
+  tasks?: Readonly<Record<string, TaskSpec<S>>>;
   /** What of it can be kept when a life ends, beside habits and words, which are not its to offer. */
   memories?: {
     offer(s: S): readonly Memory[];
@@ -290,6 +292,39 @@ export interface Pastime<S = unknown> {
     /** Takes in what was kept or went along, right after `begin` in the next life. */
     take(s: S, memory: Memory, ctx: Ctx): void;
   };
+}
+
+/**
+ * One thing that has to be so of a night. The core counts it, so that a night that is only tried and the one that comes are told by the same measure. `say` names it beside its
+ * number, with the limit in it: “matches, twelve at most”.
+ */
+export type Need = { say: string } & (
+  /** So often at least, or at most, a tale is told, or habits do a deed, whatever comes of that: `name` is `pastime.key`. */
+  | { of: 'tale' | 'deed'; name: string; least?: number; most?: number }
+  /** For so many of a thousand looks, one each minute, all of this is so. */
+  | { of: 'time'; so: readonly IfCard[]; least: number }
+  /** It is so as somebody leaves, so that no hand can see to it beforehand, or when they are back. */
+  | { of: 'evening' | 'morning'; so: IfCard });
+
+/**
+ * A night that somebody asks for. One obvious habit does not bring it about, nor does luck: a good set does so on nine nights of ten, and what a player has anyway on next to none.
+ * There is more than one way to do it. Nothing is lost by a night that is none.
+ */
+export interface TaskSpec<S = unknown> {
+  /**
+   * Who asks and what else it is about, where somebody could ask just now, with every word there that it takes. `done` is how often they have had it: then it asks for more, or for nothing,
+   * and there is an end to it.
+   */
+  asks(s: S, done: number, ctx: Ctx): TaleData | undefined;
+  /** What it is called: “a night on twelve matches”. */
+  called(d: TaleData): string;
+  /** What they say when they ask for it, in the voice of the place: what is wanted and why, and never how it is done. */
+  say(d: TaleData): string;
+  needs(d: TaleData): readonly Need[];
+  /** Told in the morning after it was so. */
+  well(d: TaleData): string;
+  /** Told in the morning after it was not, by the first of its needs that was not met, one for each: how it went, as something to laugh at or to learn from. `n` is the number that it came to. */
+  amiss: readonly ((d: TaleData, n: number) => string)[];
 }
 
 /** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others or adds to them, and is never named. */
@@ -433,6 +468,8 @@ export interface Mind {
   rest(id: number, on: boolean): void;
   /** A word that belongs to no pastime comes into the language. */
   meet(card: DoCard): void;
+  /** What a pastime that is open has before it when it is asked something. It is only to be read. */
+  look(p: string): Ctx;
   /** What will be told in the seconds to come if nobody does anything, of what is worth at least so much. */
   ahead(seconds: number, worth: number): { tale: Tale; text: string; bad: boolean }[];
   /** The player goes on from the newest pastime, which stays open, and the next one opens. */

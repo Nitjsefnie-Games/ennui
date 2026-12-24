@@ -161,6 +161,10 @@ smallest complete example.
 - **`dear` says what somebody who looks after it minds more than any number,** the dearest first: how often a tale is told in a night (births), or a part that `fares` is made of
   (what they know). A habit without which less is good of that is never said to do harm, whatever all the rest comes to, so it holds only what a player would be sorry for in a bargain.
 - **`mended` says what has become well** between an evening and a morning, in a sentence each that is true of the morning: “Nothing is forgotten any more.” It is told as readily as what went wrong, once, when it is new.
+- **`tasks` are nights that somebody here asks for,** and that no hand can bring about: only habits, mostly two or three together, and best of all in more than one place. One is asked for at a time. `needs` says what has to be so, and the core
+  counts it, on the nights that are tried beforehand and on the one that comes: how often a tale is told or habits do a deed, for how much of the night something is so by the words of the senses, and how things stand as somebody goes and when they are back.
+  What a hand could see to before it goes needs its `evening`. `amiss` has a line for each need, for the morning after it was not met: it says how it went, and never what to do. Before a task is there measure it on a dozen nights in several saves, the first evening among them:
+  what players have anyway fulfils it on next to none of them, no single plain habit does on more than half, and two sets that go about it in different ways do on nine of ten.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives, and `last` puts it at the end of every other one, after those that the
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt

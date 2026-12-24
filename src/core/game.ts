@@ -469,6 +469,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (h) h.on = on;
       },
       meet(card) { first('deed', `${card.p}.${card.key}`); },
+      look: ctxOf,
       ahead(seconds, worth) {
         const twin = twinOf(withoutPast(life));
         twin.twists = twin.twists.filter((x) => x !== id);
