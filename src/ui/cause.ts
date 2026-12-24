@@ -58,7 +58,7 @@ export function causeOf(game: Pick<Game, 'pastimes'>, nights: readonly Brief[], 
 }
 export const sayCause = (game: Pick<Game, 'pastimes'>, { p, all }: Cause): string => `${all ? 'It' : 'Most of it'} comes from the ${game.pastimes.get(p)!.name}.`;
 
-/** What habits do together to a thing on such a night, those that do the most of it first. One that takes as much as it brings does neither. */
+/** What habits do together to a thing on such a night, those that do the most of it first. One that takes people away and puts others there does both. */
 export interface Moved {
   takes: readonly { x: Habit; n: number }[];
   puts: readonly { x: Habit; n: number }[];
@@ -66,9 +66,9 @@ export interface Moved {
 /** What a habit does less than so often in a night is not worth a word. */
 const ONCE = 1;
 export function movedAt({ habits }: Pick<Life, 'habits'>, nights: readonly Close[], p: string, what: string): Moved {
-  const all = habits.filter((x) => x.on).map((x) => ({ x, n: mean(nights.map((y) => { const [took, put] = y.moved[`${p}.${what}`]?.[x.id] ?? [0, 0]; return put - took; })) }));
-  const those = (way: 1 | -1) => all.filter(({ n }) => n * way >= ONCE).map(({ x, n }) => ({ x, n: Math.round(n * way) })).sort((a, b) => b.n - a.n);
-  return { takes: those(-1), puts: those(1) };
+  const those = (way: 0 | 1) => habits.filter((x) => x.on).map((x) => ({ x, n: mean(nights.map((y) => y.moved[`${p}.${what}`]?.[x.id]?.[way] ?? 0)) }))
+    .filter(({ n }) => n >= ONCE).map(({ x, n }) => ({ x, n: Math.round(n) })).sort((a, b) => b.n - a.n);
+  return { takes: those(0), puts: those(1) };
 }
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** “Seven of your habits take people out of the Field, 48 times a night, and none puts people there.” `first` is what somebody has too much of. */

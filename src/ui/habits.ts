@@ -729,8 +729,13 @@ export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): 
   return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
 }
 
-/** What somebody begins with who is to write about something: what is meant for it, or else the first thing there is. */
-export const beginning = (game: Game, life: Life, when: WhenCard): HabitDraft => answerTo(game, life, when, false) ?? blank(game, life, when.p, when);
+/** What somebody begins with who is to write about something that is lacking: what is meant for it, or else something of another place, since the first thing there is to do in its own may be all that it takes, and that is theirs to find. */
+export function beginning(game: Game, life: Life, when: WhenCard | undefined): { write?: HabitDraft } {
+  if (!when || !(`signal:${when.p}.${when.key}` in life.firsts)) return {};
+  const meant = answerTo(game, life, when, false);
+  const other = life.deal.find((p) => p !== when.p && handless(game, life, p)[0]?.p === p);
+  return meant ? { write: meant } : other ? { write: blank(game, life, other, when) } : {};
+}
 
 /** The plainest habit for a signal with each deed of its place that the player knows, whatever that is meant for. */
 export const allFor = (game: Game, life: Life, when: WhenCard): HabitDraft[] => handless(game, life, when.p).filter((d) => d.p === when.p)

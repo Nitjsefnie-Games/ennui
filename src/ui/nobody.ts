@@ -163,7 +163,7 @@ function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitD
   yield* liveOthers(game, seconds, [was]);
   const cause = causeOf(game, nightsNow(game, session), plain.when);
   // What helped with other habits beside it most likely still does.
-  const old = first && (yield* isGood(first));
+  const old = first && (yield* isGood(first, first.dos[0]!.p === cause?.p));
   if (old) return found(old);
   if (cause) for (const draft of waysThere(game, life, plain, cause)) {
     const one = yield* isGood(draft, true);
@@ -272,7 +272,7 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
   if (mine) return { say: `${sayWhen(game, draft.when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${mine}` };
   const isMine = (when?: WhenCard) => !!when && nameIt(when) === nameIt(draft.when);
   const [short] = shortagesIn(game, life, closely);
-  if (short) return { say: sayShort(game, short), ...(short.when && !isMine(short.when) && `signal:${nameIt(short.when)}` in life.firsts && { write: beginning(game, life, short.when) }) };
+  if (short) return { say: sayShort(game, short), ...(!isMine(short.when) && beginning(game, life, short.when)) };
   const worst = unseen(game, session, nights).find(([x]) => x!.of && !isMine(x!.when))?.[0];
   return worst && { say: `${sayWeak(game, life, worst)} ${from(worst.when)}`.trim(), write: worst.plain };
 }

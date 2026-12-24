@@ -21,7 +21,7 @@ export interface Save {
   ended?: Ended;
   /** The player has been told that being away bores nobody. */
   unbored?: true;
-  /** How often the player has been told of something that is said only once or twice. */
+  /** How often the player has been told of something that is said only once or twice, and of `short` when they were told of it first, by the time of that life. */
   said?: Readonly<Record<string, number>>;
   /** How each place was said to have gone, in the last few absences, by when they ended. */
   went?: readonly Went[];

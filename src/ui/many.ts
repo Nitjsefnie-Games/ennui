@@ -7,7 +7,6 @@ import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { h } from './dom.ts';
 import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
-import { tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
@@ -50,6 +49,8 @@ export interface Lot {
   loud: boolean;
   /** Each of them stands where it would stand without that, and is only named here. */
   named?: true;
+  /** Whom “them” means where it says what nights are without them, if others have been spoken of as well. */
+  who?: string;
   /** Others that have to do with it and stay, and what each of all of them does. */
   also?: readonly Habit[];
   does?: ReadonlyMap<number, string>;
@@ -77,17 +78,12 @@ export function wishLots(game: Game, session: Session, but: readonly Habit[]): L
   return lotsInTheWay(game, session).filter(({ all }) => !all.some((x) => but.includes(x))).slice(0, WAYS)
     .map(({ all }) => ({ key: `wish ${all[0]!.when.p}.${all[0]!.when.key}`, all, good: [], loud: true, named: true as const, say: `${all.length} habits wait for the same thing, “${sayWhen(game, all[0]!.when, life).replace(/^When /, '')}”, and are together in the way of ${sayWanted(game, subjectOf(wish))}.` }));
 }
-/** On so many evenings that is said where somebody looks first. After that it takes one line among all that is folded up: hardly a village is without it. */
-const HEARD = 4;
-const isNews = new WeakMap<Life, boolean>();
-function isLoud(game: Game, session: Session): boolean {
-  const eve = tonight(game, session);
-  const known = isNews.get(eve);
-  if (known !== undefined) return known;
-  const loud = (session.said.short ?? 0) < HEARD;
-  if (loud) session.saying('short');
-  isNews.set(eve, loud);
-  return loud;
+/** For so many seconds after it was first said that stands where somebody looks first. After that it takes one line among all that is folded up: hardly a village is without it. */
+const NEWS = 4 * 86_400;
+function isLoud(session: Session): boolean {
+  const { said, life: { now } } = session;
+  if (said.short === undefined) session.said = { ...said, short: now };
+  return now - (said.short ?? now) < NEWS;
 }
 /** Those that together take the most from where something is lacking for longest, with what the others do there. What each of them does is true of it alone, and none says what all of them come to. */
 export function shortLots(game: Game, session: Session): Lot[] {
@@ -97,9 +93,9 @@ export function shortLots(game: Game, session: Session): Lot[] {
     // Of those that can rest there have to be several, or nobody is told what comes of leaving them out together.
     const can = takers.filter((y) => !y.nature);
     const all = can.length > 1 ? can : [];
-    return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(game, session), named: true as const, say: sayShort(game, x),
-      also: [...takers.filter((y) => !all.includes(y)), ...x.puts.map((y) => y.x)], does: new Map([...x.takes.map((y) => [y.x.id, `takes ${y.n} a night`] as const), ...x.puts.map((y) => [y.x.id, `puts ${y.n} there`] as const)]),
-      ...(x.when && `signal:${x.when.p}.${x.when.key}` in life.firsts && { write: beginning(game, life, x.when) }) };
+    return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(session), named: true as const, say: sayShort(game, x),
+      who: 'those that take', also: [...new Set([...takers, ...x.puts.map((y) => y.x)])].filter((y) => !all.includes(y)), does: new Map([...x.takes, ...x.puts].map(({ x: { id } }) => [id, [...x.takes.filter((y) => y.x.id === id).map((y) => `takes ${y.n} a night`), ...x.puts.filter((y) => y.x.id === id).map((y) => `puts ${y.n} there`)].join(', ')])),
+      ...beginning(game, life, x.when) };
   });
 }
 /** So many of those lots are named. */
@@ -133,7 +129,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
 }
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
-export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
+export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, lot.who ? sayLot(game, lot, x, life).replace(/\b(with|without)( all of)? them\b/i, `$1 ${lot.who}`) : sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
