@@ -1,4 +1,4 @@
-import { changes, gain, judge, MOVED, onAverage, type Change, type Fare, type Night } from './again.ts';
+import { changes, gain, gains, judge, MOVED, onAverage, type Change, type Fare, type Night } from './again.ts';
 import { mix } from './rand.ts';
 import type { Life } from './types.ts';
 
@@ -23,6 +23,8 @@ export interface Odds {
   by: number;
   /** They do not agree, and nobody can say what comes of it: whatever it was on one of them is luck. */
   torn?: true;
+  /** The place that makes them disagree most of all, where one does so more than all the others together. */
+  unsure?: string;
   /** How many nights have been asked. */
   nights?: number;
   /** What those nights are better and worse in. */
@@ -100,11 +102,19 @@ export function isOpen(nights: readonly (readonly [was: Fare, now: Fare])[]): bo
 }
 /** Whether these can still come to say anything, however those after them go: one of them alone may say something else. */
 export const isHopeless = (nights: readonly (readonly [was: Fare, now: Fare])[]): boolean => { const says = signs(nights); return [1, -1].every((way) => says.filter((x) => x !== way).length > 1); };
+/** The place whose nights go further apart, from the best to the worst for the change, than those of all others together. */
+function whoVaries(nights: readonly (readonly [was: Fare, now: Fare])[]): string | undefined {
+  const by = new Map<string, number[]>();
+  for (const [was, now] of nights) for (const x of gains(was, now)) by.set(x.p, [...(by.get(x.p) ?? []), x.by]);
+  const all = [...by].map(([p, of]) => ({ p, wide: Math.max(...of) - Math.min(...of) })).sort((a, b) => b.wide - a.wide);
+  return all[0] && all[0].wide * 2 > all.reduce((sum, x) => sum + x.wide, 0) ? all[0].p : undefined;
+}
 /** What those nights say, each as it was and with the change, once there are enough of them. The number is that of all of them, so that what two changes come to one after the other adds up. */
 export function oddsOf(nights: readonly (readonly [was: Fare, now: Fare])[]): Odds | undefined {
   const n = nights.length;
   if (n < OTHERS) return undefined;
-  const torn: Odds = { better: 0, by: 0, torn: true, nights: n, changes: [] };
+  const unsure = whoVaries(nights);
+  const torn: Odds = { better: 0, by: 0, torn: true, ...(unsure !== undefined && { unsure }), nights: n, changes: [] };
   const says = signs(nights);
   const those = (way: number) => says.filter((x) => x === way).length;
   const better = ([1, -1] as const).find((way) => those(way) >= n - Math.floor(n / SURE));

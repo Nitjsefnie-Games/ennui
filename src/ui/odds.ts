@@ -358,16 +358,18 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
     cure.other(found);
   }
 }
-/** What came of trying to wake one that rests, or several of them together. What is to be done comes first: where there is no room for all of it, that is there. */
-export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', it: 'it' | 'them' = 'it', against = false): string {
+/** What came of trying to wake one that rests, or several of them together. What is to be done comes first: where there is no room for all of it, that is there. `luck` is what makes nights uncertain, where they are and something counted (`what`) is not. */
+export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', it: 'it' | 'them' = 'it', against = false, luck = ''): string {
   const they = it === 'it' ? it : 'they';
+  if (torn && what && luck) return `Awake, ${they} would make a difference to one thing. ${what} ${luck}`;
   const said = better < 0 ? `Let ${it} rest on: awake, ${they} would make most nights worse, by about ${points(by)}.`
     : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would make ${torn ? 'some nights better, and some worse' : 'little difference'}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }
-/** What came of trying something that is offered, by its `name`, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it. */
-export function sayCure(name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', against = false): string {
+/** What came of trying something that is offered, by its `name`, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it, and `luck` as in `sayWaking`. */
+export function sayCure(name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', against = false, luck = ''): string {
   if (better < 0) return `No good comes of ${name}. You think of something else.`;
+  if (torn && what && luck) return `${what} That comes of ${name}. ${luck}`;
   const said = better > 0 ? `Most nights go better by about ${points(by)} with ${name}.` : torn ? `Nights go either way with ${name}.` : `It changes little${what && ' else'}: ${name}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }

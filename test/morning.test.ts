@@ -287,15 +287,18 @@ test('the morning tells what has become well since the evening, and how those fa
 
 test('the closed line of an evening says what comes of it before anything else, and all of it fits a phone', () => {
   const odds = (by: number) => ({ better: Math.sign(by) as 1, by });
-  const [lost, won] = [{ good: false }, { good: true }];
-  expect(sayPromiseShort(14, odds(930), [won, lost])).toBe('Your changes: better by 93, at a price.');
+  const [lost, won] = [{ say: 'fewer births', way: -1 }, { say: 'more people', way: 1 }] as const;
+  const long = { say: 'more people who left with what they came with', way: -1 } as const;
+  // A price has its name there, or is not brought up: that there is one says nothing by itself.
+  expect(sayPromiseShort(14, odds(220), [won, lost])).toBe('Better by 22, but fewer births.');
+  expect(sayPromiseShort(1, odds(220), [long])).toBe('Your change: better by 22.');
   expect(sayPromiseShort(1, odds(40), [won])).toBe('Your change: better by 4.');
-  expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, with a gain.');
-  expect(sayPromiseShort(2, odds(0), [won])).toBe('Your changes: much the same, with a gain.');
-  // What the only one is for counts like anything else that somebody minds.
-  expect(sayPromiseShort(1, odds(40), [], -1)).toBe('Your change: better by 4, at a price.');
-  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [lost])).toBe('Your change: it goes either way.');
-  for (const by of [-1230, 0, 1230]) for (const all of [[], [won], [lost], [won, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
+  expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, but more people.');
+  // Without a number what is clear is the answer, and only where nothing is it goes either way.
+  expect(sayPromiseShort(2, odds(0), [won, lost])).toBe('Your changes: more people.');
+  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [long])).toBe('More people who left with what they came with.');
+  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true })).toBe('Your change: it goes either way.');
+  for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
 });
 
 test('a rule of the evening is named with what it did and what it is worth, good or bad', () => {

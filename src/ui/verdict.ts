@@ -11,7 +11,7 @@ import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
 import { changedAt } from './moment.ts';
 import { askedOn, asTold, countOf, gainsOf, isEvening, isLuck, isMostlyIdle, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
-import { countedBy, helps, isCounted, outweighs, sayPurpose, type Purpose } from './purpose.ts';
+import { countedBy, helps, isCounted, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { childOf } from '../twists/children.ts';
 import { athome } from '../twists/past.ts';
@@ -492,7 +492,7 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {
   const [way, facts, undone] = [side(game, v), sayFacts(game, life, x, v, most, had), sayUndone(game, life, x.id, v, most > 0)];
   // Whoever has opened it reads whose work it crosses, and who crosses its own.
-  const also = most > 0 ? `${undone} ${sayUndoes(game, life, v)}` : '';
+  const also = most > 0 ? `${v.odds.torn && v.purpose?.differs ? sayLuck(game, v.odds) : ''} ${undone} ${sayUndoes(game, life, v)}` : '';
   const said = (): string => {
     if (v.word === undefined) return doesHarm(v) || !facts ? 'You try what is to be done about it.' : `${facts} You try what is to be done about it.`;
     if (v.word === 'rest') return `Let it rest. ${facts} ${also}`;

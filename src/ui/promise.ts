@@ -6,7 +6,7 @@ import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
+import { countedBy, helps, nameSubject, outweighs, sayLuck, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
 import { capital } from './words.ts';
@@ -18,28 +18,48 @@ const BUDGET = 6;
 function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
   return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, ...(x.part !== undefined && { there: true }) } : undefined;
 }
-/**
- * What most nights make of everything that was changed in an evening, before anybody goes to bed: what comes of it, short enough that no phone cuts it off. In what is behind the line. `n` is how many habits that was,
- * `minded` what it does to what matters more than the number, and `way` whether what the only one is for goes better for it, or worse.
- */
-export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Pick<Minded, 'good'>[] = [], way: -1 | 0 | 1 = 0): string {
-  const [lost, won] = [way < 0 || minded.some((x) => !x.good), way > 0 || minded.some((x) => x.good)];
-  const it = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}${better > 0 ? (lost ? ', at a price' : '') : won ? ', with a gain' : ''}`
-    : torn ? 'it goes either way' : `much the same${lost && won ? ', give and take' : lost ? ', with a loss' : won ? ', with a gain' : ''}`;
-  return `Your change${n === 1 ? '' : 's'}: ${it}.`;
+/** Something that is clearly another for a change, in the fewest words: “fewer births”. */
+export interface Clear {
+  say: string;
+  /** Whether that is for the better (1) or for the worse (-1), or nobody has said. */
+  way: -1 | 0 | 1;
 }
-/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is as in `sayPromiseShort`. */
-export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
-  const it = `What you have changed since ${slept ? 'the last night' : 'you began'}${n === 1 ? '' : `, all ${n} together`}`;
-  const all = torn ? `${it}: some nights are better for it, and some worse.` : better === 0 ? `${it}: most nights come to the same, all in all.`
-    : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
+const inBrief = ({ say, was, now }: Often): string => `${now > was ? 'more' : 'fewer'} ${say.charAt(0).toLowerCase()}${say.slice(1)}`;
+/** So many letters are one line on any phone. What is longer than that has nothing but its end cut off, and a number stands alone rather than with half a reason. */
+const LINE = 43;
+/**
+ * What most nights make of everything that was changed in an evening, before anybody goes to bed, in one line. What is behind it says the rest. `n` is how many habits that was, and `clear` what is clearly another for it, what counts most first.
+ * A number has beside it what speaks against it, by its name, where there is room for that, and nothing where there is none. Where there is no number the first thing that is clear is the answer: that it goes either way is so only of the rest.
+ */
+export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, clear: readonly Clear[] = []): string {
+  /** Whose doing it is can go without saying sooner than what it is. */
+  const ways = (say: string): [string, string] => [`Your change${n === 1 ? '' : 's'}: ${say}.`, `${capital(say)}.`];
+  const fits = (say: string) => ways(say).find((x) => x.length <= LINE);
+  if (better === 0) { const say = clear[0]?.say ?? (torn ? 'it goes either way' : 'much the same'); return fits(say) ?? ways(say)[1]; }
+  const said = `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
+  return clear.filter((x) => x.way === -better).map((x) => fits(`${said}, but ${x.say}`)).find((x) => x !== undefined) ?? ways(said)[0];
+}
+/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. Where nights do not agree what is clear is said first, and then what makes them uncertain all the same. */
+export function sayPromise(game: Game, n: number, { better, by, torn, unsure, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
+  const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;
+  const together = n === 1 ? '' : n === 2 ? ', both together' : `, all ${n} together`;
+  const it = `${capital(what)}${together}`;
   const those = minded.map((x) => ({ say: `${capital(x.say)}.`, against: better !== 0 && x.good !== better > 0 }));
   const [aim, against] = [first ? sayOften(first) : '', better !== 0 && way === -better];
   const [mine, others] = [those.filter((x) => !x.against), those.filter((x) => x.against)].map((x) => x.map((y) => y.say).join(' ')) as [string, string];
-  const said = [!against && aim, all, mine, !first && minded.length === 0 && more && better === 0 && sayOften(more)].filter(Boolean).join(' ');
+  const also = !first && minded.length === 0 && more && better === 0 ? sayOften(more) : '';
+  if (torn && (aim || mine || also)) return `${[aim, mine, also].filter(Boolean).join(' ')} That comes of ${what}${together}. ${sayLuck(game, { ...(unsure !== undefined && { unsure }) })}`;
+  const all = torn ? `${it}: some nights are better for it, and some worse.` : better === 0 ? `${it}: most nights come to the same, all in all.`
+    : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
+  const said = [!against && aim, all, mine, also].filter(Boolean).join(' ');
   const but = [against && aim, others].filter(Boolean).join(' ');
   return but ? outweighs(said, but) : said;
 }
+/** All that is clear about an evening, what the only habit is for first, then what somebody minds, and else what happens more often. */
+export const clearOf = (minded: readonly Minded[], more?: Often, first?: Often, way: -1 | 0 | 1 = 0): Clear[] => [
+  ...(first ? [{ say: inBrief(first), way }] : []), ...minded.map((x): Clear => ({ say: x.often ? inBrief(x.often) : x.say, way: x.good ? 1 : -1 })),
+  ...(!first && minded.length === 0 && more ? [{ say: inBrief(more), way: 0 as const }] : []),
+];
 
 /**
  * Tries all of it on a few nights as long as the last one, whatever short breaks came after that, and keeps what they say as the promise of the evening. Before the first night a small number is not to be counted on, and is
@@ -77,7 +97,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const others = minded.filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
     const way = first ? helps(game, purpose!) : 0;
     all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way);
-    line.tell(sayPromiseShort(n, odds, others, way));
+    line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way)));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;
