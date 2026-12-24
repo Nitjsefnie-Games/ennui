@@ -12,7 +12,7 @@ import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
 import { helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, complaintsIn, ifAwake, inFrames, isGood, isSameKind, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, ifAwake, inFrames, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -93,9 +93,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const tell = (x: Habit) => {
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
-    const told = complaintsIn(game, session);
-    const quoted = !!told.get(x.id) && all.find((y) => { const t = told.get(y.id); return !!t && isSameKind(t, told.get(x.id)!); }) !== x;
-    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, quoted) : '';
+    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
     number.textContent = v ? numberOf(v) : '';
     el.classList.toggle('harm', !!v && numberOf(v).startsWith('−'));
     el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
