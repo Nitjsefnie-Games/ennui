@@ -185,6 +185,7 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
       const { life } = session;
       const next = yield* soonOf(game, session, habits, it.id);
       soon.textContent = quoted(saySoon(next));
+      soon.classList.toggle('none', next.length === 0);
       if (!changed) {
         const found = yield* judgeWhole(game, session, habits, it, (worth) => { if (verdictOf(game, session, it)?.word === undefined) tell(worth, sayVerdict(game, life, it, worth)); });
         // The word is the one that the list has for it, where it has one.
