@@ -17,7 +17,7 @@ import { quietLots, sayLot, wornLots } from '../src/ui/many.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { allJudged, idleOnes, ifAwake, ifWithout, isAstray, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { allJudged, idleOnes, ifAwake, ifWithout, isAstray, isSaidBefore, judgeAll, judgeOne, judgeWhole, knownWithout, looksInto, numberOf, sayAll, saySplit, sayTakes, sayVerdict, settled, sparedOnes, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 import { hasDone, lostCards, sayIdle } from '../src/ui/why.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -466,6 +466,7 @@ test('what is said of several for one reason is said of all of them at once, tri
   // It is said once: under that beside each of them only that there are others, and in full wherever it stands alone.
   for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, 0, undefined, true)).toBe('Rewrite it, or let it rest. The Ember has the same to say of it and of 2 more.');
   for (const x of lot.all) for (const most of [0, 2]) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, most)).toMatch(/and of 2 more: “.+”$/);
+  expect(lot.all.map((x) => isSaidBefore(seenThrough, session, x, lot.all))).toEqual(lot.all.map((_, i) => i > 0));
   whole(ifWithout(seenThrough, session, lot.all));
   expect(sayLot(seenThrough, lot, knownWithout(seenThrough, session, lot.all))).toMatch(/^Without /);
   session.lay(lot.all.map((x) => x.id));

@@ -10,7 +10,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { headsIn, sayPurposeLast, subjectsOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, judgeOne, numberOf, sayAll, sayBeside, sayVerdict, toDo, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, isSaidBefore, judgeOne, numberOf, sayAll, sayBeside, sayVerdict, toDo, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
 
@@ -138,9 +138,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const last = latest(left.habits, session.tried ?? {}, awake.map((x) => x.id).filter((id) => id !== but() && !named.includes(id)));
   const top = awake.find((x) => x.id === last);
   /** A habit, and what is said of it wherever it is spoken of. */
-  const verdict = (x: Habit, go: (x: Habit) => void, more = '') => {
+  const verdict = (x: Habit, go: (x: Habit) => void, more = '', among: readonly Habit[] = [x]) => {
     const v = verdictOf(game, session, x);
-    return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v) : ''}`.trimEnd());
+    return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, among)) : ''}`.trimEnd());
   };
   /** What came of a habit that was changed, for whoever paid for it. */
   const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };
@@ -215,7 +215,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
         // Whoever was named above is not to stay as it is.
         return line.tell(but() !== undefined && said.startsWith('All of them') ? 'All the others can stay as they are.' : `Your habits: ${said.replace(/^./, (y) => y.toLowerCase())}`, false);
       }
-      rest.replaceChildren(...all.map((y) => verdict(y, see)));
+      rest.replaceChildren(...all.map((y) => verdict(y, see, '', all)));
       line.tell(`“${nameIn(game, life, first)}”: ${sayVerdict(game, life, first, verdictOf(game, session, first)!)}${all.length > 1 ? ` And ${all.length - 1} more.` : ''}`, true);
     },
   };

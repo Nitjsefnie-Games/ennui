@@ -346,6 +346,12 @@ export const complaintOf = (game: Game, session: Session, { id }: Pick<Habit, 'i
 /** Whether it goes on about something that is not there, and not only because its occasion is over: see `hasDone`. One that does something on nights like this one has its occasion still to come. */
 export const isAstray = (game: Game, session: Session, x: Habit): boolean =>
   lostCards(game, session.life, x).length > 0 && !hasDone(game, session.life, x) && courtOf(game, session).worth.get(keyOf(x))?.idle !== false;
+/** Whether what its place has to say of a habit is said already of an earlier one in a list of these. */
+export function isSaidBefore(game: Game, session: Session, x: Habit, all: readonly Habit[]): boolean {
+  const told = complaintsIn(game, session);
+  const mine = told.get(x.id);
+  return !!mine && all.find((y) => { const t = told.get(y.id); return !!t && isSameKind(t, mine); }) !== x;
+}
 /** What of a habit is not there any more, by the life in which it was looked for: that is asked of all of them each time that one more is known. */
 const gone = new WeakMap<Life, Map<Habit, string>>();
 /** Why there is something to do about a habit that does no harm: it goes on about something that is gone, or has been called again and again and never did anything. */
