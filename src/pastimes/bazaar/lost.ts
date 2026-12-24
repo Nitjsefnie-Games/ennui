@@ -15,9 +15,8 @@ export interface Lost {
   /** The habit, by its number, and when it did that. */
   by: number;
   at: Tick;
-  /** As it was told. */
+  /** What it is told with. */
   d: TaleData;
-  way?: number;
 }
 const REMEMBERED = 8;
 /** Seconds for which somebody waits at the bend. */
@@ -46,7 +45,6 @@ export function gives(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' 
   if (!isTheirs(thing)) return;
   const { kind } = thing;
   const d: TaleData = { who: by.who, what: GOODS[kind].say, ...(by.paid.length > 0 && { paid: list(by.paid) }) };
-  const it: Lost = { kind, who: by.who, by: ctx.habit, at: ctx.now, d };
   if (!s.eyes) {
     const there = hears(ctx);
     const was = s.snatch?.elsewhere ? s.snatch : undefined;
@@ -58,9 +56,9 @@ export function gives(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' 
     ctx.first('rule', 'hold');
     ctx.first('failure', 'gone-away');
     const large = isLarge(kind);
-    Object.assign(it, tell(s, ctx, 'gone-away', there ? (large ? 12 : 3) : large ? 9 : 2, { ...d, ...yes({ waits: canReturn(s) && s.snatch!.when === ctx.now && s.snatch!.kind === kind }) }, 'comes'));
+    tell(s, ctx, 'gone-away', there ? (large ? 12 : 3) : large ? 9 : 2, { ...d, ...yes({ waits: canReturn(s) && s.snatch!.when === ctx.now && s.snatch!.kind === kind }) }, 'comes');
   }
-  s.lost = [...s.lost, it].slice(-REMEMBERED);
+  s.lost = [...s.lost, { kind, who: by.who, by: ctx.habit, at: ctx.now, d }].slice(-REMEMBERED);
 }
 /** What else has gone since somebody last looked, beside what the table asks about, the best of it first. */
 export const goneAsWell = ({ snatch, lost }: Bazaar): Lost[] => (snatch?.since === undefined ? [] : lost.filter((x) => x.at >= snatch.since! && !(x.at === snatch.when && x.kind === snatch.kind)).sort((a, b) => worth(b.kind) - worth(a.kind)));
@@ -86,6 +84,8 @@ const [have, it] = [(d: TaleData) => (d.what === 'flowers' ? 'have' : 'has'), (d
 /** The page puts the name there where it says it aloud, and the view where it can be read again. */
 const by = (d: TaleData) => d.by ?? 'a habit of yours';
 const paid = (d: TaleData) => (d.paid ? `, for ${d.paid}` : '');
+/** Those of the words for it that are as true afterwards. Whoever reads of several one after the other reads each in others. */
+export const ALWAYS_SO = [2, 3, 4] as const;
 export const lostTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'gone-away': {
     many: 'things of yours that a habit gave away',

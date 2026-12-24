@@ -10,7 +10,7 @@ import { cardKey, choice, sayCard } from './over.ts';
 import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, wanting, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
 import { believed, sayTheme, sayUse, TALE, themes } from './story.ts';
 import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, YOURS, type Parcel } from './parcel.ts';
-import { bestOf, goneAsWell, isLarge } from './lost.ts';
+import { ALWAYS_SO, bestOf, goneAsWell, isLarge } from './lost.ts';
 import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, NUMBER, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
 import { costs, LOTS, sayRival, sayYou, type Sale } from './sale.ts';
@@ -28,7 +28,7 @@ export function sayLying(s: Pick<Bazaar, 'table'>): string {
   const lying = s.table.flatMap((t) => (t ? [t.kind] : []));
   const all = [...new Set(lying)].map((k) => ({ k, n: lying.filter((x) => x === k).length }));
   const most = all.find(({ n }) => n > PLACES / 2);
-  return `On the table: ${all.length > 0 ? list(all.map(({ k, n }) => (n > 1 ? `${NUMBER[n]} ${GOODS[k].many}` : GOODS[k].say))) : 'nothing'}.${most && !s.table.includes(null) ? ` There is no room for anything else, for all the ${GOODS[most.k].many}.` : ''}`;
+  return `On the table: ${all.length > 0 ? list(all.map(({ k, n }) => (n > 1 ? `${NUMBER[n]} ${GOODS[k].many}` : GOODS[k].say))) : 'nothing'}${most && !s.table.includes(null) ? `, and for all the ${GOODS[most.k].many} no room for anything else` : ''}.`;
 }
 /** What a habit is called that did something at that moment, if it still says what it said then. */
 const nameBy = (life: Life, by: number | undefined, at = life.now): string | undefined => life.habits.find((x) => x.id === by && x.made <= at)?.name;
@@ -139,7 +139,7 @@ export const bazaarView: View = {
       : `Nobody sits at the table. On it: ${lying.length === 0 ? 'nothing' : list(lying.length > 3 ? [...lying.slice(0, 2), 'more'] : lying)}.`;
   },
   // Whoever looks for what they had got finds in the Chronicle where it went.
-  kept: (life) => state(life).lost.map(({ at, by, d, way }) => { const name = nameBy(life, by, at); return { at, p: 'bazaar', kind: 'gone-away', d: { ...d, ...(name && { by: `“${name}”` }) }, ...(way !== undefined && { way }) }; }),
+  kept: (life) => state(life).lost.map(({ at, by, d }, i) => { const name = nameBy(life, by, at); return { at, p: 'bazaar', kind: 'gone-away', d: { ...d, ...(name && { by: `“${name}”` }) }, way: ALWAYS_SO[i % ALWAYS_SO.length]! }; }),
   became(then, life, since) {
     const { nap, lost } = state(life);
     if (!nap || (nap.over === '' ? !nap.put : nap.at < since)) {
@@ -728,6 +728,7 @@ export const bazaarView: View = {
         say.replaceChildren(...saying(s));
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
         mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || chosen?.what === 'nail' || chosen?.what === 'parcel' || chosen?.what === 'alone' || chosen?.what === 'held' || (!chosen && isOpen(s)) || (chosen?.what === 'over' && choice(s).length === 0));
+        mark(say, 'has-gone', !chosen && isOpen(s));
         mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || SHEETS.includes(chosen?.what ?? ''));
         say.toggleAttribute('data-asks', say.classList.contains('over'));
         still();

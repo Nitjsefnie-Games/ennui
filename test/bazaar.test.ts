@@ -1140,7 +1140,7 @@ describe('what a habit gives away of a hand’s while they look elsewhere', () =
 
 test('a table that one thing has taken over says so, and so does whoever could give nothing away for it', () => {
   const life = table(['ring', 'ring', 'wool', 'ring', 'ring'], stands('egg', 'alive'));
-  expect(sayLying(at(life))).toBe('On the table: four rings and wool. There is no room for anything else, for all the rings.');
+  expect(sayLying(at(life))).toBe('On the table: four rings and wool, and for all the rings no room for anything else.');
   expect(bazaar.deeds.swap!.because!(at(life), { give: 'hen', who: '@any' }, habit(life))).toBe('you did not have a hen on the table, and four of its five places were taken by rings');
   expect(sayLying(at(table(['ring', 'ring', 'wool'])))).toBe('On the table: two rings and wool.');
 });

@@ -73,7 +73,7 @@ function sayMorning(to: Among, x: Tried, i: number, all: readonly Gap[], on: str
   return `${on}it was so until ${sayTime(long).replace(/^1 /, 'a ').replace(/^a hour/, 'an hour')} before the end. Then ${sayOver(to, last)}. ${sayNotBack(to, last, all)}${luck}`;
 }
 
-const NIGHTS = ['first', 'second', 'third', 'fourth'] as const;
+export const NIGHTS = ['first', 'second', 'third', 'fourth'] as const;
 /** A need about how things are, for so long or when somebody is back. */
 export type Gapped = { say: string } & Extract<Need, { so: unknown }>;
 /** What it was that had not begun yet for most of the time, and what held back whoever could have begun it. */

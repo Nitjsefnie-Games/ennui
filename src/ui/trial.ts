@@ -129,10 +129,14 @@ export interface Way {
   by?: number | undefined;
   past?: { say: string; h?: number | undefined } | undefined;
 }
+/** Which of the needs was missed on most of these nights, the first of several. */
+export function mostMissed(needs: readonly Need[], tried: readonly Tried[]): number {
+  const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok).length);
+  return missed.indexOf(Math.max(...missed));
+}
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
 export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: (need: number, n: number) => string): Way | undefined {
-  const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok).length);
-  return whatDecided(game, life, needs, tried, missed.indexOf(Math.max(...missed)), amiss);
+  return whatDecided(game, life, needs, tried, mostMissed(needs, tried), amiss);
 }
 /** The same of the `i`th need, whatever became of the others. */
 export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: (need: number, n: number) => string): Way | undefined {

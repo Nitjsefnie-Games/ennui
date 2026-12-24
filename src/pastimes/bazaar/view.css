@@ -246,10 +246,10 @@
 [data-pastime='bazaar'] .say.beside .chip { flex: none; }
 [data-pastime='bazaar'] .say.beside .ways { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 [data-pastime='bazaar'] .say.beside .ways .chip { min-height: 40px; }
-/* Three of them stand in a row below what is said. */
-[data-pastime='bazaar'] .say.beside:has(.ways > :nth-child(3)) { flex-direction: column; gap: 4px; }
-[data-pastime='bazaar'] .say.beside:has(.ways > :nth-child(3)) p { text-align: center; }
-[data-pastime='bazaar'] .say.beside .ways:has(> :nth-child(3)) { flex-direction: row; justify-content: center; }
+/* Three of them stand in a row below what is said, and so do those that ask what is to become of something that has gone. */
+[data-pastime='bazaar'] .say.beside:is(.has-gone, :has(.ways > :nth-child(3))) { flex-direction: column; gap: 4px; }
+[data-pastime='bazaar'] .say.beside:is(.has-gone, :has(.ways > :nth-child(3))) p { text-align: center; }
+[data-pastime='bazaar'] .say.beside:is(.has-gone, :has(.ways > :nth-child(3))) .ways { flex-direction: row; justify-content: center; }
 [data-pastime='bazaar'] .ways:has(> :nth-child(3)) .chip { min-width: 0; padding: 0 7px; font-size: 0.78rem; line-height: 1.1; white-space: normal; }
 /* It takes the place of the table, and never of those who stand there. */
 [data-pastime='bazaar'] .crowded:has(> .say.over) > :is(.far, .signs, .opposite, .gifts, .holds, .cloth, .under-it, .stools, .deals) { display: none; }
