@@ -428,8 +428,9 @@ the daylight is still the candle.
   | a whisper | something that holds things | | a very small cloud | something soft |
   | a piece of last winter | nothing warm | | a parcel with the player's name on it | something warm, and nothing loud |
 
-  - What lacks something as the table is comes first. What is painted over the table is enough for one that wants something of a kind, and nothing to one that cannot bear it. The parcel is the last of the twelve, and nobody fetches it: there is a coat in it with all its buttons. After that they come again, each with two wishes.
-  - Somebody who plays well takes one to eight minutes for each, those that want nothing of a kind the longest, and an hour and a half for all of them. A habit can wait for *what was left here lacks something*, and ask what that is.
+  - What lacks something as the table is comes first. What is painted over the table is enough for one that wants something of a kind, and nothing to one that cannot bear it. A whisper, an appetite, a trunk and a cloud are only left with whoever has kept a table in a life before, and first of all. The parcel comes once there has been one of each, and nobody fetches it: there is a coat in it with all its buttons, and in a later life the same coat, one button short.
+    After that they come again, each with two wishes.
+  - Somebody who plays well takes one to eight minutes for each, those that want nothing of a kind the longest, and an hour for the eight of a first life. A habit can wait for *what was left here lacks something*, and ask what that is.
 - **Whoever sits is given what is in the hand,** with all the rest they came for, if all of it is there. What is not all of it they nod at and leave lying there, and what they have not come for they look at and shake their head, and say what is missing.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.

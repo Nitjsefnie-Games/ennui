@@ -116,9 +116,11 @@ const PARCELS: Readonly<Record<string, What>> = {
     fetched: () => 'Nobody comes for it. You undo the string yourself. There is a coat in it, and you count the buttons twice, since you have never seen that before: they are all there. It fits. You had forgotten that you have shoulders.',
   },
 };
-const KEYS = Object.keys(PARCELS);
 /** This one is for the player, and once in a life. */
 export const YOURS = 'yours';
+/** These are only left with whoever has kept a table in a life before, and before all others. */
+const LATER: readonly string[] = ['whisper', 'appetite', 'trunk', 'cloud'];
+const KEYS = Object.keys(PARCELS).filter((key) => key !== YOURS && !LATER.includes(key));
 /** Beats that it takes, seconds until the next one is left, and minutes of the road before the first. */
 const WELL = 15;
 const REST = 300;
@@ -144,6 +146,8 @@ export function leansOn(s: Bazaar, place: number): boolean {
   const kind = s.table[place]?.kind;
   return !!s.parcels.now && kind !== undefined && needsOf(s.parcels.now).some((need) => { const [how, q] = parts(need); return how === 'with' && isLike(s, kind, q) && alike(s, need).length === 1; });
 }
+/** Whoever has had theirs in a life before is told something else of it. */
+const again = (key: string, ctx: Ctx): string => (key === YOURS && ctx.again > 0 ? '-again' : '');
 /** How far it is, of so many dots. */
 export const DOTS = 5;
 export const dots = ({ well }: Parcel): number => Math.floor((well * DOTS) / WELL);
@@ -165,8 +169,10 @@ export const metNeeds = ({ parcels: { now, kept } }: Bazaar): Need[] => [...new 
 function next(s: Bazaar, ctx: Ctx): Pick<Parcel, 'key' | 'also'> {
   const { parcels } = s;
   const some = (keys: string[]) => { const open = keys.filter((key) => PARCELS[key]!.needs.some((need) => lacks(s, need))); const all = open.length > 0 ? open : keys; return all[ctx.roll(97, all.length)]!; };
-  const rest = KEYS.filter((key) => key !== YOURS);
+  const rest = ctx.again > 0 ? [...LATER, ...KEYS] : KEYS;
   const least = Math.min(...rest.map((key) => times(parcels, key)));
+  const later = LATER.filter((key) => ctx.again > 0 && times(parcels, key) === 0);
+  if (later.length > 0) return { key: some(later), also: '' };
   if (least > 0 && times(parcels, YOURS) === 0) return { key: YOURS, also: '' };
   const key = some(rest.filter((x) => times(parcels, x) === least));
   const q = parts(PARCELS[key]!.needs[0]!)[1];
@@ -184,9 +190,10 @@ export function minds(s: Bazaar, ctx: Ctx, seconds: number, back: boolean, someb
     if (!s.eyes || ((parcels.rest -= seconds) > 0 && !back) || !(ctx.folded || s.seen >= FROM * 15) || s.sitters.length + Number(!!awake(s)) >= SEATS) return;
     const it: Parcel = { ...next(s, ctx), from: somebody(), well: 0, calm: false };
     parcels.now = it;
-    const first = ctx.first('rule', `left-${it.key}`);
+    const tale = it.key + again(it.key, ctx);
+    const first = ctx.first('rule', `left-${tale}`);
     ctx.first('sense', 'wrong');
-    if (it.also === '') tell(s, ctx, `left-${it.key}`, first ? 12 : 9, { who: it.from });
+    if (it.also === '') tell(s, ctx, `left-${tale}`, first ? 12 : 9, { who: it.from });
     else tell(s, ctx, 'left-again', 6, { who: it.from, what: whatOf(it).say, needs: sayNeeds(it) });
     if (wrong(s)) ctx.signal('uneasy');
     return;
@@ -203,17 +210,19 @@ export function minds(s: Bazaar, ctx: Ctx, seconds: number, back: boolean, someb
   Object.assign(parcels, { now: null, rest: REST });
   parcels.kept[key] = times(parcels, key) + 1;
   s.word += (1000 - s.word) >> 3;
-  ctx.first('rule', `kept-${key}`);
+  ctx.first('rule', `kept-${key}${again(key, ctx)}`);
   // The coat is in it until there is room for a coat.
   const who = key === YOURS ? 'The parcel' : somebody();
   const gift = thanks(who, key === YOURS ? 'coat' : undefined);
-  if (now.also === '') tell(s, ctx, `fetched-${key}`, key === YOURS ? 16 : 10, { who, gift });
+  if (now.also === '') tell(s, ctx, `fetched-${key}${again(key, ctx)}`, key === YOURS ? 16 : 10, { who, gift });
   else tell(s, ctx, 'fetched-again', 6, { who, what: whatOf(now).say, gift });
 }
 
 const line = (say: (d: TaleData) => string): Pick<TaleSpec, 'say'> => ({ say: [say] });
 export const parcelTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
-  ...Object.fromEntries(KEYS.flatMap((key) => [[`left-${key}`, line((d) => PARCELS[key]!.left(String(d.who)))], [`fetched-${key}`, line((d) => PARCELS[key]!.fetched(String(d.who), String(d.gift)))]])),
+  ...Object.fromEntries(Object.keys(PARCELS).flatMap((key) => [[`left-${key}`, line((d) => PARCELS[key]!.left(String(d.who)))], [`fetched-${key}`, line((d) => PARCELS[key]!.fetched(String(d.who), String(d.gift)))]])),
+  'left-yours-again': line((d) => `${d.who} has left a parcel here, and the name on it is yours. They had to ask for you in several lives, they say. It is to be kept warm, and quiet, and it is lighter than the last one.`),
+  'fetched-yours-again': line(() => 'You undo the string. It is the same coat. Somebody has worn it in the meantime, and has turned up the sleeves, and there is a button missing. You know where that is. You put the coat on, and look at the road through the buttonhole for a while.'),
   'left-again': { many: 'things left here for somebody', say: [
     (d) => `${d.who} has left something here, until it is fetched: ${d.what}. This one is particular. It wants ${d.needs}.`,
     (d) => `There is something beside your table that was not there before: ${d.what}. ${d.who} says that it is no trouble at all. It wants ${d.needs}.`,
@@ -228,4 +237,4 @@ export const parcelTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   ] },
 };
 /** How many different ones there are, for whoever tests that all of them can be kept. */
-export const PARCEL_KEYS: readonly string[] = KEYS;
+export const PARCEL_KEYS: Readonly<Record<'first' | 'later', readonly string[]>> = { first: KEYS, later: LATER };
