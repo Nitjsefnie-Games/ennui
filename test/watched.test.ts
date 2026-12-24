@@ -7,13 +7,14 @@ import { shortBy } from '../src/core/tasks.ts';
 import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { needsOf, SLATE, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
+import { needsOf, SLATE, specOf, TASKS, tasksOf, withSlate, type Tasks } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
-import { Nights } from '../src/ui/tasks.ts';
+import { atHome, owedTo, sayHome } from '../src/ui/home.ts';
+import { isOfUse, Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { Watch } from '../src/ui/watched.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
@@ -36,6 +37,7 @@ function evening(habits: readonly Habit[], task: typeof TWELVE = TWELVE): Life {
   const life = game.step({ ...base, habits: [...habits] }, { do: 'pass', to: base.now + 60, here: true, at: 'ember' });
   return { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { ...task, at: life.now, nights: 0, taken: true }, gifts: ['chalk', 'egg'], tally: null, was: null } } } };
 }
+const withTasks = (life: Life, some: Partial<Tasks>): Life => ({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, ...some } } } });
 /** Two nights with these habits, and what there is to say of the `i`th thing that was asked for. */
 function nights(habits: readonly Habit[], task: typeof TWELVE = TWELVE): { life: Life; tried: Tried[]; say(i: number, of?: readonly Tried[]): ReturnType<typeof whatDecided> } {
   const life = leaving(game, evening(habits, task), 'ember');
@@ -191,8 +193,13 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
   // The player's own slates, one after the other: on some of them stands the hand that waits for another draught.
   const root = new Part('main');
   root.root = true;
-  const page = pageOf(load('v21-asked-for-and-tried'));
+  const saved = load('v21-asked-for-and-tried');
+  const page = pageOf(saved);
   const deed = (key: string, args: Record<string, string> = {}) => { const { life } = page; page.life = game.step(life, { do: 'deed', p: TASKS, key, args }); return page.life !== life; };
+  // On the eleventh of them the hint had been followed, and three times as many matches had come of it.
+  const { tries } = tasksOf(saved)!;
+  expect(tries[10]!.say).toBe('With “Cup a hand round it, when a draught is coming”');
+  page.life = withTasks(saved, { tries: tries.toSpliced(10, 1) });
   const sheet = new Nights({ game, session: page, shown: () => 'ember', open: (_: string, body: unknown) => root.replaceChildren(body as Part), close() {}, describe: () => '', deed, edit() {}, done() {} } as unknown as ConstructorParameters<typeof Nights>[0]);
   for (const at of ['1', '9']) {
     expect(deed('back', { at })).toBe(true);
@@ -202,6 +209,36 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
     expect(root.textContent).toMatch(/Who else changes what these go by|No other habit changes/);
     expect(root.textContent).toMatch(/does something \d+ times a night/);
   }
+  expect(tasksOf(page.life)!.now!.vain).toBeUndefined();
+  // Whoever has followed it and had worse nights for it is not given it again, also once that try is forgotten.
+  page.life = saved;
+  expect(deed('back', { at: '9' })).toBe(true);
+  const look = () => { sheet.show(); while (frames.length > 0) frames.shift()!(); return root.textContent; };
+  expect(look()).not.toContain('is there for that');
+  expect(tasksOf(page.life)!.now!.vain).toEqual(['ember ember.draught']);
+  page.life = withTasks(page.life, { tries: tasksOf(page.life)!.tries.toSpliced(10, 1) });
+  expect(look()).not.toContain('is there for that');
+});
+
+test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
+  const send = card('hamlet', 'grown', []);
+  send.dos = [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: '@missed' } }];
+  const [struck, idle] = as([send, candle('fox', 'trim')], 950) as [Habit, Habit];
+  const life = evening([...as(everybody), struck, idle]);
+  const page = pageOf(life);
+  const without = (...ids: number[]) => whole(atHome(game, page, NIGHT, life.habits, withSlate(life.habits, { drafts: [], struck: ids }, life.now)));
+  const cost = without(950, 951);
+  expect(cost.lost.length).toBeGreaterThan(0);
+  expect(sayHome(game, cost)).toMatch(/^At home it costs this: .+ without it.*\.$/);
+  expect(whole(owedTo(game, page, NIGHT, { drafts: [], struck: [951, 950] }, cost))).toEqual({ id: 950 });
+  expect(sayHome(game, without(951))).toBe('At home it costs nothing.');
+});
+test('what was left is of use where something is counted or goes by turns, and nowhere else', () => {
+  const of = (p: string, key: string, d: Record<string, string | number>) => { const needs = specOf(game.pastimes, { p, key })!.needs(d); return (['chalk', 'egg'] as const).filter((x) => isOfUse(x, needs)); };
+  expect(of('ember', 'box', { n: 12 })).toEqual(['chalk']);
+  expect(of('ember', 'thirteen', { n: 13 })).toEqual(['chalk']);
+  expect(of('hamlet', 'stars', { n: 0 })).toEqual(['chalk', 'egg']);
+  expect(of('hamlet', 'stool', { n: 800 })).toEqual([]);
 });
 
 const needs = needsOf(game.pastimes, { ...TWELVE, at: 0, nights: 0 });

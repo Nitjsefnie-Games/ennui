@@ -1,0 +1,56 @@
+import type { Game } from '../core/game.ts';
+import type { Odds } from '../core/odds.ts';
+import type { Habit, Tick } from '../core/types.ts';
+import { withSlate, type Slate } from '../twists/tasks.ts';
+import { points, sayFor } from './again.ts';
+import { asTold, mindedOf, nightsSoFar, oddsBetween, tonight, type Eve, type Minded } from './odds.ts';
+import type { Session } from './session.ts';
+import { sayMuch, subjectOf, weigh } from './wish.ts';
+import { capital } from './words.ts';
+
+/** What a night that somebody asks for costs at home. The place that asks says whether it is what is wanted, and this what becomes of everything else meanwhile: by what is minded there, and never by a number that nobody would miss. */
+
+export interface AtHome {
+  odds: Odds;
+  /** What there is less of that is dear to somebody, or more of that had better never happen, the dearest first. */
+  lost: readonly Minded[];
+}
+/** The nights of this evening with these habits (`now`), against the same with those (`was`). */
+export function* atHome(game: Game, session: Session, seconds: Tick, was: readonly Habit[], now: readonly Habit[]): Generator<void, AtHome> {
+  const { life, wish } = session;
+  const eve = tonight(game, session);
+  const [a, b]: [Eve, Eve] = [{ life: eve, habits: was }, { life: eve, habits: now }];
+  const odds = asTold(life, yield* oddsBetween(game, seconds, a, b));
+  const lost = mindedOf(game, life, seconds, a, b).filter((x) => !x.good);
+  // What they want most themselves comes before what anybody would.
+  const wished = wish && weigh(game, subjectOf(wish), nightsSoFar(seconds, a, b));
+  const of = wish && `${wish.p}.${'part' in wish ? wish.part : wish.tale}`;
+  return { odds, lost: wished && wished.way < 0 ? [lost.find((x) => x.of === of) ?? { say: sayMuch(game, wished), good: false, of: of! }, ...lost.filter((x) => x.of !== of)] : lost };
+}
+
+/** So much of it is named. */
+const NAMED = 2;
+const count = (n: number): string => (n === 0 ? 'none' : String(n));
+/** It in one sentence. `other` is what the second number of each is of. */
+export function sayHome(game: Game, { odds, lost }: AtHome, other = 'without it'): string {
+  if (lost.length > 0) return `At home it costs this: ${lost.slice(0, NAMED).map(({ say, often }) => (often ? `${often.say}, ${count(often.now)}${often.there ? '' : ' a night'} and ${count(often.was)} ${other}` : say)).map((x) => x.replace(/^./, (y) => y.toLowerCase())).join('; ')}.`;
+  if (odds.torn) return 'At home some nights are better for it, and some are worse.';
+  if (odds.better === 0) return 'At home it costs nothing.';
+  const [why] = sayFor(game, odds.changes, odds.better);
+  return `At home most nights are ${odds.better > 0 ? 'better' : 'worse'} for it, by ${points(odds.by)}${why ? `: ${why}` : ''}.`;
+}
+
+/** So many of what is on a slate are looked at one by one for whose doing it is. */
+const LOOKED = 4;
+/** Which of the things on a slate the first of what is lost is owed to: with that one alone taken back it is not lost. `id` is one that was struck out, and `at` the place of one that is written there. */
+export function* owedTo(game: Game, session: Session, seconds: Tick, slate: Pick<Slate, 'drafts' | 'struck'>, { lost: [first] }: AtHome): Generator<void, { id: number } | { at: number } | undefined> {
+  const { habits, now } = session.life;
+  const all = [...slate.struck.map((id) => ({ id })), ...slate.drafts.map((_, at) => ({ at }))];
+  if (!first || all.length < 2) return first && all[0];
+  for (const x of all.slice(0, LOOKED)) {
+    const rest = { drafts: slate.drafts.filter((_, i) => !('at' in x) || i !== x.at), struck: slate.struck.filter((id) => !('id' in x) || id !== x.id) };
+    if (!(yield* atHome(game, session, seconds, habits, withSlate(habits, rest, now))).lost.some((y) => y.of === first.of)) return x;
+  }
+  return undefined;
+}
+export const sayOwed = (name: string, isStruck: boolean): string => capital(isStruck ? `what they will miss is ${name}.` : `that comes of ${name}.`);

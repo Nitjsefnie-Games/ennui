@@ -5,7 +5,8 @@ import { isMet, toldIn, type Came } from '../core/tasks.ts';
 import type { Call, Habit, Life, Need, Tick, Told } from '../core/types.ts';
 import { SLATE, TASKS, withSlate, type Slate } from '../twists/tasks.ts';
 import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type Gapped } from './decided.ts';
-import { liveOne } from './frames.ts';
+import { liveAll, liveOne, type Wanted } from './frames.ts';
+import type { Hint } from './hints.ts';
 import { isEvening } from './odds.ts';
 import type { Tried } from './tried.ts';
 import { add } from './watched.ts';
@@ -18,6 +19,13 @@ export type { Tried } from './tried.ts';
 
 /** One night with these habits, and what was in the way: see `tried.ts`. */
 export const tryNight = (game: Game, life: Life, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, `${seconds} ${livedWith(habits)}`, { what: 'tried', life, habits, seconds });
+
+/** The same evening begun in several ways, side by side where that can be done. */
+export function* tryNights(game: Game, eves: readonly Life[], habits: readonly Habit[], seconds: Tick): Generator<void, Tried[]> {
+  const all: Tried[] = [];
+  yield* liveAll(game, eves.map((life, i): Wanted<'tried'> => ({ key: `${seconds} ${livedWith(habits)}`, asked: { what: 'tried', life, habits, seconds }, then: (one) => { all[i] = one; } })));
+  return all;
+}
 
 /** What a need came to, in as few letters as can be. */
 export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evening' || need.of === 'morning' ? (n ? 'yes' : 'no') : need.of === 'time' ? String(Math.floor(n / 10)) : String(n));
@@ -52,11 +60,11 @@ export const sayStood = (need: Need, { came, last }: Pick<Tried, 'came' | 'last'
 /** What the place itself says of a night that was none, by the number that this need came to, and by what else was told in that night. */
 export type Amiss = (need: number, n: number, told: Told) => string;
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
-export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: Amiss): Way | undefined {
-  return whatDecided(game, life, needs, tried, mostMissed(needs, tried), amiss);
+export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: Amiss, isVain?: (hint: Hint) => boolean): Way | undefined {
+  return whatDecided(game, life, needs, tried, mostMissed(needs, tried), amiss, isVain);
 }
 /** The same of the `i`th need, whatever became of the others. */
-export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: Amiss): Way | undefined {
+export function whatDecided(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], i: number, amiss?: Amiss, isVain?: (hint: Hint) => boolean): Way | undefined {
   const [need, nights] = [needs[i]!, tried.filter((x) => !x.came[i]!.ok)];
   if (nights.length === 0) return undefined;
   // They are the habits that were there on those nights, by the names that they have among each other.
@@ -67,7 +75,7 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
   const perNight = (n: number) => Math.max(1, Math.round(n / nights.length));
   // It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
   const inMiddle = () => { const n = middle(nights.map((x) => x.came[i]!.n)); return { n, say: amiss?.(i, n, toldIn(nights.find((x) => x.came[i]!.n === n)!.last.story)) }; };
-  const pastOf = (name: string) => sayPast(to, name.slice(0, name.indexOf('.')), name.slice(name.indexOf('.') + 1), nights);
+  const pastOf = (name: string) => sayPast(to, name.slice(0, name.indexOf('.')), name.slice(name.indexOf('.') + 1), nights, isVain);
   switch (need.of) {
     case 'evening': return { say: 'It is so already, before you have gone.' };
     case 'morning': case 'time': {

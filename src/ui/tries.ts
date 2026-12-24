@@ -16,7 +16,7 @@ const cardsOf = ({ when, ifs, dos }: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): 
 const print = (x: HabitDraft): string => JSON.stringify([x.id, cardsOf(x)]);
 
 /** What is on the one and not on the other. Two that have the same place, or stand for the same habit, are one that was written anew. */
-function between(was: Some, now: Some): { anew: [old: HabitDraft, now: HabitDraft][]; more: HabitDraft[]; less: HabitDraft[]; struck: number[]; back: number[]; n: number } {
+export function between(was: Some, now: Some): { anew: [old: HabitDraft, now: HabitDraft][]; more: HabitDraft[]; less: HabitDraft[]; struck: number[]; back: number[]; n: number } {
   const [old, is] = [new Set(was.drafts.map(print)), new Set(now.drafts.map(print))];
   const [gone, come] = [was.drafts.filter((x) => !is.has(print(x))), now.drafts.filter((x) => !old.has(print(x)))];
   const anew = come.flatMap((x): [HabitDraft, HabitDraft][] => { const y = gone.find((z) => (x.id !== undefined ? z.id === x.id : z.id === undefined && was.drafts.indexOf(z) === now.drafts.indexOf(x))); return y ? [[y, x]] : []; });
@@ -83,7 +83,8 @@ const tellsApart = (tries: readonly Try[], needs: readonly Need[]): number[] => 
 
 /** Of how much was missing at first there may be so much left for each of the large steps, and at first it has to have been worth a step: something that is nearly there needs none. */
 const [STEPS, WORTH] = [[1 / 2, 1 / 5, 1 / 20], 0.5];
-const farOf = (came: Try['came'], needs: readonly Need[]): number => came.reduce((sum, x) => sum + shortBy(needs, x), 0) / Math.max(1, came.length);
+/** By how much what is wanted was missed on these nights. */
+export const farOf = (came: Try['came'], needs: readonly Need[]): number => came.reduce((sum, x) => sum + shortBy(needs, x), 0) / Math.max(1, came.length);
 /** How many large steps nearer to what is wanted these nights are than the first ones were. Once they are what is wanted there are none any more: that is said by itself. */
 export function stepsFrom(began: Try['came'], came: Try['came'], needs: readonly Need[]): number {
   const [first, now] = [farOf(began, needs), farOf(came, needs)];
@@ -118,6 +119,11 @@ export function triesList(tries: readonly Try[], needs: readonly Need[], now: So
     others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x)), triedOf(tries) > tries.length && h('p', { class: 'note' }, `Of ${triedOf(tries)} that were tried the best are remembered, and the last few.`)),
     // Where somebody began is worth knowing for as long as it is another place.
     !!began && began.every((x) => x.length === needs.length) && !tries.some((x) => JSON.stringify(x.came) === JSON.stringify(began)) && h('p', { class: 'try began' }, h('span', { class: 'what' }, h('b', {}, 'At first')), numbers(began)));
+}
+/** All that have been on a slate and are not on it now, nor among one's own in these words, the last of them first. Of those that were tried only for a moment while the cards were being written there are as many. */
+export function tookUp(tries: readonly Try[], now: Some, own: readonly Pick<Habit, 'when' | 'ifs' | 'dos'>[]): HabitDraft[] {
+  const seen = new Set([...now.drafts, ...own].map((x) => cardsOf(x).join()));
+  return [...tries].sort((a, b) => b.no - a.no).flatMap((x) => [...x.drafts].reverse()).filter((x) => { const key = cardsOf(x).join(); return !seen.has(key) && !!seen.add(key); });
 }
 /** The slate on which a habit stands in these words, in the place of the one that it has there or of one's own. */
 export function slateWith(slate: Slate, own: readonly Habit[], at: number | undefined, x: HabitDraft): Some {
