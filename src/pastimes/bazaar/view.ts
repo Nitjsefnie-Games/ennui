@@ -465,7 +465,7 @@ export const bazaarView: View = {
       if (c?.what === 'held' && s.gifts[0]) return [h('p', {}, h('b', {}, `${s.gifts[0].who} `), `is holding ${GOODS[s.gifts[0].kind].say} for you, and waits until there is a place for it. Press what is to go instead: that is left on the road, and somebody will bring it back in the end.`), chip('Let them hold it', false, () => choose(undefined))];
       if (c?.what === 'signs') return signing(s, host.life().ennui);
       if (c?.what === 'sale' && s.sale) return sitting(s, s.sale, host.life().ennui);
-      if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), h('div', { class: 'ways' }, chip('Take it down', false, () => act('unhang', { lot: s.nail!.lot })), chip('Leave it there', false, () => choose(undefined)))];
+      if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), h('div', { class: 'ways' }, chip('Take it down for good', false, () => act('unhang', { lot: s.nail!.lot })), chip('Leave it there', false, () => choose(undefined)))];
       if (c?.what === 'parcel' && s.parcels.now) return keeping(s, s.parcels.now);
       if (c?.what === 'alone') return alone(host.life());
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);

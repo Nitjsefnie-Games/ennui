@@ -66,7 +66,7 @@ test('the habit without which there would be more of them is named, with what it
 test('where it goes on like that without any of them, nobody is named, and that is said', () => {
   const life = having(['sweep', 'sweep']);
   expect(whose(life)).toEqual({ who: [], more: 0 });
-  expect([sayNobody(life.habits), sayNobody([{ on: false }])]).toEqual(['None of your habits is behind it.', 'It is nobody’s doing.']);
+  expect([sayNobody(life.habits), sayNobody([{ on: false }])]).toEqual(['None of your habits is behind it.', 'No habit is behind it.']);
 });
 
 test('what was won or chosen is named like a habit, with what it does', () => {
@@ -102,7 +102,9 @@ function morning(left: Life): { session: Pick<Session, 'left' | 'night'>; book: 
 const proof = (life: Life): Proof => {
   const { session, book } = morning(life);
   const found = whole(proofOf(game, session, book, { p: 'inn', kinds: ['inn.plate'] }, life.habits));
-  expect(whole(proofOf(game, session, book, { p: 'inn', kinds: ['inn.plate'] }, []))).toBe(found);
+  expect(whole(proofOf(game, session, book, { p: 'inn', kinds: ['inn.plate'] }, life.habits))).toBe(found);
+  // Of something else that went wrong nothing is known by that.
+  expect(whole(proofOf(game, session, book, { p: 'inn', kinds: ['inn.cup'] }, life.habits))).toEqual({ was: 0, without: 0 });
   return found;
 };
 
@@ -121,7 +123,21 @@ test('a habit is blamed for what there would have been less of without it, and n
   expect(ask('carry').by?.h?.name).toBe('carry');
   const none = ask('sweep');
   expect(none.by).toBeUndefined();
-  expect(sayProven('“X”', none)).toBe('No habit of yours did that: without “X”, which was there, it would have been much the same.');
-  expect(sayProven('“X”', { was: 55, without: 70 })).toBe('No habit of yours did that: without “X”, which was there, it would have been 70 times.');
+  expect(sayProven('“X”', none)).toBe('“X” was there, and is not to blame: it is much the same without it.');
+  expect(sayProven('“X”', { was: 55, without: 70 })).toBe('“X” was there, and is not to blame: 70 times without it, and not 55.');
   expect(sayProven('“X”', { by: { h: session('carry').habits[0]! }, was: 9, without: 0 })).toBe('“X” did that: none of it without it, and not 9.');
+  // Whoever has only been asked about with others is asked about alone as soon as that is wanted.
+  const { session: x, book } = morning(session('carry'));
+  const about = (habits: Life['habits']) => whole(proofOf(plain, x, book, { p: 'inn', kinds: ['inn.plate'] }, habits)).by?.h?.name;
+  expect([about([]), about(x.left!.habits)]).toEqual([undefined, 'carry']);
+  // What there would have been less of on that night alone is neither blamed on it nor said to be the same without it.
+  expect(sayProven('“X”', { was: 1, without: 0, once: true })).toBe('“X” was there. That night there would have been none without it, and not 1, but on other nights that is not so.');
+});
+
+test('several habits that each do a little are found together', () => {
+  const life = having(['send', 'send', 'sweep']);
+  const { who, more } = whose(life);
+  expect(who.length).toBeGreaterThan(0);
+  expect(who.map((y) => y.h!.name)).toContain('send');
+  expect(more).toBeGreaterThanOrEqual(0.5);
 });

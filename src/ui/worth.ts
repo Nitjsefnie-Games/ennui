@@ -86,8 +86,8 @@ export interface Book {
   undone?: Night;
   /** Whose doing the worst of it was, where many had a hand in that. */
   doer?: Doer;
-  /** Whether the worst of it was the doing of whoever was there, or of something that the player has won or chosen. */
-  proof?: Proof;
+  /** Whose doing something that went wrong was, by what it was and who was asked about: a night can be told in more than one way, and a habit be another one since. */
+  proofs?: Map<string, Proof>;
   /** Who did most for how many there are, or that nobody did. */
   hand?: Hand | null;
   /** What the player's own hands had arranged, whatever matters most first. */

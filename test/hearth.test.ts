@@ -114,7 +114,7 @@ test('what they have been told, and live by, can be tried without', () => {
   s.hunger.why = 'mouths';
   Object.assign(s.without, { who: 'all', hand: true });
   const [why, thin] = hamlet.chosen!(s);
-  expect([why!.say, thin!.say]).toEqual(['what you told them, that there were too many of them', 'the thin soup that you told them to have']);
+  expect([why!.say, thin!.say]).toEqual(['what you told them, that there were too many of them', 'what you told them, that everybody goes without a little']);
   why!.without(s);
   expect(hamlet.chosen!(s).map((x) => x.key)).toEqual(['thin']);
   thin!.without(s);

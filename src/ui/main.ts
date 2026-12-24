@@ -1520,14 +1520,14 @@ function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, ba
   const whose = shared || (mine && m.vain === undefined && !!t && !holds) ? lateFold('The page looks for whose doing that was.', 'whose two', list) : undefined;
   const prove = whose && { habits: shared ? [] : [mine!], cleared: false, found(proof: Proof): boolean {
     const { h: by, c } = proof.by ?? {};
-    prove!.cleared = !by && !shared;
+    prove!.cleared = !proof.by && !proof.once && !shared;
     // Where many had a hand in it, and nothing that was won or chosen did it, it is asked which of them did most.
     if (!c && shared) return false;
     whose.tell(`${quoted(sayProven(c ? c.say : name, proof))}${by && since ? ' You have done something about it since.' : ''}`, true);
-    list.replaceChildren(...(c ? [h('p', {}, c.does)] : [h('ul', {}, h('li', {}, wayIn(name, () => edit(x, card, back, back))))]));
-    if (!c) return false;
     // It may have been taken down since, or something else hangs there.
-    const there = game.pastimes.get(m.p)!.chosen!(life.pastimes[m.p]!.s).some((y) => y.key === c.key);
+    const there = !!c && !!game.pastimes.get(m.p)!.chosen?.(life.pastimes[m.p]!.s).some((y) => y.key === c.key);
+    list.replaceChildren(...(c ? [h('p', {}, c.does, ...(there && c.at ? [' ', wayIn('Look at it.', () => leaveFor(m.p, c.at))] : []))] : [h('ul', {}, h('li', {}, wayIn(name, () => edit(x, card, back, back))))]));
+    if (!c) return false;
     if (there && c.at) thing.tell([`${capital(c.say)}: ${c.does}`, `It is ${c.say}.`], 'look at it', () => leaveFor(m.p, c.at));
     else thing.none(there ? c.does : 'It is not there any more.');
     return true;

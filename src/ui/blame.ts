@@ -16,6 +16,8 @@ export interface Proof {
   /** How often it was, and how often it would have been without that one, or without the habit that was there. */
   was: number;
   without: number;
+  /** There would have been less of it that night without the habit that was there, and on other nights that is not so. */
+  once?: true;
 }
 
 /** On so many nights with other chances it has to be so as well. */
@@ -23,7 +25,9 @@ const OTHERS = 3;
 
 /** Lives the night without each thing that was won or chosen, and without each of these habits. */
 export function* proofOf(game: Game, session: Pick<Session, 'left' | 'night'>, book: Book, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>, habits: readonly Habit[]): Generator<void, Proof> {
-  if (book.proof) return book.proof;
+  const key = JSON.stringify([p, kinds, habits.map((x) => x.id)]);
+  const known = (book.proofs ??= new Map()).get(key);
+  if (known) return known;
   const [left, to] = [session.left!, session.night()!.to];
   const often = ({ counts }: Pick<Night, 'counts'>) => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
   const was = often(book.was!);
@@ -35,23 +39,31 @@ export function* proofOf(game: Game, session: Pick<Session, 'left' | 'night'>, b
     return often(next.value);
   }
   const chosen = left.pastimes[p] ? game.pastimes.get(p)!.chosen?.(left.pastimes[p].s) ?? [] : [];
-  let [most, last]: [Proof | undefined, number] = [undefined, was];
+  let [most, last, once]: [Proof | undefined, number, boolean] = [undefined, was, false];
   for (const x of [...chosen.map((c): Suspect => ({ c })), ...habits.map((h): Suspect => ({ h }))]) {
     const life = spared(left, p, [x]);
     // Of a habit the night is known already where anybody has asked what it would be without it.
     const n = x.h ? often((yield* nightsOf(game, left, to, [life.habits], book.was))[0]!) : yield* live(life);
     if (x.h) last = n;
     if (!isDoing(was, n) || (most && most.without <= n)) continue;
-    let so = true;
-    for (let i = 1; i <= OTHERS && so; i++) so = (yield* live(withChances(life, i))) < (asItIs[i] ??= yield* live(withChances(left, i)));
-    if (so) most = { by: x, was, without: n };
+    // What happens once in a night may not happen at all in another, with or without.
+    let [so, less] = [true, false];
+    for (let i = 1; i <= OTHERS && so; i++) {
+      const [a, b] = [(asItIs[i] ??= yield* live(withChances(left, i))), yield* live(withChances(life, i))];
+      [so, less] = [b <= a, less || b < a];
+    }
+    if (so && less) most = { by: x, was, without: n };
+    else if (x.h) once = true;
   }
-  return (book.proof = most ?? { was, without: last });
+  const found = most ?? { was, without: last, ...(once && { once: true as const }) };
+  book.proofs.set(key, found);
+  return found;
 }
 
 const often = (n: number): string => (n === 0 ? 'none of it' : times(n));
 /** `name` is the one that is behind it, or the habit that was there last: “the wheelbarrow over your table”. */
-export function sayProven(name: string, { by, was, without }: Proof): string {
+export function sayProven(name: string, { by, was, without, once }: Proof): string {
   if (by) return `${by.c ? `That comes of ${name}` : `${name} did that`}: ${often(without)} without it, and not ${was}.`;
-  return `No habit of yours did that: without ${name}, which was there, it would have been ${without > was && isDoing(without, was) ? times(without) : 'much the same'}.`;
+  if (once) return `${name} was there. That night there would have been ${without === 0 ? 'none' : without} without it, and not ${was}, but on other nights that is not so.`;
+  return `${name} was there, and is not to blame: ${without > was && isDoing(without, was) ? `${times(without)} without it, and not ${was}` : 'it is much the same without it'}.`;
 }
