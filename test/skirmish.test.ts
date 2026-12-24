@@ -838,6 +838,32 @@ test('what a hand has worked out stands for the visit that it was worked out for
   expect(undone).toBeGreaterThan(2);
 });
 
+test('what a hand has worked out for those who are there stands also where they have come in a new way, and nobody hurries those who read their cards', () => {
+  let stood = 0;
+  const start = its(LONG);
+  for (const banner of bands()) for (const other of bands()) {
+    if (other === banner) continue;
+    // They stand as others did the last time. Nobody has seen that of them.
+    const life = but(before(start, banner), (s) => {
+      clanOf(s, banner)!.line = structuredClone(clanOf(s, other)!.past!.theirs);
+      s.taken = {};
+      Object.assign(s, { phase: 'edge', until: start.now + 50, rang: start.now, noticed: true });
+    });
+    const there = { ...lastOf(of(life))!, theirs: clanOf(of(life), banner)!.line, taken: {} };
+    const seats = of(life).people.map((_, i) => `s${i}`);
+    const done = seats.flatMap((who) => [3, 4, 5].flatMap((y) => [0, 1, 2, 3, 4].map((x) => ({ who, to: `c${x}${y}` })))).filter(({ to }) => to !== 'c25')
+      .map((args) => game.step(life, { do: 'deed', p: 'skirmish', key: 'place', args })).find((l) => l !== life && against(of(l), there) && !against(of(l), clanOf(of(l), banner)!.past!));
+    if (!done) continue;
+    stood += 1;
+    // Half a minute later the habit is asked, and they are still there to be looked at.
+    expect(of(pass(done, 40)).phase).toBe('edge');
+    const after = visit(done);
+    expect(lastOf(of(after))!.ours).toEqual(of(done).line);
+    expect(lastOf(of(after))!.result.held).toBe(true);
+  }
+  expect(stood).toBeGreaterThan(1);
+});
+
 test('what a hand has worked out is not lost because somebody comes up to help', () => {
   // Two raids and three minutes later the next of them joins, on the very visit that a hand has prepared for.
   const lost = raid(raid(game.begin(1)));
