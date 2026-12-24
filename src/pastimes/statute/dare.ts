@@ -1,5 +1,5 @@
 import { mix } from '../../core/rand.ts';
-import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { from, has, yes } from '../tongue.ts';
 import { roomFor } from './head.ts';
@@ -207,6 +207,8 @@ function over(s: Statute, rest: number) {
 }
 /** Whoever owes you a favour and could do it now: nobody does one for themselves. */
 export const owing = (s: Statute): string | undefined => { const q = s.sides.open; return q?.mine && !q.asked && !q.put && q.help?.x !== q.mine ? s.dares.owes.find((name) => name !== q.a.who && name !== q.b.who) : undefined; };
+/** Whether this one owes you a favour yet. */
+const stillOwes = ({ dares }: Statute, { who }: TaleData): boolean => [...dares.owes, ...dares.large].includes(String(who));
 /** Whether anybody will ever wait for a favour again: once every two of them have what they wanted, both of them and for good, nobody does. */
 export const useful = (s: Statute): boolean => Object.keys(QUARRELS).some((key) => s.sides.ends[key]?.how !== 'both');
 /** Whoever could sit between the two for you: both have to have got something already, or nobody would believe that they mean it. */
@@ -439,7 +441,7 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `That was three. ${d.who} was carried round the board, twice, and set down where it had begun. Since then nobody minds ${d.act}.${d.gone ? ` They have had enough of ${d.gone}, for that.` : ''}`,
     (d) => `${d.who} has won, and would like it to be remembered. It is to be ${d.act}: nobody minds that from today.${d.gone ? ` It has been put where ${d.gone} was, and one does not do that any more.` : ''}`,
   ] },
-  'favour-back': { many: 'people who would have liked to be rid of a favour', stays: (s) => s.dares.owes.length + s.dares.large.length > 0, help: (s) => (s.dares.owes.length + s.dares.large.length > 0 ? '' : undefined), say: [
+  'favour-back': { many: 'people who would have liked to be rid of a favour', stays: (s) => s.dares.owes.length + s.dares.large.length > 0, so: stillOwes, help: (s, d) => (stillOwes(s, d) ? '' : undefined), say: [
     (d) => `${d.who} still owes you a favour, and has not slept. Is there really nothing?${d.name ? ` There is ${d.name}, for one.` : ''}`,
     has('name', (d) => `“It is about the favour,” says ${d.who}, who has been standing by the board since early. “I could have a word with ${d.name}. I have several.”`),
     has('name', (d) => `${d.who} would like to be rid of that favour, and has been looking at ${d.name} all morning, and then at you.`),

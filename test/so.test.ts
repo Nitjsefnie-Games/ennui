@@ -6,6 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Tale, TaleData } from '../src/core/types.ts';
 import { CRAFT_SAY, crafts, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { asksItself } from '../src/pastimes/tongue.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { isOver } from '../src/ui/large.ts';
@@ -34,7 +35,7 @@ test('whatever says something that can be over by the time it is said is asked w
     PASSING.forEach((x, i) => {
       if (!x.test(said)) return;
       met[i]! += 1;
-      if (!stays && !so && !help && !FIGURE.includes(`${spec.id}.${kind}`)) without.push(`${spec.id}.${kind}: ${x.exec(said)![0]}`);
+      if (!asksItself({ stays, so, help }) && !FIGURE.includes(`${spec.id}.${kind}`)) without.push(`${spec.id}.${kind}: ${x.exec(said)![0]}`);
     });
   }
   expect(without.join("\n")).toBe("");

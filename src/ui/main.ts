@@ -43,7 +43,7 @@ import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
-import { AT_ONCE, enough, isOver as isNoMore, LARGE, nextOf, Spoken, Stack, Standing } from './large.ts';
+import { AT_ONCE, enough, isLate, isOver as isNoMore, isStale, LARGE, nextOf, Spoken, Stack, Standing } from './large.ts';
 import { lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
@@ -851,6 +851,8 @@ function isPast(t: Tale): boolean {
 function tellUnread() {
   waiting.push(...session.theirs.unread.filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
 }
+/** Whether it has waited for so long that it is no news any more. What came of something that they had set going they hear of whenever that is. */
+const isGone = (t: Tale): boolean => !session.theirs.of(t)?.out && isStale(session.life.now - t.at, game.pastimes.get(t.p)!.tales[t.kind]!, stays(t));
 /** Whether what the lines on the page say is so still, for those of which that can change, and until when each has had the time that it takes to read. */
 const truths = new WeakMap<Element, { so(): boolean; until: number }>();
 /** When a hand has last done something: what it has seen to is gone at once. */
@@ -880,7 +882,7 @@ function speak() {
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
   // What is not so any more is not said, and what nobody can do anything about any more is no news on another page.
-  const isOld = (t: Tale) => isPast(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
+  const isOld = (t: Tale) => isPast(t) || isGone(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => {
     // What is not so any more, or has been seen to, is no loss.
     if (!isPast(t) && isOld(t) && !helpOf(t)) missed.add(t);
@@ -909,30 +911,48 @@ function speak() {
   const theirs = session.theirs.of(tale);
   const by = (theirs?.by !== undefined || tale.p === RIGHT) && session.life.habits.find((x) => x.id === (theirs?.by ?? tale.h));
   // Whom they have to do with themselves nobody introduces to them.
-  const as = heardOf.fresh(tale, game.pastimes.get(tale.p)!.tales[tale.kind]!, inWords) ?? (answers.has(tale) ? tale : undefined);
-  // Whoever has heard that in these words this evening knows it. Only a press has an answer each time.
+  const spec = game.pastimes.get(tale.p)!.tales[tale.kind]!;
+  const written = heardOf.comes(tale, spec, inWords);
+  const as = written !== undefined ? (tale.w >= GRAVE ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? (answers.has(tale) && tale.p !== 'foretold' ? tale : undefined);
+  // Whoever has heard that in these words this evening knows it. Only a press has an answer each time, and what is crossed out is none that has to be said.
   if (!as) return session.theirs.reads(tale);
-  const plain = tellers.aloud(tale, theirs ? inWords(as) : sayHere(as));
+  const plain = written ?? tellers.aloud(tale, theirs ? inWords(as) : sayHere(as));
   const told = byName(tale, plain);
   const more = by && tale.p !== RIGHT ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
   const text = told && more ? `${told} ${more}` : told;
   if (!text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text)) return;
-  heardOf.says(as, inWords, session.life.now);
+  heardOf.says(tale, inWords, session.life.now, as);
   missed.reads(tale);
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
   const [mine, leads] = [earned.has(tale), !here(tale) && helpOf(tale)];
-  const [long, of] = [readingTime(text.length, mine, tale.w), no > 0 && h('small', { 'data-of': tale.p }, `${name}: `)];
-  const ask = theirs?.want !== undefined ? () => leadTo(tale.p, theirs.want!) : by ? () => edit(by, -1, () => sheet.close())
-    : leads ? () => goTo(tale.p, helpAt(tale)) : tale.p === 'foretold' ? () => showForetold() : matterFor(session, tale) ? () => askAbout(tale) : ofHabit(tale, plain);
+  const age = session.life.now - tale.at;
+  // Whose place it is goes without saying there, and that it was a while ago does not.
+  const of = h('span', {}, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), isLate(age, spec) && h('small', {}, `${sayTime(age)} ago: `));
+  const long = readingTime(text.length, mine, tale.w);
+  const ask = tale.p === 'foretold' ? undefined : theirs?.want !== undefined ? () => leadTo(tale.p, theirs.want!) : by ? () => edit(by, -1, () => sheet.close())
+    : leads ? () => goTo(tale.p, helpAt(tale)) : matterFor(session, tale) ? () => askAbout(tale) : ofHabit(tale, plain);
   if (stays(tale)) stand(text, of, ask || undefined, tale);
   else aloud(text, long, of, ask || undefined, mine, answers.has(tale) ? undefined : tale);
+  if (tale.p === 'foretold') crossesOut(voice.lastElementChild as HTMLElement, String(as.d.text), tale.kind === 'crossed');
   const want = theirs?.want;
   truths.set(voice.lastElementChild!, { until: performance.now() + long, so: () => !isPast(tale) && !(helpable.has(tale) && helpAt(tale) === undefined) && (want === undefined || wantsOf(tale.p, session.life.pastimes[tale.p]?.s).all.some((x) => x.key === want)) });
   // It takes the place of the next thing that would have been said of another page, or there would be more to read.
   if (leads) lastSaid += SILENT;
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
+}
+/** What does not happen any more is struck out in the line that says so, and whoever has never asked who writes all that, and who crosses it out, is led there from it. */
+function crossesOut(line: HTMLElement, words: string, isOut: boolean) {
+  const all = quoted(`“${words}”`);
+  const text = [...line.childNodes].find((x) => x instanceof Text && x.data.includes(all)) as Text | undefined;
+  if (text && isOut) {
+    const out = text.splitText(text.data.indexOf(all));
+    out.splitText(all.length);
+    out.replaceWith(h('s', {}, all));
+  }
+  if (!session.said.foretold) line.append(' ', h('button', { class: 'ask', onclick: () => showForetold() }, isOut ? 'Who crosses things out?' : 'Who writes that?'));
+  fitVoice();
 }
 /** A line that speaks of a habit, and does not say which, leads to it. */
 function ofHabit({ h: id }: Tale, text: string): (() => void) | undefined {
@@ -1001,7 +1021,7 @@ function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefi
   const el = aloud(text, long, of, ask || away() ? () => goes() : undefined);
   el.classList.add('large');
   if (!el.querySelector('.ask')) el.addEventListener('click', goes);
-  lines.puts({ tale, el, text, of, ask: ask ?? (away() ? () => goTo(tale!.p) : undefined), long, stands: new Standing(performance.now(), long) });
+  lines.puts({ tale, el, text, of, ask: ask ?? (away() ? () => goTo(tale!.p) : undefined), long, stands: new Standing(performance.now(), long, seen.ms) });
   fitVoice();
 }
 /** For how long it could be seen. */
@@ -1975,6 +1995,7 @@ function showForetold() {
   const { life } = session;
   const s = foretoldOf(life);
   if (!s) return;
+  session.saying('foretold');
   const ill = 'signal:foretold.ill' in life.firsts || 'signal:foretold.ill' in life.known;
   open('Written before it happens', h('div', {},
     h('p', {}, 'In this life the Chronicle writes down what it will have to tell within the next minute, if nobody does anything. Mostly it is right.'),

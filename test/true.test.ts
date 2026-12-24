@@ -8,9 +8,11 @@ import { GOODS, QUALITIES, QUALITY_IS } from '../src/pastimes/bazaar/goods.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { about } from '../src/pastimes/bazaar/view.ts';
 import { lately, takenAway } from '../src/pastimes/hamlet/moved.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { answers, PLACE_SAY, season, TRAITS, twinOf, type Dead, type Hamlet, type Person, type Trait } from '../src/pastimes/hamlet/rules.ts';
 import { is, was } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import type { Statute } from '../src/pastimes/statute/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayTook } from '../src/ui/took.ts';
@@ -307,4 +309,67 @@ test('the cat is only said to lie where it lies, and to look at what is there', 
   bazaar.table[0] = { kind: 'fish', since: 0 };
   expect(all('bazaar', bazaar)).toMatch(/fish/);
   for (const { id, no } of pastimes) if (no > 0 && life.pastimes[id]) expect(all(id, life.pastimes[id].s), id).toMatch(/^It /);
+});
+
+test('whoever is named in a line is what it says for as long as it waits, and no tale has to ask for that', () => {
+  const start = undone().life;
+  const s = village(start);
+  const p = s.people.find((x) => x.trait !== 'goat' && x.name !== s.soul)!;
+  const named: Tale = { at: 0, p: 'hamlet', kind: 'found-feasts', d: { who: p.name, whom: `${p.id}` }, w: 16, h: 0, card: 0 };
+  expect(over(start, named)).toBe(false);
+  // Once they have died it is not said, also when somebody else has been given the name.
+  const gone = structuredClone(start);
+  village(gone).people = village(gone).people.filter((x) => x.id !== p.id);
+  expect(over(gone, named)).toBe(true);
+  village(gone).people.push({ ...structuredClone(p), id: 9999 });
+  expect(over(gone, named)).toBe(true);
+  // One from before that was written down is said as it was.
+  expect(over(gone, { ...named, d: { who: p.name } })).toBe(false);
+  // That somebody is dead is news for some days, and until somebody has been told about them.
+  let life: Life = { ...saved(), habits: [] };
+  const old = village(life).people.find((x) => x.trait !== 'goat' && x.name !== village(life).soul && x.at !== 'edge')!;
+  Object.assign(old, { till: village(life).day, kept: false, knows: 0 });
+  Object.assign(village(life), { word: { who: 0, given: false, till: village(life).day + 99 }, choice: '', waits: '', holder: 0, grace: 0 });
+  life = passes(life);
+  const died = life.lately.findLast((t) => t.d.who === old.name && /died|yours/.test(t.kind))!;
+  expect(String(died.d.whom)).toMatch(new RegExp(`-${old.id}\\b`));
+  expect(over(life, { ...died, d: { ...died.d, whom: `-${old.id}` } })).toBe(false);
+  const later = structuredClone(life);
+  village(later).day += 13;
+  expect(over(later, died)).toBe(true);
+  const told = structuredClone(life);
+  village(told).dead.find((d) => d.id === old.id)!.told = village(told).day;
+  expect(over(told, died)).toBe(true);
+});
+
+test('what has died is said after what is new today, and only for as long as it takes to read', () => {
+  const { life, who } = undone();
+  const s = village(life);
+  s.losses = [{ who: 'Isolde', trait: 'gentle', how: 'died at the School', of: 'Una', read: 0 }];
+  s.just.died = [{ who: 'Osk', at: 'at the Wood' }];
+  s.just.moved.push({ who: s.people.find((p) => p.at === 'field' && !p.kept && p.name !== who)?.name ?? '', to: 'field' });
+  const said = lately(s, false);
+  expect(said.indexOf('Osk died')).toBe(0);
+  expect(said.indexOf('Osk died')).toBeLessThan(said.indexOf('Isolde has died at the School'));
+  let on: Life = { ...life, habits: [] };
+  Object.assign(village(on), { choice: '', waits: '', grain: 3000 });
+  for (let i = 0; i < 3; i++) on = passes(on);
+  expect(village(on).losses.filter((x) => x.who === 'Isolde')).toEqual([]);
+});
+
+test('a favour, a letter and the end of money are spoken of as they are', () => {
+  const life = saved('v13-pastime-6');
+  const t = (p: string, kind: string, d: Tale['d']): Tale => ({ at: 0, p, kind, d, w: 12, h: 0, card: 0 });
+  const { dares } = life.pastimes.statute!.s as Statute;
+  dares.owes = ['Hob'];
+  expect(['Hob', 'Kit'].map((who) => over(life, t('statute', 'favour-back', { who })))).toEqual([false, true]);
+  const lit = saved();
+  const { post } = lit.pastimes.ember!.s as Ember;
+  Object.assign(post, { read: true, open: 1, asked: '' });
+  expect(over(lit, t('ember', 'letter-open', {}))).toBe(false);
+  post.asked = 'matches';
+  expect(over(lit, t('ember', 'letter-open', {}))).toBe(true);
+  const bust = (n: string) => sayTale(t('bazaar', 'bust-none', { n }), game.pastimes);
+  expect(bust('no')).toMatch(/You did not have any/);
+  expect(bust('one')).toMatch(/You have one/);
 });

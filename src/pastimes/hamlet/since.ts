@@ -124,8 +124,8 @@ export interface Loss {
   /** Days for which the page has said so by now. */
   read: number;
 }
-/** For so many days it stands on the page, not counting those on which something else has to be said there first. */
-const READ = 6;
+/** For so many days it stands on the page, not counting those on which something else has to be said there first: twice as long as it takes to read. */
+const READ = 2;
 /** So many are remembered, the last of them. */
 const KEPT = 6;
 export function loses(s: Hamlet, loss: Omit<Loss, 'read'>): void {

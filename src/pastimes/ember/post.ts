@@ -167,7 +167,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     : 'Something has been pushed under your door. It is a letter, in the same hand as the one in your box that you have never opened. The ink is still wet. One would have to read the old one first.')] },
   'letter-kept': { say: [() => 'You have put it on the table, against the candle, where you cannot help seeing it. You will open it. You have said so aloud.'] },
   'letter-left': { say: [(d) => (d.burnt ? 'You have laid it face down. You know how the last one ended that you did not open.' : 'You have laid it face down. That makes two that you have not opened.')] },
-  'letter-open': { say: [(d) => (d.burnt
+  'letter-open': { so: answerable, say: [(d) => (d.burnt
     ? 'You know what the old one said. Under that somebody has written, only just now: “They had none here. I am trying the next place. Do we need anything else?” There is room below it for an answer.'
     : 'The old one says: “I have only gone to get matches.” That is all of it, and it is three hundred years old. The new one says: “They had none here. I am trying the next place. Do we need anything else?” There is room below that for an answer.')] },
   written: { say: [

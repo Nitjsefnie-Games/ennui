@@ -27,6 +27,7 @@ export function lately(s: Hamlet, folded: boolean, some: (all: readonly string[]
   const others = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
   const to = [...new Set(others.map((m) => m.to))].map((x) => `${some(others.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`);
   // Whoever is spoken of as somebody the player knew is not counted among the others.
-  return [lost, ...s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`,
+  // What is new today comes first: they have been gone for longer.
+  return [...s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`, lost,
     ...away.map(({ p, from, to: there }, i) => { const [put, how] = [`You had put ${p.name} at ${PLACE_SAY[from]}`, by(p)]; return leads && i === away.length - 1 ? `${put}.` : how ? `${put}. ${how}` : `${put}, and a habit has moved them to ${PLACE_SAY[there]}.`; })].filter(Boolean).join(' ');
 }
