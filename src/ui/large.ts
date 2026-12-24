@@ -32,6 +32,18 @@ export class Standing {
   get rested(): boolean { return this.#seen >= this.#long; }
 }
 
+/** So many small things wait to be said at once. */
+const FEW = 3;
+/** What of all this goes on waiting to be said: whatever `stays` until it has been read, however much that is, and of the rest the few that are `worth` most. */
+export function enough<T>(waiting: readonly T[], stays: (t: T) => boolean, worth: (t: T) => number): T[] {
+  const all = [...waiting];
+  for (;;) {
+    const small = all.filter((t) => !stays(t));
+    if (small.length <= FEW) return all;
+    all.splice(all.indexOf(small.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
+  }
+}
+
 /**
  * Which of these is said next, by `turn`, the least first, and what is not said any more after it: of one place what happened first is told first. What is `due` is said in any case, and so before whatever came
  * after it; the rest is left out once something later has been told.

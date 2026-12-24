@@ -5,7 +5,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { LARGE, nextOf, Standing } from '../src/ui/large.ts';
+import { enough, LARGE, nextOf, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -71,6 +71,15 @@ test('of one place what happened first is told first, and what is not worth wait
   expect([next.kind, kinds(rest)]).toEqual(['now', ['later']]);
   expect(nextOf([tale('later', 20)], () => Infinity, () => true)).toBeUndefined();
   expect(nextOf([], () => 0, () => true)).toBeUndefined();
+});
+
+test('however many large things wait to be read, small ones are still told beside them, and only the least of those are left out', () => {
+  const large = Array.from({ length: 6 }, (_, i) => tale(`large${i}`, LARGE));
+  const small = [tale('dies', 5), tale('born', 4), tale('talk', 2), tale('coughs', 3)];
+  const left = enough([...large, ...small], (t) => t.w >= LARGE, (t) => t.w);
+  expect(kinds(left)).toEqual([...kinds(large), 'dies', 'born', 'coughs']);
+  // While one of the large ones stands there the others have no turn.
+  expect(nextOf(left, (t) => (t.w >= LARGE ? Infinity : -t.w), (t) => t.w >= 12)!.next.kind).toBe('dies');
 });
 
 test('what has been answered is not asked any more', () => {
