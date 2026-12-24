@@ -22,7 +22,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Skirmish>>> = {
     ],
     well: () => 'Nobody has blown it out. Somebody came close to it more than once, with a great deal of breath, and has had to take it home again. Yours have not laughed. They have only asked whether there was anything else.',
     amiss: [
-      (_, came) => `It was blown out by a visitor${came === 1 ? ' once' : `, ${came} times`}. They were very pleased, and one of them has bowed.`,
+      (_, came) => `Somebody got through ${came === 1 ? 'once' : `${came} times`}, and ${came === 1 ? 'there it was, burning' : 'each time there it was, burning'}. They were very pleased, and one of them has bowed.`,
       (_, came) => `Nobody could blow it out, as there was nothing to blow out. It was light for ${Math.round(came / 10)} of a hundred hours. In the others they have all been sitting there together, yours and theirs, and nobody knew who was who.`,
       () => 'Nobody has blown it out. In the morning it was dark all the same, and now each of them says that it was not them, and for once that is true.',
     ],

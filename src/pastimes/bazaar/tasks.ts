@@ -4,6 +4,8 @@ import type { Bazaar } from './rules.ts';
 
 /** What a wedding takes, all of it on the table at the same time, the first time that somebody asks and the next. Each comes by now and then, and whatever gives away the one gives away the others as well. */
 const WEDDING: readonly (readonly Kind[])[] = [['ring', 'flowers'], ['ring', 'flowers', 'cake']];
+/** For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come. With whatever they will take for everybody it is 200 to 400 and 20 of them, and by calling on it only for those who are about to give up 200 to 600 and 70. */
+const [ONCE, LET_DOWN] = [700, 90];
 const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${kind}`, op, v: 1 }) as const;
 
 /** Nights that somebody on the road asks for. */
@@ -29,5 +31,21 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
       () => 'There was a ring in the morning, and there were flowers, and no cake. The mothers have had nothing to put in their mouths, and so they have talked.',
     ],
     stays: (times) => ({ p: 'bazaar', say: times > 1 ? 'Under the table two names have been scratched into the wood, and beside them two more, and round all four of them a cake.' : 'Under the table two names have been scratched into the wood, with something round them that is a heart, or a cheese.' }),
+  },
+  /** Whoever swaps with everybody has five hens, and whoever swaps nothing has five things and nobody who is glad. Each has its number, and one falls as the other rises. */
+  drawn: {
+    asks: (s, done, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) && done < 1 ? { n: 0 } : undefined),
+    called: () => 'a night on which nothing lies on the table twice',
+    say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
+    needs: () => [
+      { say: `nothing on the table twice for ${ONCE / 10} of a hundred hours at least`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: ONCE },
+      { say: `people who left with what they came with, ${LET_DOWN} at most`, of: 'tale', name: 'bazaar.left', most: LET_DOWN },
+    ],
+    well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',
+    amiss: [
+      (_, came) => `Nothing lay there twice for ${Math.round(came / 10)} of a hundred hours. In the others it did, and they had to draw it. They have got very good at eggs.`,
+      (_, came) => `${came} people have come by, asked for something, and gone home with what they had brought. They are all in the drawing. Seen from behind.`,
+    ],
+    stays: () => ({ p: 'bazaar', say: 'On the back of the sign for the road hangs a drawing of your table, with one of everything on it. In one corner there is a thumb. It is not yours.' }),
   },
 };
