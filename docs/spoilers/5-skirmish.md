@@ -56,7 +56,30 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **They remember** how their last visit ended, and say so, and what they hold of yours comes along in what is told: the soup wanted salt, the goat has told them where everything is. Whoever ended up in the candle
   last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
 - **Two banners at once.** Once the story is over, and the last visit came to nothing, two known bands come as one, every five visits at the most, for whoever looks at the page: up to six of them, one of each in turn, as they stand by now. Of all pairs it is the one against which about six of a hundred
-  line-ups thrown together are enough, and never one that the present line-up keeps out. Whoever has a shoe to throw has the other band before them. Two of three such visits can be answered by one other word or place, and about one change in twenty-five does it. As the bands learn, no two are the same. Those who got in come again just so.
+  line-ups thrown together are enough, and never one that the present line-up keeps out: those who would be kept out come a little otherwise. Whoever has a shoe to throw has the other band before them. Two of three such visits can be answered by one other word or place, and about one change in twenty-five does it. As the bands learn, no two are the same. Those who got in come again just so.
+- **What two of them leave** (`keeps.ts`). Two bands that came as one and were sent home leave something that neither alone would have: ten pairs, ten things, each made of both banners and with one rule of its own. Pairs that have left nothing yet come first.
+  A thing is put on the cloth like one of yours, by a hand or by a habit (*when they are at the edge of the light, if their banner is a boot, put the doormat right before the candle*), and is told nothing. There is room for one at a time, and a night that is called leaves it where it is.
+
+    | the two | what they leave | its rule |
+    |---|---|---|
+    | onion, boot | a boot with an onion planted in it | nobody gets past it, and no shoe does |
+    | onion, ladle | a pot of onion soup | whoever stands beside it stops for two helpings, yours as well |
+    | onion, goose | a roast, which is no relation | whoever of theirs comes within two steps of it goes there first |
+    | onion, pillow | a doll | they take it for one of yours, until it has been knocked over |
+    | boot, ladle | a bell | it rings when somebody walks into it or hits it with a shoe, and all of yours who lie there get up; a card can ask whether it has |
+    | boot, goose | a shoelace | it goes across a whole row, and everybody falls over it once, yours as well |
+    | boot, pillow | a doormat with “Goodbye” on it | whoever steps on it wipes their feet, and whoever is shoved there is out of the door |
+    | ladle, goose | a roundabout | whoever stands beside it goes round with it, three places, yours as well |
+    | ladle, pillow | a night light | the first of theirs to reach it blows it out, and goes home content |
+    | goose, pillow | a feather bed | whoever comes onto it lies down until somebody helps them up |
+
+  - *Its rule is found out by its happening,* in a visit or in one that is only being gone through: until then its card says that one could put it somewhere, and see.
+  - *It is worth about as much as one more person,* at the best place for it: of lost fights with five on each side one who shoves turns 73 of a hundred, the soup, the bell, the bed and the doll 66 to 71, the planted boot 76, the roundabout 78, the night light 52, and the shoelace and the doormat,
+    which want somebody beside them, 37 and 35. So whoever comes brings one more while there is something on the cloth, and learns to get round it as they learn everything.
+  - *Two can be asked for* once something has been left: any two that have left nothing together yet, as soon as each of them has been here again by itself. With one or the other each question has an answer in one change nearly every time, and something new is left every two to seven minutes. Whoever has stayed since the supper leaves nothing any more.
+- **What is asked waits.** Two banners at once, somebody with spectacles and those who have only come to look wait for up to ten minutes while somebody is on the page, until a hand has done something: moved somebody, gone through an old visit, let them come. Habits have yours stand somehow meanwhile, and none of them lets anybody come. What is
+  enough for them already is no question, and waits for nobody.
+- **Of several habits for one thing the last has its way.** Whoever lets them come no longer shuts out the habits after it: they all have their say, and then the visit begins. Beside a visit that is gone through it says how many of them have yours stand somehow, and which has the last word.
 - **Somebody with spectacles,** alone on a banner. Once three bands are known, the last two visits have come to nothing, and nobody who has been here would get in, somebody has been sitting out there and drawing how yours stand (`study.ts`). It borrows one to five people of
   the bands that are known, puts them where that line-up breaks, and shows its cards: all of it can be seen beforehand, and it waits for three minutes. It draws up to a thousand line-ups against how yours stand and against how they stood when it was sent home, and
   takes one that a single change of a word or a place answers: about ten of a hundred changes the first time, seven the second and four from then on. Where it finds none it goes on drawing until the next visit. It comes again after four others, once

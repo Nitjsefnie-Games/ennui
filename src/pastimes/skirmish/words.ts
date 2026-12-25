@@ -8,20 +8,20 @@ export const ACT_SAY: Record<Act, string> = {
 export const CHECK_SAY: Record<Check, string> = {
   always: 'anything at all happens', before: 'one of them is before you', first: 'it has only just begun', near: 'one of them is close ahead',
   beside: 'one of them is beside you', pushed: 'somebody has pushed you', down: 'one of your own is down', friend: 'one of your own is before you',
-  large: 'a large one is before you',
+  large: 'a large one is before you', rung: 'the bell has rung',
 };
 
 /** The same, as theirs is read by one of yours. */
 export const THEY_ASK: Record<Check, string> = {
   always: 'anything at all happens', before: 'one of you is in the way', first: 'it has only just begun', near: 'one of you is close ahead',
   beside: 'one of you is beside it', pushed: 'it has been pushed', down: 'one of theirs is down', friend: 'one of theirs is in the way',
-  large: 'somebody large is in the way',
+  large: 'somebody large is in the way', rung: 'the bell has rung',
 };
 
 /** The same again, short enough for a choice in the editor. */
 export const CHECK_SHORT: Record<Check, string> = {
   always: 'anything happens', before: 'one of them is before', first: 'it has just begun', near: 'one of them is close', beside: 'one of them is beside',
-  pushed: 'somebody pushed', down: 'one of yours is down', friend: 'one of yours is before', large: 'a large one is before',
+  pushed: 'somebody pushed', down: 'one of yours is down', friend: 'one of yours is before', large: 'a large one is before', rung: 'the bell has rung',
 };
 
 export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'both', 'spectacles', 'light'] as const;

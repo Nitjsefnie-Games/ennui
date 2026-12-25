@@ -1,5 +1,5 @@
 import { passes } from '../../core/habits.ts';
-import type { Ctx, Life } from '../../core/types.ts';
+import type { Ctx, Habit, Life } from '../../core/types.ts';
 import { against, BUSY, certain, clanOf, same, shape, skirmish, worked, type Past, type Skirmish, type Spot } from './rules.ts';
 
 const mine = (p: string) => p === 'skirmish';
@@ -7,6 +7,11 @@ const mine = (p: string) => p === 'skirmish';
 const MOVES = new Set(['stand', 'place', 'tell', 'same', 'flip', 'rest']);
 /** What is signalled before a visit begins, in that order. */
 const BEFORE = ['quiet', 'like', 'edge'];
+/** Who has the last word in how everybody is to stand, and how many before that have had theirs for nothing. */
+interface Say {
+  who?: Habit;
+  undone: number;
+}
 /** The habits that have their say before a visit begins. */
 export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.when.p) && BEFORE.includes(h.when.key));
 
@@ -15,31 +20,34 @@ export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.wh
  * `calm`: whether nobody comes for long enough before that for a habit to notice.
  * shortcut: no rule of a whole life is asked whether a habit may, ask the core once a pastime can live a moment beside its own.
  */
-function answered(life: Life, past: Past, calm: boolean): Pick<Skirmish, 'line' | 'people'> | undefined {
+function answered(life: Life, past: Past, calm: boolean): (Pick<Skirmish, 'line' | 'people'> & Say) | undefined {
   const real = life.pastimes.skirmish!.s as Skirmish;
   const all = asked(life);
-  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return real;
+  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return { line: real.line, people: real.people, undone: 0 };
   const s = structuredClone(real);
+  const say: Say = { undone: 0 };
+  /** Those who have told somebody something since everybody was last put somewhere. */
+  let since = new Set<Habit>();
   Object.assign(s, { hand: -BUSY, dark: false });
-  delete s.plan;
+  s.plan = null;
   // What yours would like is nothing that a habit goes by.
-  delete s.wishes;
+  s.wishes = null;
   // What a card does here asks for nothing but whose doing it is. Whatever it would tell or teach stays unsaid.
   const ctx = { habit: 1, now: life.now, here: life.now, folded: life.pastimes.skirmish!.folded, looked: false, first: () => false, tell: () => undefined, signal: () => undefined, send: () => undefined, world: (_: string, otherwise: unknown) => otherwise } as unknown as Ctx;
   /** Whether it can be known what they do. */
   const hear = (key: string): boolean => {
-    for (const { ifs, dos } of all.filter((h) => h.when.key === key)) {
-      if (!dos.some((d) => mine(d.p) && (MOVES.has(d.key) || d.key === 'come'))) continue;
+    for (const h of all.filter((x) => x.when.key === key)) {
+      const { ifs, dos } = h;
+      if (!dos.some((d) => mine(d.p) && MOVES.has(d.key))) continue;
       if (!ifs.every((c) => mine(c.p))) return false;
       if (!ifs.every((c) => passes(c, skirmish.senses[c.key]!.read(s, ctx)))) continue;
       for (const { p, key: deed, args } of dos) {
         if (!mine(p)) continue;
-        // From then on it is too late for anybody to stand elsewhere.
-        if (deed === 'come' && s.phase === 'edge') {
-          s.phase = 'fight';
-          return true;
-        }
-        if (MOVES.has(deed) && skirmish.deeds[deed]!.can(s, args, ctx)) skirmish.deeds[deed]!.act(s, args, ctx);
+        if (!MOVES.has(deed) || !skirmish.deeds[deed]!.can(s, args, ctx)) continue;
+        skirmish.deeds[deed]!.act(s, args, ctx);
+        // Whoever has everybody stand somewhere undoes what the others before that have done.
+        if (deed === 'stand') [say.who, say.undone, since] = [h, say.undone + [...since].filter((x) => x !== h).length, new Set()];
+        since.add(h);
       }
     }
     return true;
@@ -49,10 +57,10 @@ function answered(life: Life, past: Past, calm: boolean): Pick<Skirmish, 'line' 
   const clan = clanOf(s, past.banner)!;
   [clan.line, clan.was] = [structuredClone(past.theirs), shape(past.theirs)];
   if (past.banner === 'match' && !hear('like')) return undefined;
-  return s.phase === 'edge' && !hear('edge') ? undefined : s;
+  return hear('edge') ? { line: s.line, people: s.people, ...say } : undefined;
 }
 
-export interface Would {
+export interface Would extends Partial<Say> {
   /** Whether this visit would come to nothing if it came once more. Where that is `unsure` it goes by how they stand now. */
   holds: boolean;
   /** Who has them stand otherwise than they do now. `unsure`: a habit may, and what it does hangs on something that nobody can know yet. */
@@ -75,12 +83,15 @@ export function would(life: Life, past: Past): Would {
   const at = s.phase === 'quiet' && !s.noticed ? answered(life, past, false) : after;
   const kept = ({ line, people }: Pick<Skirmish, 'line' | 'people'>) => against({ ...s, people: [...people] }, past, line);
   if (!after || !at || kept(after) !== kept(at)) return { holds: against(s, past), by: 'unsure', sure };
-  return { holds: kept(after), by: same(after.line, s.line) && after.people.every((p, i) => p.rested === s.people[i]!.rested) ? '' : 'habit', sure };
+  return { ...(after.who && { who: after.who }), undone: after.undone, holds: kept(after), by: same(after.line, s.line) && after.people.every((p, i) => p.rested === s.people[i]!.rested) ? '' : 'habit', sure };
 }
 
+const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** What there is to add where somebody works out how that visit would have gone: that it is not how they are going to stand. */
 export function unless(life: Life, past: Past): string {
-  const { holds, by } = would(life, past);
+  const { holds, by, who, undone = 0 } = would(life, past);
+  // Where several have had their say it is the last of them that counts.
+  if (by === 'habit' && who && undone > 0) return ` But ${undone === 1 ? 'two' : NUMBER[undone + 1] ?? undone + 1} of your habits have them stand otherwise. “${who.name}” has the last word${holds ? ', and that is enough as well' : ''}.`;
   return by === '' ? '' : by === 'unsure' ? ' Unless a habit of yours puts them elsewhere.' : by === 'hand' ? ' But you had worked out something else for these, and that is how they will stand.'
     : holds ? ' Your habits have a way of their own, and that is enough as well.' : ' But your habits will have them stand otherwise.';
 }

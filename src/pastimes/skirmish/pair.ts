@@ -1,8 +1,10 @@
 import type { Ctx } from '../../core/types.ts';
 import { WIDE } from './fight.ts';
+import { has, isKeep, keepOf } from './keeps.ts';
 import type { Clan, Foe, Skirmish } from './rules.ts';
+import { foes } from './supper.ts';
 import { tell } from './tongue.ts';
-import { BANNER_SAY } from './words.ts';
+import { BANNER_SAY, isBand, type Banner } from './words.ts';
 
 /**
  * Once the story is over, two bands that are known come as one, for whoever is there to see it. Each of them has its answer, and the two answers do not stand on one cloth:
@@ -37,17 +39,36 @@ export function merged(a: Clan, b: Clan, many: number): Foe[] {
   return all;
 }
 
+/** Which two could be asked for: they have left nothing yet, and each of them has been here by itself since the last time that two came. */
+export function askable(s: Skirmish): [Banner, Banner][] {
+  const [old, all] = [pairOf(s), foes(s).filter((c) => isBand(c.banner) && c.past)];
+  if (old?.last === 'in' || !s.people.some((p) => isKeep(p.trait))) return [];
+  const since = all.filter((c) => c.past!.id > (old?.past?.id ?? 0));
+  return since.flatMap((a, i) => since.slice(i + 1).map((b): [Banner, Banner] => [a.banner, b.banner])).filter(([a, b]) => !has(s, keepOf(a, b)));
+}
+
+/** Changes that are tried so that two are a question who would be none. */
+const CHANGES = 40;
 /**
  * The two that come, and how. Whoever got in the last time comes the same way again. `odds`: how many of a hundred line-ups thrown together would be enough, or 0 where the one that stands there now is.
- * Hard enough to be thought about, and never hopeless. Nothing where no two of them are any question.
+ * Hard enough to be thought about, and never hopeless. Those who have left nothing yet come first, `otherwise` than they stand where that would be no question. Nothing where no two of them are any.
  */
-export function paired(s: Skirmish, ctx: Ctx, bands: readonly Clan[], add: () => Clan, odds: (line: readonly Foe[]) => number, even: number): Clan | undefined {
+export function paired(s: Skirmish, ctx: Ctx, bands: readonly Clan[], add: () => Clan, odds: (line: readonly Foe[]) => number, otherwise: (line: readonly Foe[], k: number) => Foe[], even: number): Clan | undefined {
   const old = pairOf(s);
   if (old?.last === 'in') return old;
   const many = Math.min(MOST, s.line.filter((p) => p.on).length + 1);
-  const all = bands.flatMap((a, i) => bands.slice(i + 1).map((b) => ({ a, b, line: merged(a, b, many) })))
-    .map((x) => ({ ...x, n: odds(x.line) })).filter((x) => x.n > 0).sort((x, y) => Math.abs(x.n - even) - Math.abs(y.n - even));
-  const [it] = all;
+  const all = bands.flatMap((a, i) => bands.slice(i + 1).map((b) => ({ a, b, line: merged(a, b, many) }))).map((x) => ({ ...x, n: odds(x.line), left: has(s, keepOf(x.a.banner, x.b.banner)) }));
+  const asked = all.filter((x) => x.n > 0).sort((x, y) => Number(x.left) - Number(y.left) || Math.abs(x.n - even) - Math.abs(y.n - even));
+  let it = asked[0];
+  const yet = it && !it.left ? undefined : all.find((x) => !x.left);
+  for (let k = 0, { line } = yet ?? { line: [] as Foe[] }; yet && k < CHANGES; k++) {
+    // One change after the other, so that it is another line-up in the end and not the same one with a word on it.
+    line = otherwise(line, k);
+    const n = odds(line);
+    if (n === 0) continue;
+    it = { ...yet, line, n };
+    break;
+  }
   if (!it) return undefined;
   const clan = old ?? add();
   clan.line = it.line;

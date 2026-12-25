@@ -1,3 +1,4 @@
+import type { Keep } from './fight.ts';
 import type { Banner, Thing } from './words.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -54,6 +55,20 @@ export function stranger(banner: Banner, carries: readonly Thing[]): SVGElement 
   if (carries.includes('door')) el.append(path('M0 28h9v26H0zM6 40h1.500v3H6z', 'loot'));
   return el;
 }
+/** What two bands have left, in a cell of 44 by 60, each path in a colour of its own. The shoelace is five cells wide. */
+const LEFT: Readonly<Record<Keep, readonly (readonly [cls: string, d: string])[]>> = {
+  plant: [['leather', 'M13 28h15v17c8 1 13 4 13 11H13z'], ['skin', 'M21 12c1 4 9 6 9 11 0 5-4 7-9 7s-9-2-9-7c0-5 8-7 9-11z'], ['leaf', 'M20 13C18 8 13 7 11 2c6 1 9 4 10 10 0-5 2-9 7-11-1 6-4 8-6 12z']],
+  soup: [['iron', 'M6 30h32c1 14-4 25-16 25S5 44 6 30z'], ['broth', 'M6 30c0-7 32-7 32 0s-32 7-32 0z'], ['steam', 'M15 21c-4-5 4-7 0-13M23 19c-4-5 4-7 0-13M31 21c-4-5 4-7 0-13']],
+  roast: [['iron', 'M3 47h38l-5 8H8z'], ['crust', 'M8 46c-3-12 6-20 16-19 9 1 13 9 12 19z'], ['bone', 'M33 34l6-7c-1-3 3-5 4-2 3 0 2 4-1 4l-6 8z'], ['skin', 'M10 47c0-5 7-5 7 0zM18 47c0-5 7-5 7 0z']],
+  doll: [['linen', 'M9 26c5 3 21 3 26 0-3 9-3 21 0 29-6-3-20-3-26 0 3-8 3-20 0-29z'], ['skin', 'M22 3c1 4 9 6 9 12 0 6-4 9-9 9s-9-3-9-9c0-6 8-8 9-12z'], ['seam', 'M18 15h.1M26 15h.1M19 20c2 1 4 1 6 0']],
+  bell: [['post', 'M4 57V5h29'], ['leather', 'M25 9h14l2 21c5 0 6 4 5 8H23z'], ['iron', 'M32 38h2v8a4 3.5 0 1 1-2 0z']],
+  laces: [['lace', 'M3 45c20-12 32 10 54-1s28 9 48 0c4-14 16-14 14-3-1 8-12 6-10-1 5-12 18-6 13 3 24 9 40-7 58 1s22 0 37-3']],
+  mat: [['mat', 'M1 34h42l1 20H0z'], ['seam', 'M6 40h6M15 40h5M23 40h6M32 40h6M8 47h9M21 47h15']],
+  round: [['iron', 'M3 47c0-7 38-7 38 0s-38 7-38 0z'], ['post', 'M22 47V20'], ['crust', 'M9 14c5 6 14 7 19 1V5l6-1-6-4c-5 0-5 3-5 6v4c-4 2-9 3-14 4z'], ['seam', 'M8 47V31M36 47V31M4 31h36']],
+  lamp: [['linen', 'M4 43c6 3 30 3 36 0-3 4-3 8 0 12-6-3-30-3-36 0 3-4 3-8 0-12z'], ['iron', 'M12 34h20c0 12-20 12-20 0zM31 34l11-9 1 2-10 10z'], ['glow', 'M22 17c5 6 7 9 7 12a7 6 0 0 1-14 0c0-3 2-6 7-12z']],
+  bed: [['post', 'M2 22v34M42 30v26M2 47h40'], ['linen', 'M4 38c10-6 28-6 38 0v9H4z'], ['skin', 'M4 30c4-4 12-4 14 1 0 5-14 6-14 2z'], ['seam', 'M28 24l3-5M34 27l5-3M23 21l-1-5']],
+};
+export const keepsake = (what: Keep): SVGElement => svg('svg', { viewBox: what === 'laces' ? '0 0 220 60' : '0 0 44 60', class: `what-stands is-${what}`, 'aria-hidden': 'true' }, ...LEFT[what].map(([cls, d]) => path(d, cls)));
 /** One who stands as one of ours does: in the same wool, with nothing to be seen under the hat. */
 export function double(seat: number, carries: readonly Thing[]): SVGElement {
   const el = stranger('match', carries);

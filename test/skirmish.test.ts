@@ -54,7 +54,7 @@ test.each([[4, 6], [7, 7]])('whoever comes up as well is told of, also where gue
   const s = of(life);
   const guests = many - 1 - s.people.length;
   for (let i = 0; i < guests; i++) {
-    s.people.push({ name: `Guest ${i}`, trait: 'guest' });
+    s.people.push({ name: `Guest ${i}`, trait: 'guest', rested: false });
     s.line.push({ ...structuredClone(s.line[0]!), on: false, x: -1, y: -1 });
   }
   Object.assign(s, { step, since: 0, news: -999, recent: [true, true] });
@@ -164,7 +164,7 @@ const someone = (x: number, y: number, o: Order) => ({ on: true, x, y, order: o 
 
 test('a goat that was taken is theirs, and can be seen', () => {
   const life = but(game.begin(6), (s) => {
-    s.people.push({ name: 'The goat', trait: 'goat' });
+    s.people.push({ name: 'The goat', trait: 'goat', rested: false });
     s.line.push(someone(0, 3, wait));
     s.taken = { goat: 'onion' };
   });
@@ -210,7 +210,7 @@ test('at the other light somebody has to go over, and only a hand can look who l
   expect(over.story.counts['skirmish.dark']).toBe(1);
   // One of yours who is pushed into it is not taken for one of theirs.
   const pushed = raid(but(stared, (s) => {
-    s.people = [s.people[0]!, { name: 'Oda', trait: 'looks' }];
+    s.people = [s.people[0]!, { name: 'Oda', trait: 'looks', rested: false }];
     s.line = [someone(2, 2, order('always', 'shove')), someone(2, 1, wait)];
   }));
   expect(pushed.lately.find((t) => t.kind === 'dark-own')!.d).toEqual({ who: 'Oda' });
@@ -563,7 +563,7 @@ test('the first time that a card which names a night is seen through, a way out 
 
 test('one of theirs who stays, and is given a hat, reads their cards out', () => {
   const life = deed(but(raid(game.begin(17)), (s) => {
-    s.offer = { name: 'Somebody', trait: 'stranger' };
+    s.offer = { name: 'Somebody', trait: 'stranger', rested: false };
     for (const f of s.clans[0]!.line) f.read = false;
   }), 'hat');
   expect(of(life).offer).toBeNull();
@@ -853,7 +853,7 @@ test('what a hand has worked out stands for the visit that it was worked out for
       expect(past.ours).toEqual(mine);
       expect(of(l).mine).not.toHaveProperty(banner);
     }
-    const without = visit(but(life, (s) => { delete s.mine; }));
+    const without = visit(but(life, (s) => { s.mine = null; }));
     undone += Number(!lastOf(of(without))!.result.held);
   }
   // The habits would have undone it.
@@ -1043,11 +1043,11 @@ test('a habit that goes back to what a hand has worked out takes the last of it 
   const worse = of(life).people.map((_, i) => game.step(life, { do: 'deed', p: 'skirmish', key: 'place', args: { who: `s${i}`, to: 'wall' } })).find((l) => l !== life && !against(of(l), past!))!;
   expect(of(worse).draft).not.toEqual(good);
   expect(of(worse).held).toEqual(good);
-  const after = visit(but(worse, (s) => { delete s.mine; s.hand = worse.now - 60; }));
+  const after = visit(but(worse, (s) => { s.mine = null; s.hand = worse.now - 60; }));
   expect(lastOf(of(after))!.ours).toEqual(good);
   // A save from before anybody made the difference goes back to what was drawn last, where that is enough.
   for (const [from, as] of [[life, good], [worse, of(worse).line]] as const) {
-    const old = but(from, (s) => { delete s.held; delete s.mine; s.hand = from.now - 60; });
+    const old = but(from, (s) => { s.held = null; s.mine = null; s.hand = from.now - 60; });
     expect(lastOf(of(visit(old)))!.ours).toEqual(as);
   }
 });

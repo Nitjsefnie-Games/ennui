@@ -1,6 +1,7 @@
 import type { Hint } from '../hint.ts';
 import { DEEP, MIDDLE, OURS, WIDE } from './fight.ts';
 import { beside, choosing, foes, laid, pleased, seating, thought, trouble, whole } from './supper.ts';
+import { isKeep, makeRoom } from './keeps.ts';
 import { arranged, against, lastOf, nightArg, recalled, skirmish, willful, type Past, type Skirmish, type Spot } from './rules.ts';
 
 /** For the boredom test alone: somebody who goes through a lost fight until it is won, and does not stand twice alike. */
@@ -36,9 +37,12 @@ const word = <T>(all: readonly T[], roll: Roll): T => all[roll(all.length)]!;
 /** The same line-up but for one word or one place. */
 function changed(s: Skirmish, was: readonly Spot[], roll: Roll): Spot[] {
   const line = was.map((p) => ({ ...p }));
-  const p = word(line, roll);
-  if (roll(2) === 0 || !p.on) Object.assign(p, free(line, roll), { on: true });
-  else p.order = { ...p.order, ...word([{ if: word(s.checks, roll) }, { do: word(s.acts, roll) }, { else: word(s.acts, roll) }], roll) };
+  const seat = roll(line.length);
+  const p = line[seat]!;
+  if (roll(2) === 0 || !p.on || isKeep(s.people[seat]!.trait)) {
+    Object.assign(p, free(line, roll), { on: true });
+    makeRoom(s.people, line, seat);
+  } else p.order = { ...p.order, ...word([{ if: word(s.checks, roll) }, { do: word(s.acts, roll) }, { else: word(s.acts, roll) }], roll) };
   return line;
 }
 /** Remembers what has been worked out, and that there was nothing. */
@@ -58,7 +62,7 @@ function workOut(s: Skirmish, past: Past): Spot[] | undefined {
     for (let i = 0; i < 2500; i++) {
       let line: Spot[] = s.line;
       if (i < 500) for (let k = 0; k <= i / 170; k++) line = changed(s, line, roll);
-      else line = s.line.reduce<Spot[]>((all, _) => [...all, { on: true, ...free(all, roll), order: { if: word(s.checks, roll), do: word(s.acts, roll), else: word(s.acts, roll) } }], []);
+      else line = s.line.reduce<Spot[]>((all, p, k) => [...all, isKeep(s.people[k]!.trait) ? { ...p, on: false } : { on: true, ...free(all, roll), order: { if: word(s.checks, roll), do: word(s.acts, roll), else: word(s.acts, roll) } }], []);
       if (against(s, past, line)) return line;
     }
     return undefined;
