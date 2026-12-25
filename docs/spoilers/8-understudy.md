@@ -15,7 +15,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   5. *It goes out as somebody passes,* with the book open for the last time.
 
   Whoever has it told, and does not find it, has no card for the second evening, and the book lies open on that one as well. Whoever has no habit at home that anybody could have been at begins with the third, and whoever has been here before begins as before.
-- **Whoever comes into the middle of it,** with a friend's save perhaps, has the easier half within reach: until something has been done there since the page was opened a red key below the cards has them over on the player's own wall, within a quarter of a minute, and a card that is opened says what the rings are before it says what they know.
+- **Whoever comes into the middle of it,** with a friend's save perhaps, has the easier half within reach, once they have been over at all: until something has been done there since the page was opened a red key below the cards has them over on the player's own wall, within a quarter of a minute, and a card that is opened says what the rings are before it says what they know.
 - **The verb** is *slip a card in*. One card on their wall is changed by one *if* or one *when*. They try it on the evenings in their book, three
   at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule. It is said as soon as a card would do it tonight, and
   each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.

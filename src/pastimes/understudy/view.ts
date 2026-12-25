@@ -91,7 +91,7 @@ export const understudyView: View = {
   ownControls: true,
   describe(life) {
     const s = state(life);
-    return isFirstHere(s) ? 'An evening as it went over here, and your own cards.' : s.end === 3 ? 'The empty wall next door, and one card.'
+    return isFirstHere(s) && !s.own!.done ? 'An evening as it went over here, and your own cards.' : s.end === 3 ? 'The empty wall next door, and one card.'
       : s.slipped ? 'What came of it.' : s.tonight?.goal.kind === 'whose' ? 'The evening as it went next door, the evenings in their book, and the cards on their wall.' : s.tonight ? 'The evening that is coming next door, the evenings in their book, and the cards on their wall.' : 'It is still light next door.';
   },
   now(life) {
@@ -135,7 +135,7 @@ export const understudyView: View = {
     let opened = false;
     const isNew = !hasOpened;
     /** Whether the page has begun with what waits on the player's own wall: only as it opens, or while there is nothing else on it. */
-    let begun = false;
+    let [begun, led] = [false, false];
     /** Since when tonight goes by before whoever is new here, by the clock of the page. It does so once, and a press ends it. */
     let going: { since: number; over: boolean; night: Lived } | undefined;
     /** What has gone from a card because something else on it was changed. */
@@ -637,7 +637,7 @@ export const understudyView: View = {
         return w ? `“${cap(asks(w))}” would have gone unnoticed on that evening, ${does_ ? 'and it would do for tonight' : 'but it would do nothing for tonight'}.` : `Whatever number stands there, that evening would have shown it. It has to be something else than ${sayKind(is.kind)}.`;
       };
       said.replaceChildren(...{
-        caught: () => [line(found, true), ...done.why.map(told), ...(!over && unnoticed() ? [line(unnoticed())] : []), ...(s.book.length > 1 ? [line(others)] : []),
+        caught: () => [line(found, true), ...done.why.map(told), ...(s.book.length > 1 ? [line(others)] : []), ...(!over && unnoticed() ? [line(unnoticed())] : []),
           ...(!over ? [] : [line(s.none ? 'There was nothing for tonight.' : `This would have done it: ${cards(wallWith(beside, tonight, s.wall, best!.id, best!.key)!, best!.id, best!.key)}.`)])],
         dark: () => [line(kind === 'seen' ? `It went out while somebody passed, from ${spanSaid(tonight.goal.at)}.` : kind === 'burn' ? `It burnt while somebody passed, from ${spanSaid(tonight.goal.at)}.` : `Dark for ${minutes(done.long)}.`, true), ...done.why.map(told), ...(kind === 'burn' ? [] : [line(done.key.includes('+') ? 'They will never make out which of the two it was, and so they know no trick the more.' : 'They will know that trick on this card, for as long as it hangs there.')]),
           ...(done.hand && s.evenings === 0 ? [line('Nobody tried it, since it was in their own hand. What is in yours they try first, on every evening in their book.')] : done.hand ? [line(`They do not trust that hand any more: tomorrow they would try a card in it on ${DOUBTED[s.doubt]} in their book.`)] : [])],
@@ -787,7 +787,7 @@ export const understudyView: View = {
         if (card!.when.key !== chosen.when.key) return `If that was on it, it was asked ${at_(asked(night, card!).map((x) => clock(x.at)))} that evening. If something was done just then, that was it.`;
         if (card!.ifs.length < chosen.ifs.length) return `If that was on it, it said yes ${at_(asked(night, card!).filter((x) => refuses(chosen, x) && !refuses(card!, x)).map((x) => clock(x.at)))} as well. If something was done just then, that was it.`;
         // The same minutes are what somebody looks for who does not know yet what a curtain does.
-        if (learns) { const no_ = says(e, night); return `If that was on it, it said no ${no_.length === 0 ? 'at no time that evening' : at_(no_)}. It did not answer ${at_(rings.filter((q) => q.did === false).map((q) => clock(q.at)))}.`; }
+        if (learns) { const [no_, reds] = [says(e, night), rings.filter((q) => q.did === false)]; return `If that was on it, it said no ${no_.length === 0 ? 'at no time that evening' : at_(no_)}. ${reds.length > 0 ? `It did not answer ${at_(reds.map((q) => clock(q.at)))}` : 'It answered each time that it had to'}.`; }
         const [mine_, theirs] = [says(e, night), own.book.flatMap((x) => says(x, live(beside, x, cards)))];
         return `If that was on it, it said no ${mine_.length === 0 ? 'at no time that evening' : `at ${mine_.slice(0, 4).join(', ')}${mine_.length > 4 ? ' and after that' : ''}`}, and ${all(theirs.length)} on the evenings in your book.`;
       };
@@ -926,8 +926,9 @@ export const understudyView: View = {
       strips.replaceChildren();
       strips.dataset.of = '';
       // Whoever has been here before is known over there, and nobody comes to look first.
-      const comes = isUntouched(s) && s.theirs.length + s.known.length === 0 && (s.seeking?.tried ?? 0) <= ENOUGH_OF_IT;
-      const cards = comes ? s.seeking?.wall ?? ownWall(host.beside()!.live({ seconds: 1 })?.habits ?? []).wall : s.wall;
+      const home = isUntouched(s) && s.theirs.length + s.known.length === 0 && (s.seeking?.tried ?? 0) <= ENOUGH_OF_IT ? s.seeking ?? ownWall(host.beside()!.live({ seconds: 1 })?.habits ?? []) : undefined;
+      const comes = !!home && home.hands.length < home.wall.length;
+      const cards = comes ? home.wall : s.wall;
       wish.textContent = comes ? 'Somebody has moved in next door, and is over here to look at your cards.' : 'It is still light.';
       now.textContent = comes ? 'They have your candle over there, and your handwriting.' : `${s.writing ? 'Next door somebody is writing.' : 'Nobody has gone to bed yet.'} That is seldom more than a minute, also while you are on another page. ${s.folk.sat?.open ? 'There are pages to be read meanwhile.' : 'These are the cards that see to their candle.'}`;
       said.replaceChildren();
@@ -946,7 +947,7 @@ export const understudyView: View = {
         edits = () => { editing = true; four.el.hidden = whens.hidden = false; };
         const held = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
         if (!s.own && !doorOf(s)) mine = false;
-        if (isNew && !opened && s.own && !s.own.done && (!begun || !s.tonight) && !mine) mine = true;
+        if (isNew && !opened && s.own && !s.own.done && (!begun || !s.tonight) && !led) mine = led = true;
         begun = true;
         // Whoever was looking at an evening that has gone into the drawer finds what there is instead.
         const read = reads && s.folk.begun;
