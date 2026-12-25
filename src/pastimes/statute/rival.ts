@@ -6,6 +6,7 @@ import { hurt, taken, type Move, type Step } from './near.ts';
 import { lawOf, learn, retold, type Statute } from './rules.ts';
 import { brinks, costs, goal, leaves, LINE, missing, other, STEPS, storyOf, walled, wishOf, type Which } from './sides.ts';
 import { fits, streetOf } from './street.ts';
+import { WANTS } from './wants.ts';
 import { speak } from './tongue.ts';
 import { isCoined, kindOf, sayAtom, sayCount, type Kind } from './words.ts';
 
@@ -16,9 +17,10 @@ import { isCoined, kindOf, sayAtom, sayCount, type Kind } from './words.ts';
  * finger on it. Or they can be let have something for it. While nobody looks they have nobody to write it for.
  */
 export interface Chalk {
-  /** Their line, or 0 while there is none, and how much yours had got when it was written. */
+  /** Their line, or 0 while there is none, and against whom it was written, and how much that one had got by then. */
   line: number;
   at: number;
+  who?: Which;
   /** It says that everybody has to, and what they have had everybody do already. */
   must?: true;
   had: string[];
@@ -75,14 +77,19 @@ export function rubs(s: Statute) {
   }
   if (c) c.line = 0;
 }
-/** What everybody could have to do that keeps whoever it is from anything else: something that somebody is the worse for, and that no line forbids. What they are after themselves comes first, and it is a word that still means one thing: they would like to be understood. */
-function chore(s: Statute, mine: Which): Pick<Law, 'act' | 'thing'> | undefined {
+/** What everybody could have to do that keeps whoever it is from anything else: something that somebody is the worse for, and that no line forbids. What they are after themselves comes first. It is a thing
+ * whose word still means one thing, since they would like to be understood, and that no other line speaks of, nor is likely to: not what yours is about. */
+function chore(s: Statute, ctx: Ctx, mine: Which): Pick<Law, 'act' | 'thing'> | undefined {
   const q = s.sides.open!;
   const open = opener(boardOf(s), '');
   const plain = (w: Way) => w.who === 'who:grown' && w.when === 'when:day' && w.why === 'why:none';
-  for (const x of [other(mine), mine]) {
-    const way = waysOf(storyOf(q, x).theme, '').find((w) => plain(w) && harms(w) && !q.chalk!.had.includes(w.act) && countsAs(s, w.thing).length === 1 && open(w) && !s.customs.some((c) => c.act === w.act) && !streetOf(s.street).kind.has(w.thing) && !fits(wishOf(q, mine), w) && s.words.includes(w.act) && s.words.includes(w.thing));
-    if (way) return way;
+  const [theirs, own] = [storyOf(q, other(mine)).theme, storyOf(q, mine).theme];
+  const taken = new Set([...ours(s).map((l) => l.thing), ...Object.keys(WANTS[own]!.thing).map((k) => `thing:${k}`)]);
+  const more = Object.keys(WANTS).filter((k) => !WANTS[k]!.nice && !WANTS[k]!.self && k !== own && k !== theirs);
+  const from = ctx.roll(540, more.length);
+  for (const theme of [theirs, ...more.slice(from), ...more.slice(0, from)]) {
+    const all = waysOf(theme, '').filter((w) => plain(w) && harms(w) && !q.chalk!.had.includes(w.act) && !taken.has(w.thing) && countsAs(s, w.thing).length === 1 && open(w) && !s.customs.some((c) => c.act === w.act) && !streetOf(s.street).kind.has(w.thing) && !fits(wishOf(q, mine), w) && s.words.includes(w.act) && s.words.includes(w.thing));
+    if (all.length > 0) return all[ctx.roll(541, Math.min(all.length, FEW))];
   }
   return undefined;
 }
@@ -96,16 +103,16 @@ export function chalks(s: Statute, ctx: Ctx) {
   const law = theirLine(s);
   // Whoever it is about has to be on it.
   const names = s.how !== 'names' ? {} : { names: (c.must ? s.cast : s.cast.filter((p) => p.for === mine)).map((p) => p.name) };
-  if (waits && law && c.at === q[mine].step) {
+  if (waits && law && c.at === q[mine].step && c.who === mine) {
     // Nobody forgets a line that they are standing before.
     s.laws = s.laws.map((l) => (l === law ? { ...l, used: s.day, ...names } : l));
     return;
   }
   rubs(s);
-  const must = !!c.must && waits ? chore(s, mine) : undefined;
+  const must = !!c.must && waits ? chore(s, ctx, mine) : undefined;
   const way = waits ? must ?? goal(s, mine) : undefined;
   if (!waits || !way) return;
-  [c.line, c.at] = [s.nextLaw++, q[mine].step];
+  [c.line, c.at, c.who] = [s.nextLaw++, q[mine].step, mine];
   if (must) c.had = [...c.had, must.act];
   s.laws = [...s.laws, { id: c.line, must: !!must, who: 'who:grown', act: way.act, thing: way.thing, when: '', why: '', by: 'them', made: s.day, used: s.day, ...names }];
   s.asis = false;
