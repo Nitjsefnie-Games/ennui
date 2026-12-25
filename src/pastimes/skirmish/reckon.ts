@@ -4,7 +4,7 @@ import { against, BUSY, certain, clanOf, same, shape, skirmish, worked, type Pas
 
 const mine = (p: string) => p === 'skirmish';
 /** What changes how ours stand, and asks nothing of the life around it. */
-const MOVES = new Set(['stand', 'place', 'tell', 'same', 'flip']);
+const MOVES = new Set(['stand', 'place', 'tell', 'same', 'flip', 'rest']);
 /** What is signalled before a visit begins, in that order. */
 const BEFORE = ['quiet', 'like', 'edge'];
 /** The habits that have their say before a visit begins. */
@@ -15,13 +15,15 @@ export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.wh
  * `calm`: whether nobody comes for long enough before that for a habit to notice.
  * shortcut: no rule of a whole life is asked whether a habit may, ask the core once a pastime can live a moment beside its own.
  */
-function answered(life: Life, past: Past, calm: boolean): readonly Spot[] | undefined {
+function answered(life: Life, past: Past, calm: boolean): Pick<Skirmish, 'line' | 'people'> | undefined {
   const real = life.pastimes.skirmish!.s as Skirmish;
   const all = asked(life);
-  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return real.line;
+  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return real;
   const s = structuredClone(real);
   Object.assign(s, { hand: -BUSY, dark: false });
   delete s.plan;
+  // What yours would like is nothing that a habit goes by.
+  delete s.wishes;
   // What a card does here asks for nothing but whose doing it is. Whatever it would tell or teach stays unsaid.
   const ctx = { habit: 1, now: life.now, here: life.now, folded: life.pastimes.skirmish!.folded, looked: false, first: () => false, tell: () => undefined, signal: () => undefined, send: () => undefined, world: (_: string, otherwise: unknown) => otherwise } as unknown as Ctx;
   /** Whether it can be known what they do. */
@@ -47,7 +49,7 @@ function answered(life: Life, past: Past, calm: boolean): readonly Spot[] | unde
   const clan = clanOf(s, past.banner)!;
   [clan.line, clan.was] = [structuredClone(past.theirs), shape(past.theirs)];
   if (past.banner === 'match' && !hear('like')) return undefined;
-  return s.phase === 'edge' && !hear('edge') ? undefined : s.line;
+  return s.phase === 'edge' && !hear('edge') ? undefined : s;
 }
 
 export interface Would {
@@ -71,8 +73,9 @@ export function would(life: Life, past: Past): Would {
   const after = answered(life, past, true);
   // Whether it is quiet for long enough is anybody's guess until it has been.
   const at = s.phase === 'quiet' && !s.noticed ? answered(life, past, false) : after;
-  if (!after || !at || against(s, past, after) !== against(s, past, at)) return { holds: against(s, past), by: 'unsure', sure };
-  return by(after, 'habit');
+  const kept = ({ line, people }: Pick<Skirmish, 'line' | 'people'>) => against({ ...s, people: [...people] }, past, line);
+  if (!after || !at || kept(after) !== kept(at)) return { holds: against(s, past), by: 'unsure', sure };
+  return { holds: kept(after), by: same(after.line, s.line) && after.people.every((p, i) => p.rested === s.people[i]!.rested) ? '' : 'habit', sure };
 }
 
 /** What there is to add where somebody works out how that visit would have gone: that it is not how they are going to stand. */
