@@ -66,7 +66,7 @@ export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   switch (news) {
     case 'wish': return p.at === p.wish ? undefined : { mark: '?', says: `Would like ${PLACE_SAY[p.wish]}.` };
     case 'quarrel': return { mark: HATES, says: name(p.hate) ? `Cannot stand ${name(p.hate)}.` : 'Has fallen out with somebody.' };
-    case 'ending': return { mark: '…', says: `${cap(nears(s, p) || `has ${daysOf(s, p)} days left`)}.` };
+    case 'ending': return { mark: '…', says: daysOf(s, p) > 1 ? `Has ${daysOf(s, p)} days left.` : `${cap(nears(s, p))}.` };
     case 'asked': {
       const of = s.asks.who === p.id && s.dead.find((d) => d.id === s.asks.of);
       return of ? { mark: ASKS, says: `Has asked what ${of.name} was like.` } : undefined;

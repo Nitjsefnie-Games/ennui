@@ -1,4 +1,5 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
+import { lies } from './fallow.ts';
 import { CRAFT_SAY, crafts, ebbs, faster, FINDINGS, LOW, scant, season, soilGoes, THIN, urgent, type Hamlet, type Person, type Trait } from './rules.ts';
 import { either, from, has, is, once, when } from './tongue.ts';
 
@@ -548,7 +549,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `Nobody goes home with anybody. ${cap(d.old)} of them are old, and say that in their time one stood next to somebody at work, and that was that.`,
     (d) => `The sacks are full enough and the cradle is empty. Everybody here has somebody whom they cannot stand, or nobody. ${cap(d.old)} of them are too old to be choosy.`,
   ] },
-  thins: { many: 'times that the soil began to go', help: (s) => (s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 ? '' : undefined), say: [
+  thins: { many: 'times that the soil began to go', help: (s) => (s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 && !lies(s) ? '' : undefined), say: [
     (d) => `The Field was black, and is ${d.soil} now. There are ${d.n} of them in there, today, and yesterday, and tomorrow, and it does not get a word in.`,
     has('run', (d) => `Somebody has picked up a handful of the Field, looked at it, and put it back. It gives less than it did. Somebody has been in there for ${d.run} days running.`),
     has('run', (d) => `The Field is ${d.soil} now. It has had somebody in it for ${d.run} days running, and has begun to look past them.`),

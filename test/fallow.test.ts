@@ -3,16 +3,16 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 import { costs } from '../src/pastimes/hamlet/coat.ts';
 import { goesOnLying, helpsToLie, kept, lies, sayField } from '../src/pastimes/hamlet/fallow.ts';
 import { plight } from '../src/pastimes/hamlet/plight.ts';
 import { pleaChoices } from '../src/pastimes/hamlet/pleas.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
-import { sayPrice, span, THIN, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { dearer, span, THIN, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { nears } from '../src/pastimes/hamlet/signs.ts';
 import { later, table } from '../src/pastimes/hamlet/table.ts';
 import { broke } from '../src/pastimes/hamlet/vow.ts';
-import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -89,11 +89,11 @@ test('a habit that lets it lie keeps the soil, and more bowls are filled by the 
 });
 
 test('of more hands and a day with none one is said, wherever somebody looks', () => {
-  const life = town([...of('field', 8), ...of('hill', 8)], 3, { most: { ...village(town(['field'], 3)).most, n: 24, day: YEAR * 9 } });
+  const life = town([...of('field', 8), ...of('hill', 12)], 3, { most: { ...village(town(['field'], 3)).most, n: 24, day: YEAR * 9 } });
   const s = village(life);
   s.plight = { why: 'bread', day: s.day, pairs: [], next: s.next };
   expect(helpsToLie(s)).toBe(true);
-  expect(table(s).full).toBeLessThan(16);
+  expect(table(s).full).toBeLessThan(20);
   expect(sayField(s)).toMatch(/It is not more hands that it wants, but a day with none\.$/);
   expect(plight(s)!.why).not.toMatch(/more should dig/);
   expect(plight(s)!.way!.key).toBe('lie');
@@ -110,7 +110,7 @@ test('of more hands and a day with none one is said, wherever somebody looks', (
 
 test('whoever has let it lie by hand can go on with a habit, once the soil goes again', () => {
   const life = town([...of('field', 8), ...of('hill', 6)], 3);
-  const lain = { ...life, ennui: 99, wonder: 1000, firsts: { ...life.firsts, 'rule:hamlet.lain': 1 } };
+  const lain = { ...life, ennui: 99, wonder: 1000, firsts: { ...life.firsts, 'rule:hamlet.lain': 1, 'signal:hamlet.thins': 1, 'sense:hamlet.grain': 1 } };
   expect(goesOnLying(life)).toBeUndefined();
   const draft = goesOnLying(lain)!;
   expect(draft.when.key).toBe('thins');
@@ -124,7 +124,7 @@ test('somebody who should have died by now has no number of days left, wherever 
   const s = village(town(of('hill', 5), 3, { customs: ['reckoning'] }));
   const p = s.people[0]!;
   Object.assign(p, { due: s.day - 1, till: s.day + 31 });
-  s.pleas = { at: 0, is: 'said', n: 0, two: [{ who: p.id, of: 0, kind: 'stay' }] } as unknown as Hamlet['pleas'];
+  s.pleas = { at: s.company, is: 'open', n: 0, two: [{ who: p.id, of: 0, kind: 'stay' }] } as unknown as Hamlet['pleas'];
   expect(nears(s, p)).toBe('should have died by now');
   expect(pleaChoices(s)[0]!.note).toContain('N0 should have died by now');
   Object.assign(p, { due: null, till: s.day + 5 });
@@ -136,12 +136,13 @@ test('a promise that is dearer for days that a hand gave says so, before and aft
   const life = { ...town(of('hill', 5), 3), ennui: 99 };
   const s = village(life);
   const p = s.people[0]!;
-  Object.assign(s, { word: { who: p.id, given: true, till: 0 }, pleas: { at: 0, is: 'said', n: 0, two: [{ who: p.id, of: 0, kind: 'stay' }] } });
+  Object.assign(s, { word: { who: p.id, given: true, till: 0 }, pleas: { at: s.company, is: 'open', n: 0, two: [{ who: p.id, of: 0, kind: 'stay' }] } });
   const was = span(p);
   expect(pleaChoices(s)[0]!.note).toMatch(/keep your word takes twelve ennui more/);
-  expect(sayPrice(s, was)).toBe(`${was} ennui`);
+  expect(dearer(s)).toBe('');
   const now = village(game.step(life, { do: 'deed', p: 'hamlet', key: 'plea', args: { who: `p${p.id}` } }));
-  expect(sayPrice(now, span(now.people[0]!))).toBe(`${was + 12} ennui, twelve of them for the days that you gave them`);
+  expect(span(now.people[0]!)).toBe(was + 12);
+  expect(dearer(now)).toBe(', twelve of them for the days that you gave them');
   expect(costs({ ...s, coat: { n: 1 } } as Hamlet)).toBe(44);
 });
 
@@ -163,5 +164,6 @@ test('a village from before the Field could lie digs on, and can let it lie', ()
   const { life } = read(text('v25-first-morning'), game.pastimes);
   expect(village(life)).toMatchObject({ day: (old.life.pastimes.hamlet!.s as Hamlet).day, fallow: { till: 0, by: 0 } });
   Object.assign(village(life), { soil: 700, day: YEAR * 9 + 3, bucket: { ...village(life).bucket, at: '' } });
+  for (const p of village(life).people.slice(0, 6)) Object.assign(p, { trait: 'counts', at: 'field', wish: 'field', born: YEAR * 9 - 9, hurt: 0, ill: 0, sulks: false });
   expect(lies(village(lie(life)))).toBe(true);
 });

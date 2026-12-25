@@ -1,5 +1,5 @@
 import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
-import { helpsToLie, lieDown, offers, sayField } from './fallow.ts';
+import { helpsToLie, lieDown, lies, offers, sayField } from './fallow.ts';
 import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
@@ -94,7 +94,7 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   const n = Math.max(1, s.people.length);
   if (at === 'field' && (s.grain < n * 10 * LOW || falls(s, light))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}${offers(s) ? sayField(s, light) : `The soil is ${soilSay(s.soil)}.`}`];
+    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}${lies(s) || offers(s) ? sayField(s, light) : `The soil is ${soilSay(s.soil)}.`}`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
@@ -140,7 +140,8 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   // More than is eaten can be too little for the winter all the same.
   const early = at === 'field' && falls(s, light);
   const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
-  const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
+  // Whoever is sent there while it lies only sits down with the others.
+  const p = enough || (to === 'field' && lies(s)) ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
   const sent: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}`, ...(left && { cost: left.trim() }) }] : [];
