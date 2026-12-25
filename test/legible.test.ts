@@ -6,6 +6,8 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
+import { twin } from '../src/pastimes/skirmish/twin.ts';
+import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -37,6 +39,13 @@ interface Sight {
 }
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
+/** As much to do at once as there can be, to somebody who has done it far too often. */
+const tooOften = (life: Life) => {
+  const s = life.pastimes.skirmish!.s as Skirmish;
+  Object.assign(s, { phase: 'quiet', noticed: true, until: life.now + 600, hand: life.now - 99, twin: { ...twin(1), part: 3, asks: true } });
+  life.tired['skirmish.call'] = 30;
+  delete life.rested['skirmish.call'];
+};
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const word = (life: Life) => {
   const s = village(life);
@@ -80,6 +89,7 @@ const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
+  { name: 'pastime 5 with four things to do', save: 'v21-pastimes-1-3-4-and-5', change: tooOften, press: ['Skirmish'] },
   { name: 'the player’s own wall in pastime 8', save: ALL, press: ['Understudy', 'Your wall'] },
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
   ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),

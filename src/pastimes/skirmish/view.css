@@ -42,10 +42,14 @@
   [data-pastime='skirmish'] > .bar { display: flex; gap: 4px; padding-inline: 6px; }
   [data-pastime='skirmish'] > .bar .deed button { flex: 0 1 auto; max-width: 11rem; min-width: min-content; padding: 0.1em 0.2em; line-height: 1.08; font-size: 0.68rem; }
   [data-pastime='skirmish'] > .bar:is([data-n='1'], [data-n='2']) .deed button { font-size: 1rem; padding-inline: 0.45em; }
-  [data-pastime='skirmish'] > .bar[data-n='3'] .deed button { font-size: 0.88rem; padding-inline: 0.4em; }
-  [data-pastime='skirmish'] > .bar[data-n='4'] .deed button { font-size: 0.78rem; padding-inline: 0.4em; }
-  [data-pastime='skirmish'] > .bar small { font-size: min(0.86em, 0.7rem); line-height: 1.02; max-height: none; }
-  [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed button { flex: 0 0 calc(100% / 5.6); }
+  /* How tired a hand is of it is as wide as the button that it is on, and makes none wider. */
+  [data-pastime='skirmish'] > .bar small { width: 0; min-width: 100%; font-size: 0.62rem; line-height: 1; max-height: none; }
+  [data-pastime='skirmish'] > .bar:is([data-n='1'], [data-n='2']) small { width: auto; white-space: nowrap; font-size: 0.7rem; }
+  [data-pastime='skirmish'] > .bar:is([data-n='3'], [data-n='4'], [data-n='5']) .deed button { flex: 1 1 auto; padding-inline: 0.1em; line-height: 1.03; }
+  [data-pastime='skirmish'] > .bar[data-n='3'] .deed button { min-width: 5rem; font-size: 0.76rem; }
+  [data-pastime='skirmish'] > .bar[data-n='4'] .deed button { min-width: 3.7rem; font-size: 0.68rem; }
+  [data-pastime='skirmish'] > .bar[data-n='5'] .deed button { min-width: 3.05rem; font-size: 0.61rem; }
+  [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed button { flex: 0 0 max(calc(100% / 5.6), 4.4rem); }
 }
 [data-pastime='skirmish'] > .bar .called { box-shadow: none; border-color: var(--light); }
 
