@@ -5,7 +5,7 @@ import { build, preview, type PreviewServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write, type Beside } from '../src/core/save.ts';
-import type { Life } from '../src/core/types.ts';
+import type { HabitDraft, Life } from '../src/core/types.ts';
 import { KEEPS } from '../src/pastimes/skirmish/fight.ts';
 import { KEEP_NAME } from '../src/pastimes/skirmish/keeps.ts';
 import { twin } from '../src/pastimes/skirmish/twin.ts';
@@ -19,6 +19,7 @@ import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { rowsOf } from '../src/ui/beyond.ts';
+import { blank } from '../src/ui/habits.ts';
 import { Browser, browser, on, type Page } from './browser.ts';
 import { unreadable } from './legible.ts';
 
@@ -37,6 +38,8 @@ interface Sight {
   change?(life: Life): void;
   /** What somebody was trying together when they left. */
   beside?: Beside;
+  /** What stood on the cards of the one that they were writing. */
+  begun?(life: Life): HabitDraft;
   /** What is pressed, how far the sheet is rolled, or anything else that is done on the page. */
   press: readonly (string | number | (() => void))[];
   /** All of this is there without going on for it. */
@@ -132,6 +135,9 @@ const allLeft = (life: Life) => {
 };
 /** Somebody wants another word than those that are near. */
 const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
+/** Somebody opens the first list on the cards, and tries the next word in it. */
+const opensList = () => { document.querySelector<HTMLElement>('dialog[open] .editor .in-full')!.click(); };
+const triesSome = () => { document.querySelector<HTMLElement>('.finder .try-it:not([aria-disabled])')?.click(); };
 /** The coat by the doors, or a day in it: beside so many of them already, in a village with as many as there can be, some of whom have fallen out and would like to be elsewhere. */
 const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
   const s = village(life);
@@ -244,6 +250,8 @@ const SIGHTS: readonly Sight[] = [
   { name: 'one of two that are tried together', save: VILLAGE, beside: PAIR, press: ['Habits', 'Tried together', 'at the field'] },
   // Where the list did not open there is no “Met last” to press.
   { name: 'a word from another place', save: VILLAGE, press: ['Habits', 'Write one from nothing', elsewhere, 'Met last'] },
+  { name: 'words that have been tried where they stand', save: VILLAGE, begun: () => sends('snow', 'wood'), press: ['Habits', 'Go on with', opensList, triesSome, triesSome, triesSome, triesSome] },
+  { name: 'a habit that somebody has already', save: VILLAGE, begun: ({ habits }) => { const { name, when, ifs, dos } = habits.find((x) => x.on)!; return { name, when, ifs, dos }; }, press: ['Habits', 'Go on with'], shows: '.have-already' },
   { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
   { name: 'the Chronicle', save: VILLAGE, press: ['Chronicle'] },
   { name: 'a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for'] },
@@ -252,11 +260,11 @@ const SIGHTS: readonly Sight[] = [
 ];
 
 /** The save as text. */
-function text({ save, change, beside }: Pick<Sight, 'save' | 'change' | 'beside'>): string {
+function text({ save, change, beside, begun }: Pick<Sight, 'save' | 'change' | 'beside' | 'begun'>): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
   change?.(life);
-  return write({ ...it, life, ...(beside && { beside }) });
+  return write({ ...it, life, ...(beside && { beside }), ...(begun && { begun: [{ draft: begun(life), from: blank('hamlet') }] }) });
 }
 
 /** On a page before the game begins: it is a moment after the save was written. */
@@ -284,7 +292,7 @@ let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefi
 const found = new Map<string, string[]>();
 
 /** The game as it is found from a save, with whatever greets somebody put away. */
-async function opens(sight: Pick<Sight, 'save' | 'change' | 'beside'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
+async function opens(sight: Pick<Sight, 'save' | 'change' | 'beside' | 'begun'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
   const page = await chrome!.page(size);
   // What is kept for the game is put where nothing of it runs yet.
   await page.ask('Page.navigate', { url: `${url}icon.svg` });
@@ -433,6 +441,19 @@ seen('over one of one’s own that is put beside another there are the nights wi
   expect(await on(page, () => [...document.querySelectorAll('.pair th')].map((x) => x.textContent))).toEqual(['both', 'only “Put whoever is idle at the wood”', 'only this one']);
   await page.close();
 });
+
+seen('over the cards for a night that is asked for a word that is tried says of how many of the four nights it does, and the list stays open', async () => {
+  const page = await opens({ save: 'v21-asked-for-and-tried' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Habits', 'They ask for', 'Strike a match']) {
+    expect(await press(page, x)).toBe(true);
+    await pause(500);
+  }
+  await on(page, opensList);
+  await on(page, triesSome);
+  await until(page, () => /^[0-4]\/4$/.test(document.querySelector('.finder .try-it.known')?.textContent ?? ''), 600);
+  expect(await on(page, () => document.querySelector('.finder .came:not(:empty)')!.textContent)).toMatch(/^[0-4] of 4 nights would do\./);
+  await page.close();
+}, 120_000);
 
 seen('whoever closes the sheet over the second of two finds it on the page of habits', async () => {
   const page = await opens({ save: VILLAGE, beside: { ...PAIR, drafts: PAIR.drafts.slice(0, 1) } }, SIZES[0], server!.resolvedUrls!.local[0]!);

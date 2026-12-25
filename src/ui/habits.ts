@@ -1,12 +1,13 @@
 import { withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, priceOf, refusal, roomFor, titleOf, UNNAMED, waitsLike, type Price } from '../core/habits.ts';
+import { cardsHeld, cardsIn, hasGap, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, priceOf, refusal, roomFor, titleOf, UNNAMED, waitsLike, type Price } from '../core/habits.ts';
 import { canLookAhead, isForetold } from '../core/evening.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
-import { ahead, howOf, looksLike, ofWhen, SCALE } from './ahead.ts';
+import { ahead, howOf, looksLike, ofWhen } from './ahead.ts';
+import { alikeTo, isWhole, sayPoints, triesOf, type Alike, type Wanted } from './bench.ts';
 import { liveClosely } from './cause.ts';
 import { h, isSeen, reword } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
@@ -613,7 +614,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const much = (beside: string) => { const number = sayNumber(game, x, v, beside !== ''); if (!number || (v.wish && beside)) return ''; const el = h('b', { class: 'worth-number' }, number); looksLike(el, howOf(v)); return el; };
     at.line.replaceChildren(much(say), say);
     const twin = v.way && !v.way.child ? twinOf(life, v.way.draft) : undefined;
-    const more = h('div', {}, h('p', {}, much(sayVerdict(game, life, x, v, 2)), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: leave(x, () => edit(x, v.way!.at, v.way!.draft)) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
+    const number = much(sayVerdict(game, life, x, v, 2));
+    const made = h('p', { class: 'made-of', hidden: at.more.querySelector<HTMLElement>('.made-of')?.hidden ?? true }, sayPoints(game, v.odds, v.wish));
+    const more = h('div', {}, h('p', {}, number && h('button', { class: 'points', 'aria-label': 'What this number is', onclick: () => { made.hidden = !made.hidden; } }, number), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), number && made, h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: leave(x, () => edit(x, v.way!.at, v.way!.draft)) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
     // Whoever is about to press something there finds it where it was.
     if (at.row.open && more.innerHTML === at.more.innerHTML) return;
@@ -937,7 +940,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   }
   if (judges) tellAll();
   const awake = life.habits.filter((x) => x.on).length;
-  const notes = [h('p', { class: 'note' }, `${awake === 1 ? 'Your habit takes' : `Your ${awake} habits take`} ${cardsHeld(life)} of the ${mind(life)} cards that you can keep in mind.`), judges && h('p', { class: 'note' }, SCALE)];
+  const notes = [h('p', { class: 'note' }, `${awake === 1 ? 'Your habit takes' : `Your ${awake} habits take`} ${cardsHeld(life)} of the ${mind(life)} cards that you can keep in mind.`)];
   const quote = (some: readonly string[]) => some.map((x) => `“${x}”`).join(', ');
   const page = h('div', { class: 'all-habits' });
   /** What they were writing when they closed the page over it: the last of it, and all that is older behind a line of its own. */
@@ -992,6 +995,25 @@ function firstIf(game: Game, life: Life, at: { p: string; key: string }): IfCard
   const sense = game.pastimes.get(at.p)!.senses[at.key]!;
   if (sense.steps) return { ...at, op: 'atLeast', v: sense.steps[Math.floor(sense.steps.length / 2)]! };
   return { ...at, op: 'is', v: sense.options?.(life.pastimes[at.p]!.s)[0]?.value ?? '' };
+}
+
+/** Of more choices than so many the page makes none for anybody. */
+const PLAIN = 2;
+/** A deed as it comes onto a card. What stood there stays wherever this one has it as well, and of what the page would have to make up nothing is there until somebody has chosen it: one player looked for a word, and another one stood on the card without anybody having said so. */
+export function openDo(game: Game, life: Life, at: { p: string; key: string }, when: WhenCard, was?: DoCard): DoCard {
+  const [{ args }, deed] = [firstDo(game, life, at, when), game.pastimes.get(at.p)!.deeds[at.key]!];
+  const starts = deed.starts?.(when.p === at.p ? when.key : undefined) ?? {};
+  return { ...at, args: Object.fromEntries((deed.slots ?? []).map(({ name, options }) => {
+    const [all, old] = [options(life.pastimes[at.p]?.s, true), was?.p === at.p ? was.args[name] : undefined];
+    const first = args[name] ?? '';
+    return [name, old !== undefined && all.some((o) => o.value === old) ? old : name in starts || first.startsWith('@') || all.length < PLAIN ? first : ''];
+  })) };
+}
+/** The same of what is asked: a number begins in the middle, and a word is chosen. */
+function openIf(game: Game, life: Life, at: { p: string; key: string }): IfCard {
+  const [c, { options }] = [firstIf(game, life, at), game.pastimes.get(at.p)!.senses[at.key]!];
+  const all = typeof c.v === 'string' ? options?.(life.pastimes[at.p]!.s) ?? [] : [];
+  return all.length > PLAIN && !all.some((o) => o.value === '') ? { ...c, v: '' } : c;
 }
 
 const handless = (game: Game, life: Life, own: string) =>
@@ -1117,10 +1139,15 @@ export function sayPrice(game: Game, life: Life, draft: HabitDraft, was?: Price)
 /** How much of that is missing, for whoever is still trying words on it. */
 export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string => (ennui < cost ? `It takes ${cost} ennui, and you have ${ennui}.` : '');
 
+/** Where else the cards lead: to a thing on a page, and to the nights that somebody asks for, where it is those that are worked at. With `false` no word can be tried in a list: these cards stand beside others that are tried with them. */
+export interface Leads {
+  show?(p: string, what: string): void;
+  wanted?: Wanted | false;
+}
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing, `begun` is how far they had got with it before, and `beside` puts it as it stands beside others that are tried together with it. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { take, say, roomless, listed, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun, beside?: (draft: HabitDraft) => void): HTMLElement {
+  { take, say, roomless, listed, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun, beside?: (draft: HabitDraft) => void, { show, wanted }: Leads = {}): HTMLElement {
   /** What stands there before anybody has changed anything. */
   const begins: HabitDraft = {
     ...(from.id !== undefined && { id: from.id }), name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
@@ -1142,7 +1169,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const tooNew = () => notThen(game, session, draft);
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
   const pays = payLine(game, session);
-  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, other, (x) => { change(() => Object.assign(draft, structuredClone({ when: x.when, ifs: x.ifs, dos: x.dos }))); draw('when'); }) : undefined;
+  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, other, (x) => { change(() => Object.assign(draft, structuredClone({ when: x.when, ifs: x.ifs, dos: x.dos }))); draw('when'); }, listed ? undefined : show) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
   const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => {
     if (!once?.open) return;
@@ -1166,7 +1193,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   let [asNow, counted]: [Night | undefined, string] = [undefined, ''];
   const cardsOf = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   /** Whether nobody has said yet what it waits for, or what it does. */
-  const isOpen = () => draft.when.key === '' || draft.dos.length === 0;
+  const isOpen = () => !isWhole(game, session.life, draft);
+  /** The pages whose words have stood on any of its cards. */
+  const pages = new Set<string>();
   /** What is on the cards is there for whoever closes the sheet over it and comes back. What has been on a slate is there already, among all that has been tried. */
   const keepsDraft = () => {
     if (listed) return;
@@ -1183,6 +1212,16 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   let marked: object | undefined = all[isAgain && mark >= 0 ? stood.indexOf(mark) : mark];
   // What is known of a card is known of it as it was.
   const notes = new Map<object, string>(as ? [] : all.map((c, i) => [c, record(from, stood[i]!)]));
+  /** One that does the same, and asks something else before it does. */
+  const kin = h('p', { class: 'kin note', role: 'status' });
+  /** That they have it already, with the way there. What stands on these cards is kept for whoever goes and looks. One that rests is had for nothing. */
+  const sayAlike = ({ x, same, say }: Alike): (string | HTMLElement)[] => {
+    const wakes = same && !x.on && from.id === undefined && !roomless;
+    const room = cardsHeld(session.life) + roomFor(session.life, x) <= mind(session.life);
+    return [quoted(say), ' ', wakes && room ? h('button', { class: 'who-did', onclick: () => { session.wake([x]); wokeNow(game, session, [x]); done(false); } }, 'Wake it')
+      // What is on a slate is kept once it has been tried, and nobody is led away from it before that.
+      : other && !listed ? h('button', { class: 'who-did', onclick: () => other(x) }, 'Go to it') : ''];
+  };
   /** What another word on a card would have come to is said on that card, for as long as no other card is changed. */
   const hints = all.map(() => h('small', { class: 'hint' }));
   const oneMore = h('p', { class: 'note' });
@@ -1230,7 +1269,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const bearing = (kind: Word): Bearing => {
     const nobody = new Map(kind === 'sense' ? Object.keys(session.life.pastimes).map((p) => [p, nobodyIs(game.pastimes.get(p)!, session.life.pastimes[p]!.s)]) : []);
     return {
-      own: own(), places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)),
+      own: own(), also: pages, places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)),
       nobody: (v) => !!nobody.get(split(v).p)?.has(split(v).key),
     };
   };
@@ -1240,7 +1279,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     lookThrough(called, inOrder(all.map((c) => [name(c), say(c), met(name(c)), goesBy(game, kind, c)] as const), bearing(kind)), '', e.detail === 0, (v) => { if (v !== undefined) { let at = ''; change(() => { at = add(split(v)); }); draw(at); } });
   };
   /** `at` finds the same choice again once the cards have been laid out anew. */
-  const choose = (at: string, label: string, value: string, given: [string, string][], set: (v: string) => void, kind?: Word, said = value, sorts?: { label: string; of: readonly Offered[] }[]) => {
+  const choose = (at: string, label: string, value: string, given: [string, string][], set: (d: HabitDraft, v: string) => void, kind?: Word, said = value, sorts?: { label: string; of: readonly Offered[] }[], then: () => void = () => {}) => {
     // What the card says is always among them, also when this life has not come across it.
     const options = given.some(([v]) => v === value) ? given : [[value, said] as [string, string], ...given];
     const option = ([v, say, met, more]: Choice) => h('option', { value: v, selected: v === value, 'data-met': met, 'data-more': more }, say);
@@ -1251,9 +1290,11 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const far = all?.filter((g) => !near!.includes(g)).flatMap((g) => g.of) ?? [];
     const now = far.filter(([v]) => v === value);
     const groups: readonly { label: string; of: readonly Choice[] }[] = near ? [...(now.length > 0 ? [{ label: '', of: now }] : []), ...near] : sorts && given === options ? sorts.map(({ label: of, of: some }) => ({ label: of, of: some.map((o): Choice => [o.value, o.say]) })) : [{ label: '', of: options }];
-    const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
+    const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => { set(draft, el.value); then(); }); draw(); } },
       ...groups.flatMap((g) => (g.label === '' || groups.length === 1 ? g.of.map(option) : [h('optgroup', { label: g.label }, ...g.of.map(option))])));
-    return whole(el, far.length > now.length ? all : undefined);
+    // What a sense is asked for is no whole question yet, and there is nothing to try before anybody has slept over anything.
+    const tries = eve && !asking && wanted !== false && kind !== 'sense' ? triesOf(game, session, draft, set, wanted) : undefined;
+    return whole(el, far.length > now.length ? all : undefined, tries?.can(options.at(-1)?.[0] ?? '') ? tries : undefined);
   };
   const name = (c: { p: string; key: string }) => `${c.p}.${c.key}`;
   const split = (v: string) => ({ p: v.slice(0, v.indexOf('.')), key: v.slice(v.indexOf('.') + 1) });
@@ -1318,9 +1359,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const asValue = (v: string): Value => (sense.steps ? Number(v) : v);
     return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
       choose(`if${i}`, 'What to check', name(c), sensible(game, life, own()).map((s) => [name(s), sayWord(game, 'senses', s, life)!]),
-        (v) => { draft.ifs[i] = chosen = firstIf(game, life, split(v)); }, 'sense', sayWord(game, 'senses', c, life)),
-      choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
-      choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }, undefined, sayValue(game, c)),
+        (d, v) => { d.ifs[i] = openIf(game, life, split(v)); }, 'sense', sayWord(game, 'senses', c, life), undefined, () => { chosen = draft.ifs[i]; }),
+      choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (d, v) => { d.ifs[i]!.op = v as Op; }, undefined, undefined, undefined, () => notes.delete(c)),
+      choose(`if${i}-v`, 'Against what', String(c.v), values, (d, v) => { d.ifs[i]!.v = asValue(v); }, undefined, c.v === '' && hasGap(life, game.pastimes, { ifs: [c], dos: [] }) ? '…' : sayValue(game, c), undefined, () => notes.delete(c)),
       drop(draft.ifs, i), ...note(c), meaning(game, life, c, c === chosen), i < from.ifs.length && hint(i + 1));
   }
 
@@ -1330,10 +1371,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     return h('li', looks('do', c), grip('do', draft.dos, i), 'then ',
       choose(`do${i}`, 'What to do', name(c),
         handless(game, life, own()).map((d) => [name(d), sayDeed(game, d)]),
-        (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }, 'deed', sayDeed(game, c)),
+        (d, v) => { d.dos[i] = openDo(game, life, split(v), d.when, c); }, 'deed', sayDeed(game, c)),
       ...(deed.slots ?? []).map((slot) => ({ slot, all: metOnly(slot.options(life.pastimes[c.p]?.s, true), game.pastimes.get(c.p)!.senses, (key) => `sense:${c.p}.${key}` in life.firsts, c.args[slot.name]) })).map(({ slot, all }) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         all.map((o) => [o.value, o.say]),
-        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose',
+        (d, v) => { d.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : all.length > 0 ? '…' : 'nothing to choose',
         inSorts(all, firstDo(game, life, c, draft.when).args[slot.name] ?? '', namedOn(draft, c)))),
       draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c, !isOpen()), ...note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
@@ -1345,9 +1386,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Nobody pays for what the page knows to come to nothing without being asked once. */
   function isSure({ currentTarget }: Event, takes: number): boolean {
     const [button, wording] = [currentTarget as HTMLElement, cardsOf(draft)];
-    if (takes === 0 || button.dataset.sure === wording || !eve?.isVain()) return true;
+    const twice = !!twinOf(session.life, draft)?.on;
+    if (takes === 0 || button.dataset.sure === wording || !(twice || eve?.isVain())) return true;
     button.dataset.sure = wording;
-    button.textContent = `It never does anything. Have it all the same (${takes} ennui)?`;
+    button.textContent = `${twice ? 'You have that already. Have it twice' : 'It never does anything. Have it all the same'} (${takes} ennui)?`;
     return false;
   }
 
@@ -1359,7 +1401,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
 
   function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {
     const { life } = session;
-    const no = isOpen() ? `It does not know ${draft.when.key !== '' ? 'what to do' : draft.dos.length > 0 ? 'when' : 'when, or what to do'} yet.` : refusal(life, game.pastimes, draft, roomless && 0) ?? '';
+    for (const { p } of [draft.when, ...draft.ifs, ...draft.dos]) pages.add(p);
+    const no = draft.when.key === '' || draft.dos.length === 0 ? `It does not know ${draft.when.key !== '' ? 'what to do' : draft.dos.length > 0 ? 'when' : 'when, or what to do'} yet.` : hasGap(life, game.pastimes, draft) ? 'There is something to choose on one of its cards yet.' : refusal(life, game.pastimes, draft, roomless && 0) ?? '';
     const cost = roomless ? 0 : priceOf(life, game.pastimes, draft).n;
     const short = sayShort(life, cost);
     // What changes one's own from there on is no trial, and takes what it takes.
@@ -1373,7 +1416,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; };
     const field = h('textarea', { rows: 1, maxlength: NAME, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') e.preventDefault(); }, oninput: () => { draft.name = field.value.replace(/\s+/g, ' '); grow(); keepsDraft(); } });
     field.value = titleOf(game.pastimes, draft, life);
-    const anotherDo = another('What to do', 'deed', handless(game, life, own()), (c) => sayDeed(game, c), (c) => `do${draft.dos.push(firstDo(game, life, c, draft.when)) - 1}`);
+    const anotherDo = another('What to do', 'deed', handless(game, life, own()), (c) => sayDeed(game, c), (c) => `do${draft.dos.push(openDo(game, life, c, draft.when)) - 1}`);
     countLeft();
     box.replaceChildren(
       // Before anything else, and in sight whatever is changed below it.
@@ -1385,18 +1428,16 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),
             audible(game, life, own()).map((s) => [name(s), sayWord(game, 'signals', s, life)!]),
-            (v) => {
-              draft.when = split(v);
-            }, 'signal', draft.when.key === '' ? '…' : sayWord(game, 'signals', draft.when, life)), ...note(draft.when), hint(0)),
+            (d, v) => { d.when = split(v); }, 'signal', draft.when.key === '' ? '…' : sayWord(game, 'signals', draft.when, life)), ...note(draft.when), hint(0)),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard),
         draft.dos.length === 0 && h('li', { class: 'card do' }, 'then ', h('button', { class: 'open-card', 'data-at': 'add-do', 'aria-label': 'What to do', onclick: anotherDo }, '…'))),
       h('div', { class: 'row' },
-        h('button', { 'data-at': 'add', disabled: full, onclick: another('What to check', 'sense', sensible(game, life, own()), (c) => sayWord(game, 'senses', c, life)!, (c) => `if${draft.ifs.push((chosen = firstIf(game, life, c))) - 1}`) }, '+ if'),
+        h('button', { 'data-at': 'add', disabled: full, onclick: another('What to check', 'sense', sensible(game, life, own()), (c) => sayWord(game, 'senses', c, life)!, (c) => `if${draft.ifs.push((chosen = openIf(game, life, c))) - 1}`) }, '+ if'),
         draft.dos.length > 0 && h('button', { 'data-at': 'add-do', disabled: full, onclick: anotherDo }, '+ then'),
         // Nobody can know what comes of several before there are nights to try them on.
         beside && eve && !asking && h('button', { disabled: isOpen() || refusal(life, game.pastimes, draft, 0) !== undefined, onclick: () => { session.writes(begun); beside(structuredClone(draft)); } }, '+ another habit')),
-      !asking && eve && !isOpen() ? eve.lead : '',
+      kin, !asking && eve && !isOpen() ? eve.lead : '',
       hint(-1) || '',
       h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) && !saysLeft(game, life, draft) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or && draft.id !== undefined ? ' Yours goes on as it was while you only try.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
@@ -1422,13 +1463,18 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Tries it on the last absence, or on the last few minutes. */
   function ask(life: Life) {
     const habits = withDraft(life, structuredClone(draft));
-    if (!isOpen()) box.dispatchEvent(new CustomEvent('tries', { detail: habits }));
+    // As long as something is left open it is said how nights are without it: what was so of other cards is no answer to these.
+    box.dispatchEvent(new CustomEvent('tries', { detail: isOpen() ? life.habits : habits }));
+    // Where no answer stands over the cards there is no other place for it.
+    const near = isOpen() || isPlain() ? undefined : alikeTo(game, life, draft);
+    kin.replaceChildren(...(near && !(near.same && eve && !asking) ? sayAlike(near) : []));
     if (!asking) {
       const had = from.id === undefined ? undefined : life.habits.find((x) => x.id === from.id);
       // As long as nothing is changed it is the one that they have, with all that it has done. What stands on a slate for it is another one already.
       const same = !!had && cardsOf(draft) === cardsOf(had);
       const it = (same && had) || habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
-      if (!isOpen()) eve?.live(it, habits, !same, had);
+      if (near?.same) eve?.tells(h('span', { class: 'have-already' }, ...sayAlike(near)));
+      else if (!isOpen()) eve?.live(it, habits, !same, had);
       if (!isOpen()) like?.live(it, habits);
       // What is only tried is paid for by nobody.
       if (!isOpen()) pays.ask(it, habits, roomless ? 0 : priceOf(life, game.pastimes, draft).n);

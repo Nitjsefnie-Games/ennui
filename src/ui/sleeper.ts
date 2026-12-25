@@ -59,7 +59,10 @@ export interface Undone {
   stale?: { n: number; tale: Tale };
   /** What is told in the very moment that it does something, as `pastime.kind`: that is what it does, and nothing that comes of it. */
   acts: Set<string>;
+  /** What it broke off that nobody else could go on with (`Touch.breaks`), as that is called whoever it happens to, how often, and where it was the first time. */
+  broken?: Broken;
 }
+export interface Broken { ever: string; n: number; p: string; what: string }
 
 /** What a place lacks at one look at an absence. */
 export interface Lacking { at: Tick; all: Readonly<Record<string, readonly string[]>> }
@@ -146,6 +149,7 @@ function undoing(game: Pick<Game, 'pastimes'>): { all: ReadonlyMap<number, Undon
     for (const t of now.told) if (t.h === h.id) mine.acts.add(`${t.p}.${t.kind}`);
     const from = touches.map((x) => (x.less === undefined ? undefined : last.get(`${p} ${x.less}`))).find((id) => id !== undefined && id !== h.id);
     if (from !== undefined) all.get(from)!.by[h.id] = (all.get(from)!.by[h.id] ?? 0) + 1;
+    for (const { what, breaks } of touches) if (breaks) mine.broken = { ever: breaks.ever, p, what, ...mine.broken, n: (mine.broken?.n ?? 0) + 1 };
     for (const { what } of touches) last.set(`${p} ${what}`, h.id);
   } } };
 }

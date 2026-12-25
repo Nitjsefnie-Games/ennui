@@ -129,6 +129,8 @@ export function* liveUndone(game: Game, seconds: Tick, { life, habits }: Eve): G
   undoneFrom(life).set(key, all);
   return all;
 }
+/** The same where that night has been lived already. */
+export const undoneSoFar = (seconds: Tick, { life, habits }: Eve): ReadonlyMap<number, Undone> | undefined => undone.get(life)?.get(keyOf(1, seconds, habits));
 /** Of what a habit does which share others take back at once: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
 export function* undoneShare(game: Game, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
   const mine = (yield* liveUndone(game, seconds, eve)).get(id);

@@ -22,6 +22,7 @@ import { catKey, catSheet } from './cat.ts';
 import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges, nightsOf } from './again.ts';
+import { isWhole, type Wanted } from './bench.ts';
 import { ownHands } from './byhand.ts';
 import { h, reword, watchKeys } from './dom.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
@@ -1538,6 +1539,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
   const before = session.life.habits;
   // Whoever has begun to say it in other words goes on from there.
   const begun = price || as ? undefined : session.begun.find((x) => (habit.id === undefined ? x.from === habit : x.draft.id === habit.id));
+  const asked: (Over & { tries?(habits: readonly Habit[]): ReturnType<Wanted> }) | undefined = price?.over ?? nights.over(habit.id, price?.at);
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
     if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
@@ -1547,13 +1549,13 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else if (saved) then();
     else back();
     refresh();
-  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as ?? begun?.as, begun, price?.at === undefined && !pair.isFull ? (x) => pair.begins(x) : undefined));
-  const asked = price?.over ?? nights.over(habit.id, price?.at);
+  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as ?? begun?.as, begun, price?.at === undefined && !pair.isFull ? (x) => pair.begins(x) : undefined,
+  { show: leaveFor, wanted: asked && !asked.tries ? false : (x) => asked?.tries!(withDraft(session.life, x)) }));
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);
     const now = begun?.draft ?? as ?? habit;
-    asked.live((habit.id === undefined || as || begun || price?.at !== undefined) && now.dos.length > 0 ? withDraft(session.life, now) : session.life.habits);
+    asked.live((habit.id === undefined || as || begun || price?.at !== undefined) && isWhole(game, session.life, now) ? withDraft(session.life, now) : session.life.habits);
     box.addEventListener('tries', (e) => asked.live((e as CustomEvent<Habit[]>).detail));
   }
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });

@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import type { DoCard, Habit, Life, Tick, Touch } from '../core/types.ts';
+import type { Break, DoCard, Habit, Life, Tick, Touch } from '../core/types.ts';
 import type { Session } from './session.ts';
 import { listed, sayChoice, sayDo, sayTime } from './words.ts';
 
@@ -16,6 +16,8 @@ const NAMED = 2;
 export interface Soon {
   after: Tick;
   say: string;
+  /** What it breaks off by that, and at which thing of which place. */
+  breaks?: Pick<Break, 'say'> & { p: string; what: string };
 }
 
 /** A card with whomever and whatever it came to in the place of the ways of finding them: “put Wen at the School”, and not “put the youngest at the emptiest place”. */
@@ -49,7 +51,10 @@ export function* soonOf(game: Game, { life, page }: Pick<Session, 'life' | 'page
       const mine = touches.filter((x) => x.at === at && x.p === card.p).flatMap((x) => x.all);
       const s = (life.pastimes[card.p] ? [now, life] : [now]).map((x: Pick<Life, 'pastimes'>) => x.pastimes[card.p]?.s).find((x) => x !== undefined);
       // Whoever stands there already is put there as well, and nobody sees it.
-      if (mine.length > 0 || !Object.values(card.args).some((x) => x.startsWith('@'))) all.push({ after: at - life.now, say: byName(game, card, mine, s) });
+      if (mine.length > 0 || !Object.values(card.args).some((x) => x.startsWith('@'))) {
+        const from = mine.find((x) => x.breaks);
+        all.push({ after: at - life.now, say: byName(game, card, mine, s), ...(from && { breaks: { say: from.breaks!.say, p: card.p, what: from.what } }) });
+      }
     }
     [touches, did] = [[], []];
     yield;
