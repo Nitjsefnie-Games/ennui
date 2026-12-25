@@ -37,13 +37,13 @@ function apart(times: readonly (readonly [number, number])[]): { was: number; no
 const didOf = (calls: Asks, h: number): number => calls[h]?.did ?? 0;
 /**
  * What these nights are apart by, what matters most first: what somebody can say is better or worse, then what there is only with it, and then whatever stands out the most. `but` has been said already, or asked on more nights, by its names in `Tell.of`, and the habit itself is `id`.
- * Only what this player has met is told: of anything bad that they have not, `unmet` says that there is some. What it does (`acts`) stands on its cards, and is told where nothing comes of it.
+ * Only what this player has met is told: of anything bad that they have not, `unmet` says what it is, for nobody to read: only that there is some is told. What it does (`acts`) stands on its cards, and is told where nothing comes of it.
  */
-export function tellsOf(game: Pick<Game, 'pastimes'>, life: Life, nights: Pairs, id: number, but: readonly string[] = [], acts: ReadonlySet<string> = new Set()): { tells: Tell[]; unmet?: true } {
+export function tellsOf(game: Pick<Game, 'pastimes'>, life: Life, nights: Pairs, id: number, but: readonly string[] = [], acts: ReadonlySet<string> = new Set()): { tells: Tell[]; unmet?: string[] } {
   if (nights.length === 0) return { tells: [] };
   const kinds = [...new Set(nights.flatMap((x) => x.flatMap(({ counts }) => Object.keys(counts))))].filter((key) => !but.includes(key));
   const [met, others]: [(Tell & { much: number })[], (Tell & { much: number })[]] = [[], []];
-  let unmet = false;
+  const unmet: string[] = [];
   for (const of of kinds) {
     const [p, kind] = [of.slice(0, of.indexOf('.')), of.slice(of.indexOf('.') + 1)];
     const spec = game.pastimes.get(p)?.tales[kind];
@@ -52,7 +52,7 @@ export function tellsOf(game: Pick<Game, 'pastimes'>, life: Life, nights: Pairs,
     if (much === 0 || was === now) continue;
     const way = Math.sign(now - was) * wayOf(game, p, kind) as Tell['way'];
     if (`tale:${of}` in life.firsts) { if (spec.many && (way !== 0 || Math.max(was, now) >= TIMES * Math.min(was, now))) met.push({ of, was, now, way, much }); }
-    else if (was === 0 && way < 0) unmet = true;
+    else if (was === 0 && way < 0) unmet.push(of);
   }
   for (const { id: h, on } of life.habits) {
     if (!on || h === id) continue;
@@ -64,7 +64,7 @@ export function tellsOf(game: Pick<Game, 'pastimes'>, life: Life, nights: Pairs,
   const [first, ...more] = [...met, ...others].sort((a, b) => rank(b) - rank(a));
   const second = first && more.find((x) => (first.way !== 0 ? x.way === -first.way : first.of !== undefined && x.h !== undefined && x.was === 0));
   const all = [first, second].filter((x) => x !== undefined);
-  return { tells: all.map(({ much: _, ...x }) => x), ...(unmet && { unmet }) };
+  return { tells: all.map(({ much: _, ...x }) => x), ...(unmet.length > 0 && { unmet }) };
 }
 
 const often = (n: number): string => (n === 0 ? 'none' : String(n));

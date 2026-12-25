@@ -5,7 +5,9 @@ import type { Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { weigh, type Answer } from './ahead.ts';
-import { nightAhead, onceFor, tonight, twinOf, undoneSoFar } from './odds.ts';
+import { aimOf } from './common.ts';
+import { nightAhead, onceFor, purposeSoFar, tonight, twinOf, undoneSoFar } from './odds.ts';
+import { AS_IT_IS, countedBy, isOfDays, isSameCount, listOf, nameSubject } from './purpose.ts';
 import type { Session } from './session.ts';
 import type { Broken } from './sleeper.ts';
 import type { Soon } from './soon.ts';
@@ -52,6 +54,11 @@ export function sayBroken(next: readonly Soon[], mine: Broken | undefined, had?:
 /** The same in a list, where it stands with word after word. */
 export const sayTaken = (x: Broken | undefined): string | undefined => (x && isOften(x) ? `On one night it took ${x.ever}, ${times(x.n)}.` : undefined);
 
+/** How much of a trouble there still is in a night with a word, which stands in the place of a number where nights come to none, and `over` what is counted and how much of it there is as they have it, which is said once over the list. */
+export interface Left {
+  n: number;
+  over: string;
+}
 /** What a wording came to that has been tried in a list. */
 export interface Trial {
   number: string;
@@ -62,9 +69,14 @@ export interface Trial {
   say: string;
   /** What it takes from whom, where it does. */
   takes?: string | undefined;
+  left?: Left | undefined;
 }
+/** The best of them first, and of those that leave a night the same whatever leaves less of the trouble. */
+export const inTurn = (a: Trial, b: Trial): number => b.way - a.way || (a.left?.n ?? Infinity) - (b.left?.n ?? Infinity) || b.by - a.by;
+/** That they come to the same, and that they do not agree. */
+const [EVEN, TORN] = ['0', '±'];
 /** What an answer over the cards is in a list. Every word that has been tried has something in the place of a number there: that it never does anything, that nights do not agree, or that they come to the same. */
-export const asTrial = ({ number, way, by, say, of }: Answer, idle: boolean): Trial => ({ number: number || (idle ? '–' : of.odds.torn ? '±' : '0'), way, by, say });
+export const asTrial = ({ number, way, by, say, of }: Answer, idle: boolean): Trial => ({ number: number || (idle ? '–' : of.odds.torn ? TORN : EVEN), way, by, say });
 /** What has been tried, by the evening that it was tried on, with all that goes into the answer: so nothing that was so of other cards, of other habits or of another evening is ever shown. */
 const tried = new WeakMap<Life, Map<string, Trial>>();
 const keyOf = ({ life, wish }: Pick<Session, 'life' | 'wish'>, draft: HabitDraft): string => `${livedWith(life.habits)} ${JSON.stringify(wish ?? '')} ${life.habits.some((x) => x.id === draft.id) ? draft.id : ''} ${cardsOf(draft)}`;
@@ -109,13 +121,29 @@ export interface Tries {
 }
 /** The same for the nights that somebody asks for, or nothing where it is not those that they are at work on. */
 export type Wanted = (d: HabitDraft) => { known?: Trial | undefined; ask(): Generator<void, Trial> } | undefined;
+/** What is left with each, by what is counted: a list asks for it at every opening, and in each place where the word stands. */
+const lefts = new WeakMap<Trial, Map<string, Left | undefined>>();
 /** `put` lays a word on the card of a copy, and `wanted` tries it for a night that somebody asks for, where that is what they are at work on. */
 export function triesOf(game: Game, session: Session, draft: HabitDraft, put: (d: HabitDraft, value: string) => void, wanted?: Wanted): Tries {
   const like = (value: string): HabitDraft => { const d = structuredClone(draft); put(d, value); return d; };
+  /** All words of a list are counted by one thing, and one that is for something else has no count there. It is of the nights that have been lived for the word. */
+  const leftWith = (d: HabitDraft, trial: Trial): Left | undefined => {
+    if (trial.number !== EVEN && trial.number !== TORN) return undefined;
+    const [aim, mine] = [draft, d].map((y) => aimOf(game, session, y));
+    if (!aim || !mine || !isSameCount(aim, mine)) return undefined;
+    const [known, key] = [lefts.get(trial) ?? lefts.set(trial, new Map()).get(trial)!, countedBy(aim).join()];
+    if (known.has(key)) return known.get(key);
+    const [{ life }, eve] = [session, tonight(game, session)];
+    const x = purposeSoFar(game, nightAhead(session), { life: eve, habits: life.habits }, { life: eve, habits: withDraft(life, d) }, { when: aim.of, dos: [] });
+    const left = !x || x.never || isOfDays(life, x) ? undefined : { n: x.now, over: `${nameSubject(game, life, x)}: ${listOf(x, [[x.was, AS_IT_IS[1]]])}.` };
+    known.set(key, left);
+    return left;
+  };
+  const counted = (d: HabitDraft, x: Trial): Trial => { const left = leftWith(d, x); return left ? { ...x, left } : x; };
   return {
     can: (value) => isWhole(game, session.life, like(value)),
-    known: (value) => { const d = like(value); const it = wanted?.(d); return it ? twinTrial(game, session, d) ?? it.known : trialOf(game, session, d); },
-    ask: (value) => { const d = like(value); return wanted?.(d)?.ask() ?? tryWords(game, session, d); },
+    known: (value) => { const d = like(value); const it = wanted?.(d); const known = it ? twinTrial(game, session, d) ?? it.known : trialOf(game, session, d); return known && counted(d, known); },
+    ask: function* (value) { const d = like(value); return counted(d, yield* wanted?.(d)?.ask() ?? tryWords(game, session, d)); },
   };
 }
 /** Whether it says when, and what to do, with nothing left open. */

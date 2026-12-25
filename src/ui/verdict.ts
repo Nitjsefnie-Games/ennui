@@ -179,7 +179,8 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
   if (eve !== tonight(game, session)) return { odds, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, false) };
   const [minded, mainly] = [yield* mindedBy(game, seconds, was, now, id), purpose(was)];
   const but = [...(mainly ? countedBy(mainly) : []), ...minded.flatMap((y) => y.of ?? []), ...(session.wish ? countedBy(subjectOf(session.wish)) : [])];
-  return { odds, minded, purpose: mainly, idle, ...asked, ...tellsOf(game, life, nightsSoFar(seconds, was, now), id, but, (yield* liveUndone(game, seconds, now)).get(id)?.acts) };
+  const { tells, unmet } = tellsOf(game, life, nightsSoFar(seconds, was, now), id, but, (yield* liveUndone(game, seconds, now)).get(id)?.acts);
+  return { odds, minded, purpose: mainly, idle, ...asked, tells, ...(unmet && { unmet: true }) };
 }
 
 /** What a habit is for, as it is on nights like this one with all of these: whichever of them is asked, this count is the same. Without one that is `idle` it is so as well, and of any other that is not known. */

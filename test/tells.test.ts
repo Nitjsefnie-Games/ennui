@@ -70,10 +70,15 @@ test('each wording is told to be warmer or colder than the one before it, and th
   expect([warmer(game, session, eve, field, wood), warmer(game, session, eve, wood, field)]).toEqual([1, -1]);
   expect(sayWarmer(game, session.life, field.draft, wood.draft, 1)).toBe('Warmer. At the Wood, and not at the Field.');
   expect(sayWarmer(game, session.life, field.draft, wood.draft, 0)).toBe('Neither warmer nor colder than before.');
-  // Where nights do not agree on two numbers, whoever has read them is not told that they are the same.
-  const days = (was: number, now: number) => ({ of: on('grown'), shows: ['undone'], was, now, differs: false, steady: false, never: false });
+  // How it was a moment before is said where that is more than chance. Where nights do not agree on two numbers nobody is told that they are the same, or reads them once more.
+  const days = (was: number, now: number, differs = false) => ({ of: on('grown'), shows: ['undone'], was, now, differs, steady: false, never: false });
   const say = (way: 0 | 1, x: ReturnType<typeof days>) => sayWarmer(game, session.life, field.draft, wood.draft, way, x);
-  expect([say(0, days(21, 27)), say(0, days(87, 88))]).toEqual(['Days on which work was left undone: 27 a night like this, and 21 before. That may be chance.', 'Neither warmer nor colder than before.']);
+  expect([say(0, days(21, 27)), say(0, days(87, 88))]).toEqual(['', 'Neither warmer nor colder than before.']);
+  expect([say(1, days(90, 27, true)), say(0, days(0, 27, true))]).toEqual(['Warmer. At the Wood, and not at the Field. Days on which work was left undone: 90 before.', 'Days on which work was left undone: none before.']);
+  // Right under a count of the same it needs no name.
+  const under = (over: string) => sayWarmer(game, session.life, field.draft, wood.draft, 1, days(90, 27, true), over);
+  expect(under('Fewer days on which work was left undone: 27 a night, and 80 as you have it. But more births: 9 a night, and 2 as you have it.')).toBe('Warmer: 90 before. At the Wood, and not at the Field.');
+  expect(under('Better than what you have, with more births: 9 a night, and 2 as you have it. But fewer days on which work was left undone: 27 a night, and 80 as you have it.')).toBe(say(1, days(90, 27, true)));
   expect(say(1, days(21, 27))).toBe('Warmer, all in all. At the Wood, and not at the Field.');
   expect([sayFirst(game, session.life, days(29, 26)), sayFirst(game, session.life, days(29, 30))])
     .toEqual(['Days on which work was left undone: 26 a night with it, and 29 without it. That may be chance.', 'Days on which work was left undone: 30 a night, with it or without it.']);
@@ -101,7 +106,7 @@ test('nobody is told the name of something bad that they have not met, but that 
   const nights = Array.from({ length: 4 }, () => [{ counts: {}, calls: {} }, { counts: { 'hamlet.taken': 6 }, calls: {} }] as const);
   const { life } = session;
   expect('tale:hamlet.taken' in life.firsts).toBe(false);
-  expect(tellsOf(game, life, nights, 0)).toEqual({ tells: [], unmet: true });
+  expect(tellsOf(game, life, nights, 0)).toEqual({ tells: [], unmet: ['hamlet.taken'] });
   expect(tellsOf(game, { ...life, firsts: { ...life.firsts, 'tale:hamlet.taken': 1 } }, nights, 0)).toEqual({ tells: [{ of: 'hamlet.taken', was: 0, now: 6, way: -1 }] });
 });
 

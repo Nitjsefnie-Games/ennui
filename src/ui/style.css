@@ -909,6 +909,8 @@ ul.came-to .met b { color: #e9c46a; }
 #game .finder .try-it.known { border-color: transparent; color: var(--paper); font-size: 1.15rem; opacity: 1; }
 #game .finder .try-it.good { color: var(--light); }
 #game .finder .try-it.harm { color: #f08a6c; }
+#game .finder .try-it.left { line-height: 1.1; font-size: 1rem; }
+.finder .try-it.left small { display: block; color: var(--dim); font-size: 0.82rem; }
 #game .finder .try-it.asked { opacity: 1; }
 .tried-word > .came { grid-column: 1 / -1; padding: 2px 0 6px 14px; color: var(--dim); font-size: 0.82rem; line-height: 1.3; }
 #game .tried-word > .came > b { color: var(--light); font-weight: normal; }

@@ -1,5 +1,5 @@
 import { quoted } from '../core/chronicle.ts';
-import { SAME, type Trial, type Tries } from './bench.ts';
+import { inTurn, SAME, type Trial, type Tries } from './bench.ts';
 import { wholeRows } from './beyond.ts';
 import { h } from './dom.ts';
 import { inFrames, OPENED } from './frames.ts';
@@ -36,9 +36,10 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
   function tryable(el: HTMLElement, value: string, called: string): HTMLElement {
     const said = h('small', { class: 'came', role: 'status' });
     const key = h('button', { class: 'try-it', 'aria-label': `Try “${called}”`, onclick: () => { if (!key.hasAttribute('aria-disabled')) ask(); } }, 'try');
-    const tell = ({ number, way, say, takes }: Trial) => {
-      key.textContent = number;
-      key.className = `try-it known${way > 0 ? ' good' : way < 0 ? ' harm' : ''}`;
+    const tell = ({ number, way, say, takes, left }: Trial) => {
+      // “271 a night” is no number of points, and nobody takes it for one.
+      if (left) { key.replaceChildren(...(left.n === 0 ? ['none'] : [String(left.n), h('small', {}, 'a night')])); over.textContent = left.over; } else key.textContent = number;
+      key.className = `try-it known${left ? ' left' : way > 0 ? ' good' : way < 0 ? ' harm' : ''}`;
       key.setAttribute('aria-disabled', 'true');
       said.replaceChildren(quoted(say), takes ? h('b', {}, ` ${quoted(takes)}`) : '');
     };
@@ -61,7 +62,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1]))), ...of.map(word));
     return it;
   };
-  const [shelves, said] = [h('div', { class: 'shelves' }), h('p', { class: 'note', role: 'status' })];
+  const [shelves, said, over] = [h('div', { class: 'shelves' }), h('p', { class: 'note', role: 'status' }), h('p', { class: 'note counted-by' })];
   const field = h('input', { type: 'search', 'aria-label': `${called}: look for a word`, placeholder: 'Find one: a word, or a place', oninput: () => draw() });
   const sought = () => field.value.trim();
   const draw = () => {
@@ -76,7 +77,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     const [bare, named, late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
     const near = named[0]?.label === ABOUT ? 2 : 1;
     // What has been tried on these cards comes before all else in a long list, the best of it first, and stands in its own place as well.
-    const tried = all.flatMap((x) => x.of).flatMap((x) => { const y = tries?.known(x[0]); return y && y.number !== SAME ? [[x, y] as const] : []; }).sort(([, a], [, b]) => b.way - a.way || b.by - a.by).map(([x]) => x);
+    const tried = all.flatMap((x) => x.of).flatMap((x) => { const y = tries?.known(x[0]); return y && y.number !== SAME ? [[x, y] as const] : []; }).sort(([, a], [, b]) => inTurn(a, b)).map(([x]) => x);
     shelves.replaceChildren(...(tried.length > 0 && all.reduce((n, x) => n + x.of.length, 0) > LONG ? [fold({ label: 'Tried on these cards', of: tried }, true)] : []), ...bare.flatMap((x) => x.of.map(word)), ...named.slice(0, near).map((x, i) => fold(x, i === 0)), ...(late.length > 0 && named.length > 1 ? [fold({ label: 'Met last', of: late }, false)] : []), ...named.slice(near).map((x) => fold(x, false)));
   };
   const box = h('dialog', { class: 'finder', 'aria-label': called,
@@ -92,7 +93,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       else those[to]?.focus();
       e.preventDefault();
     } },
-  h('div', { class: 'head' }, h('h2', {}, called), h('button', { 'aria-label': 'Close the list', onclick: () => box.close() }, '×')), h('div', { class: 'seek' }, field, said), shelves);
+  h('div', { class: 'head' }, h('h2', {}, called), h('button', { 'aria-label': 'Close the list', onclick: () => box.close() }, '×')), h('div', { class: 'seek' }, field, said, over), shelves);
   draw();
   (document.querySelector('dialog[open]') ?? document.body).append(box);
   box.showModal();
