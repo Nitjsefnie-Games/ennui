@@ -197,14 +197,25 @@ export function* whoUndid(game: Game, life: Life, { eves, own }: Did, slate: Sla
 }
 
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'] as const;
-/** What the nights that were none came to in whatever they missed most often: “Matches, twelve at most: 14 and 18.” */
-function sayMissed(needs: readonly Need[], tried: readonly Tried[]): string {
+/** By how much too soon something was over that was to be so in the morning, from the least to the most: “2 to 15 minutes”. Nothing where it had not begun on one of them. */
+function sayTooSoon(i: number, missed: readonly Tried[]): string {
+  const all = missed.map((x) => x.watched.gaps[i]!.at(-1)!);
+  if (all.some((x) => x.first)) return '';
+  const [a, b] = [Math.min, Math.max].map((of) => sayTime(Math.max(MINUTE, of(...all.map((x) => x.to - x.from))))) as [string, string];
+  const [n, unit] = [a.split(' ')[0]!, b.replace(/^\d+ /, '')];
+  return a === b ? a : a.replace(/s$/, '').endsWith(unit.replace(/s$/, '')) ? `${n} to ${b}` : `${a} to ${b}`;
+}
+const MINUTE = 60;
+/** What the nights that were none came to in whatever they missed most often: “Matches, twelve at most: 14 and 18.” It is what tells somebody how far they are from it. */
+export function sayMissed(needs: readonly Need[], tried: readonly Tried[]): string {
   const all = needs.map((_, i) => tried.flatMap(({ came }) => (came[i]!.ok ? [] : [came[i]!])));
   const i = all.reduce((a, x, k) => (x.length > all[a]!.length ? k : a), 0);
   const [need, missed] = [needs[i]!, all[i]!];
+  const soon = need.of === 'morning' && sayTooSoon(i, tried.filter(({ came }) => !came[i]!.ok));
+  if (soon) return `${capital(need.say)}: gone ${soon} too soon on ${missed.length} of them.`;
   if (need.of === 'evening' || need.of === 'morning') return `${capital(need.say)}: missing on ${missed.length} of them.`;
   const n = [...new Set(missed.map((x) => Number(sayCame(need, x))))].sort((a, b) => a - b);
-  return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}.`;
+  return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}${need.of === 'time' ? ` of a hundred hours, and not ${need.least / 10}` : ''}.`;
 }
 /** On how many of them it was what is wanted. */
 export const goodOf = (tried: readonly Tried[]): number => tried.filter((x) => isMet(x.came)).length;

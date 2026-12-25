@@ -21,7 +21,7 @@ import { eveFrom, type Asked as Asks, type Begins } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
-import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayMissed, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
 import { farOf, nameOfTry, sayNearer, callTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
@@ -926,7 +926,7 @@ export class Nights {
       // Those that the four above are among stand first.
       const inOrder = this.#bench?.life === now.life ? [...now.tried].sort((a, b) => this.#place(now, a) - this.#place(now, b)) : now.tried;
       says(inOrder, [`Tonight: ${sayDo(now.tried)}.`, good === SURE && 'Yours is the ninth.', good * 2 === SURE && 'It is the toss of a coin.'].filter(Boolean).join(' '),
-        ...(since ? [sinceThen(since)] : []), ...(good === SURE - 1 && isAll ? [h('button', { class: 'who-did', onclick: () => { this.#takeOn(now); back(); } }, 'Work at the other')] : []));
+        ...(good < SURE ? [sinceThen(sayMissed(needsOf(this.#to.game.pastimes, this.#task!), now.tried))] : []), ...(since ? [sinceThen(since)] : []), ...(good === SURE - 1 && isAll ? [h('button', { class: 'who-did', onclick: () => { this.#takeOn(now); back(); } }, 'Work at the other')] : []));
       if (good < SURE - 1) yield* this.#seeks(now);
     }
     const { tries } = tasksOf(this.#to.session.life)!;
