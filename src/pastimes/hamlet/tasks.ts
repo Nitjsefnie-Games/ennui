@@ -1,6 +1,6 @@
 import { hours, limit, MEASURED, nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
-import { BUCKET_ROUND, NUMBER, PLACE_SAY, POST, type Hamlet, type Place } from './rules.ts';
+import { BUCKET_ROUND, MOST, NUMBER, PLACE_SAY, POST, type Hamlet, type Place } from './rules.ts';
 
 /** Shares of a night, of a thousand. Where there are two of them the first is what is asked for now, and the second what was asked for before it was measured on the evenings that the page takes (`limit`). Over twelve saves a village comes to 100 to 780 by the habits that it has, to 440 to 710 with one more that fills the Watch, and to 670 to 960 with two that see to it together. */
 const STOOL = 700;
@@ -17,6 +17,8 @@ const [ASLEEP, AWAKE] = [[120, 200], [300, 400]] as const;
 const EACH = 3;
 /** Of so many people one can always be spared for the post, and there is mostly grain. */
 const ENOUGH = 9;
+/** Nobody comes for grain to a village that is full, and one that is nearly so is that all night. */
+const ROOM = 2;
 /** The next time the goat is to have been back since before the snow, of which there is 250, so somebody has to leave something else in autumn, and to remember what it was the last time, since after the goat the post always says the same. Grain is short in some villages. */
 const [LESS, HOMELY] = [2, [200, 230]] as const;
 const homely = (d: TaleData) => Number(d.n) === LESS;
@@ -35,7 +37,7 @@ const [WARMED, FRESH] = [4, [480, 550]] as const;
  * For how much of the night somebody waits who has asked once, and nobody who has asked twice. By what does it at once nobody ever waits, by nothing at all it is 250 to 850, by an egg timer 470 to 730, by the list 625 to 990. Once two hours are over nobody is there any more who had asked before anybody left, and
  * from then on nobody waits who has asked twice if each is known by name: by a timer or a mark, which are there for all of them together, somebody does for 30 to 200 of a thousand.
  */
-const [ONCE, HEARD, LATER] = [[600, 520], 970, 7200] as const;
+const [ONCE, HEARD, LATER] = [[550, 520], 970, 7200] as const;
 /** So few of them sit down on a night on which everybody who asks is heard. */
 const FEW = 3;
 /** So many habits may do anything in the village. For so much of the night nobody may stand by the doors who could work, and nobody wait to be elsewhere: by one that is asked about everything it is 935 and more, and 820 at most by any other. Who sits down is not counted, since that can come of the evening before. */
@@ -111,7 +113,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   /** What is had for something goes by what was left there the last time, and there is a word for that. The goat is not always there, and grain not either. */
   rounds: {
     times: 2,
-    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || (ctx.folded && isLeft(ctx, 'chalk'))) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat' && (!done || p.till - s.day > ALIVE)) ? { n: done ? LESS : EACH, ...MEASURED } : undefined),
+    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || (ctx.folded && isLeft(ctx, 'chalk'))) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.length + ROOM <= MOST && s.people.some((p) => p.trait === 'goat' && (!done || p.till - s.day > ALIVE)) ? { n: done ? LESS : EACH, ...MEASURED } : undefined),
     called: (d) => (homely(d) ? 'a night on which the post has had some of everything, and the goat never last before the snow' : 'a night on which the post has had some of everything'),
     say: (d) => (homely(d)
       ? 'It is about the goat. It is glad to go over there, and they are glad to have it, and each time there is a card. But when it is the last thing that goes before the snow, it goes in its thin coat, and has a cough until spring, and somebody’s scarf. So they would like some of everything at the post, as before, grain and wood and the goat. Only the last thing before it snows should be another one.'
