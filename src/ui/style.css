@@ -340,7 +340,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 /* What holds for a life is chosen with one key and said with another. */
 #game .for-life { min-height: 46px; font-weight: bold; }
 /* However many there are to choose from, it answers a press where that can be seen. */
-.sheet .for-life { position: sticky; bottom: 0; z-index: 1; }
+#game .sheet .for-life { position: sticky; bottom: 0; z-index: 1; width: 100%; background: #17100a; box-shadow: 0 0 0 5px #17100a, 0 19px 0 5px #17100a; }
 #game .for-life:disabled { opacity: 1; color: color-mix(in srgb, currentColor 62%, transparent); }
 #game [aria-pressed='true']:has(~ .for-life) { box-shadow: inset 0 0 0 2px currentColor; }
 /* What is done in the player's name, or by nobody else, before the press that brings it about. */
