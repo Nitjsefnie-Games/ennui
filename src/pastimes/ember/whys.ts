@@ -124,7 +124,8 @@ export const isAsked = (s: Ember): boolean => s.whys.asks !== '' && !ending(s);
 /** Something has been done to the candle that they believe something of. */
 export function minds(s: Ember, ctx: Ctx, what: Seen): void {
   const { whys } = s;
-  const told = whys.told[what];
+  // Mostly nobody has been told anything, and that is asked at everything that is done to it.
+  const told = whys.n > 0 && whys.told[what];
   if (!told) return;
   const before = s.wax;
   BELIEFS[what].ways.find((x) => x.value === told.is)!.act?.(s);

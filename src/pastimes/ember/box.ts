@@ -90,10 +90,10 @@ export const IN_IT: Readonly<Record<Kept, { say: string; note(s: Ember): string 
   letter: { say: 'a letter that you have never opened', note: () => 'You would never know what it says. Paper like that brings moths, and for as long as there is any of it nobody else would come to the light while you look.' },
 };
 
-const isOpen = (s: Ember): boolean => s.box.open >= 0 && left(s.box, s.post).length > 0;
+export const isUnpacked = (s: Ember): boolean => s.box.open >= 0 && left(s.box, s.post).length > 0;
 export const boxDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   burn: {
-    say: 'burn {what}', handOnly: true, light: true, needs: isOpen,
+    say: 'burn {what}', handOnly: true, light: true, needs: isUnpacked,
     slots: [{ name: 'what', options: (s) => keeps(s).map((value) => ({ value, say: IN_IT[value].say })) }],
     costs: (s) => `${burning(s.box)} ennui`,
     can: (s, { what }, ctx) => ctx.ennui >= burning(s.box) && keeps(s).includes(what as Kept),

@@ -334,19 +334,22 @@ const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
 /** Whether they come only now and then: for a working part of something else, or for nobody. */
 const seldom = (ctx: Ctx) => asleep(ctx) || ctx.now - ctx.here > FORGOTTEN;
 const asleep = (ctx: Ctx) => ctx.folded && !ctx.looked;
-const stance = (line: readonly Foe[]) => JSON.stringify(line.map((f) => [f.x, f.y, f.order, !!f.large]));
+const sameOrder = (a: Order, b: Order): boolean => a.if === b.if && a.do === b.do && a.else === b.else && a.if2 === b.if2 && a.do2 === b.do2;
+/** Whether two bands stand the same, each with the same on their card. */
+const sameStance = (a: readonly Foe[], b: readonly Foe[]): boolean => a.length === b.length
+  && a.every((f, i) => { const g = b[i]!; return f.x === g.x && f.y === g.y && !f.large === !g.large && sameOrder(f.order, g.order); });
 const WAITS: Order = { if: 'always', do: 'wait', else: 'wait' };
 /** How many of a band that makes its old mistake again only stand there by now, or -1 where it stands in some other way. */
 const idling = ({ line, easy }: Clan): number => {
-  const n = line.findIndex((f) => stance([f]) === stance([{ ...f, order: WAITS }]));
+  const n = line.findIndex((f) => sameOrder(f.order, WAITS));
   const idle = n < 0 ? 0 : line.length - n;
-  return stance(line) === stance(easy.map((f, i) => (i < easy.length - idle ? f : { ...f, order: WAITS }))) ? idle : -1;
+  return sameStance(line, idle === 0 ? easy : easy.map((f, i) => (i < easy.length - idle ? f : { ...f, order: WAITS }))) ? idle : -1;
 };
 export const shape = (line: readonly Foe[]) => line.map((f) => `${f.x}${f.y}`).sort().join();
 export const same = (a: readonly Spot[], b: readonly Spot[]) =>
   a.every((p, i) => {
     const q = b[i];
-    return q ? p.on === q.on && (!p.on || (p.x === q.x && p.y === q.y && p.order.if === q.order.if && p.order.do === q.order.do && p.order.else === q.order.else && p.order.if2 === q.order.if2 && p.order.do2 === q.order.do2)) : !p.on;
+    return q ? p.on === q.on && (!p.on || (p.x === q.x && p.y === q.y && sameOrder(p.order, q.order))) : !p.on;
   });
 /** Whether a night says nothing of this one, who has been asked in or has come up to stand here since. */
 const newer = (s: Skirmish, line: readonly Spot[], i: number): boolean => own(s.people[i]!.trait) || !line[i];
@@ -398,7 +401,7 @@ export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): b
 export const certain = (s: Skirmish, clan: Clan): boolean => {
   const { banner, last, wins, line, past } = clan;
   // Somebody may have joined them since, or sat down here, or they may only have come to look.
-  return last === 'in' && banner !== 'match' && !!past && !past.result.held && stance(line) === stance(past.theirs) && (isMade(banner) || (s.latest === banner && wins < proud(s, clan) && mended(s, s.raids - 1) < WORN));
+  return last === 'in' && banner !== 'match' && !!past && !past.result.held && sameStance(line, past.theirs) && (isMade(banner) || (s.latest === banner && wins < proud(s, clan) && mended(s, s.raids - 1) < WORN));
 };
 
 /** How a hand has worked out that everybody is to stand when this band comes, unless that is no answer to it. */
@@ -806,11 +809,9 @@ function ring(s: Skirmish, ctx: Ctx) {
 }
 
 /** Whether a band stands as on its last visit, so that the page has said already how this one ends. */
-const foretold = (s: Skirmish, { past, line }: Clan): boolean => {
-  const as = (all: readonly Foe[], taken: Past['taken']) => stance(all) + JSON.stringify(taken);
+const foretold = (s: Skirmish, { past, line }: Clan): boolean =>
   // The first band is there to be watched.
-  return s.clans.length > 1 && !!past && !s.look && as(past.theirs, past.taken) === as(line, s.taken);
-};
+  s.clans.length > 1 && !!past && !s.look && sameStance(past.theirs, line) && JSON.stringify(past.taken) === JSON.stringify(s.taken);
 
 /** The visit of whoever is at the edge of the light, as it is going to be if nobody does anything else. */
 const coming = (s: Skirmish): Past => ({
@@ -832,7 +833,7 @@ function come(s: Skirmish, ctx: Ctx) {
   s.ready ||= foretold(s, clan);
   const past = coming(s);
   const old = clan.past;
-  if (old && !old.far && !past.result.held && stance(old.theirs) !== stance(past.theirs) && against(s, old)) past.anew = true;
+  if (old && !old.far && !past.result.held && !sameStance(old.theirs, past.theirs) && against(s, old)) past.anew = true;
   clan.past = past;
   delete s.mine?.[s.banner];
   s.latest = s.banner;
@@ -1295,6 +1296,8 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
 export const willful = (p: Person): boolean => p.trait === 'goat' || own(p.trait);
 const BUSY_SAY = 'your own hand was still at it';
 const ASKS_SAY = 'these had a question for you, and not for a habit';
+/** Whether there is more than one of them: with nobody else there, there is nothing to choose about who stands where. */
+const several = (s: Skirmish): boolean => s.people.length > 1;
 const fixedSay = (s: Skirmish, ctx: Ctx) => (busy(s, ctx) ? BUSY_SAY : s.asks ? ASKS_SAY : 'they stood as you had just worked it out for these');
 /** Why nobody can be told, or put anywhere. */
 const noOne = (s: Skirmish, who = ''): string => (who === '@fell' ? (again(s) ? 'nobody had fallen the last time' : 'there had been no fight yet') : who === '@idle' ? 'there had been no fight yet' : who === '@middle' ? 'nobody stood before the candle' : 'nobody had that place any more');
@@ -1539,7 +1542,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     same: {
-      say: 'tell {who} the same as {as}', called: ({ who, as }, s) => `tell ${sayWho(who, s)} the same as ${sayWho(as, s)}`, chore: 'telling people the same thing', light: true,
+      say: 'tell {who} the same as {as}', called: ({ who, as }, s) => `tell ${sayWho(who, s)} the same as ${sayWho(as, s)}`, chore: 'telling people the same thing', light: true, needs: several,
       slots: [{ name: 'who', options: whoTold }, { name: 'as', options: whoTold }],
       can(s, args, ctx) {
         if (fixed(s, ctx)) return false;
@@ -1562,7 +1565,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     rest: {
-      say: 'let {who} sleep in', called: ({ who }, s) => `let ${who === 'nobody' ? 'nobody' : sayWho(who, s)} sleep in`, chore: 'letting people sleep in', light: true,
+      say: 'let {who} sleep in', called: ({ who }, s) => `let ${who === 'nobody' ? 'nobody' : sayWho(who, s)} sleep in`, chore: 'letting people sleep in', light: true, needs: (s) => (s.wished ?? 0) > 0,
       slots: [{ name: 'who', options: (s, forHabit) => ((s.wished ?? 0) > 0 ? [...whoTold(s, forHabit).filter(({ value }) => !(value.startsWith('s') && s.people[seatOf(s, value)]?.trait === 'goat')), { value: 'nobody', say: 'nobody' }] : []) }],
       can(s, { who = '' }, ctx) {
         if ((s.wished ?? 0) === 0 || s.phase === 'fight' || fixed(s, ctx)) return false;
@@ -1590,7 +1593,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     place: {
-      say: 'put {who} {to}', called: ({ who, to = '' }, s) => `put ${sayWho(who, s)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', answers: 'lost', light: true,
+      say: 'put {who} {to}', called: ({ who, to = '' }, s) => `put ${sayWho(who, s)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', answers: 'lost', light: true, needs: several,
       // As in `MEND`.
       starts: () => ({ who: '@idle', to: '@through' }),
       slots: [
@@ -1645,7 +1648,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     stand: {
-      say: 'stand {as}', chore: 'standing as they did', answers: 'edge', tires: 4,
+      say: 'stand {as}', chore: 'standing as they did', answers: 'edge', tires: 4, needs: (s) => s.nights.length > 1 || s.held !== null || s.draft !== null,
       called: (args) => `stand ${WHICH[args.as ?? '']?.say ?? args.as?.split(':')[1] ?? ''}`.trim(),
       starts: () => ({ as: '@last' }),
       slots: [{
@@ -1764,7 +1767,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     two: {
-      say: 'ask {pair} for the same evening', handOnly: true, light: true,
+      say: 'ask {pair} for the same evening', handOnly: true, light: true, needs: (s) => s.phase === 'quiet' && !s.relit && s.rush.length === 0,
       slots: [{ name: 'pair', options: (s) => askable(s).map(([a, b]) => ({ value: pairKey(a, b), say: `${BANNER_SAY[a]} and ${BANNER_SAY[b]}` })) }],
       can: (s, { pair }) => s.phase === 'quiet' && !s.relit && !laid(s) && s.rush.length === 0 && askable(s).some(([a, b]) => pairKey(a, b) === pair),
       act(s, { pair = '' }, ctx) {
