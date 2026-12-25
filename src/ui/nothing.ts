@@ -1,3 +1,4 @@
+import { quoted } from '../core/chronicle.ts';
 import { begun, capital } from './words.ts';
 
 /** Milliseconds within which a second press belongs to the first one, as when a thing is tapped twice. */
@@ -12,10 +13,15 @@ const HELD = 'you have that before you already';
 const FEW = 6;
 /** What a thing that was pressed is called, by what stands on it or is read out for it: without what is said of it. */
 export function called(label: string): string {
-  const name = label.replace(/^[^\p{L}\d“]+/u, '').split(/[,.:;()\n]/)[0]!.trim();
+  const all = label.replace(/^[^\p{L}\d“]+/u, '');
+  // What stands in quotes is one name, whatever is in it.
+  const name = /^(?:“[^”]*”|[^,.:;()\n“]|“)*/.exec(all)![0].trim();
   const words = name.split(/\s+/);
   return capital(words.length > FEW ? begun(words, FEW) : name);
 }
+
+/** What was pressed, after the answer to that: a name before it, with a colon, is somebody who speaks, and nobody has ever heard a button say a word. Nothing where the answer has the name in it. */
+export const sayPressed = (name: string, text: string): string => (name === '' || text.includes(name) ? '' : quoted(`You pressed “${name}”.`));
 
 /** Answers whoever has pressed something that neither did nor said anything: with what was in the way, where that is known, or else in the words of the place. */
 export class Nothing {

@@ -35,7 +35,7 @@ import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, sayOver, wondersAt } from './left.ts';
 import { findBetter, sayFound } from './nobody.ts';
-import { called, Nothing } from './nothing.ts';
+import { called, Nothing, sayPressed } from './nothing.ts';
 import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { handsIn, isKnown, sayHand as sayHandIn, type Thing } from './many.ts';
@@ -382,8 +382,9 @@ root.addEventListener('click', (e) => {
     const text = why === undefined && held ? nothing.again(words, still, name) : nothing.say(words, why, name);
     const long = 1200 + (name.length + text.length) * 35;
     cut = Math.max(0, quiet - performance.now());
-    // What begins with the name needs it no second time.
-    const line = aloud(text, long, !text.startsWith(name) && h('small', {}, `${name}: `));
+    const line = aloud(text, long);
+    line.append(' ', h('small', {}, sayPressed(name, text)));
+    fitVoice();
     answer = line;
     setTimeout(() => { if (answer === line) unsay(); }, Math.max(STANDS, long));
   });
