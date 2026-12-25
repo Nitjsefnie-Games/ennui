@@ -186,3 +186,15 @@ test('whoever has slept in does what the card says, and there is one blanket', (
   expect(deed(never, 'rest', { who: `s${a}` })).toBe(never);
   expect(clanOf(of(never), 'boot')).toBeDefined();
 });
+
+test('that nobody has asked is not said any more once somebody has, whatever came of it', () => {
+  const so = (s: Skirmish) => skirmish.tales['wishes-first']!.so!(s, {});
+  const life = asked(1);
+  expect(so(of(but(life, (s) => { Object.assign(s, { wishes: null, wished: 0 }); delete s.heeded; })))).toBe(true);
+  expect(so(of(life))).toBe(false);
+  expect(so(of(deed(life, 'enough')))).toBe(false);
+  // It can come right after all of the others have been asked in, and does not say that nobody has been asked anything.
+  expect(skirmish.tales['wishes-first']!.say[0]!({})).toMatch(/Nobody has asked them what they would like\.$/);
+  // In a save from before that was written down it is known for as long as they wish for something.
+  expect(so(of(but(life, (s) => { delete s.heeded; })))).toBe(false);
+});

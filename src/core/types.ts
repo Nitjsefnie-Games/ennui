@@ -67,7 +67,7 @@ export interface DeedSpec<S> {
    * No signal means one of another pastime.
    */
   starts?(signal?: string): Args;
-  /** What a deed with slots is called by somebody sick of it: “deciding where people stand”. */
+  /** What a deed is called by somebody sick of it: “deciding where people stand”. One with slots has it, and one without where its button would say nearly the same as the offer beside it. */
   chore?: string;
   /** How often it is done before its first habit can be had: 3 unless it says more, for a deed that is fun for longer. */
   tires?: number;

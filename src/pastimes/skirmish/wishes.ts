@@ -237,6 +237,7 @@ export const wishDeeds = (kept: (s: Skirmish) => Kept): Readonly<Record<string, 
     act(s, _, ctx) {
       const all = dreamt(s, ctx, kept(s));
       if (all) s.wishes = all;
+      s.heeded = true;
       tell(s, ctx, all ? 'wishes' : 'wishes-none', 9);
       if (all) for (const { kind } of all.all) ctx.first('rule', `wish-${kind}`);
       return true;
@@ -256,7 +257,7 @@ export const wishDeeds = (kept: (s: Skirmish) => Kept): Readonly<Record<string, 
 
 const COUNT = ['none', 'one', 'both', 'all three', 'all four', 'all five', 'all six'];
 export const wishTales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
-  'wishes-first': { say: [() => 'Nobody gets in here any more, and yours have noticed. They stand there with nothing to do, and one hears that some of them would really like to stand quite differently. Nobody has asked.'] },
+  'wishes-first': { so: (s) => !s.heeded && !s.wishes && s.wished === 0, say: [() => 'Nobody gets in here any more, and yours have noticed. They stand there with nothing to do, and one hears that some of them would really like to stand quite differently. Nobody has asked them what they would like.'] },
   wishes: { many: 'evenings on which yours were asked', say: [
     () => 'You have asked. For a while nobody would like anything. Then somebody would like something small, and after that it is hard to get a word in.',
     from(2, () => 'You have asked again, and they had been waiting for it. One of them has brought a list, and has been told that it is one thing each.'),
