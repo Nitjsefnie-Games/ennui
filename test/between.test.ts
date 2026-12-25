@@ -37,11 +37,10 @@ function town(all: readonly (readonly [Place, Trait])[], over: Partial<Hamlet> =
   s.next = 2000;
   return life;
 }
-/** One at the Wood who has more time left than the others, and one in the Field who would take to them, and to the four beside them as well. */
+/** One at the Wood, and one in the Field who would take to them and stands there among children of their own, so that nobody meets anybody by chance. */
 function apart(over: Partial<Hamlet> = {}): Life {
   const life = town([['wood', 'counts'], ['field', 'sings'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts']], over);
-  one(life, 1000).till += 5;
-  one(life, 1001).till += 5;
+  for (const p of village(life).people.slice(2)) p.parents = [1001];
   return life;
 }
 
@@ -96,6 +95,10 @@ test('whoever has too little ennui, or nobody to hold it for, holds no candle', 
   const life = { ...apart(), ennui: 9 };
   expect(deed(life, 'candle', { who: 'p1000', with: 'p1001' })).toBe(life);
   expect(ways(village(life), one(life, 1000), one(life, 1001), 700, 9)[0]!.say).toContain('10 ennui, and you have 9');
+  // What the page offers there it offers elsewhere as well, to whoever can pay for it.
+  const eased = (ennui: number) => hamlet.fares!.eases!(village(life), 'field', game.look({ ...life, ennui }, 'hamlet'));
+  expect([eased(9), eased(10)].map((all) => all.some((x) => x.key === 'candle'))).toEqual([false, true]);
+  expect(eased(9).find((x) => x.args.to?.startsWith('@by-'))!.done).toMatch(/^N\d has gone to the (Field|Wood)\.$/);
   const rich = apart();
   expect(deed(rich, 'candle', { who: 'p1000', with: 'p1002' })).toBe(rich);
 });
@@ -116,7 +119,7 @@ test('two who are put beside each other come to it within three days, and it cos
 
 test('a habit does both by the same rules', () => {
   const having = (life: Life, draft: HabitDraft): Life => ({ ...life, habits: [fresh(draft, life.nextHabit, life.now)], nextHabit: life.nextHabit + 1 });
-  const on = (dos: HabitDraft['dos']): HabitDraft => ({ name: 'x', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos });
+  const on = (dos: HabitDraft['dos']): HabitDraft => ({ name: 'x', when: { p: 'hamlet', key: 'thaw' }, ifs: [], dos });
   // Somebody has put two of them beside each other by hand, and there is a word for it from then on.
   let life = apart();
   const words = (l: Life) => hamlet.deeds.put!.slots![1]!.options(village(l), true).map((x) => x.value);
@@ -124,11 +127,11 @@ test('a habit does both by the same rules', () => {
   life = deed(life, 'put', { who: 'p1000', to: '@by-p1001' });
   expect(words(life)).toContain('@match');
   expect(guess(life, hamlet as never, 'put')!.dos[0]!.args.to).toBe('@match');
-  const hungry = (l: Life) => { Object.assign(village(l), { day: YEAR * 9 + 5, soil: 100, grain: 900 }); return l; };
-  let beside = hungry(having(apart(), on([{ p: 'hamlet', key: 'put', args: { who: '@is-sings', to: '@match' } }])));
+  const eve = (l: Life) => { village(l).day = YEAR * 10 - 1; return l; };
+  let beside = eve(having(apart(), on([{ p: 'hamlet', key: 'put', args: { who: '@is-sings', to: '@match' } }])));
   beside = day(beside);
   expect(one(beside, 1001)).toMatchObject({ at: 'wood', beside: 1000 });
-  let candle = hungry(having(apart(), on([{ p: 'hamlet', key: 'candle', args: { who: '@is-sings' } }])));
+  let candle = eve(having(apart(), on([{ p: 'hamlet', key: 'candle', args: { who: '@is-sings' } }])));
   candle = day(candle);
   expect(one(candle, 1001).love).not.toBe(0);
   expect(candle.ennui).toBeLessThan(60);
