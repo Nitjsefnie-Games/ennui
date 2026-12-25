@@ -1568,20 +1568,20 @@ export const bazaar: Pastime<Bazaar> = {
     ask(s, ctx, come);
     talks(s, ctx, come === 0);
     // Nobody is ever left with nothing that they could give away.
-    if (s.n % 4 === 0 && !s.table.some((_, i) => isSpare(s, i))) {
+    const bare = s.n % 4 === 0 && !s.table.some((_, i) => isSpare(s, i));
+    // Nor are habits left alone with what everybody stands before in vain.
+    if (bare || (s.n % 4 === 0 && atRest(s) && spare(s).length === 0 && !has(s, 'button') && isTended(ctx))) {
       const was = hears(ctx) ? so.bare(s) : {};
       if (s.dud === 'button') s.dud = '';
       const junk = s.table.findLastIndex((t, i) => t !== null && !useful(s, t.kind) && !pledged(s).includes(i));
       if (free(s) > 0 || junk >= 0) {
         lay(s, ctx, 'button', free(s) > 0 ? undefined : junk);
-        tell(s, ctx, 'button', 6, {}, undefined, () => was);
+        if (bare) tell(s, ctx, 'button', 6, {}, undefined, () => was);
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
     if (s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
       ctx.signal('still');
-      // Nor are habits left alone with what everybody stands before in vain.
-      if (atRest(s) && isTended(ctx) && spare(s).length === 0 && !has(s, 'button')) lay(s, ctx, 'button');
       if (stood(s) % AN_HOUR === 0 && !watched(ctx)) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
     }
     if (fresh && awake(s)) ctx.signal('wakeful');
