@@ -1,6 +1,6 @@
 import type { Hint } from '../hint.ts';
-import { DEEP, MIDDLE, OURS, WIDE, type Order } from './fight.ts';
-import { beside, choosing, laid, pleased, seating, thought, trouble, whole } from './supper.ts';
+import { DEEP, MIDDLE, OURS, WIDE } from './fight.ts';
+import { beside, choosing, foes, laid, pleased, seating, thought, trouble, whole } from './supper.ts';
 import { arranged, against, lastOf, nightArg, recalled, skirmish, willful, type Past, type Skirmish, type Spot } from './rules.ts';
 
 /** For the boredom test alone: somebody who goes through a lost fight until it is won, and does not stand twice alike. */
@@ -10,7 +10,8 @@ type Move = NonNullable<ReturnType<Hint<Skirmish>['play']>>;
 /** Line-ups worked out so far, by the fight they were worked out for. */
 const known = new Map<string, Spot[] | undefined>();
 
-function lot(seed: number): (n: number) => number {
+type Roll = (n: number) => number;
+function lot(seed: number): Roll {
   let x = seed | 1;
   return (n) => {
     x = (Math.imul(x, 1103515245) + 12345) >>> 0;
@@ -18,35 +19,66 @@ function lot(seed: number): (n: number) => number {
   };
 }
 
+/** Evenings on which somebody asks what theirs would like before they have seen what there is to it. */
+const EVENINGS = 5;
+/** So many bands are worth keeping out all at once, and so many changes are tried for that. */
+const BANDS = 3;
+const TRIES = 300;
+
+/** Somewhere where nobody stands. */
+function free(line: readonly Spot[], roll: Roll): { x: number; y: number } {
+  for (;;) {
+    const [x, y] = [roll(WIDE), OURS + roll(DEEP - OURS)];
+    if (!(x === MIDDLE && y === DEEP - 1) && !line.some((p) => p.on && p.x === x && p.y === y)) return { x, y };
+  }
+}
+const word = <T>(all: readonly T[], roll: Roll): T => all[roll(all.length)]!;
+/** The same line-up but for one word or one place. */
+function changed(s: Skirmish, was: readonly Spot[], roll: Roll): Spot[] {
+  const line = was.map((p) => ({ ...p }));
+  const p = word(line, roll);
+  if (roll(2) === 0 || !p.on) Object.assign(p, free(line, roll), { on: true });
+  else p.order = { ...p.order, ...word([{ if: word(s.checks, roll) }, { do: word(s.acts, roll) }, { else: word(s.acts, roll) }], roll) };
+  return line;
+}
+/** Remembers what has been worked out, and that there was nothing. */
+function once(key: string, find: () => Spot[] | undefined): Spot[] | undefined {
+  if (!known.has(key)) {
+    if (known.size > 200) known.clear();
+    known.set(key, find());
+  }
+  return known.get(key);
+}
+
 /** Changes one word or one place at a time first, and starts afresh only when that leads nowhere. */
 function workOut(s: Skirmish, past: Past): Spot[] | undefined {
-  const key = JSON.stringify([past, s.people, s.acts.length, s.taken]);
   if (against(s, past)) return s.line;
-  if (known.has(key)) return known.get(key);
-  const roll = lot(past.id * 7919 + 13);
-  const word = <T>(all: readonly T[]) => all[roll(all.length)]!;
-  const any = (): Order => ({ if: word(s.checks), do: word(s.acts), else: word(s.acts) });
-  const free = (line: readonly Spot[]) => {
-    for (;;) {
-      const [x, y] = [roll(WIDE), OURS + roll(DEEP - OURS)];
-      if (!(x === MIDDLE && y === DEEP - 1) && !line.some((p) => p.on && p.x === x && p.y === y)) return { x, y };
+  return once(JSON.stringify([past, s.people, s.acts.length, s.taken]), () => {
+    const roll = lot(past.id * 7919 + 13);
+    for (let i = 0; i < 2500; i++) {
+      let line: Spot[] = s.line;
+      if (i < 500) for (let k = 0; k <= i / 170; k++) line = changed(s, line, roll);
+      else line = s.line.reduce<Spot[]>((all, _) => [...all, { on: true, ...free(all, roll), order: { if: word(s.checks, roll), do: word(s.acts, roll), else: word(s.acts, roll) } }], []);
+      if (against(s, past, line)) return line;
     }
-  };
-  const wins = (line: readonly Spot[]) => against(s, past, line);
-  let found: Spot[] | undefined;
-  for (let i = 0; i < 2500 && !found; i++) {
-    let line: Spot[] = s.line.map((p) => ({ ...p }));
-    if (i < 500) for (let k = 0; k <= i / 170; k++) {
-      const p = line[roll(line.length)]!;
-      if (roll(2) === 0 || !p.on) Object.assign(p, free(line), { on: true });
-      else p.order = { ...p.order, ...word([{ if: word(s.checks) }, { do: word(s.acts) }, { else: word(s.acts) }]) };
+    return undefined;
+  });
+}
+/** Whoever has sent the last of them home looks at the flags, and goes on for a while until all of them are green. */
+function workOutAll(s: Skirmish): Spot[] | undefined {
+  const all = foes(s).flatMap((c) => (c.past && !c.past.far ? [c.past] : []));
+  if (all.length < BANDS) return undefined;
+  return once(JSON.stringify(['all', all.map((p) => p.id), s.people, s.acts.length, s.taken]), () => {
+    const roll = lot(s.raids * 7919 + 17);
+    const kept = (line: readonly Spot[]) => all.filter((p) => against(s, p, line)).length;
+    let [line, n]: [readonly Spot[], number] = [s.line, kept(s.line)];
+    for (let i = 0; i < TRIES && n < all.length; i++) {
+      const next = changed(s, line, roll);
+      const m = kept(next);
+      if (m >= n) [line, n] = [next, m];
     }
-    else line = s.line.reduce<Spot[]>((all, _) => [...all, { on: true, ...free(all), order: any() }], []);
-    if (wins(line)) found = line;
-  }
-  if (known.size > 200) known.clear();
-  known.set(key, found);
-  return found;
+    return n === all.length ? [...line] : undefined;
+  });
 }
 
 function toward(s: Skirmish, goal: readonly Spot[]): Move | undefined {
@@ -69,9 +101,6 @@ function chair(s: Skirmish): number {
   return chairs.flatMap((g, i) => (g === -1 ? [i] : [])).reduce((a, b) => (bad(b) < bad(a) ? b : a));
 }
 
-/** Evenings on which somebody asks what theirs would like before they have seen what there is to it. */
-const EVENINGS = 5;
-
 export const hint: Hint<Skirmish> = {
   known: ['wishes', 'enough'],
   play(s, ctx, call) {
@@ -89,10 +118,10 @@ export const hint: Hint<Skirmish> = {
     // What yours would like keeps everybody out who has been here, so there is nothing else to work out.
     const wish = s.wishes && toward(s, s.wishes.way);
     if (wish) return wish;
-    if (s.phase === 'quiet' && !s.wishes && (s.wished ?? EVENINGS) < EVENINGS && s.clans.every((c) => !c.past || c.past.far || against(s, c.past)) && skirmish.deeds.wishes!.can(s, {}, ctx)) return { key: 'wishes' };
+    if (s.phase === 'quiet' && !s.wishes && (s.wished ?? EVENINGS) < EVENINGS && foes(s).every((c) => !c.past || c.past.far || against(s, c.past)) && skirmish.deeds.wishes!.can(s, {}, ctx)) return { key: 'wishes' };
     const last = lastOf(s);
     const lost = last && last.result.held === last.far ? last : undefined;
-    const goal = lost && workOut(s, lost);
+    const goal = lost ? workOut(s, lost) : s.phase === 'quiet' && (s.wished ?? 0) < EVENINGS ? workOutAll(s) : undefined;
     const next = goal && toward(s, goal);
     if (next) return next;
     if (s.phase === 'quiet') return call?.key === 'edge' ? undefined : { key: 'call' };
