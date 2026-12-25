@@ -725,24 +725,19 @@ test('one habit is better than none, two that work together are better than one,
   expect(Math.min(...none)).toBeGreaterThan(15);
 });
 
-test('whoever knows by heart what is going to be called wins three times running before they stop trying, and anybody else twice', () => {
+test('whoever has met the same line-up often enough wins three times running before they stop trying, and anybody else twice', () => {
   const start = its(LONG);
-  const wins = (n: number, known: number) => {
+  const next = (met: number) => {
     const life = but(start, (s) => {
       const clan = s.clans.find((c) => c.past && c.banner !== 'light')!;
-      Object.assign(clan, { wins: n, card: '@long', easy: clan.line.map((f) => ({ ...f })) });
-      clan.past!.result = { ...clan.past!.result, held: false };
-      Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, uses: { '@long': { n: known, at: s.raids } }, relit: false });
-      s.clans = [clan];
-      s.step = 99;
+      Object.assign(clan, { wins: 2, met: { 1: { n: met, at: clan.past!.id } }, past: { ...clan.past!, result: { ...clan.past!.result, held: false } } });
+      Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, clans: [clan], relit: false });
     });
-    const next = pass(life, 3000, false);
-    return of(next).clans[0]!.wins;
+    // They have come, and nobody has met them yet.
+    return of(pass(life, 1, false)).clans[0]!.wins;
   };
-  // Whoever stops trying begins to count anew.
-  const counts = [wins(2, 10), wins(2, 80)];
-  expect(counts[0]).toBeLessThan(2);
-  expect(counts[1] === 3 || counts[1] === 0).toBe(true);
+  expect(next(2)).toBe(0);
+  expect(next(20)).toBe(2);
 });
 
 test('nobody prepares for a card that does not say anything any more', () => {
