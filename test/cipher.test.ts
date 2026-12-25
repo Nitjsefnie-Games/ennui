@@ -121,6 +121,33 @@ test('an order that waits for something follows it each time, and two that chase
   expect(life.story.counts['cipher.knot']).toBeGreaterThan(0);
 });
 
+test('an order that leaves the yard in the dark is named for it, also one that has lost a sign, and nothing is once there is light', () => {
+  const bright = altered(reached(1, 'then'), (s) => { s.nails = []; s.yard.moon.n = 0; s.yard.fire = { n: 1, big: 1, up: false, awake: true }; });
+  const { tongue } = of(bright);
+  const behind = (life: Life) => { const t = life.lately.findLast((x) => x.p === 'cipher' && x.kind === 'dark'); return t && cipher.tales.dark!.whose!(t.d); };
+  const waits = (life: Life) => { for (let i = 0; i < 30; i++) life = game.step(life, { do: 'pass', to: life.now + 1, here: true }); return life; };
+  // Whoever says it themselves knows whose doing it was.
+  const said = waits(saying(bright, clause('fire', 'sleep')));
+  expect([of(said).yard.fire.awake, behind(said)]).toEqual([false, undefined]);
+  const nailed = say(bright, ...wordsOf(clause('bird', 'sing'), tongue), 'then', ...wordsOf(clause('fire', 'sleep'), tongue));
+  const dark = waits(saying(altered(nailed, (s) => { Object.assign(s.yard.bird, { n: 1, awake: true }); }), clause('bird', 'sing')));
+  expect(of(dark).yard.fire.awake).toBe(false);
+  expect(behind(dark)).toMatch(/^an order on a nail: “.+”$/);
+  expect(of(saying(dark, clause('fire', 'come'))).out ?? null).toBeNull();
+  // The wind is no order, and a stone says what is on it.
+  const blown = waits(altered(bright, (s) => { s.yard.fire.up = false; Object.assign(s.yard.wind, { n: 1, big: 2, up: true, awake: true }); s.danger.gale = 99; }));
+  expect([of(blown).out?.from, behind(blown)]).toEqual(['wind', 'the wind, which had blown out the fire']);
+  const row = wordsOf(clause('fire', 'sleep'), tongue).map((w) => signOf(tongue, w));
+  const aloud = altered(bright, (s) => { s.bed = { id: 9001, row, was: row.join(' '), mind: row.join(' '), hand: 'plain', hard: 0 }; });
+  expect(behind(waits(game.step(aloud, { do: 'deed', p: 'cipher', key: 'say' })))).toMatch(/^a stone that was said aloud: “.+”$/);
+  // It has been obeyed so often that it loses a sign the next time, whichever that is, and of these three any two say something.
+  const worn = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+    const life = altered(bright, (s) => { s.nails = [{ id: 9000, row: wordsOf(clause('', 'sleep', '', { not: true }), tongue).map((w) => signOf(tongue, w)), says: { all: [clause('', 'sleep', '', { not: true })], stray: [] }, n: 999 }]; });
+    return waits(saying({ ...life, seed: life.seed + i }, clause('', 'sleep')));
+  }).find((life) => !of(life).yard.fire.awake);
+  expect(behind(worn!)).toMatch(/^an order that had lost a sign on its nail, and was carried out as it was then: “.+”$/);
+});
+
 const habit = (life: Life, when: string, args: Record<string, string>): Life =>
   game.step({ ...life, ennui: 100, wonder: 400 }, { do: 'write', habit: { name: 'x', when: { p: 'cipher', key: when }, ifs: [], dos: [{ p: 'cipher', key: 'speak', args }] } });
 
