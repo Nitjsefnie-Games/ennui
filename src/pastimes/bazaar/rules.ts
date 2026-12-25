@@ -1478,6 +1478,11 @@ const sayStored = (v: Value): string => (v === 'nothing' ? 'nothing' : sayWant(v
 export const roughly = (n: number): string => (n < 12 ? 'a few' : n < 20 ? 'a dozen or so' : n < 100 ? `some ${['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'][Math.floor(n / 10) - 2]}` : `some ${['', '', 'two ', 'three ', 'four ', 'five ', 'six ', 'seven ', 'eight ', 'nine '][Math.min(9, Math.floor(n / 100))]}hundred`);
 /** Whether somebody has thought of the road as a place for things, or has to: something waits for room. */
 const roadside = (s: Bazaar): boolean => done(s, 'drop') || s.gifts.length > 0 || s.guests.some((g) => spills(s, g) || g.letter);
+/** What a deed cannot be done without. Most of them cannot be done yet for most of a life, and each is asked about after everything that happens at the table. */
+const [hasRoom, canHold, hasVoice, hasPost, hasBook, isFollowed] = (['home', 'hold', 'voice', 'post', 'book', 'jar3'] as const).map((key) => (s: Bazaar): boolean => done(s, key)) as [Needs, Needs, Needs, Needs, Needs, Needs];
+type Needs = (s: Bazaar) => boolean;
+const hasOver: Needs = (s) => s.over !== null && s.over.told !== 'gone';
+const isAsked: Needs = (s) => !!s.over?.asks;
 /** Those who owe you, and have not set out yet to do something about it. */
 export const debtors = (s: Bazaar): Due[] => s.due.filter((d) => d.owes !== '' && d.at > s.n + 1);
 const kinds = (s: Bazaar): Option[] => s.met.map((k) => ({ value: k, say: GOODS[k].say }));
@@ -1888,7 +1893,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     stow: {
-      say: 'put {what} under the table', light: true,
+      say: 'put {what} under the table', light: true, needs: hasRoom,
       called: ({ what = '' }) => (what === '@up' ? 'bring up whatever is under the table' : `put ${GOODS[what as Kind]?.say ?? 'something'} under the table`),
       slots: [{
         name: 'what',
@@ -1912,7 +1917,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     hold: {
-      say: 'keep {what} from your habits', light: true, called: ({ what = '' }) => `keep ${GOODS[what as Kind]?.say ?? 'something'}`,
+      say: 'keep {what} from your habits', light: true, needs: canHold, called: ({ what = '' }) => `keep ${GOODS[what as Kind]?.say ?? 'something'}`,
       slots: [{ name: 'what', options: (s, forHabit) => (!done(s, 'hold') ? [] : (forHabit ? kinds(s) : lying(s).filter((k) => lies(s, k, false)).map((k) => ({ value: k, say: GOODS[k].say })))) }],
       can: (s, { what = '' }) => done(s, 'hold') && lies(s, what, false),
       because: (s, { what = '' }) => (!done(s, 'hold') ? 'nothing had ever been taken from under your hand yet' : has(s, what as Kind) ? 'your hand was on it already' : lacks(what)),
@@ -1920,7 +1925,7 @@ export const bazaar: Pastime<Bazaar> = {
       act: (s, { what = '' }, ctx) => (lays(s, ctx, what, true), true),
     },
     loose: {
-      say: 'let your habits have {what}', light: true, called: ({ what = '' }) => `let go of ${GOODS[what as Kind]?.say ?? 'something'}`,
+      say: 'let your habits have {what}', light: true, needs: canHold, called: ({ what = '' }) => `let go of ${GOODS[what as Kind]?.say ?? 'something'}`,
       slots: [{ name: 'what', options: (s, forHabit) => (!done(s, 'hold') ? [] : (forHabit ? kinds(s) : lying(s).filter((k) => lies(s, k, true)).map((k) => ({ value: k, say: GOODS[k].say })))) }],
       can: (s, { what = '' }) => lies(s, what, true),
       because: (s, { what = '' }) => (has(s, what as Kind) ? 'nobody’s hand was on it' : lacks(what)),
@@ -1928,7 +1933,7 @@ export const bazaar: Pastime<Bazaar> = {
       act: (s, { what = '' }, ctx) => (lays(s, ctx, what, false), true),
     },
     cry: {
-      say: 'call out for those who {how} {what}', chore: 'shouting', answers: 'hoarse',
+      say: 'call out for those who {how} {what}', chore: 'shouting', answers: 'hoarse', needs: hasVoice,
       called: ({ how, what }) => `${how === 'bring' ? 'call for' : 'offer'} ${QUALITY_SAY[what as Quality] ?? 'something'}`,
       slots: [{ name: 'how', options: (s) => (done(s, 'voice') ? [{ value: 'want', say: 'want' }, { value: 'bring', say: 'bring' }] : []) }, { name: 'what', options: (s) => (done(s, 'voice') ? QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })) : []) }],
       can: (s, args, ctx) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && (args.how === 'bring' || args.how === 'want') && !doubted(s, args.what ?? '') && !(ctx.habit !== 0 && calling(s))
@@ -1947,7 +1952,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     turn: {
-      say: 'turn the post towards {road}', chore: 'turning the post', answers: 'shut',
+      say: 'turn the post towards {road}', chore: 'turning the post', answers: 'shut', needs: hasPost,
       called: ({ road }) => `the post to ${ROAD_SAY[road as Road] ?? 'nowhere'}`,
       slots: [{ name: 'road', options: (s) => (done(s, 'post') ? s.roads.map((r) => ({ value: r, say: ROAD_SAY[r] })) : []) }],
       can: (s, args) => done(s, 'post') && s.roads.includes(args.road as Road) && s.post !== args.road,
@@ -1979,7 +1984,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     remind: {
-      say: 'remind {who} of what they owe', light: true, called: ({ who }) => `remind ${who === '@any' ? 'whoever has owed you longest' : 'somebody'} of what they owe`,
+      say: 'remind {who} of what they owe', light: true, needs: hasBook, called: ({ who }) => `remind ${who === '@any' ? 'whoever has owed you longest' : 'somebody'} of what they owe`,
       slots: [{ name: 'who', options: (s, forHabit) => (!done(s, 'book') ? [] : forHabit ? [{ value: '@any', say: 'whoever has owed you longest' }] : debtors(s).map((d) => ({ value: `d${d.id}`, say: d.name }))) }],
       can: (s, args) => done(s, 'book') && debtors(s).some((d) => args.who === '@any' || args.who === `d${d.id}`),
       because: (s) => (!done(s, 'book') ? 'nobody had written down who owed you' : s.due.some((d) => d.owes !== '') ? 'whoever owed you had set out already' : 'nobody owed you anything'),
@@ -1990,7 +1995,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     pick: {
-      say: 'take {what} from what the caravan left', handOnly: true, light: true,
+      say: 'take {what} from what the caravan left', handOnly: true, light: true, needs: (s) => s.caravan.length > 0,
       slots: [{ name: 'what', options: (s) => s.caravan.map((k) => ({ value: k, say: GOODS[k].say })) }],
       can: (s, args) => free(s) > 0 && s.caravan.includes(args.what as Kind),
       act(s, args, ctx) {
@@ -2003,7 +2008,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     across: {
-      say: 'carry {what} across the road', chore: 'going across the road', answers: 'card', about: ['across', 'over-use'],
+      say: 'carry {what} across the road', needs: hasOver, chore: 'going across the road', answers: 'card', about: ['across', 'over-use'],
       called: ({ what = '' }) => `carry ${GOODS[what as Kind]?.say ?? 'whatever they ask for'} across the road`,
       slots: [{
         name: 'what',
@@ -2029,7 +2034,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     pin: {
-      say: 'pin up {card} across the road', chore: 'changing the card across the road', answers: 'idle', starts: () => ({ card: '@last' }),
+      say: 'pin up {card} across the road', needs: hasOver, chore: 'changing the card across the road', answers: 'idle', starts: () => ({ card: '@last' }),
       called: ({ card = '' }) => `pin up ${PINS[card] ?? 'another card'}`,
       slots: [{
         name: 'card',
@@ -2046,10 +2051,10 @@ export const bazaar: Pastime<Bazaar> = {
     },
     ...Object.fromEntries(([['fold', 'old', 'fold up the other table'], ['reach', 'mirror', 'put out your hand'], ['curtain', 'mirror', 'hang a cloth in between']] as const)
       .map(([key, cast, say]): [string, DeedSpec<Bazaar>] => [key, {
-        say, handOnly: true, light: true, can: (s) => !!s.over?.asks && s.over.cast === cast, act: (s, _, ctx) => (settles(s, ctx, key), true),
+        say, handOnly: true, light: true, needs: isAsked, can: (s) => !!s.over?.asks && s.over.cast === cast, act: (s, _, ctx) => (settles(s, ctx, key), true),
       }])),
     look: {
-      say: 'look up the road', answers: 'dust', handOnly: true, light: true,
+      say: 'look up the road', answers: 'dust', handOnly: true, light: true, needs: (s) => s.waits !== '',
       can: (s) => s.waits !== '',
       act(s, _, ctx) {
         lookUp(s, ctx);
@@ -2057,7 +2062,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     follow: {
-      say: 'follow the wet footprints', handOnly: true, light: true,
+      say: 'follow the wet footprints', handOnly: true, light: true, needs: isFollowed,
       can: (s, _, ctx) => done(s, 'jar3') && !ctx.folded,
       act(_, __, ctx) {
         ctx.tell('followed', 20);

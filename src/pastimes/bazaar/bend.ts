@@ -64,7 +64,7 @@ const named = (s: Bazaar, who = ''): Stopped[] => { const all = atBend(s); retur
 /** `puts` lays something down for the player, or has it held for them, and `finds` thinks of something that whoever sits there lacks, or that is good in any case. */
 export const bendDeeds = (puts: (s: Bazaar, ctx: Ctx, kind: Kind, who: string) => void, finds: (s: Bazaar, ctx: Ctx) => { gift: Kind; sitter?: { name: string } | undefined }): Readonly<Record<string, DeedSpec<Bazaar>>> => ({
   round: {
-    say: 'have things handed on by {who}', chore: 'having things go round', handOnly: true,
+    say: 'have things handed on by {who}', chore: 'having things go round', handOnly: true, needs: (s) => s.past.bend !== undefined,
     // There is something new in each round that is longer than any before it.
     dull: (s, { who = '' }) => s.past[`round-${who.split(' ').length}`] !== undefined,
     slots: [{ name: 'who', options: (s) => atBend(s).flatMap((d) => rounds(s, d, 1)).map((all) => ({ value: all.map((d) => `d${d.id}`).join(' '), say: all.map((d) => d.name).join(', ') })) }],
