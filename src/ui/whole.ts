@@ -41,9 +41,9 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map(word)]));
     }
     said.textContent = '';
-    // The first is what this is about. What was met last stands in its own place as well.
-    const [bare, [first, ...rest], late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
-    shelves.replaceChildren(...bare.flatMap((x) => x.of.map(word)), ...(first ? [fold(first, true)] : []), ...(late.length > 0 && rest.length > 0 ? [fold({ label: 'Met last', of: late }, false)] : []), ...rest.map((x) => fold(x, false)));
+    // The first is what this is about, and the next its own place. What was met last stands in its place as well.
+    const [bare, [first, own, ...rest], late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
+    shelves.replaceChildren(...bare.flatMap((x) => x.of.map(word)), ...(first ? [fold(first, true)] : []), ...(own ? [fold(own, false)] : []), ...(late.length > 0 && rest.length > 0 ? [fold({ label: 'Met last', of: late }, false)] : []), ...rest.map((x) => fold(x, false)));
   };
   const el = h('dialog', { class: 'finder', 'aria-label': called,
     onclick: (e: Event) => { if (e.target === el) el.close(); },

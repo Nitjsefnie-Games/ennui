@@ -107,11 +107,11 @@ test('advice that would spoil the night that somebody works at says what each of
   expect(say('leave')).toBe('');
 });
 
-test('half an hour later all of them are asked again, whether or not anybody sees them, and until then they say how old they are', () => {
+test('half an hour later all of them are asked again, whether or not anybody sees them, and until then they look old', () => {
   const session = known();
   session.life = { ...session.life, now: session.life.now + 1801 };
   tonight(game, session);
-  expect(ages(session)).toEqual({ ember: 'From 30 minutes ago.', hamlet: 'From 30 minutes ago.' });
+  expect(ages(session)).toEqual({ ember: { over: true }, hamlet: { over: true } });
   expect(isAnyDue(game, session, () => false)).toBe(true);
   run(judgeAll(game, session, () => {}, undefined, () => false));
   expect(ages(session)).toEqual({ ember: undefined, hamlet: undefined });
@@ -122,11 +122,11 @@ test('a page that is opened again knows how old a number is, and one from a save
   const text = session.text();
   expect(ages(open(text))).toEqual({ ember: undefined, hamlet: undefined });
   session.send({ do: 'rest', id: session.life.habits[0]!.id, on: false });
-  expect(ages(open(session.text()))).toMatchObject({ ember: 'From before other habits were changed.', hamlet: undefined });
+  expect(ages(open(session.text()))).toMatchObject({ ember: {}, hamlet: undefined });
   const before = JSON.parse(text) as { judged: { worth: [string, { of?: unknown }][] } };
   for (const [, worth] of before.judged.worth) delete worth.of;
   const old = open(JSON.stringify(before));
-  expect(ages(old)).toEqual({ ember: 'From before this page was opened.', hamlet: 'From before this page was opened.' });
+  expect(ages(old)).toEqual({ ember: {}, hamlet: {} });
   run(judgeAll(game, old, () => {}));
   expect(ages(old)).toEqual({ ember: undefined, hamlet: undefined });
 });
