@@ -22,7 +22,7 @@ const state = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
 const short = (w: Want): string => (w === 'food' ? 'food' : w === 'holds' ? 'holds things' : sayWant(w).replace(/^something |^an? (jar of )?/, ''));
 const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
-const brings = (g: Guest) => (g.yours === 'cloth' ? 'something under a cloth' : g.other ? `${GOODS[g.has as Kind].say} or ${GOODS[g.other].say}, and parts with one of the two` : g.has === '' ? 'nothing' : g.has === g.more ? `two ${GOODS[g.has].many}` : list([GOODS[g.has].say, ...(g.more ? [GOODS[g.more].say] : [])]));
+const brings = (g: Guest) => (g.yours === 'cloth' ? 'something under a cloth' : g.yours === 'letter' ? list([g.has as Kind, ...(g.other ? [g.other] : []), ...(g.more ? [g.more] : [])].map((k) => GOODS[k].say)) : g.other ? `${GOODS[g.has as Kind].say} or ${GOODS[g.other].say}, and parts with one of the two` : g.has === '' ? 'nothing' : g.has === g.more ? `two ${GOODS[g.has].many}` : list([GOODS[g.has].say, ...(g.more ? [GOODS[g.more].say] : [])]));
 /** What lies there, by how many of each. Where one thing has most of the places, nothing else can come. */
 export function sayLying(s: Pick<Bazaar, 'table'>): string {
   const lying = s.table.flatMap((t) => (t ? [t.kind] : []));
