@@ -390,7 +390,8 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
     return;
   }
   brinks(s, ctx);
-  comesBy(s, ctx);
+  // Where yours has got the next of it that line has had its day.
+  if (!q.mine || !got.includes(q.mine)) comesBy(s, ctx);
   chalks(s, ctx);
 }
 /** Both of them are one thing short of it, which is said once. */

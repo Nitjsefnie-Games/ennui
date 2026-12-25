@@ -14,7 +14,7 @@ import { guesses, hurried, NEED, type Ended, owing as owes, seesTo, sitting, sta
 import { sayComes, sayDoing, sheet, type Sheet } from './ideas.ts';
 import { advice, comesOfStep, deedOf, hurt, sayStep, wouldStep, type Step } from './near.ts';
 import {
-  bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sufferer, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe, wouldGo,
+  bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, nothingLeft, offers, rested, retold, sayEdit, SILENCE, sufferer, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe, wouldGo,
   type Edit, type Law, type Outcome, type Person, type Statute, type Way, type WouldBe,
 } from './rules.ts';
 import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
@@ -22,7 +22,7 @@ import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
 import { bent, deals, guarded, sayTurn, theirLine, turnings } from './rival.ts';
-import { allSaid, between, brink, due, withAll, other, sayWish, settling, spoils, STEPS, storyOf, waiting, walled, wishOf, type Between, type Which } from './sides.ts';
+import { between, brink, due, withAll, other, sayWish, settling, spoils, STEPS, storyOf, waiting, walled, wishOf, type Between, type Which } from './sides.ts';
 import { closes, STAYS } from './street.ts';
 import { WANTS } from './wants.ts';
 import { ACTS, cap, EXCEPT, isCoined, keyOf, kindOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
@@ -204,7 +204,7 @@ export const statuteView: View = {
     const boards = new WeakMap<Element, Board>();
     const besides = (board: Board, el: HTMLElement): HTMLElement => { boards.set(el, board); return el; };
     /** The board with a name beside a line, or away from all of them. */
-    const named = (s: Statute, name: string, law?: Law): Board => ({ ...s, laws: s.laws.map((l) => (!law ? { ...l, names: l.names?.filter((x) => x !== name) ?? [] } : l.id === law.id ? { ...l, names: [...(l.names ?? []), name].slice(-NAMES) } : l)) });
+    const named = (s: Statute, name: string, law?: Law): Board => ({ ...s, laws: s.laws.map((l) => (!law ? (l === theirLine(s) ? l : { ...l, names: l.names?.filter((x) => x !== name) ?? [] }) : l.id === law.id ? { ...l, names: [...(l.names ?? []), name].slice(-NAMES) } : l)) });
     const offer = (s: Statute, e: Edit | undefined, say: string, cls = '') => {
       if (!e || !valid(s, e)) return '';
       const el = act(`e-${JSON.stringify(e)}`, s.end === 5 ? `Ask: ${say}` : say, () => doEdit(e), allowed(s, e), cls);
@@ -283,10 +283,11 @@ export const statuteView: View = {
           const means = countsAs(draft, l[w.kind]).length;
           const open = chosen.at === 'word' && chosen.law === l.id && chosen.kind === w.kind;
           const other = real && real[w.kind] !== l[w.kind];
+          const holds = l.id === theirLine(s)?.id && guarded(s, { do: 'count', atom: l[w.kind], word: l[w.kind], on: false });
           const off_ = w.kind !== 'why' && l[w.kind] !== '' && !countsAs(draft, l[w.kind]).includes(l[w.kind]) && !isCoined(l[w.kind]);
           const el = h('button', {
-            class: ['word', off_ && 'turned', guarded(s, { do: 'count', atom: l[w.kind], word: l[w.kind], on: false }) && l.id === theirLine(s)?.id && 'held', about && (slip ? 'slips' : 'fits'), open && 'open', other && 'other'].filter(Boolean).join(' '), 'data-key': `w-${l.id}-${w.kind}`, 'aria-pressed': String(open),
-            'aria-label': `${w.text}${means > 1 ? `, which means ${means} things` : ''}${off_ ? ', and not that' : ''}${slip ? '. They got past this word' : ''}`, onclick: () => pick(open ? rests(s) : { at: 'word', law: l.id, kind: w.kind }),
+            class: ['word', off_ && 'turned', holds && 'held', about && (slip ? 'slips' : 'fits'), open && 'open', other && 'other'].filter(Boolean).join(' '), 'data-key': `w-${l.id}-${w.kind}`, 'aria-pressed': String(open),
+            'aria-label': `${w.text}${means > 1 ? `, which means ${means} things` : ''}${off_ ? ', and not that' : ''}${holds ? ', with somebody’s finger on it' : ''}${slip ? '. They got past this word' : ''}`, onclick: () => pick(open ? rests(s) : { at: 'word', law: l.id, kind: w.kind }),
           }, w.text, means > 1 && h('sup', { 'aria-hidden': 'true' }, String(means)));
           el.style.setProperty('--n', String(n));
           return h('span', {}, ' ', el, w.after ?? '', line[n + 1]?.kind === 'why' && ',');
@@ -715,11 +716,11 @@ export const statuteView: View = {
       const [law, r, { held, no }] = [theirLine(s)!, q[other(x)].who, q.chalk!];
       const line = (say: string) => h('p', {}, h('i', { class: 'theirs' }, `“${sayLaw(law)}.” `), say);
       const off = bent(s);
-      if (off) return [line(`That is ${r}’s, and it says so still. ${off.as ? `But “${sayCount(off.as, off.word, true)}${countsAs(s, off.word).includes(off.word) ? '' : `, and ${sayAtom(off.word)} is not`}.”` : ''} That holds for tomorrow, and in the evening ${r} sets it right.`)];
+      if (off && !off.vain) return [line(`That is ${r}’s, and it says so still. ${off.as ? `But “${sayCount(off.as, off.word, true)}${countsAs(s, off.word).includes(off.word) ? '' : `, and ${sayAtom(off.word)} is not`}.”` : ''} That holds for tomorrow, and in the evening ${r} sets it right.`)];
       const all = turnings(s).map((turn) => ({ turn, say: sayTurn(s, turn) })).sort((a, b) => shuffled(a.say) - shuffled(b.say));
       const { common, own } = previews(s, all.map(({ turn }) => ({ x: turn, would: without(wouldStep(s, turn), it.i) })));
       const finger = held && !law.must ? ` Just now ${r} has a finger on “${held === 'act' ? sayAct(law.act, law.thing) : sayWord(law.thing)}”.` : '';
-      return [line(law.must ? `That is ${r}’s, and only ${r} strikes it out. As long as they all have to do that, nobody does anything of their own. But you say what is what. What would nobody mind their doing it to?` : `That is ${r}’s, and only ${r} strikes it out. But you say what is what. What does it forbid instead?`),
+      return [line(law.must ? `That is ${r}’s, and only ${r} strikes it out. As long as they all have to do that, nobody does anything of their own. But you say what is what. ${off ? `Just now ${sayAtom(off.as)} is ${sayAtom(off.word)}, and somebody minds that as well. ` : ''}What would nobody mind their doing it to?` : `That is ${r}’s, and only ${r} strikes it out. But you say what is what. What does it forbid instead?`),
         h('div', { class: 'acts thoughts' }, ...all.map(({ turn, say }) => {
           const come = comesOfStep(s, x, turn);
           // That what the line forbids comes in is what all of them are for.
@@ -739,6 +740,7 @@ export const statuteView: View = {
       const again = (step: Step) => { const worse = hurt(s, step); return button(step, sayStep(s, step), h('small', {}, `As it was before.${worse.length > 0 ? ` Worse for ${list(worse)}.` : ''}`)); };
       // Whoever has been wronged opens the door to whoever comes round, and that is known before it is said.
       const free = q.put || q.help || due(q) <= 2 ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'}, and for each of those who are the worse for it, ${q[other(x)].who} is a morning nearer.`);
+      const wall = it.wall && walled(it) ? h('div', { class: 'acts' }, h('button', { 'data-key': 'to-wall', onclick: () => pick({ at: 'side', x, wall: true }) }, `Do something about ${q[other(x)].who}’s line …`, h('small', {}, `“${sayLaw(it.wall.law)}.” That is in the way as well.`))) : '';
       if (fresh.length > 0) {
         const { name } = it.p;
         const all = [...fresh, ...wrong].map((step) => ({ step, say: sayStep(s, step), come: comesOfStep(s, x, step) })).sort((a, b) => shuffled(a.say) - shuffled(b.say));
@@ -747,14 +749,13 @@ export const statuteView: View = {
         const back = it.why === 'law' ? been.slice(0, 1) : [];
         // What becomes of whoever is waited for stands on the sheet.
         const { common, own } = previews(s, all.map(({ step }) => ({ x: step, would: without(wouldStep(s, step), it.i) })));
-        const wall = it.wall && walled(it) ? h('div', { class: 'acts' }, h('button', { 'data-key': 'to-wall', onclick: () => pick({ at: 'side', x, wall: true }) }, `Do something about ${q[other(x)].who}’s line …`, h('small', {}, `“${sayLaw(it.wall.law)}.” That is in the way as well.`))) : '';
         const turned = bent(s) ? h('p', { class: 'dim' }, `What you have made of ${q[other(x)].who}’s line holds for tomorrow, and in the evening it is set right.`) : '';
         return [h('p', {}, back.length + all.length > 1 ? ask : 'There is one thing to be done about it:', common && common !== SAME && h('span', { class: 'dim' }, ` ${sayCommon(common)}`)),
           // First what it comes to, then how that is said about the board, and then what it costs.
           h('div', { class: 'acts thoughts' }, ...back.map(again), ...all.map(({ step, say, come }) => { const head = sayComes(come); const else_ = own.get(step); return button(step, head || say, head && h('small', {}, `${say}.`), else_ ? h('small', { class: hurt(s, step).length > 0 ? 'worse' : undefined }, else_) : ''); })), wall, turned, free];
       }
       return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${owes(s) ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
-        h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(again)), free];
+        h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(again)), wall, free];
     }
     const morning = (n: number) => (n <= 1 ? 'tomorrow' : `in ${many(n)} mornings`);
     /** How soon the one whose side you have not taken has the next of it, for between the two names. */
@@ -782,7 +783,7 @@ export const statuteView: View = {
       // Their line is read alone, whether there is anything else in the way or not.
       const wall = mine && it && help?.x !== x && theirLine(s) && (it.why === 'wall' || (chosen.at === 'side' && chosen.wall)) ? [...aboutWall(s, x, it), it.why === 'wall' || it.why === 'done' ? '' : h('div', { class: 'acts' }, h('button', { 'data-key': 'from-wall', onclick: () => pick({ at: 'side', x }) }, `What else comes to ${it.p.name} first …`))] : undefined;
       const drawn = mine && !wall && it && help?.x !== x ? sheetOf(s, x, it) : '';
-      const soon = mine && it && allSaid(s) ? ' There is nothing left to say, so it is getting light by itself.' : '';
+      const soon = mine && it && nothingLeft(s) ? ' There is nothing left to say, so it is getting light by itself.' : '';
       const now = h('p', { class: 'now' }, it ? `${missingWords(s, x, it, drawn !== '')}${soon}` : 'Nobody knows yet who that could be.');
       // What is done as a favour comes in any case. How soon, the other one's friends do not hide.
       const y = ours && other(ours);

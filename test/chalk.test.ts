@@ -86,12 +86,14 @@ test('whoever has the last word on what a word means gets past it, whatever it i
 });
 
 test('what has been made of it holds for a day, and is set right in the evening of it, with a finger on it', () => {
+  // There is more to say than one word before it could be done.
   let life = board('memory', 'a', 1);
+  expect(between(of(life), 'a')!.sooner.length).toBeGreaterThan(1);
   const [turn] = turnings(of(life));
   life = tries(life, 'turn', { word: turn!.word, to: turn!.to });
   expect(bent(of(life))).toBeDefined();
   life = pass(tries(life, 'morning'), 4);
-  if (of(life).sides.open!.a.step > 1) return;
+  expect(of(life).sides.open!.a.step).toBe(1);
   const s = of(life);
   expect(bent(s)).toBeUndefined();
   expect(s.sides.open!.chalk!.held).toBe(turn!.word);
@@ -128,7 +130,7 @@ test('of what everybody has to do it to they will not hear of the same thing twi
   life = tries(life, 'turn', { word: 'thing', to });
   life = pass(tries(life, 'morning'), 4);
   const s = of(life);
-  if (s.sides.open!.a.step > 1) return;
+  expect(s.sides.open!.a.step).toBe(1);
   expect(theirLine(s)?.must).toBe(true);
   expect(bent(s)).toBeUndefined();
   expect(turnings(s).map((t) => t.to)).not.toContain(to);
@@ -149,7 +151,7 @@ test('where there is nothing left to say it is morning before long, and where th
   const s = of(life);
   const words = s.words.filter((a) => a.startsWith('act:'));
   const done = tries(life, 'count', { what: words[0]!, as: s.laws[0]!.act === words[0] ? words[1]! : s.laws[0]!.act });
-  if (between(of(done), 'a')!.sooner.length > 0) return;
+  expect(between(of(done), 'a')!.sooner).toEqual([]);
   expect(of(pass(done, 14)).day).toBe(s.day + 1);
   const other = board('asking', 'a', 1);
   expect(of(pass(tries(other, 'turn', { word: turnings(of(other))[0]!.word, to: turnings(of(other))[0]!.to }), 14)).day).toBe(of(other).day);
@@ -188,7 +190,43 @@ test('whoever changes sides has the one that they leave against them', () => {
   expect([law.act, law.thing]).toEqual([way.act, way.thing]);
 });
 
-test('a quarrel from before anybody else had chalk goes on without it, and the next one has it', () => {
+test('whoever makes of it what somebody minds has said it for nothing, and can say something else at once or have it set right by the evening', () => {
+  const life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
+  const vain = turnings(of(life)).at(-1)!;
+  const wrong = tries(life, 'turn', { word: vain.word, to: vain.to });
+  expect(bent(of(wrong))).toMatchObject({ as: vain.to, vain: true });
+  expect(between(of(wrong), 'a')!.wall?.law.must).toBe(true);
+  // There is still something to say, and it does.
+  const [best] = turnings(of(wrong));
+  expect(between(of(tries(wrong, 'turn', { word: best!.word, to: best!.to })), 'a')!.wall).toBeUndefined();
+  const next = of(pass(tries(wrong, 'morning'), 4));
+  expect(theirLine(next)).toBeDefined();
+  expect(bent(next)).toBeUndefined();
+  expect(next.sides.open!.chalk!.no).toEqual([vain.to]);
+  expect(turnings(next).length).toBeGreaterThan(0);
+});
+
+/** Lets one morning come after the other until two people want something of each other. */
+function begins(name: string, n?: number): Statute {
+  let life = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
+  for (const e of Object.values(of(life).sides.ends)) e.n = n ?? e.n;
+  for (let k = 0; k < 60 && !of(life).sides.open; k++) {
+    for (const [key, args] of [['hear', {}], ['refuse', {}], ['hire', {}], ['heed', {}], ['custom', { what: 'none' }], ['dare', { what: 'no' }], ['morning', {}]] as const) life = tries(life, key, args);
+    life = pass(life, 9);
+  }
+  return of(life);
+}
+test('the first two who want something of each other have no chalk, and after them it is once the one kind of line and once the other', () => {
+  const first = begins('v12-pastime-6');
+  expect(first.sides.ends).toEqual({});
+  expect(first.sides.open).toBeTruthy();
+  expect(first.sides.open!.chalk).toBeUndefined();
+  expect(Object.keys(begins('v22-pastime-6').sides.ends)).toHaveLength(1);
+  expect(begins('v22-pastime-6', 1).sides.open!.chalk).toEqual(noChalk(false));
+  expect(begins('v22-pastime-6', 2).sides.open!.chalk).toEqual(noChalk(true));
+});
+
+test('a quarrel from before anybody else had chalk goes on without it, and nothing in it changes', () => {
   const life = structuredClone(from);
   expect(of(life).sides.open!.chalk).toBeUndefined();
   let next = tries(life, 'side', { who: 'a' });

@@ -3,6 +3,7 @@ import { comes, hardness, sayComes, type Comes } from './ideas.ts';
 import { NAMES } from './keeping.ts';
 import { boardOf, excusing, forbidder, meanings, misses, sayLaw, type Edit, type Law, type Way } from './law.ts';
 import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, wouldGo, type Statute, type WouldBe } from './rules.ts';
+import { ours } from './rival.ts';
 import { happens, LINE, markOf, missing, other, wishOf, withAll, type Missing, type Which } from './sides.ts';
 import { kindOf, KINDS, sayAct, sayAtom, sayCount, sayWord, type Kind } from './words.ts';
 
@@ -30,7 +31,7 @@ function after(s: Statute, m: Move, name: string): Statute | undefined {
   switch (m.do) {
     case 'object': return { ...s, customs: s.customs.filter((c) => c.act !== m.act) };
     case 'name': return { ...s, laws: s.laws.map((l) => (l.id === m.law ? { ...l, names: [...(l.names ?? []), name].slice(-NAMES) } : l)) };
-    case 'unname': return { ...s, laws: s.laws.map((l) => ({ ...l, names: l.names?.filter((x) => x !== name) ?? [] })) };
+    case 'unname': return { ...s, laws: s.laws.map((l) => (ours(s).includes(l) ? { ...l, names: l.names?.filter((x) => x !== name) ?? [] } : l)) };
     default: {
       if (!valid(s, m)) return undefined;
       const { laws, amends } = with_(s, m);
