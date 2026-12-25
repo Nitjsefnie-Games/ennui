@@ -49,6 +49,8 @@ const FRESH = 60;
 const APART = 30;
 /** How often whoever has something stays awake for it, or leaves somebody alone. */
 const HOLDS = 3;
+/** Seconds of company without any of it after which one is told that has been told before, and so many of the last do not come again. */
+const [WAITS, LATELY] = [240, 12];
 /** So many of the last that came to an end can be read again. */
 const KEPT = 24;
 
@@ -58,14 +60,16 @@ const quoted = (got: readonly Idea[]): [Given, Given] => {
   return [(i) => `“${say(i)}”`, (i) => `“${say(i).replace(/^./, (x) => x.toUpperCase())}”`];
 };
 
-/** Which of them it is that begins with this word: one that is about what it is good for before any other, and one that has not been heard for longest. */
-function begins(s: Cipher, ctx: Ctx, w: Idea): string {
+/** Which of them it is that begins with this word, if any does: one that is about what the word is good for before any other, and one that has not been heard, or not for the longest time. */
+function begins(s: Cipher, ctx: Ctx, w: Idea): string | undefined {
   const { ended, habit } = s.longing;
   const last = (key: string) => ended.findLastIndex((x) => x.plot === key);
-  const fits = Object.entries(PLOTS).filter(([, { opens, asks }]) => (!opens || isKind(w, opens)) && (!habit || !asks.some((x) => x.times)));
+  const fits = Object.entries(PLOTS).filter(([, { opens, asks }]) => (!opens || isKind(w, opens)) && (!habit || !asks.some((x) => x.times))).filter(([key]) => !ended.slice(-LATELY).some((x) => x.plot === key));
   const fresh = fits.filter(([key]) => last(key) < 0);
   const own = fresh.filter(([, { opens }]) => opens);
   const some = own.length > 0 ? own : fresh.length > 0 ? fresh : fits;
+  // For as long as there are some that nobody has heard one of the others only comes where nothing has for a while.
+  if (some.length === 0 || (fresh.length === 0 && Object.keys(PLOTS).some((key) => last(key) < 0) && s.time - s.longing.over < WAITS)) return undefined;
   const oldest = Math.min(...some.map(([key]) => last(key)));
   const those = some.filter(([key]) => last(key) === oldest);
   return those[ctx.roll(67, those.length)]![0];
@@ -87,23 +91,24 @@ export function longs(s: Cipher, ctx: Ctx, comes: (w: Body) => void) {
     if (!present(s.yard, who)) comes(who);
     Object.assign(it, { due: false, at: s.time, no: '', tries: 0, own: false });
     const ask = askOf(it);
-    const d = { plot: it.plot, got: it.got.join(' ') };
+    const d = { got: it.got.join(' ') };
     if (!ask) {
       [longing[slot], longing.over] = [null, s.time];
       longing.ended = [...longing.ended, { plot: it.plot, got: it.got }].slice(-KEPT);
       ctx.first('tale', `ends-${it.plot}`);
-      ctx.tell('ends', 15, d);
+      ctx.tell(`ends-${it.plot}`, 15, d);
       return;
     }
     ctx.first('rule', `longs-${it.plot}-${it.got.length}`);
-    ctx.tell('longs', 13, d);
+    ctx.tell(`longs-${it.plot}-${it.got.length}`, 13, d);
     if (ask.times) [longing.habit, longing.on] = [it, null];
     return;
   }
   const { made } = longing;
   if (longing.on || !made || s.time - made.at < READS || s.time - longing.over < RESTS) return;
   longing.made = null;
-  longing.on = { plot: begins(s, ctx, made.w), got: [made.w], at: made.at, due: true, no: '', tries: 0, own: false, n: 0, last: -APART };
+  const plot = begins(s, ctx, made.w);
+  if (plot) longing.on = { plot, got: [made.w], at: made.at, due: true, no: '', tries: 0, own: false, n: 0, last: -APART };
 }
 
 /** Such a word has been said, by a habit or an order if it was `alone`. Whoever has been waiting for the like has it now. */
@@ -185,12 +190,13 @@ export const longingSignals: Readonly<Record<string, SignalSpec<Cipher>>> = {
   enough: { say: 'somebody has had enough of what they were given', quiet: true, shows: ['hollow'] },
 };
 export const longingTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
-  longs: {
-    many: 'things that somebody in the yard wanted',
-    so: ({ longing: { on, habit } }, { plot, got }) => [on, habit].some((x) => !!x && x.plot === plot && x.got.join(' ') === got),
-    say: [({ plot, got }) => { const all = gotOf(got); return PLOTS[String(plot)]?.asks[all.length - 1]?.say(...quoted(all)) ?? 'Somebody in the yard would like something.'; }],
-  },
-  ends: { many: 'things that came of your words', say: [({ plot, got }) => PLOTS[String(plot)]?.ends(...quoted(gotOf(got))) ?? 'Something has come of your words.'] },
+  // Each has a name of its own, since the same thing is worth less each time that it is told, and no two of them are the same.
+  ...Object.fromEntries(Object.entries(PLOTS).flatMap(([plot, { asks, ends }]): [string, TaleSpec<Cipher>][] => [
+    ...asks.map(({ say }, i): [string, TaleSpec<Cipher>] => [`longs-${plot}-${i + 1}`, {
+      so: ({ longing: { on, habit } }, { got }) => [on, habit].some((x) => !!x && x.plot === plot && x.got.join(' ') === got), say: [({ got }) => say(...quoted(gotOf(got)))],
+    }]),
+    [`ends-${plot}`, { say: [({ got }) => ends(...quoted(gotOf(got)))] }],
+  ])),
   'longs-not': { many: 'who found something themselves', say: [
     ({ who }) => `${cap(the((who ?? '') as Body))} has found something by now, and does not say what. It has not been far away.`,
     ({ who }) => `It is not so important any more, says ${the((who ?? '') as Body)}. It was only an idea.`,

@@ -36,7 +36,7 @@ const pass = (life: Life, seconds: number, here = true) => {
   for (const to = life.now + seconds; life.now < to;) life = game.step(life, { do: 'pass', to: Math.min(to, life.now + 3), here, ...(here && { at: 'cipher' }) });
   return life;
 };
-const told = (life: Life, kind: string) => life.lately.filter((t) => t.p === 'cipher' && t.kind === kind).map((t) => sayTale(t, game.pastimes));
+const told = (life: Life, kind: string) => life.lately.filter((t) => t.p === 'cipher' && t.kind.startsWith(kind)).map((t) => sayTale(t, game.pastimes));
 /** Goes on until something is wanted of a hand. */
 const until = (life: Life) => { for (let i = 0; i < 40 && !wants(of(life)); i++) life = pass(life, 3); return life; };
 const next = (life: Life, but: readonly Idea[] = []) => { const { ask, got } = wants(of(life))!; return allOf(ask.kind).find((w) => !got.includes(w) && !but.includes(w))!; };
