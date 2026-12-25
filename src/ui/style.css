@@ -26,12 +26,16 @@ button:hover { border-color: var(--dim); }
 #game button:disabled, #game button:disabled :is(span, small) { color: var(--dim); }
 #game button:disabled svg { opacity: 0.4; }
 :focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
+/* It says where the keys are, and means nothing to whoever does not go by them: see `watchKeys`. */
+:root:not(.by-keys) :focus-visible:not(input, select, textarea) { outline: none; }
 
 header {
   position: absolute; inset: env(safe-area-inset-top) 0 auto 0; display: flex; gap: 6px; padding: 8px 10px;
   align-items: center; justify-content: flex-end; flex-wrap: wrap;
 }
 header button { background: none; border-color: transparent; color: var(--dim); padding: 0.3em 0.6em; font-size: 0.9rem; }
+/* Beside each other there is no room between them for it. */
+header button:focus-visible { outline-offset: -3px; }
 header button:hover, header [aria-current] { color: var(--paper); }
 header .ear { min-width: 40px; padding: 0; display: grid; place-items: center; }
 header .ear svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

@@ -33,3 +33,10 @@ export function isSeen(el: Element | undefined): boolean {
 }
 
 export const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Marks the page for as long as somebody goes by keys: what has the focus is ringed for them alone. A browser rings it also after presses that no finger has made, and there it stays and looks like something that wants an answer. */
+export function watchKeys(): void {
+  const mark = (on: boolean) => document.documentElement.classList.toggle('by-keys', on);
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' || (e.key.startsWith('Arrow') && !(e.target as Element).matches('input, select, textarea'))) mark(true); }, true);
+  addEventListener('pointerdown', () => mark(false), true);
+}
