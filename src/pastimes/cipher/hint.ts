@@ -177,7 +177,8 @@ export const hint: Hint<Cipher> = {
       if (hand === 'old' && asCut) return { key: 'turn' };
       if (hand === 'small' && asCut && was !== mind) {
         const [a, b] = s.pair.map((w) => s.signs.find((x) => s.gloss[x] === w)) as [Sign?, Sign?];
-        if (a && b) return { key: 'swap', args: { this: s.pair[0]!, that: s.pair[1]! } };
+        // By now it may be two others that they mix up. Then there is nothing to put right by that, and it is said as it stands.
+        if (a && b && (row.includes(a) || row.includes(b))) return { key: 'swap', args: { this: s.pair[0]!, that: s.pair[1]! } };
       }
       const { sentence } = reading(s, row);
       const c = sentence?.all[0];

@@ -207,6 +207,20 @@ test('no habit takes a stone with something new on it while somebody is there, a
   expect(of(pass(say1, 60, false)).bed?.id).not.toBe(id);
 });
 
+test('somebody who plays reads a stone of the small one aloud where it is two others by now that are mixed up', () => {
+  const life = altered(reached(1, 'blank'), (s) => {
+    s.yard.fire = { n: 1, big: 1, up: false, awake: true };
+    const { come, fire, moon } = s.tongue.signs;
+    for (const w of ['come', 'fire', 'moon', 'tree', 'bird'] as const) s.gloss[s.tongue.signs[w]] = w;
+    s.bed = { id: 9999, row: [come, fire], was: `${come} ${fire}`, mind: `${come} ${moon}`, hand: 'small', hard: 0, news: true };
+    [s.pair, s.odd, s.book] = [['tree', 'bird'], '', []];
+  });
+  const call = { key: 'stone', subject: '9999' };
+  expect(hint.play(of(life), game.look(life, 'cipher'), call)).toEqual({ key: 'say' });
+  const still = altered(life, (s) => { s.pair = ['moon', 'fire']; });
+  expect(hint.play(of(still), game.look(still, 'cipher'), call)).toEqual({ key: 'swap', args: { this: 'moon', that: 'fire' } });
+});
+
 test.each(['eat', 'revenge'])('whoever takes their time over the stone “%s” finds everybody still there', (id) => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     let life = play(seed, (s) => s.step === step(id) && !s.bed);
