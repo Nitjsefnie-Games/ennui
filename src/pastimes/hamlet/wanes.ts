@@ -1,4 +1,5 @@
-import { breadIn, custom, folk, HANDFUL, isAble, isHeld, kin, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, suits, WALK, type Hamlet, type Person, type Place } from './rules.ts';
+import { lonely, sitting, ways } from './between.ts';
+import { breadIn, custom, folk, HANDFUL, isAble, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, WALK, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Ease } from '../../core/types.ts';
 import { remedies, type Remedy } from './short.ts';
 import { because } from './since.ts';
@@ -62,27 +63,15 @@ export function few(s: Hamlet, light = 700): 'mouths' | 'bread' | 'apart' | 'soo
   if (breadIn(s, light) !== 0) return 'bread';
   return !s.people.some((p) => p.love !== 0) ? 'apart' : none && wantsHands(s, light) ? 'bread' : 'soon';
 }
-/** Whoever could be put beside somebody, so that the two of them would go home together: those who have the most time left for it. */
-export function match(s: Hamlet): { who: Person; to: Place; with: Person } | undefined {
-  const all = s.people.filter((p) => p.trait !== 'goat' && p.at !== '' && p.at !== 'edge' && p.love === 0 && p.hate === 0 && isAble(s, p) && p.name !== s.soul && p.till - s.day > SPAN);
-  const left = (p: Person) => p.till - s.day;
-  let best: { who: Person; to: Place; with: Person; days: number } | undefined;
-  for (const who of all) for (const other of all) {
-    const days = Math.min(left(who), left(other)) - Number(isHeld(s, who));
-    if (who.id === other.id || kin(who, other) || !suits(who, other) || rooted(who) || (best && best.days >= days)) continue;
-    // They stand side by side already, and there is nothing to be done but to wait: better that than another one torn from their place.
-    if (who.at === other.at) return undefined;
-    if (mayStand(s, who, other.at as Place)) best = { who, to: other.at as Place, with: other, days };
-  }
-  return best;
-}
+/** That it is couples that they lack, by the names of two of them. */
+const sayLonely = ([a, b]: readonly [Person, Person]): string => `There is bread for a child, and ${a.name} and ${b.name} go home alone.`;
 /** The same in a sentence, and what would help. */
 export function sayFew(s: Hamlet, light: number): string {
   const help = sayHelp(s, light);
   switch (few(s, light)) {
     case 'mouths': return `Nobody has a child until a bowl is over, since you had said that there are too many of them. ${help}`.trim();
     case 'bread': return isBowls(help) ? help : `${sayBread(s, light)} ${help}`.trim();
-    case 'apart': { const two = match(s); return `There is bread for a child, and no two of them go home together. ${two ? `${two.who.name} and ${two.with.name} have nobody, and never meet.` : help}`.trim(); }
+    case 'apart': return lonely(s, light) ? `No two of them go home together. ${help}` : `There is bread for a child, and no two of them go home together. ${help}`.trim();
     case 'soon': return help || 'It takes its time.';
     default: return '';
   }
@@ -99,6 +88,9 @@ export const wantsHands = (s: Hamlet, light = 700): boolean => empty(s, light) >
 export function sayHelp(s: Hamlet, light: number): string {
   const out = s.people.find((p) => p.at === 'edge' && p.seeks);
   if (out) return `${out.name} has gone to the Edge, and is back in ${inDays(Math.max(1, WALK - (s.day - out.since)))}.`;
+  // Where there is bread for a child it is two for it that are wanting, and that can be seen to today: over 72 villages three evenings with a candle came to 1.4 more of them after six days, and more hands in the Field to 0.4.
+  const two = lonely(s, light);
+  if (two) return sayLonely(two);
   const [help] = helps(s, light);
   return !help ? '' : help.to === 'field' ? sayDig(s, light, help) : kinOut(s) ? 'Others out there are getting fewer as well. Somebody could go to the Edge and ask.' : 'Somebody who goes to the Edge and brings somebody back would help most.';
 }
@@ -137,23 +129,25 @@ export const sayWanes = (s: Hamlet, light: number, named = false): string => `${
 export const sayFewer = (s: Hamlet, named = false): string => `${heads(s)}, and there were ${spelt(s.most.n)}.${named ? '' : ` ${because(s) || 'Why?'}`}`;
 
 /** What can be pressed for it, one of them at a time, and which of it is up to whoever presses. */
-export function sends(s: Hamlet, light: number): Remedy[] {
-  const why = few(s, light);
-  if (why === undefined && wanes(s) === undefined) return [];
-  const two = why === 'apart' ? match(s) : undefined;
-  return [...(two ? [{ key: 'put', args: { who: `p${two.who.id}`, to: two.to }, say: `send ${two.who.name} to ${PLACE_SAY[two.to]}`, guess: `${two.with.name} is there. Nobody has ever gone home with somebody whom they never meet.` }] : []),
-    ...helps(s, light).filter((x) => !two || x.to === 'edge').map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
+export function sends(s: Hamlet, light: number, ennui = 0): Remedy[] {
+  if (few(s, light) === undefined && wanes(s) === undefined) return [];
+  const two = lonely(s, light);
+  return [...(two ? ways(s, ...two, light, ennui) : []),
+    // There is room for three.
+    ...helps(s, light).slice(0, two ? 1 : 2).map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
       guess: to === 'edge' ? (kinOut(s) ? 'It takes some days. Whoever comes along comes hungry.' : comesBack(s))
-        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}` }))];
+        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}` }))].slice(0, 3);
 }
 
 /** Said of whoever has just been sent somewhere. */
 export const sayWent = ({ name }: Pick<Person, 'name'>, to: Place): string => `${name} has gone to ${PLACE_SAY[to]}.`;
-/** Whom a hand can send somewhere now about what is lacking there: first those who stand behind the bowls, and then those whom the place itself names. Who is to go without is asked on the page alone. */
-export function eases(s: Hamlet, at: string, light: number, bleak: number): Ease[] {
-  const all = [...(at === 'field' ? sends(s, light) : []), ...remedies(s, at, light, bleak)].flatMap(({ key, args, say, guess }) => {
-    const p = key === 'put' && s.people.find((x) => `p${x.id}` === args.who);
-    return p ? [{ key, args, say, guess, done: sayWent(p, args.to as Place) }] : [];
+/** What a hand can do now about what is lacking there: first what stands behind the bowls, and then those whom the place itself names. A candle is only offered to somebody who can pay for it (`ennui`), and who is to go without is asked on the page alone. */
+export function eases(s: Hamlet, at: string, light: number, bleak: number, ennui = 0): Ease[] {
+  const all = [...(at === 'field' ? sends(s, light, ennui) : []), ...remedies(s, at, light, bleak)].flatMap(({ key, args, say, guess }) => {
+    const by = (id: string | undefined) => s.people.find((x) => `p${x.id}` === id);
+    const [p, other] = [by(args.who), by(args.with ?? args.to?.replace(/^@by-/, ''))];
+    if (key === 'candle' && p && other) return ennui < sitting(s) ? [] : [{ key, args, say, guess, done: `${p.name} and ${other.name} go home together.` }];
+    return key === 'put' && p ? [{ key, args, say, guess, done: sayWent(p, (other?.at ?? args.to) as Place) }] : [];
   });
   return all.filter((x, i) => all.findIndex((y) => y.args.to === x.args.to) === i);
 }

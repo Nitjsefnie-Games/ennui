@@ -116,6 +116,10 @@
 }
 [data-pastime='hamlet'] .one.loved::before { content: '♥'; }
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
+/* While it is asked what is between two of them: who would take to the first one, and who has turned their back. */
+[data-pastime='hamlet'] .one.takes::before { content: '♡'; }
+[data-pastime='hamlet'] .one.shuns::before { display: none; }
+[data-pastime='hamlet'] .one.shuns svg { transform: scale(calc(-1 * var(--tall)), var(--tall)) skewX(9deg); opacity: 0.45; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
 [data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--foot) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
 /* The bowls, once somebody has had them put out: full, or not. */

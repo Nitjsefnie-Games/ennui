@@ -13,10 +13,12 @@ import { ending, PARTS as CANDLE, rest as candle, whole as tallow } from './embe
 import { driesIn, isWet, OPENS, sealed, willCome } from './ember/post.ts';
 import type { Ember } from './ember/rules.ts';
 import { AFTERNOON, unsat } from './hamlet/bench.ts';
+import { lonely, sitting } from './hamlet/between.ts';
 import { LEAST as BUCKET_TAKES, matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
 import { costs as wearing, FIRST as COAT, hangs } from './hamlet/coat.ts';
 import { candidates, countedIn, isCounting, LEAST as DAY_TAKES, nameless, naming, willAsk } from './hamlet/named.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
+import { isFewer } from './hamlet/table.ts';
 import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
 import type { Skirmish } from './skirmish/rules.ts';
@@ -98,6 +100,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
       ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true, s.calendar.put > 0), most: Math.max(...days_), ...(isCounting(s) && { due: `They are counting the days once more, for ${minutes(countedIn(s))} yet.` }) }] : []),
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put, m.put)] : []),
       ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
+      ...(isFewer(s) && lonely(s) ? [{ key: 'candle', n: sitting(s), say: 'to be the third one for an evening, with two who go home alone', small: true as const }] : []),
       ...(old ? [{ key: 'days', n: Math.min(...days), most: Math.max(...days), at: `p${old.id}`, say: `twelve more days for ${old.name}, who has not long left. They would be somebody else’s`, small: true as const }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };

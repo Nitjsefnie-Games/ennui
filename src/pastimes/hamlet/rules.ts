@@ -6,6 +6,7 @@ import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDa
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { coatDay, coatDeeds, coatTales, isNew, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
+import { betweenDeeds, betweenTales, courts, partner, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
@@ -108,6 +109,8 @@ export interface Person {
   after?: string;
   paid?: string;
   stories?: number[];
+  /** Whom they have been put beside, so that the two of them come to it. */
+  beside?: number;
   /** On the Hill: what is on the stone that they read, and whether somebody has said so (`meant`), who does not want them to learn anything else meanwhile. */
   stone?: Craft | '';
   meant?: boolean;
@@ -249,6 +252,8 @@ export interface Hamlet {
   vow: Vow;
   flow: Flow;
   cradle: Cradle;
+  /** Evenings on which somebody has held a candle for two of them. */
+  courts?: Courts;
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
   kin?: number;
   /** For how many days running somebody has had this page before them. */
@@ -1476,11 +1481,11 @@ function missing(s: Hamlet): Trait | undefined {
 
 /** Whether one of the stones on the Hill has the same name on it. */
 const named = (s: Hamlet, p: Person) => s.open.includes('hill') && s.dead.some((d) => d.name === p.name) && { stone: 1 };
-function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number) {
+function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number, candle = false) {
   const cast = ctx.roll(20 + turn * 100, 6);
   const trait = cast < 3 ? (cast < 2 ? a : b).trait : (missing(s) ?? BORN[ctx.roll(21, BORN.length)]!);
   const child = join(s, ctx, trait === 'looks' ? 'gentle' : trait, s.day, [a, b], 30 + turn * 100);
-  tell(s, ctx, 'born', 3, { who: child.name, a: a.name, b: b.name, ...both(s, ctx, a, b), ...(s.deaths === 0 && !s.people.some((p) => p !== child && p.parents.length > 0) && { first: 1 }), ...named(s, child),
+  tell(s, ctx, 'born', candle ? 12 : 3, { ...(candle && { candle: 1 }), who: child.name, a: a.name, b: b.name, ...both(s, ctx, a, b), ...(s.deaths === 0 && !s.people.some((p) => p !== child && p.parents.length > 0) && { first: 1 }), ...named(s, child),
     ...(s.people.some((p) => p !== child && p.parents.includes(a.id) && p.parents.includes(b.id)) && { more: 1 }) });
   if (!custom(s, 'verses')) return;
   // The craft fewest people have is the one that gets sung.
@@ -2792,6 +2797,7 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     say: 'where their parent stood',
     pick: (s, _, who) => beside(s.people.find((p) => who.parents.includes(p.id)) ?? s.dead.find((d) => who.parents.includes(d.id))),
   },
+  '@match': { say: 'beside somebody they would take to', pick: (s, _, who) => partner(s, who)?.at ?? '' },
   '@bare': {
     say: 'at the emptiest place',
     pick(s) {
@@ -2802,10 +2808,12 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
   },
 };
 /** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room, or has had a day without bread. */
-const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => x !== '@missed' || s.told.thinly || s.hunger.bare >= 0);
+const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => (x === '@missed' ? s.told.thinly || s.hunger.bare >= 0 : x !== '@match' || s.told.beside));
+/** Beside whom, where a hand has said that: “@by-p12”. */
+const besideWhom = (s: Hamlet, to: string): Person | undefined => (to.startsWith('@by-') ? find(s, said(to.slice(4))) : undefined);
 /** The signals that are about somebody who can still be told where to stand. */
 const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
-const sayWho = (who: string): string => WHO[who]?.say
+export const sayWho = (who: string): string => WHO[who]?.say
   ?? (who.startsWith('@from-') ? `someone from ${PLACE_SAY[who.slice(6) as Place]}` : `someone who ${TRAIT_SAY[who.slice(4) as Trait]}`);
 /** Everybody a card can be about, and by what they are looked for. */
 export const whoCan = (s: Hamlet, traits: readonly Trait[] = BORN): Option[] => [
@@ -2817,7 +2825,7 @@ const standing = (to: string) => ['@wish', '@bare', '@missed', '@parent'].includ
 /** Where it is, and which stone they are to read there, if a card or a hand has said that: “hill.calendar”. */
 const placeIn = (to: string): string => (to.startsWith('hill.') ? 'hill' : to);
 const stoneIn = (to: string): Craft | undefined => (to.startsWith('hill.') ? (to.slice(5) as Craft) : undefined);
-const sayWhere = (to: string): string => { const [at, stone] = [placeIn(to), stoneIn(to)]; return WHERE[at]?.say ?? `at ${PLACE_SAY[at as Place]}${stone ? `, to read ${CRAFT_SAY[stone]}` : ''}`; };
+const sayWhere = (to: string): string => { const [at, stone] = [to.startsWith('@by-') ? '@match' : placeIn(to), stoneIn(to)]; return WHERE[at]?.say ?? `at ${PLACE_SAY[at as Place]}${stone ? `, to read ${CRAFT_SAY[stone]}` : ''}`; };
 /** Whether they are there already, and are to read another stone, which is begun from the beginning. */
 const another = (s: Hamlet, p: Person, to: string): boolean => { const stone = stoneIn(to); return !!stone && p.at === 'hill' && p.trait !== 'goat' && p.hurt <= s.day && !(p.stone === stone && p.meant); };
 const from = (s: Hamlet, at: string) => pickOf(s, (p) => p.at === at, (a, b) => a.since - b.since || a.id - b.id);
@@ -2879,6 +2887,8 @@ export const amiss = (s: Hamlet, p: Person): boolean => p.ill > s.day || (p.hate
 /** Whether they are left there, also by a card that is about them. */
 const leftThere = (s: Hamlet, p: Person, ctx: Ctx): boolean => ctx.habit !== 0 && isHeld(s, p) && !amiss(s, p);
 function where(s: Hamlet, to: string, ctx: Ctx, person: Person): Place | '' {
+  const by = besideWhom(s, to);
+  if (by) return by.at;
   const arg = placeIn(to);
   return WHERE[arg]?.pick(s, ctx, person) ?? (s.open.includes(arg as Place) ? (arg as Place) : '');
 }
@@ -2925,25 +2935,35 @@ export function nobody(s: Hamlet, arg: string, ctx: Ctx): string {
   }
   return why(people, 'there was nobody left', 'everybody');
 }
+/** What the one who comes back waits for, before they go to the Edge. */
+function notYet(s: Hamlet): string {
+  const { lives, granted, asking } = s.memory;
+  if (!post(s) && lives === 0) return s.way === 0 ? 'Somebody else has to go and look first, and come back' : 'Nobody has got as far as that light, and they mean to hear from somebody who has';
+  if (lives === 0) return 'Not in this life';
+  return asking && s.people.some((p) => p.name === s.soul && p.at !== p.wish) ? 'First they want to be where they have asked to be' : `They mean to come back ${granted >= 2 ? 'once' : 'twice'} more before that`;
+}
 /** Why they cannot be put there. */
 function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): string {
   const name = midway(p);
+  if (to === '' && arg === '@match') return `there was nobody whom ${name} would have taken to`;
   if (to === '') return arg === '@wish' ? `${name} did not want to be anywhere` : arg === '@parent' ? `no parent of ${name} was known to have stood anywhere`
     : arg !== '@there' ? 'there was no such place' : said(ctx.subject) === 0 ? NOT_ABOUT : find(s, said(ctx.subject))?.at === 'edge' ? 'the one it was about had gone to the Edge' : 'the one it was about did not stand anywhere';
   if (!s.open.includes(to)) return arg === '@wish' ? `${name} wanted to be somewhere that was not there yet` : 'there was no such place yet';
   if (elsewhere(s, p)) return `${name} was not in the village`;
   if (p.at === to) return `${name} stood at ${PLACE_SAY[to]} already`;
-  if (p.at === 'edge') return `${name} was at the Edge, and nobody could be called back from there`;
+  if (p.at === 'edge') return `${name} was out at the Edge, for ${spelt(WALK)} days, and nobody could be called back from there`;
   if (p.hurt > s.day) return `${name} was hurt`;
   if (!grown(s, p)) return to === 'school' ? `${name} was too small even for the School` : `${name} was still a child`;
   if (p.trait === 'goat') return 'the goat would not stay at the Edge';
-  if (p.name === s.soul) return p.wish === 'edge' ? `${name} was waiting to be let go` : `${name} looked at the light out there, and shook their head: not yet`;
+  if (p.name === s.soul) return p.wish === 'edge' ? `${name} was waiting to be let go` : `${name} looked at the light out there, and shook their head: not yet. ${notYet(s)}`;
   return s.people.length > 3 ? 'nobody else could be spared' : 'there were too few of them to let one go';
 }
+/** When those who have gone to the Edge are back where they were: all of them together. */
+export const backIn = (s: Hamlet): string => { const out = s.people.filter((p) => p.at === 'edge'); const days = WALK - (s.day - Math.max(...out.map((p) => p.since))); return `Back in ${days <= 1 ? 'a day' : `${spelt(days)} days`}.`; };
 /** Why a hand cannot put them there, or why they are still where they were after it has tried. */
 export function whyNot(s: Hamlet, p: Person, to: Place): string {
   if (!grown(s, p) && p.trait !== 'goat') return `${p.name} is still a child${!s.open.includes('school') ? ', and stays by the doors' : to === 'school' ? ', and too small even for the School' : age(s, p) < 2 ? ', and does not leave the doors yet' : '. Children go nowhere but to the School'}.`;
-  if (p.at === 'edge') return undoing(s) === p ? `${p.name} has only just set out for the Edge, and can be put back where they were, and nowhere else.` : `${p.name} is at the Edge, and nobody can be called back from there.`;
+  if (p.at === 'edge') return undoing(s) === p ? `${p.name} has only just set out for the Edge, and can be put back where they were, and nowhere else.` : `${p.name} is out at the Edge, and nobody can be called back from there. ${backIn(s)}`;
   const why = mayStand(s, p, to) ? `${midway(p)} had been moved once, and had decided that was plenty` : hindered(s, p, to, to, { subject: '' } as Ctx);
   return `${why[0]!.toUpperCase()}${why.slice(1)}.`;
 }
@@ -3204,6 +3224,7 @@ export const hamlet: Pastime<Hamlet> = {
     arrivals(s, ctx);
     scripture(s, ctx);
     for (let turn = 0; turn <= s.people.length >> 3; turn++) company(s, ctx, turn);
+    courts(s, ctx, () => cradled(s, ctx), (a, b) => birth(s, ctx, a, b, 7, true));
     // Whoever was in the cradle is there before anybody says that there are no children.
     rocks(s, ctx);
     quiet(s, ctx);
@@ -3321,6 +3342,7 @@ export const hamlet: Pastime<Hamlet> = {
     put: {
       say: 'put {who} {to}',
       comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met', 'kin'] : []),
+      costs: (_, { to }) => (to === 'edge' ? `${spelt(WALK)} days each time, on which nobody can call them back, also whoever is the last to know something. After that they stand where they stood before` : undefined),
       chore: 'telling people where to stand',
       called: ({ who: whom = '', to = '' }) => `put ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} ${sayWhere(to)}`,
       answers: 'grown',
@@ -3350,7 +3372,7 @@ export const hamlet: Pastime<Hamlet> = {
           ...Object.keys(WHO).filter((k) => WHO[k]!.pick(s, ctx) === p).map((k) => `who=${k}`),
           `who=@is-${p.trait}`,
           ...(p.at !== '' && from(s, p.at) === p ? [`who=@from-${p.at}`] : []),
-          `to=${args.to}`, ...(at !== args.to ? [`to=${at}`] : []),
+          ...(args.to!.startsWith('@by-') ? ['to=@match'] : [`to=${args.to}`]), ...(at !== args.to ? [`to=${at}`] : []),
           ...wheres(s).filter((k) => WHERE[k]!.pick(s, ctx, p) === at).map((k) => `to=${k}`),
         ];
       },
@@ -3415,6 +3437,8 @@ export const hamlet: Pastime<Hamlet> = {
         // It is in the way of what a hand has said, and only so because something is wrong there that the hand can hardly have meant: that is said with it.
         const torn = ctx.habit > 0 && isHeld(s, p) && p.at !== 'edge';
         if (torn) tell(s, ctx, 'torn', 12, { who: p.name, from: PLACE_SAY[p.at as Place], to: PLACE_SAY[to], ...(p.ill > s.day ? { ill: 1 } : { foe: find(s, p.hate)!.name }) });
+        delete p.beside;
+        const by = args.to === '@match' ? partner(s, p) : besideWhom(s, args.to ?? '');
         breaksOff(s, p, to, 'put', Math.max(0, ctx.habit), madeOf(ctx));
         if (to === 'edge') {
           p.left = p.at;
@@ -3436,6 +3460,10 @@ export const hamlet: Pastime<Hamlet> = {
         // What they were said to read there is what they read, whatever is forgotten meanwhile.
         if (to === 'hill' && s.lost.length > 0 && p.trait !== 'goat') Object.assign(p, stone ? { stone, meant: true } : { stone: stoneOf(s, p) });
         p.since = s.day;
+        if (by) {
+          p.beside = by.id;
+          tell(s, ctx, 'beside', ctx.habit === 0 ? 9 : 3, { who: p.name, with: by.name, at: `at ${PLACE_SAY[to]}` });
+        }
         p.lesson = 0;
         p.asked = 0;
         p.sulks = false;
@@ -3761,6 +3789,7 @@ export const hamlet: Pastime<Hamlet> = {
     ...bucketDeeds(() => PLACE_SAY),
     ...benchDeeds,
     ...coatDeeds,
+    ...betweenDeeds,
     ...dayDeeds,
   },
 
@@ -3833,7 +3862,7 @@ export const hamlet: Pastime<Hamlet> = {
     by: 'who was at work, what was in store and what they knew',
     parts,
     lacks,
-    eases: (s, at, ctx) => eases(s, at, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60)),
+    eases: (s, at, ctx) => eases(s, at, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60), ctx.ennui),
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
@@ -3847,5 +3876,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };
