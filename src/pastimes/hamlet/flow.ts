@@ -68,16 +68,18 @@ const does = (life: Life, when: string, is: (d: HabitDraft['dos'][number]) => bo
 const calls = (life: Life): boolean => does(life, 'bowl', (d) => d.key === 'put' && !!d.args.who?.startsWith('@from-') && d.args.to === 'field');
 /** Whether any habit sees to it while something still grows, by soup or by hands for the Field: one that does something else on the same occasion sees to something else. */
 export const inTimeAlready = (life: Life): boolean => ['scant', 'bowl'].some((when) => does(life, when, (d) => d.key === 'thin' || (d.key === 'put' && ['field', '@missed'].includes(d.args.to ?? ''))));
+/** With so many of them soup after the hands makes it worse: it takes days off those who dig, and there are too few hands as it is. */
+const CROWD = 15;
 /**
  * What a habit begins with that sees to it in time, where there is not enough: while something still grows, and not once there is nothing. That somebody or other is sent to the Field for it is not enough, or there would be
- * enough. Where bowls stay empty year in, year out it is hands from everywhere, and where they are filled and it is only the winter it is soup: over eight villages with four nights each the first left most of twenty
- * hungry on 23 to 37 days of a hundred and the second on 46 to 60, and most of twelve on 24 to 28 and 18 to 22.
+ * enough. Where bowls stay empty year in, year out it is hands from everywhere first, and then soup for the winter: over four villages of eleven or twelve something was lacking on 36 days of a hundred, on 22 with the hands and
+ * on 14 with both, and over four of seventeen to twenty on 49, 27 and 34.
  */
 export function inTime(life: Life, light = 700): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
   if (!lacks(s).some((x) => x.key === 'grain') && !(season(s.day) >= 2 && lasting(s, 'grain')!.short > 0)) return undefined;
   const hands = goesOn(life, light);
-  if (hands || !('signal:hamlet.scant' in life.firsts) || does(life, 'scant', (d) => d.key === 'thin') || (empty(s, light) > 0 && calls(life))) return hands;
+  if (hands || !('signal:hamlet.scant' in life.firsts) || does(life, 'scant', (d) => d.key === 'thin') || (s.people.length >= CROWD && empty(s, light) > 0 && calls(life))) return hands;
   return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] });
 }
 
