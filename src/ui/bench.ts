@@ -54,8 +54,9 @@ export function sayBroken(next: readonly Soon[], mine: Broken | undefined, had?:
 /** The same in a list, where it stands with word after word. */
 export const sayTaken = (x: Broken | undefined): string | undefined => (x && isOften(x) ? `On one night it took ${x.ever}, ${times(x.n)}.` : undefined);
 
-/** How much of a trouble there still is in a night with a word, which stands in the place of a number where nights come to none, and `over` what is counted and how much of it there is as they have it, which is said once over the list. */
+/** How much of a trouble there still is in a night with a word, which stands in the place of a number where nights come to none, `over` what is counted and how much of it there is as they have it, which is said once over the list, and `of` what that is counted by. */
 export interface Left {
+  of: string;
   n: number;
   over: string;
 }
@@ -70,13 +71,15 @@ export interface Trial {
   /** What it takes from whom, where it does. */
   takes?: string | undefined;
   left?: Left | undefined;
+  /** What it says where something is counted over the list. */
+  under?: Answer['under'];
 }
 /** The best of them first, and of those that leave a night the same whatever leaves less of the trouble. */
 export const inTurn = (a: Trial, b: Trial): number => b.way - a.way || (a.left?.n ?? Infinity) - (b.left?.n ?? Infinity) || b.by - a.by;
 /** That they come to the same, and that they do not agree. */
 const [EVEN, TORN] = ['0', '±'];
 /** What an answer over the cards is in a list. Every word that has been tried has something in the place of a number there: that it never does anything, that nights do not agree, or that they come to the same. */
-export const asTrial = ({ number, way, by, say, of }: Answer, idle: boolean): Trial => ({ number: number || (idle ? '–' : of.odds.torn ? TORN : EVEN), way, by, say });
+export const asTrial = ({ number, way, by, say, of, under }: Answer, idle: boolean): Trial => ({ number: number || (idle ? '–' : of.odds.torn ? TORN : EVEN), way, by, say, under });
 /** What has been tried, by the evening that it was tried on, with all that goes into the answer: so nothing that was so of other cards, of other habits or of another evening is ever shown. */
 const tried = new WeakMap<Life, Map<string, Trial>>();
 const keyOf = ({ life, wish }: Pick<Session, 'life' | 'wish'>, draft: HabitDraft): string => `${livedWith(life.habits)} ${JSON.stringify(wish ?? '')} ${life.habits.some((x) => x.id === draft.id) ? draft.id : ''} ${cardsOf(draft)}`;
@@ -135,7 +138,7 @@ export function triesOf(game: Game, session: Session, draft: HabitDraft, put: (d
     if (known.has(key)) return known.get(key);
     const [{ life }, eve] = [session, tonight(game, session)];
     const x = purposeSoFar(game, nightAhead(session), { life: eve, habits: life.habits }, { life: eve, habits: withDraft(life, d) }, { when: aim.of, dos: [] });
-    const left = !x || x.never || isOfDays(life, x) ? undefined : { n: x.now, over: `${nameSubject(game, life, x)}: ${listOf(x, [[x.was, AS_IT_IS[1]]])}.` };
+    const left = !x || x.never || isOfDays(life, x) ? undefined : { of: key, n: x.now, over: `${nameSubject(game, life, x)}: ${listOf(x, [[x.was, AS_IT_IS[1]]])}.` };
     known.set(key, left);
     return left;
   };
