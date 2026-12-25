@@ -3,6 +3,7 @@ import { breadIn, elsewhere, find, grown, hamlet, isAble, isHeld, kin, mayStand,
 import type { Remedy } from './short.ts';
 import { seesTo } from './plight.ts';
 import { inDays } from './since.ts';
+import { nears } from './signs.ts';
 import { either, has, tell } from './tongue.ts';
 
 /**
@@ -115,8 +116,10 @@ function others(s: Hamlet, a: Person, b: Person): [Person, Person] | undefined {
 export function ways(s: Hamlet, a: Person, b: Person, light: number, ennui: number): Remedy[] {
   if (!would(s, a, b) || meant(a, b)) return [];
   const [n, go] = [sitting(s), mover(s, a, b)];
+  // Nobody pays for an evening without knowing that there will hardly be another one.
+  const soon = [a, b].filter((p) => nears(s, p)).map((p) => ` ${p.name} ${nears(s, p)}.`).join('');
   const all: Remedy[] = [
-    { key: 'candle', args: { who: `p${a.id}`, with: `p${b.id}` }, say: `hold the candle for ${a.name} and ${b.name} (${n} ennui${ennui < n ? `, and you have ${ennui}` : ''})`, guess: `You would be the third one, all evening. They go home together tonight. ${childAt(s, light)}` },
+    { key: 'candle', args: { who: `p${a.id}`, with: `p${b.id}` }, say: `hold the candle for ${a.name} and ${b.name} (${n} ennui${ennui < n ? `, and you have ${ennui}` : ''})`, guess: `You would be the third one, all evening. They go home together tonight. ${childAt(s, light)}${soon}`, ...(soon && { cost: soon.trim() }) },
     ...(go ? [{ key: 'put', args: { who: `p${go[0].id}`, to: `@by-p${go[1].id}` }, say: `put ${go[0].name} beside ${go[1].name}`, guess: `It costs nothing, and takes them ${spelt(NEAR)} days. ${go[0].at === '' ? '' : `${go[0].name} leaves ${PLACE_SAY[go[0].at]} for it.`}`.trim(), cost: `${spelt(NEAR).replace(/^./, (x) => x.toUpperCase())} days.${go[0].at === '' ? '' : ` ${go[0].name} leaves ${PLACE_SAY[go[0].at]} for it.`}` }] : []),
     ...((a.hate !== 0 || b.hate !== 0) && hamlet.deeds.feast!.can(s, {}, {} as Ctx) ? [{ key: 'feast', args: {}, say: 'call a feast', guess: 'It takes 20 sacks, and ends every grudge. The rest is up to them.', cost: '20 sacks.' }] : []),
   ];

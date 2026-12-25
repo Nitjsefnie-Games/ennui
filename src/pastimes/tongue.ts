@@ -65,12 +65,14 @@ interface Manner<S> {
   answers(s: S, ctx: Ctx, w: number): boolean;
   /** What only goes along with an answer, or is to be seen on the page as well: it is left out rather than said again. */
   aside?: readonly string[];
+  /** What costs a great deal: nobody hears any of it again before they have heard all that is so, however long ago that was. */
+  dear?: readonly string[];
   /** Whoever a line names, for as long as it may wait: what there is to know of them at that moment (`whom`, put into its data), and whether every line that says so can be said still. No tale has to ask for it. Of one that `asks` something of its own that says for how long it is news. */
   names?: { whom(s: S, d: TaleData): string; there(s: S, whom: string, asks: boolean): boolean };
 }
 /** Whether a tale asks anything of its own before it is said, beside what is asked of whomever it names: of that it is known that it is so still. */
 export const asksItself = ({ stays, so, help }: Pick<TaleSpec, 'stays' | 'so' | 'help'>): boolean => !!stays || !!help || (!!so && !('byName' in so));
-export function tongue<S>({ of, day, answers, aside = [], names }: Manner<S>) {
+export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Manner<S>) {
   /** All that can be told, with whether any of it is only so on some occasions, and which of them has to have been heard before each. */
   const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; after: readonly (readonly [kind: string, way: number] | undefined)[] }>();
   /** Takes note of all the tales there are. One from an older save says nothing of what else was so then, and is told in words that are always true. */
@@ -139,7 +141,7 @@ export function tongue<S>({ of, day, answers, aside = [], names }: Manner<S>) {
       if ((x.once && at >= 0) || (first && (voice.told[first[0]]?.[first[1] + 2] ?? -1) < 0) || (x.fits && !x.fits(d, before))) continue;
       if (at < age) [oldest, age] = [i, at];
       if (at >= 0 && now - at < HOUR) continue;
-      const order = (!!x.fits === here ? 0 : HOUR * 1e6) + at;
+      const order = (!!x.fits === here ? 0 : HOUR * 1e6) + (at >= 0 && dear.includes(kind) ? HOUR * 1e7 : 0) + at;
       if (order < rank) [best, rank] = [i, order];
     }
     // Whatever a hand has done has an answer.

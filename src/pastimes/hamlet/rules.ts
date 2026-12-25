@@ -6,13 +6,14 @@ import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDa
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { coatDay, coatDeeds, coatTales, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
-import { beside as match, betweenDeeds, betweenTales, courts, meets, type Courts } from './between.ts';
+import { beside as match, betweenDeeds, betweenTales, courts, meets, single, would, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { borrowed, DAYS, lendDeeds, lendTales, repaid, thinksOfDays, type Loan } from './lend.ts';
 import { empty, isFewer, missed as missedAt, starved, table, wears } from './table.ts';
+import { lifeOf, lifeTales, seen, type Seen } from './lives.ts';
 import { cap, tales } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
@@ -107,6 +108,8 @@ export interface Person {
   left?: Place | '';
   /** It was a hand that sent them there, and is waiting to hear what came of it. */
   sent?: true;
+  /** Whom they had gone home with, who has died. */
+  widowed?: { id: number; name: string };
   /** They have set out to ask others who are getting fewer, and those will come, whatever becomes of the village meanwhile. */
   seeks?: true;
   /** Of how many of the dead they have been told, all of it, and of which of those who have a name left. */
@@ -143,6 +146,8 @@ export interface Dead {
   knows?: number;
   /** The day on which they died. */
   day?: number;
+  /** What there was to see of their life. Nobody knows it of whoever died before it was written down. */
+  seen?: Seen;
 }
 
 /** What the one who comes back keeps from one life to the next. */
@@ -278,7 +283,7 @@ export interface Hamlet {
   dawn: number;
   /** What befell people on one day: whom a habit has put where, and who has died. */
   /** Of whoever a hand had put somewhere `from` is where, or of whoever has died there `place`, as long as it is still to be said whether anybody has taken it. */
-  just: { day: number; moved: { who: string; to: Place; from?: Place }[]; died: { who: string; at: string; place?: Place }[] };
+  just: { day: number; moved: { who: string; to: Place; from?: Place; beside?: string }[]; died: { who: string; at: string; place?: Place }[] };
   /** The last of what befell somebody whom a hand had put somewhere or sent, or who has your word, the oldest first. The narrator goes on to the next thing, and this can be read again. */
   yours: Heard[];
   /** For how many seconds somebody has been here, odd while nobody is: see `wording`. */
@@ -818,14 +823,14 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     loses(s, { who: p.name, trait: p.trait, how: how === 'strayed' ? `walked off into the dark${from}` : how === 'taken' ? `been taken along${from}` : `died ${diedAt(s, p)}`, ...(p.paid && { of: p.paid }) });
   }
   const promised = p.id === s.word.who && s.word.given;
-  s.dead.unshift({ id: p.id, name: p.name, day: s.day, at: p.at, trait: p.trait, days: lived(s, p), ...(age(s, p) > lived(s, p) && { waited: age(s, p) - lived(s, p) }), love: p.love, hate: p.hate, ...(p.after && { after: p.after }), ...(promised && { knows: p.knows }) });
+  s.dead.unshift({ id: p.id, name: p.name, day: s.day, at: p.at, trait: p.trait, days: lived(s, p), ...(age(s, p) > lived(s, p) && { waited: age(s, p) - lived(s, p) }), love: p.love, hate: p.hate, ...(p.trait !== 'goat' && p.name !== s.soul && { seen: seen(s, p) }), ...(p.after && { after: p.after }), ...(promised && { knows: p.knows }) });
   if (promised) s.word.till = s.day + YEAR;
   const waits = awaited(s);
   const kept = [...remembered(s), ...waits];
   while (s.dead.length > Math.min(WASHED, (s.bucket.at === 'hill' ? WASHED : STONES) + waits.length)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
   today(s).died.push({ who: p.name, at: how === 'strayed' ? 'into the dark' : how === 'taken' ? '' : diedAt(s, p) });
   for (const other of s.people) {
-    if (other.love === p.id) other.love = 0;
+    if (other.love === p.id) [other.love, other.widowed] = [0, { id: p.id, name: p.name }];
     if (other.hate === p.id) other.hate = 0;
   }
   ctx.first('failure', how);
@@ -1474,6 +1479,9 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
     if (!b && (p.id === a.hate || p.id === a.love)) b = p;
   }
   if (near === 0) return;
+  // Whoever goes home alone has been told that somebody looks at them, and looks round for who that is.
+  const looked = !b && saysSo(s, 'look') && single(s, a) && a.hate === 0 ? s.people.find((p) => p !== a && p.at === a.at && able(s, p) && p.hate === 0 && single(s, p) && !madeUp(s, a, p) && would(s, a, p)) : undefined;
+  b ??= looked;
   if (!b) {
     let skip = ctx.roll(11 + turn * 100, near);
     b = s.people.find((p) => p !== a && p.at === a.at && able(s, p) && skip-- === 0)!;
@@ -1507,6 +1515,7 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
     if (madeUp(s, a, b)) return;
     if (suits(a, b)) {
       [a.love, b.love] = [b.id, a.id];
+      if (b === looked) return tell(s, ctx, 'said-look', 5, { a: a.name, b: b.name });
       tell(s, ctx, 'love', 4, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place], ...both(s, ctx, a, b), ...(near > 1 && { others: 1 }) });
     } else if (s.bucket.whose === 'nobody') cross(s, ctx, a, b);
     else {
@@ -2034,10 +2043,10 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
   ],
   why: [
-    { key: 'why-mouths', say: 'there are too many of you', card: 'say that there are too many of them', cost: 'Nobody would have a child, or let a stranger in, unless a bowl is over.', guess: 'Nobody would have a child, or let a stranger in, unless a bowl is over for them.', go: because('mouths') },
-    { key: 'why-hands', say: 'too few of you dig', card: 'say that too few of them dig', cost: 'In spring as many as can be spared would leave their places.', guess: 'In spring as many as can be spared would go there by themselves, unless you had only just put them somewhere.', go: because('hands') },
-    { key: 'why-winter', say: 'it is the winter', card: 'say that it is the winter', cost: 'Nobody would cut any wood in it, or learn anything.', guess: 'They would spend it in bed, on half of everything. Nobody would cut any wood in it, or learn anything.', go: because('winter') },
-    { key: 'why-goat', say: 'it is the goat', card: 'say that it is the goat', cost: 'It would be away each time the grain runs low.', guess: 'It would have to go and see to it, each time the grain runs low. The goat has not been asked.', go: because('goat'), may: (s) => post(s) && s.people.some((p) => p.trait === 'goat') },
+    { key: 'why-mouths', say: 'there are too many of you', card: 'say that there are too many of them', cost: 'Nobody would have a child, unless a bowl is over.', guess: 'Nobody would have a child, or let a stranger in, unless a bowl is over for them.', go: because('mouths') },
+    { key: 'why-hands', say: 'too few of you dig', card: 'say that too few of them dig', cost: 'In spring as many as can be spared would go and dig.', guess: 'In spring as many as can be spared would go there by themselves, unless you had only just put them somewhere.', go: because('hands') },
+    { key: 'why-winter', say: 'it is the winter', card: 'say that it is the winter', cost: 'Nobody would cut wood in it, or learn.', guess: 'They would spend it in bed, on half of everything. Nobody would cut any wood in it, or learn anything.', go: because('winter') },
+    { key: 'why-goat', say: 'it is the goat', card: 'say that it is the goat', cost: 'Away each time the grain runs low.', guess: 'It would have to go and see to it, each time the grain runs low. The goat has not been asked.', go: because('goat'), may: (s) => post(s) && s.people.some((p) => p.trait === 'goat') },
   ],
   statue: [
     {
@@ -2716,6 +2725,8 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   ctx.first('sense', 'purse');
   ctx.first('sense', 'alike');
   const data = { who: p.name, of: d.name, trait: TRAIT_SAY[trait] };
+  // Before anything of it has changed anybody.
+  const life = ctx.now - ctx.here <= ALONE ? lifeOf(s, d, p) : {};
   ctx.first('rule', `told-${trait}`);
   if (kept) {
     // All of somebody: also what they knew.
@@ -2723,7 +2734,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
     s.lost = s.lost.filter((c) => !(passes & BIT[c]));
     Object.assign(s.word, { who: 0, given: false, till: s.day + QUIET });
     ctx.first('rule', 'word-kept');
-    tell(s, ctx, passes ? 'word-kept' : 'word-kept-plain', 14, { ...data, what: listed(crafts(passes).map((c) => CRAFT_SAY[c])) });
+    tell(s, ctx, passes ? 'word-kept' : 'word-kept-plain', 14, { ...data, ...life, what: listed(crafts(passes).map((c) => CRAFT_SAY[c])) });
   } else tell(s, ctx, `told-${trait}`, ctx.habit === 0 || ctx.now - ctx.here <= ALONE ? 11 : 5, data);
   if (d.love === p.id) tell(s, ctx, 'told-own', 8, data);
   if (widow) {
@@ -2734,6 +2745,8 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
     [p.hate, foe.hate] = [foe.id, p.id];
     tell(s, ctx, 'told-hate', 8, { ...data, with: foe.name, it: over(s) });
   }
+  // Whoever has paid for it hears one thing more, that was so of this one alone, where nobody else has had anything to add.
+  if (!kept && ctx.habit === 0 && d.love !== p.id && !widow && !foe) tell(s, ctx, 'told-life', 8, { ...data, ...life });
   // A habit gives nobody's word unless a card says so.
   if (p.heard >= 3 && ctx.habit === 0 && s.word.who === 0 && ctx.first('rule', 'thrice')) {
     Object.assign(s.word, { who: p.id, given: true, till: 0 });
@@ -3565,7 +3578,9 @@ export const hamlet: Pastime<Hamlet> = {
           if (kinOut(s)) p.seeks = true;
         }
         if (to === 'field' && p.trait !== 'goat') pushes(s, ctx.habit, madeOf(ctx), 'put');
-        if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...(p.kept && p.at !== '' && { from: p.at }) });
+        // Whoever a hand has put beside them stays behind, and that is what is undone by it.
+        const alone = p.at === '' ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
+        if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...((alone || (p.kept && p.at !== '')) && { from: p.at as Place }), ...(alone && !p.kept && { beside: alone.name }) });
         if (p.at === 'field') {
           [p.dugTill, p.leftBy] = [s.day, ctx.habit];
           if (season(s.day) !== 3 && able(s, p)) {
@@ -3721,7 +3736,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     feast: {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
-      costs: (s) => `20 sacks${s.grain < 250 ? ', out of 25 or more' : ''}, and ${s.people.some((p) => p.hate !== 0) ? 'ends every grudge' : 'nobody has a grudge now'}${lasting(s, 'grain')?.short === 0 && lasting({ ...s, grain: s.grain - 200 }, 'grain')!.short > 0 ? ', and the rest does not last the winter' : ''}`,
+      costs: (s) => `20 sacks${s.grain < 250 ? ', out of 25 or more' : lasting(s, 'grain')?.short === 0 && lasting({ ...s, grain: s.grain - 200 }, 'grain')!.short > 0 ? ' that the winter needs' : ''}, and ${s.people.some((p) => p.hate !== 0) ? 'ends every grudge' : 'nobody has a grudge now'}`,
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
       because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
       touches: (s) => [{ what: 'field', say: 'took 20 sacks for a feast', less: String(s.day) }],
@@ -3999,5 +4014,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...lifeTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };

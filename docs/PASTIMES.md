@@ -299,7 +299,7 @@ life outside.
    The question itself can be read whole at 390 by 664 for as long as its answers are on the page: it stands before all else that is said there, and what there is no room for beside it waits. One that is decided without the player says how long it waits, and that time does not run out while a hand is seeing to it.
    An answer that holds for as long as the life lasts is chosen with one key and said with another, further down (`forLife` in `src/ui/forlife.ts`): it comes where there was something to go on with, and no tap that was meant for that may settle it.
    Leave the mark out where the answers stand in the shared row of buttons, and where they open into room that is there in any case.
-9. **Time stands still behind what is there to be read.** Whatever covers the picture with something to read, and does not live by time itself, is marked `data-still` for as long as it is there. Nobody dies behind it, and each deed done on it takes a second. What does live by time says so.
+9. **Time stands still behind what is there to be read.** Whatever covers the picture with something to read, and does not live by time itself, is marked `data-still` for as long as it is there. Nobody dies behind it, and each deed done on it takes a second. What does live by time says so. A page is as it was left for five seconds after somebody has read on a sheet, so no day begins before they have looked.
 
 ## The sounds
 

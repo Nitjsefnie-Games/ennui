@@ -145,6 +145,25 @@ test.each(['nobody', 'first'] as const)('nobody who has been in one place for lo
   expect(told.filter((t) => ['cross', 'by-themselves'].includes(t.kind) && old.has(String(t.d.who ?? t.d.a)))).toEqual([]);
 });
 
+test('what somebody in the coat can say is said in other words the next time, and from the second day on two who would take to each other can be told so', () => {
+  const alone = (s: Hamlet) => plain(s).forEach((p, i) => Object.assign(p, { trait: i === 0 ? 'why' : 'thrifty', love: 0, hate: 0, at: 'field', parents: [] }));
+  const life = town(alone);
+  const ids = plain(village(life)).slice(0, 3).map((p) => p.id);
+  const first = sayings(village(worn(life, ids)));
+  expect(first.some((x) => x.what.startsWith('look'))).toBe(false);
+  let later = structuredClone(says(worn(life, ids), 'hand'));
+  Object.assign(village(later).coat!, { is: 'hangs' });
+  later.ennui = 100;
+  alone(village(later));
+  later = worn(later, ids);
+  const again = sayings(village(later));
+  expect(again.find((x) => x.what === 'hand')!.say).not.toBe(first.find((x) => x.what === 'hand')!.say);
+  const look = again.find((x) => x.what.startsWith('look'))!;
+  const after = village(says(later, 'look'));
+  expect(after.people.find((p) => p.id === look.a!.id)!.love).toBe(look.b!.id);
+  expect(after.coat!.says).toBe('look');
+});
+
 test('where they have a Shrine that ends grudges, others end as well over what one says', () => {
   let life = town((s) => { s.found.faith = 1; if (!s.open.includes('shrine')) s.open.push('shrine'); }, { is: 'gone', n: 1, says: 'mend' });
   told.length = 0;

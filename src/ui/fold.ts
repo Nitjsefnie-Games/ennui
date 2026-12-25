@@ -122,9 +122,9 @@ export class Fold {
   #ways(): HTMLElement[] {
     return [...this.stage.querySelector(WAYS)?.children ?? []].filter((x): x is HTMLElement => x instanceof HTMLElement && !x.hidden && x.getAttribute('aria-pressed') !== 'true');
   }
-  /** Which of all that is there stands on the page, and that one is marked among those of the page itself. Those who live here and laugh have the room anyway. */
+  /** Which of all that is there stands on the page, and that one is marked among those of the page itself. Those who live here and laugh have the room anyway, and what is the player’s own stays beside the line. */
   #first(): One | undefined {
-    if (!this.#narrow.matches || !this.stage.querySelector(WAYS) || this.offers.querySelector(':scope > :is(.mine, .laughs):not([hidden])')) return undefined;
+    if (!this.#narrow.matches || !this.stage.querySelector(WAYS) || this.offers.querySelector(':scope > .laughs:not([hidden])')) return undefined;
     const ways = this.#ways();
     const called = ['begun', 'called'].map((is) => ways.find((x) => x.classList.contains(is))).find((x) => x);
     const one = oneOf({ called: Number(!!called), ways: ways.length, offers: this.rest().all, deeds: this.#there().length });
