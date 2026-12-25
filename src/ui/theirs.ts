@@ -52,11 +52,13 @@ export class Theirs {
     [this.#game, this.sent] = [game, sent];
     this.#tales = sent.flatMap(({ told: t }) => (t ? [{ t, out: true as const }] : []));
     for (const h of [...then, ...habits]) if (h.done > 0) this.#known.add(does(h));
-    for (const h of habits) if (h.made > 0 && !this.#known.has(does(h))) this.#new.set(h.id, { to: new Map(), anew: false });
+    for (const h of habits) if (h.made > 0 && !this.#known.has(does(h))) this.#new.set(h.id, { to: new Map(), anew: h.before !== undefined });
   }
 
   /** A hand has written this one, or has written it `anew`. */
   wrote(h: Habit, anew: boolean): void {
+    // What it had done in its old words, and nobody has been told of yet, is not said of the new ones.
+    this.first = this.first.filter((x) => x.id !== h.id);
     if (this.#known.has(does(h))) this.#new.delete(h.id);
     else this.#new.set(h.id, { to: new Map(), anew });
   }

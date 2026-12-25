@@ -144,7 +144,7 @@ export function pileOf(habits: readonly Habit[]): Pile {
   put(by((h) => h.made * 1e6 + h.id), 'newest');
   put(by((h) => -h.id), 'first');
   if (same) put(habits.filter((h) => same.ids.includes(h.id)).reduce((a, b) => (b.done > a.done ? b : a)), 'alike', same.ids.length);
-  put(habits.find((h) => h.done === 0), 'never');
+  put(habits.find((h) => h.done === 0 && !h.before), 'never');
   return { top, same };
 }
 

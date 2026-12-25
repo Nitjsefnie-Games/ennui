@@ -318,6 +318,12 @@ test('only one that never did anything is said never to, and whoever has done so
   expect(idle(false, 0, 130)).toEqual({ say: expect.stringMatching(/^It can stay\. It has done something 130 times\. It waits for the next time .+\.$/) as string, room: false });
   expect(idle(false, 0)).toEqual({ say: 'Nights come to the same without it. Nothing calls it on nights like this one, and nothing ever has.', room: true });
   expect(idle(false, 0, 0, 9)).toEqual({ say: 'Nights come to the same without it. Nothing calls it on nights like this one, and it has never done anything.', room: true });
+  // One that has been called, and could do nothing, has been called all the same.
+  expect(idle(false, 0, 0, 1, true).say).not.toMatch(/Nothing has called it|nothing ever has/);
+  const waits = (over: Partial<Habit>) => { const x = { ...fresh(drowns, 900, life.now), ...over }; return sayVerdict(game, life, x, { odds: { better: 0, by: 0, changes: [] }, minded: [], idle: true, word: 'leave', asked: false, waits: true }); };
+  expect(waits({})).toMatch(/^It can stay\. Nothing has called it yet\. /);
+  expect(waits({ heard: 1 })).toMatch(/^It can stay\. It has been called once, and has not done anything yet\. /);
+  expect(waits({ before: 7 })).toMatch(/^It can stay\. Nothing has called it yet since you rewrote it\. /);
   // Where nobody took note of the last evening nobody says that it did nothing since.
   expect(idle(true, undefined, 40)).toEqual({ say: 'It can stay. It has done something 40 times. On nights like this one it is called and finds nothing to do.', room: false });
 });

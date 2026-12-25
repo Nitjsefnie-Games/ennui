@@ -43,7 +43,7 @@ import { BELOW, BUDGET, inFrames, OPENED } from './frames.ts';
 import { allJudged, complainedOf, complaintOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
-import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
+import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord, sinceThen } from './words.ts';
 import { lookThrough, whole } from './whole.ts';
 import { readingTime } from './worked.ts';
 import { goThrough, sayAsked, times, type Book } from './worth.ts';
@@ -130,9 +130,9 @@ export function cameOf(game: Game, life: Life, x: Pick<Habit, 'id' | 'calls'>, {
 const WONDERS = 90;
 
 /** Of one that has not done anything. It may have before it was rewritten, and what it is worth goes by nights like this one. */
-export function sayNotYet({ left }: Pick<Session, 'left'>, { id, heard, made }: Pick<Habit, 'id' | 'heard' | 'made'>, v?: Pick<Verdict, 'acts'>): string {
+export function sayNotYet({ left }: Pick<Session, 'left'>, { id, heard, made, before }: Pick<Habit, 'id' | 'heard' | 'made' | 'before'>, v?: Pick<Verdict, 'acts'>): string {
   const [was, { did = 0, nights = 1 } = {}] = [left?.habits.find((x) => x.id === id), v?.acts];
-  return `${heard === 0 ? 'Not called yet' : 'Has not done anything yet'}${was && was.made < made ? ' since you rewrote it' : ''}${did > 0 ? `. On a night like this one it does something ${times(Math.max(1, Math.round(did / nights)))}` : ''}`;
+  return `${heard === 0 ? 'Not called yet' : 'Has not done anything yet'}${sinceThen({ before: before ?? (was && was.made < made ? was.done : undefined) })}${did > 0 ? `. On a night like this one it does something ${times(Math.max(1, Math.round(did / nights)))}` : ''}`;
 }
 /** The last times it was called, and what became of each. `reason` says why it did no good at a moment, if anybody was listening. */
 export function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined, asked: () => void = () => {}): HTMLDetailsElement {
@@ -300,12 +300,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   let from = left;
   left = undefined;
   const tell = (habit: Habit) => {
-    if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
+    if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet${sinceThen(habit)}: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : `Nothing has asked it for anything yet${sinceThen(habit)}.`;
     const last = habit.calls.findLast((c) => c.by === undefined);
     const newest = habit.calls.at(-1)!;
     const stopped = newest.by !== undefined ? ` The last time, ${sayBy(game, life, habit, newest)}.` : !last || last.card === 0 ? '' : ` The last time, the marked card ${last.card <= habit.ifs.length ? 'stopped it' : 'did no good'}.`;
     const spent = life.spent.findLast((x) => x.by === habit.id);
-    return `Called ${times(habit.heard)}, acted ${habit.done === 0 ? 'never' : times(habit.done)}.${spent ? ` ${sayTime(life.now - spent.at)} ago it took ${spent.n} ennui ${spent.what}.` : ''}${last ? ` Last called ${sayTime(life.now - last.at)} ago.` : ''}${stopped}`;
+    return `Called ${times(habit.heard)}${sinceThen(habit)}, acted ${habit.done === 0 ? 'never' : times(habit.done)}.${spent ? ` ${sayTime(life.now - spent.at)} ago it took ${spent.n} ennui ${spent.what}.` : ''}${last ? ` Last called ${sayTime(life.now - last.at)} ago.` : ''}${stopped}`;
   };
   /** What a habit does that was kept and has nowhere to do it yet. */
   const away = (habit: Habit) => {

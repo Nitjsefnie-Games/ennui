@@ -11,7 +11,7 @@ import { cards } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
 import { clashes, judgeOne, numberOf, sayFacts, sayNeither, sayUndone, settled, side, type Verdict } from './verdict.ts';
-import { capital, cut, listed, sayTime } from './words.ts';
+import { capital, cut, listed, sayNever, sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
   ['Habits', ['habit']], ['People', ['person']], ['Words', ['word']], ['Rest', ['law', 'thing']],
@@ -95,7 +95,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     const el = h('article', { class: 'keepsake', 'data-key': `${k.kind}:${k.p}:${k.key}` },
       h('div', { class: 'headline' }, h('b', {}, called(k)), keep),
       // What it did is one line, or nobody would see more than one of them at a time.
-      habit && h('details', {}, h('summary', {}, h('b', { class: 'worth-number' }), h('span', { class: 'note' }, habit.done === 0 ? 'It has never done anything.' : `It has done this ${habit.done} ${habit.done === 1 ? 'time' : 'times'}, in ${sayTime(life.now - habit.made)}.${habit.nature ? ' You had stopped noticing.' : ''}`)),
+      habit && h('details', {}, h('summary', {}, h('b', { class: 'worth-number' }), h('span', { class: 'note' }, habit.done === 0 ? `It ${sayNever(habit)}.` : `It has done this ${habit.done} ${habit.done === 1 ? 'time' : 'times'}, in ${sayTime(life.now - habit.made)}.${habit.nature ? ' You had stopped noticing.' : ''}`)),
         cards(game, life, habit), h('div', { class: 'without' })),
       // Of somebody who knows a great deal the beginning will do, for whoever is still looking around.
       k.more && (k.more.length > LONG ? h('details', {}, h('summary', {}, h('span', { class: 'note begun' }, k.more))) : h('p', { class: 'note' }, k.more)));

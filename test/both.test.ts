@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { nameOf, titleOf } from '../src/core/habits.ts';
+import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
 import { bazaarView } from '../src/pastimes/bazaar/view.ts';
 import { pileOf } from '../src/pastimes/cipher/carved.ts';
@@ -105,6 +106,22 @@ test('one that has been rewritten is told of a night by the name that it had, an
   expect(sayNotYet({ left }, { id: 999, heard: 0, made: life.now }, undefined)).toBe('Not called yet');
   const gone = { life: { ...life, habits: life.habits.filter((y) => y !== x) }, left, night: () => session.night() } as unknown as Session;
   expect(thatNight(game, gone, x).name).toMatch(/”, which you have forgotten since,$/);
+});
+
+test('one that has been rewritten in the first evening says so as well, and how often it had done something before that goes on being known', () => {
+  const life = game.begin(3, ['ember']);
+  const draft = { name: 'Feed it', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] };
+  const old: Life = { ...life, ennui: 50, firsts: { ...life.firsts, ...Object.fromEntries(['signal:ember.dark', 'signal:ember.low', 'signal:ember.smoke', 'deed:ember.feed'].map((x) => [x, 0])) }, nextHabit: 2, habits: [{ ...fresh(draft, 1, 0), heard: 9, done: 7 }] };
+  const wrote = (l: Life, key: string) => game.step(l, { do: 'write', habit: { ...draft, id: 1, when: { p: 'ember', key } } });
+  const says = (l: Life) => sayNotYet({ left: undefined }, l.habits[0]!);
+  // In a save from before anybody counted that it is missing.
+  expect(old.habits[0]!.before).toBeUndefined();
+  expect(says({ ...old, habits: [fresh(draft, 1, 0)] })).toBe('Not called yet');
+  const now = wrote(old, 'low');
+  expect([now.habits[0]!.before, says(now)]).toEqual([7, 'Not called yet since you rewrote it']);
+  expect(says({ ...now, habits: [{ ...now.habits[0]!, heard: 2 }] })).toBe('Has not done anything yet since you rewrote it');
+  const again = wrote({ ...now, habits: [{ ...now.habits[0]!, heard: 2, done: 2 }] }, 'smoke');
+  expect(read(write({ wall: 0, life: again }), game.pastimes).life.habits[0]!.before).toBe(9);
 });
 
 test('that a habit has done something for the first time is not said where it had done it before it was rewritten, also once the page has been closed', () => {

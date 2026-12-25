@@ -4,7 +4,7 @@ import type { Input, Life } from '../core/types.ts';
 import { doesAt } from '../pastimes/cat.ts';
 import { CAT, catOf, NINE, NTH, under } from '../twists/cat.ts';
 import { h } from './dom.ts';
-import { nameIn, sayTime } from './words.ts';
+import { nameIn, sayTime, sinceThen } from './words.ts';
 
 /** The cat, once it has been let out: a small shape at the top of every page, which says where it is, and what can be done with it. */
 
@@ -46,6 +46,6 @@ export function catSheet(game: Game, life: Life, shown: string, done: (input: In
       h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => done({ do: 'deed', p: CAT, key: 'lift' }) }, 'Lift it down'))]
       : [h('p', {}, `It is in the ${game.pastimes.get(s.at)!.name}. ${doesAt(s.at, s.since, life.pastimes[s.at]?.s)}`)]),
     could.length > 0 && h('div', { class: 'on-offer' }, h('p', {}, 'It could be put on one of these. That one does nothing then for ten minutes, or until the cat is lifted down, or you go.'),
-      ...could.map((x) => h('button', { class: 'wide', onclick: lay(`h${x.id}`) }, h('span', {}, `On “${nameIn(game, life, x)}”`), h('small', {}, x.done === 0 ? 'has not done anything yet' : `has done something ${x.done === 1 ? 'once' : `${x.done} times`}`)))),
+      ...could.map((x) => h('button', { class: 'wide', onclick: lay(`h${x.id}`) }, h('span', {}, `On “${nameIn(game, life, x)}”`), h('small', {}, x.done === 0 ? `has not done anything yet${sinceThen(x)}` : `has done something ${x.done === 1 ? 'once' : `${x.done} times`}`)))),
     h('p', { class: 'note' }, `With nobody here it is out, and every habit does what it always does. This is the ${NTH[s.life]} of its lives.${s.life === NINE ? ' It has not said anything about that.' : ' It has nine.'}`));
 }

@@ -720,6 +720,8 @@ export interface Habit {
   heard: number;
   /** How often it did something, for good or ill. */
   done: number;
+  /** Of one that has been rewritten: how often it had done something until then, in whatever words. In a save from before anybody counted that it is missing. */
+  before?: number;
   /** The last few times it was called, newest last. */
   calls: Call[];
   /** Second nature: it takes no room in the mind, and cannot be changed until it is broken. */
