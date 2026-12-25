@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
-import { but, cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, titleOf } from '../src/core/habits.ts';
+import { but, cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, THOUGHT, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -555,6 +555,43 @@ test('a habit is worth asking why for a while after nothing came of it, or somet
   expect(wonders(1, 10)).toBeUndefined();
   expect(wonders(0, 10)).toBeUndefined();
   expect(wonders(0, 10, [{ at: 490, p: 'ember', kind: 'drowned', d: {}, w: 5, h: 1, card: 2 }])).toBeDefined();
+});
+
+test('a hand that was right with what takes a thought has as much of that each time, and none of what it has done before', () => {
+  const quiz: Pastime<object> = {
+    id: 'quiz', no: 1, name: 'Quiz', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.signal('due'); return 10; },
+    signals: { due: { say: 'it is due' } }, senses: {}, tales: {},
+    deeds: { say: { say: 'say {what}', answers: 'due', thought: true, slots: [{ name: 'what', options: () => ['no', 'yes'].map((value) => ({ value, say: value })) }], can: () => true, act: (_, { what }) => what === 'yes' } },
+  };
+  const one = createGame([quiz as Pastime]);
+  let life = one.step(one.begin(1), { do: 'pass', to: 10, here: true });
+  const gains = ['yes', 'yes', 'no', 'no', 'yes'].map((what) => {
+    const { ennui } = life;
+    life = one.step(life, { do: 'deed', p: 'quiz', key: 'say', args: { what } });
+    return life.ennui - ennui;
+  });
+  expect(gains).toEqual([THOUGHT, THOUGHT, 2, 3, THOUGHT]);
+  // A habit has none of it.
+  const habit = fresh({ name: '', when: { p: 'quiz', key: 'due' }, ifs: [], dos: [{ p: 'quiz', key: 'say', args: { what: 'yes' } }] }, 1, 0);
+  expect(one.step({ ...life, habits: [habit] }, { do: 'pass', to: 100 }).ennui).toBe(life.ennui);
+});
+
+test('a card can ask about the habit that it is on, also when it says no', () => {
+  const seen: number[] = [];
+  const mirror: Pastime<object> = {
+    id: 'mirror', no: 1, name: 'Mirror', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.signal('look'); return 10; },
+    signals: { look: { say: 'somebody looks' } }, tales: {}, senses: { who: { say: 'who it is', read: (_, ctx) => (seen.push(ctx.habit), ctx.habit), steps: [2] } },
+    deeds: { nod: { say: 'nod', can: (_, __, ctx) => (seen.push(-ctx.habit), true), act: () => true } },
+  };
+  const one = createGame([mirror as Pastime]);
+  const habits = [1, 2].map((id) => fresh({ name: '', when: { p: 'mirror', key: 'look' }, ifs: [{ p: 'mirror', key: 'who', op: 'atLeast', v: 2 }], dos: [{ p: 'mirror', key: 'nod', args: {} }] }, id, 0));
+  const begun = one.begin(1);
+  // As it opens it is asked what a hand could do.
+  seen.length = 0;
+  const life = one.step({ ...begun, habits }, { do: 'pass', to: 1 });
+  expect(seen).toEqual([1, 2, -2]);
+  expect(life.habits.map((h) => h.done)).toEqual([0, 1]);
+  expect(one.look(life, 'mirror').habit).toBe(0);
 });
 
 test('what can become second nature is the habit that has acted most, of those that act and are not it already', () => {

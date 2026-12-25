@@ -239,14 +239,23 @@ export function boredom(life: Life, n: number, asked: boolean, p: string): numbe
   const all = asked ? tedium(n) : Math.min(tedium(n), idle(life));
   return [all, Math.ceil(all / 2), 0][fedUp(life, p)]!;
 }
+/** So much is in having been right with a deed that takes a thought: less than in a habit that was, since there is always another. */
+export const THOUGHT = 3;
+/** A hand was right. It is no more of that than of anything else that there is at one go on a page. */
+export function wasRight(life: Life, p: string): void {
+  has(life, p, [THOUGHT, Math.ceil(THOUGHT / 2), 0][fedUp(life, p)]!);
+}
+function has(life: Life, p: string, n: number): void {
+  life.ennui += n;
+  life.tired[HAD + p] = Math.max(life.tired[HAD + p] ?? 0, life.now) + n * EACH;
+}
 /** A hand has done something once more, and is bored by it. Whoever pays for something with ennui is `not`. */
 export function bores(life: Life, id: string, asked: boolean, not: boolean): void {
   life.tired[id] = (life.tired[id] ?? 0) + 1;
   if (not) return;
   const p = id.slice(0, id.indexOf('.'));
   const n = boredom(life, felt(life, id), asked, p);
-  life.ennui += n;
-  life.tired[HAD + p] = Math.max(life.tired[HAD + p] ?? 0, life.now) + n * EACH;
+  has(life, p, n);
   if (!asked) life.tired[UNASKED] = (life.tired[UNASKED] ?? 0) + n;
 }
 
