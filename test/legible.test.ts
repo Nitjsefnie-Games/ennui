@@ -133,6 +133,17 @@ const wishes = (life: Life) => {
   const all = s.people.flatMap(({ name: who, trait }, seat) => (trait === 'goat' || trait === 'guest' || trait === 'aunt' ? [] : [{ seat, who, kind: (['apart', 'beside', 'bed', 'peace'] as const)[seat % 4]!, ...(seat % 4 < 2 && { of: s.people.findIndex((_, i) => i !== seat) }) }]));
   Object.assign(s, { phase: 'quiet', until: life.now + 900, wished: 1, wishes: { all, way: structuredClone(s.line) } });
 };
+/** So many evenings are in the book next door, and nobody has a card of theirs. */
+const evenings = (n: number) => (life: Life): void => {
+  const s = life.pastimes.understudy!.s as Understudy;
+  Object.assign(s, { book: s.book.slice(0, n), pens: 0 });
+};
+/** What came of a card there: it has come back, or it is dark and there is a question to be had for it. */
+const came = (end: 'caught' | 'dark') => (life: Life): void => {
+  const s = life.pastimes.understudy!.s as Understudy;
+  const [{ id, key }] = s.open as [Understudy['open'][0]];
+  Object.assign(s, { slipped: { id, key: end === 'caught' ? '>dark' : key, end, page: end === 'caught' ? 0 : -1, dark: 200, long: 200, why: [], at: life.now, by: 0, due: false }, ...(end === 'caught' ? { backs: 1, shown: [0] } : { brought: { owed: 1, had: [] } }) });
+};
 /** All that two bands can leave has been left, and one of them stands on the cloth. */
 const allLeft = (life: Life) => {
   const s = life.pastimes.skirmish!.s as Skirmish;
@@ -251,6 +262,12 @@ const SIGHTS: readonly Sight[] = [
   { name: 'a visit that can be seen beforehand', save: 'v21-pastimes-1-3-4-and-5', change: readBefore, press: ['Skirmish'] },
   { name: 'pastime 5 with four things to do', save: 'v21-pastimes-1-3-4-and-5', change: tooOften, press: ['Skirmish'] },
   { name: 'the player’s own wall in pastime 8', save: ALL, press: ['Understudy', 'Your wall'] },
+  ...[1, 2, 3].flatMap((n) => [
+    { name: `the wall of pastime 8, with evenings in the book: ${n}`, save: 'v18-pastime-8', change: evenings(n), press: ['Understudy'] },
+    { name: `a card of pastime 8 that asks something, with evenings in the book: ${n}`, save: ALL, change: evenings(n), press: ['Understudy', 'When the tallow runs low', 'Wick'] },
+  ]),
+  { name: 'a card of pastime 8 that has come back', save: ALL, change: came('caught'), press: ['Understudy'] },
+  { name: 'what there is to be had in pastime 8', save: ALL, change: came('dark'), press: ['Understudy'], all: '.papered' },
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
   ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),
   { name: 'three stools', save: 'v21-pastimes-1-3-4-and-5', change: stools, press: ['Bazaar', 'Three stools'], all: '.say' },
@@ -430,6 +447,48 @@ seen('on a phone the picture of pastime 2 is as high whatever is asked, said or 
     expect(new Set(high).size, `${size}: ${high}`).toBe(1);
     // More than half of the screen is theirs.
     expect(high[0]! / size[1]).toBeGreaterThan(0.5);
+  }
+});
+
+/** What stands on the page of pastime 8 on the low screen. */
+const nextDoor = (page: Page) => on(page, () => ({
+  strips: [...document.querySelectorAll('.nextdoor .eve canvas')].filter((x) => x.checkVisibility()).map((x) => x.clientHeight),
+  names: [...document.querySelectorAll('.nextdoor .by-name button')].filter((x) => x.checkVisibility()).length,
+}));
+seen('on a low screen a strip of pastime 8 is high enough for its dots, however many evenings there are, and each of them can be drawn', async () => {
+  for (const n of [1, 2, 3]) {
+    const page = await opens({ save: ALL, change: evenings(n) }, SIZES[0], server!.resolvedUrls!.local[0]!);
+    for (const x of ['Understudy', 'When the tallow runs low', 'Wick']) {
+      if (x !== 'Understudy') expect(await press(page, x), x).toBe(true); else await press(page, x);
+      await pause(700);
+      const { strips, names } = await nextDoor(page);
+      // Those that are not drawn have a name to be pressed.
+      expect(names > 0 ? names : strips.length, `${n} ${x}`).toBe(n + 1);
+      expect(Math.min(...strips), `${n} ${x}: ${strips}`).toBeGreaterThanOrEqual(40);
+    }
+    await page.close();
+  }
+});
+seen('on a low screen every card on the wall of pastime 8 is whole as soon as somebody has gone on to it, and answers to a press there', async () => {
+  for (const n of [1, 2, 3]) {
+    const page = await opens({ save: 'v18-pastime-8', change: evenings(n) }, SIZES[0], server!.resolvedUrls!.local[0]!);
+    await press(page, 'Understudy');
+    await pause(900);
+    const reached = await on(page, async () => {
+      const all = [...document.querySelectorAll<HTMLElement>('.nextdoor .papered > button')];
+      const met = new Set<HTMLElement>();
+      for (let i = 0; i < 9; i++) {
+        for (const x of all) { const r = x.getBoundingClientRect(); if ([r.top + 4, r.bottom - 4].every((y) => document.elementFromPoint(r.x + r.width / 2, y)?.closest('button') === x)) met.add(x); }
+        const down = document.querySelector<HTMLElement>('.nextdoor .goes-on > .under');
+        if (!down?.checkVisibility()) break;
+        down.click();
+        await new Promise((done) => { setTimeout(done, 500); });
+      }
+      return { all: all.length, met: met.size };
+    });
+    expect(reached.met, `${n}`).toBe(reached.all);
+    expect(reached.all).toBeGreaterThan(5);
+    await page.close();
   }
 });
 

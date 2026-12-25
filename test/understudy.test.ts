@@ -6,6 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { apart, hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
+import { chainOf, sayChain } from '../src/pastimes/understudy/chain.ts';
 import { cardBy, changesOf, FEW, plain, readingOf, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, READ, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
@@ -16,7 +17,7 @@ import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
 import { backsOf, doorOf, isFirstHere, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { earns, left, QUESTIONS } from '../src/pastimes/understudy/self.ts';
-import { aboutOf, COMES, foxAt, LOOKS, spotIn, spotOf } from '../src/pastimes/understudy/spot.ts';
+import { aboutOf, COMES, foxAt, hopeless, LOOKS, spotIn, spotOf, turnedBy } from '../src/pastimes/understudy/spot.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { fooledWith, sayGrey, sayPage } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
@@ -977,6 +978,65 @@ test('it comes once several things have led nowhere, whatever numbers they were 
   expect(names.size).toBe(all.length - 1);
   // What was tried last may still be it.
   expect([COMES, COMES + 1, LOOKS, LOOKS + 1].map(foxAt)).toEqual(['away', 'sits', 'sits', 'looks']);
+});
+
+test('of what has been tried in vain that is grey which does nothing with any number, and never what would do it, and where there is nothing for tonight that is all of it', () => {
+  let nothing = 0;
+  for (const life of evenings) {
+    const { tonight, wall, book, open, none, known, hole } = at(life);
+    if (isWhose(life) || hole || tonight!.goal.kind === 'both') continue;
+    for (const h of wall) {
+      const tried = new Set(waysOf(beside(life), tonight!, wall, h).map((w) => aboutOf(h.id, w.key)));
+      const grey = hopeless(beside(life), tonight!, book, wall, h, tried);
+      const does_ = open.filter((a) => a.id === h.id && !known.some((k) => k.id === a.id && k.kind === a.kind)).map((a) => aboutOf(a.id, a.key));
+      if (none) { expect(grey).toEqual(tried); nothing += 1; } else expect(does_.filter((x) => grey.has(x))).toEqual([]);
+      expect(hopeless(beside(life), tonight!, book, wall, h, new Set()).size).toBe(0);
+    }
+  }
+  expect(nothing).toBeGreaterThan(3);
+});
+
+test('after that a page of their book lies open for whoever tries on, and then another one', () => {
+  expect([LOOKS + 1, LOOKS + 2, LOOKS + 3, LOOKS + 4].map(turnedBy)).toEqual([0, 1, 1, 2]);
+});
+
+describe('how a card has failed', () => {
+  const said = (life: Life, e: Evening, wall: readonly Card[], id: number, next: Card[], goal = ANY_TIME) => {
+    const [was, night] = [live(beside(life), e, wall), live(beside(life), e, wall, next)];
+    const why = blame(was, night, next, goal);
+    const chain = chainOf(was, night, wall, next, [id], why);
+    return { why, chain, says: chain ? sayChain(next, night, chain, [id], 'Your', beside(life).say) : [] };
+  };
+
+  test('is told from the card that was changed on, in no more than two sentences, whatever gave way in the end', () => {
+    const ends = new Set<string>();
+    for (const life of evenings.filter((_, i) => i % 3 === 0)) {
+      const { wall, book } = at(life);
+      for (const h of wall) for (const [i, w] of waysOf(beside(life), book[0]!, wall, h).entries()) {
+        const next = withWay(wall, h.id, w.draft);
+        if (i % 9 !== 0 || holds(live(beside(life), book[0]!, wall), live(beside(life), book[0]!, wall, next))) continue;
+        const { why, chain, says } = said(life, book[0]!, wall, h.id, next);
+        if (!chain) { expect(why.some((b) => b.finger.startsWith(`${h.id}.`)), w.key).toBe(true); continue; }
+        ends.add(chain.gave?.why ?? 'none');
+        expect(chain.id).toBe(h.id);
+        expect(says.length).toBeLessThanOrEqual(2);
+        expect(says[0]).toContain(`${nameOn(next, h.id, [h.id], 'your')} `.replace(/^./, chain.how === 'waits' ? 'Y' : 'y'));
+        if (chain.gave) expect(chain.gave.at).toBeGreaterThanOrEqual(chain.at);
+      }
+    }
+    expect(ends.size).toBeGreaterThan(2);
+  });
+
+  test('blames no card that says no every evening, because it waits for the same thing as the one that was changed', () => {
+    const life = evenings[0]!;
+    const card = (id: number, when: string, does: string, ...ifs: [string, 'under' | 'atLeast', number][]): Card => ({ id, name: '', when: { p: 'ember', key: when }, ifs: ifs.map(([key, op, v]) => ({ p: 'ember', key, op, v })), dos: [{ p: 'ember', key: does, args: {} }] });
+    const wall = [card(1, 'dark', 'light'), card(2, 'draught', 'feed', ['wax', 'under', 500]), card(3, 'draught', 'shield', ['wick', 'atLeast', 300]), card(4, 'smoke', 'trim')];
+    const next = wall.with(2, card(3, 'draught', 'shield', ['wick', 'atLeast', 300], ['wax', 'under', 700]));
+    const e: Evening = { n: 21, seed: 56626, age: 300, sent: [{ what: 'matches', at: 551 }], goal: { kind: 'stay', at: 720, to: 840 } };
+    const { why, says } = said(life, e, wall, 3, next, e.goal);
+    expect(why[0]).toMatchObject({ finger: '2.1', at: 681 });
+    expect(says).toEqual(['At 11:21 the tallow is at 7.4 tenths, so your hand card says no, and at 11:51 it goes out in the draught.', 'Then it is out, and there is no match in the house.']);
+  });
 });
 
 test('a page of which nobody knows yet what comes of a card says so, and only one that lies open says that nothing does', () => {
