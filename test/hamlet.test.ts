@@ -793,6 +793,8 @@ test('of the dead those stay who have been told about', () => {
   for (let i = 0; i < 24; i++) {
     const s = village(now);
     s.people.find((p) => p.id !== a.id && p.trait !== 'goat')!.till = s.day;
+    // Nobody asks about the first of them, or she would stay for that.
+    for (const d of s.dead) if (d.id === 901) delete d.asked;
     now = watch(now, 20);
   }
   const { dead } = village(now);

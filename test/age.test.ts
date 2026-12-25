@@ -59,7 +59,7 @@ test('a number is old once a habit of the same place is another one, and once a 
 });
 
 test('advice does not outlive the number that it was given for: once one habit is asked again by itself it is told to do what a page that asks everything anew tells it', () => {
-  const session = open(readFileSync(new URL('./saves/v21-written-for-a-reason.json', import.meta.url), 'utf8'));
+  const session = open(readFileSync(new URL('./saves/v25-rewritten-since.json', import.meta.url), 'utf8'));
   run(judgeAll(game, session, () => {}));
   const words = () => new Map(session.life.habits.filter((x) => x.on).map((x) => [x.id, verdictOf(game, session, x)!.word]));
   const was = words();

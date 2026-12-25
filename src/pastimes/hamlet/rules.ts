@@ -265,7 +265,7 @@ export interface Hamlet {
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
   kin?: number;
   /** What they lack most, while they get fewer or are about to with somebody there. */
-  plight?: Plight;
+  plight?: Plight | undefined;
   /** For how many days running somebody has had this page before them. */
   looked: number;
   /** Whom a hand has put somewhere last, and how they were before that. */
@@ -1437,7 +1437,7 @@ const cradled = (s: Hamlet, ctx: Ctx): boolean => s.people.length < MOST && feed
 const [LAPS, SMALL] = [7, 8];
 const small = (s: Hamlet): number => { let n = 0; for (const p of s.people) if (p.parents.length > 0 && p.name !== s.soul && age(s, p) < SMALL) n += 1; return n; };
 /** Those who go home together and are both well, the older one of each two. */
-export const homes = (s: Hamlet): Person[] => s.people.filter((p) => { const other = p.love !== 0 && able(s, p) ? find(s, p.love) : undefined; return !!other && p.id < other.id && able(s, other); });
+export const homes = (s: Hamlet): Person[] => s.people.filter((p) => p.love > p.id && able(s, p) && s.people.some((x) => x.id === p.love && able(s, x)));
 /**
  * Whether somebody has a child today, wherever they work: sooner with every couple, and with every lap that is free. So there are always some who are small, and not all of them at once, or whoever is born in one good year grows old in one bad one.
  */

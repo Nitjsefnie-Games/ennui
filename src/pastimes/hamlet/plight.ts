@@ -57,8 +57,10 @@ const isDone = (s: Hamlet, { why, day, homes: were }: Plight, by: Record<Cause, 
 /** On every day on which somebody is there. */
 export function weighsPlight(s: Hamlet, light: number, here: boolean): void {
   const was = s.plight;
+  // A field that is taken off a village makes all that is asked of it afterwards twice as slow, and a night asks a great deal.
+  if (!here && !was) return;
   if (!here || (!goesDown(s, light) && !(was?.next !== undefined && s.day - was.day < SEASON))) {
-    delete s.plight;
+    s.plight = undefined;
     return;
   }
   if (was?.next !== undefined && s.day - was.day < SEASON) return;
@@ -70,7 +72,7 @@ export function weighsPlight(s: Hamlet, light: number, here: boolean): void {
   const best = (['bread', 'apart', 'out'] as const).reduce((a, b) => (by[b] > by[a] ? b : a));
   if (was && was.next === undefined && by[was.why] >= LEAST / 2 && by[best] < by[was.why] * CLEARLY) return;
   if (by[best] >= LEAST) s.plight = { why: best, day: s.day, homes: homes(s).length };
-  else if (was?.next === undefined) delete s.plight;
+  else if (was?.next === undefined) s.plight = undefined;
 }
 
 /** The first who is born after it was seen to is told of as that. */
@@ -103,7 +105,9 @@ const big = (n: number): string => spelt(n).replace(/^./, (x) => x.toUpperCase()
 /** What came of it since it is seen to. */
 function sayAnswer(s: Hamlet, { why, next = s.next }: Plight, light: number): string {
   const since = s.people.filter((p) => p.id >= next && p.trait !== 'goat' && p.name !== s.soul);
-  const [children, others] = [since.filter((p) => p.parents.length > 0 && p.born >= p.since).length, since.filter((p) => p.parents.length === 0).length];
+  // A child that came along with both of its parents has come, and was not born here.
+  const isBorn = (p: Person) => p.parents.length > 0 && p.parents.some((id) => id < next);
+  const [children, others] = [since.filter(isBorn).length, since.filter((p) => !isBorn(p)).length];
   const [were, came] = [children > 0 && `${spelt(children)} ${children === 1 ? 'was' : 'were'} born`, others > 0 && `${spelt(others)} came`];
   if (were || came) return `Since then ${[were, came].filter(Boolean).join(', and ')}.`;
   const days = breadIn(s, light);
