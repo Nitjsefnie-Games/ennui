@@ -382,7 +382,8 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
       row.of = x;
       draw(row);
     }
-    const best = over ? all.find((x) => x.helps) : undefined;
+    // What the page would do about it has been read by whoever has asked, and is no news in front of many habits.
+    const best = over ? all.find((x) => x.helps && !(folded && isAsked(game, session, x.when))) : undefined;
     const first = best && rows.get(lotOf(best))!.el;
     const now = all.map((x) => rows.get(lotOf(x))!.el).filter((x) => x !== first || !top(x));
     // Under a finger nothing is put anew that has not changed.

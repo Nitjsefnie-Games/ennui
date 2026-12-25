@@ -28,7 +28,8 @@ interface Sight {
   name: string;
   save: string;
   change?(life: Life): void;
-  press: readonly (string | number)[];
+  /** What is pressed, how far the sheet is rolled, or anything else that is done on the page. */
+  press: readonly (string | number | (() => void))[];
 }
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
@@ -39,6 +40,8 @@ const word = (life: Life) => {
   s.word = { ...s.word, who: first!.id, given: true, till: s.day + 20 };
   s.people = s.people.filter((p) => p.at !== '').slice(0, 8);
 };
+/** Somebody wants another word than those that are near. */
+const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -51,6 +54,8 @@ const SIGHTS: readonly Sight[] = [
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
   ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', down] })),
   { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },
+  // Where the list did not open there is no “Met last” to press.
+  { name: 'a word from another place', save: VILLAGE, press: ['Habits', 'Write one from nothing', elsewhere, 'Met last'] },
   { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
   { name: 'the Chronicle', save: VILLAGE, press: ['Chronicle'] },
   { name: 'a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for'] },
@@ -104,7 +109,8 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   const missing: string[] = [];
   for (const x of sight.press) {
     await pause(500);
-    if (typeof x === 'number') await on(page, (x) => { document.querySelector('dialog[open]')!.scrollTop += x; }, x);
+    if (typeof x === 'function') await on(page, x);
+    else if (typeof x === 'number') await on(page, (x) => { document.querySelector('dialog[open]')!.scrollTop += x; }, x);
     else if (!(await press(page, x))) missing.push(`There is no “${x}” to press.`);
   }
   await pause(900);
