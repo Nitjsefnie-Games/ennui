@@ -36,11 +36,11 @@ that everybody writes alike, and is what everything else sees by.
   | | it strikes the hour | they go in, and the next draught waits until somebody opens the door |
   | | somebody is clapping | they bow, and that is all |
   | tallow | supper | what would run over they eat, and half of the dish, and the light stays |
-  | | who it was | hats off. They put a little of each spoon aside, and bring it once the dish is empty |
-  | a match | the match | they blow from below, and it burns tall at once |
+  | | who it was | hats off. They put a little of each spoon aside, up to half a dish, and bring it once the dish is empty |
+  | a match | the match | they blow from below, and it is taller from the start (not beeswax) |
   | | you have blinked | they blink back with every window |
 
-  - Which of them is good for anything depends on the player's own habits: supper is for a dish that drowns, what they put aside for one that starves, and the doors are for whoever counts matches. In simulated nights of four saves the stoves give 20 to 55 of a thousand more light, and the dish is empty now and then for it. Doors that are shut take 21 matches down to 12, and with beeswax they are 46 of light as well.
+  - Which of them is good for anything depends on the player's own habits: supper is for a dish that drowns, what they put aside for one that starves, and the doors are for whoever counts matches. In simulated nights of four saves the stoves give 20 to 65 of a thousand more light. Doors that are shut take 21 matches down to 12, and with beeswax they are 50 of light as well.
     Somebody whose own hand smothers the flame ninety times a night has 60 of light from having blinked, and whoever writes better habits has 4.
   - Where a habit waits for something else than when they were told, they have kept a list, and ask again. So whoever rewrites a habit can tell them something else.
 - **What is said** of draughts, wicks and matches has some hundred and forty tellings, a third of them for one occasion: the hand that was at the door with a moth, the match that is still warm. In the first ten minutes nothing is told of any occasion, and nearly each time is worth a word. After that nothing comes back within

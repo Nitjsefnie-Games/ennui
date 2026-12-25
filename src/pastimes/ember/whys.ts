@@ -41,9 +41,11 @@ const [FROM, REST] = [840, 600];
 /** Beats for which one sees them do something about it. */
 const MOVES = 3;
 /** Beats for which they keep their doors shut, their stoves lit, their windows blinking and the stairs free, and longer until the next one comes to the light. */
-const [SHUT, STOVES, BLINKS, FREE, AWAY] = [16, 3, 12, 5, 5];
+const [SHUT, STOVES, BLINKS, FREE, AWAY] = [18, 3, 12, 5, 5];
 /** What a fire in every stove takes out of the dish. */
 const FIRES = 30;
+/** Where a dish that gets emptier is called low: once, and once more. */
+const LOWS = [300, 120] as const;
 /** What they press out of the end of a wick, what they put aside of each spoon, how much of that there can be, and how little of it is no use. */
 const [PRESSED, SPARED, STORE, CRUMB] = [50, 50, 500, 100];
 /** How long a wick is that burns well at once. */
@@ -67,8 +69,8 @@ export const BELIEFS: Readonly<Record<Seen, { what: string; lead: string; ways: 
     ways: [
       { value: 'wick', say: 'Say that it is the end of the wick', does: 'Each time that the wick is cut they press the tallow out of what falls down, and bring it back.', act: (s) => { s.wax = Math.max(s.wax, Math.min(1000, s.wax + PRESSED)); },
         note: 'They would pick it up, press out what is in it and bring that back: a tenth of a spoon each time. They are like that.' },
-      { value: 'clock', say: 'Say that it strikes the hour', does: 'Each time that the wick is cut they go in, and the next draught finds nobody on the stairs to come in with.', act: (s) => { if (s.coming === 0) s.lull += FREE; },
-        note: 'They would go home by it. With nobody on the stairs the next draught would have to wait until somebody opens the door for it.' },
+      { value: 'clock', say: 'Say that it strikes the hour', does: 'Each time that the wick is cut they go in, and the next draught, unless it is on its way already, has to wait until somebody opens the door.', act: (s) => { if (s.coming === 0) s.lull += FREE; },
+        note: 'They would go home by it. With nobody on the stairs the next draught would have to wait until somebody opens the door for it, unless it is on its way already.' },
       { value: 'claps', say: 'Say that somebody is clapping', does: 'Each time that the wick is cut they bow.',
         note: 'They would bow. Nothing else would come of it.' },
     ],
@@ -78,15 +80,15 @@ export const BELIEFS: Readonly<Record<Seen, { what: string; lead: string; ways: 
     ways: [
       { value: 'supper', say: 'Say that it is supper', does: 'What would run over they eat, and half of the dish with it.',
         note: 'If there were ever too much of it they would eat what runs over, and half of the dish as well, and the light would stay. They would never say that they were full.' },
-      { value: 'who', say: 'Tell them who it was', does: 'Of every spoon of tallow they put a little aside, and bring it once the dish is empty.', act: (s) => { const n = Math.min(SPARED, STORE - s.whys.aside); s.whys.aside += n; s.wax -= n; },
-        note: 'They would take their hats off, each time, and put a little aside. If the dish were ever empty they would bring you all of that.' },
+      { value: 'who', say: 'Tell them who it was', does: 'Of the tallow they put a little aside each time, up to half a dish, and bring it once the dish is empty.', act: (s) => { const n = Math.min(SPARED, STORE - s.whys.aside); s.whys.aside += n; s.wax -= n; },
+        note: 'They would take their hats off, each time, and put a little aside, until they have half a dish of it. If your dish were ever empty they would bring you all of that.' },
     ],
   },
   light: {
     what: 'the dark', lead: '“It is gone, and we bump into each other. And then it is there again. How is that done?”',
     ways: [
-      { value: 'match', say: 'Show them the match', does: 'Each time that a match is struck they blow at it from below, and the flame is tall at once.', act: (s) => { s.wick = TALL; },
-        note: 'They would all help, and blow at it from below. It would burn tall at once, and there would be less time until the wick smokes.' },
+      { value: 'match', say: 'Show them the match', does: 'Each time that a match is struck they blow at it from below, and the flame is taller from the start.', act: (s) => { s.wick = TALL; },
+        note: 'They would all help, and blow at it from below. It would be taller from the start, unless it is of beeswax, and there would be less time until the wick smokes.' },
       { value: 'blink', say: 'Say that you have blinked', does: 'Each time that a match is struck they blink back, with every window that they have.', act: lights(BLINKS),
         note: 'They would blink back, with every window that they have. For a while after each match there would be more light than usual.' },
     ],
@@ -124,7 +126,9 @@ export function minds(s: Ember, ctx: Ctx, what: Seen): void {
   const { whys } = s;
   const told = whys.told[what];
   if (!told) return;
+  const before = s.wax;
   BELIEFS[what].ways.find((x) => x.value === told.is)!.act?.(s);
+  if (LOWS.some((x) => before >= x && s.wax < x)) ctx.signal('low');
   [whys.last, whys.moves] = [what, MOVES];
   if (ctx.looked) tell(s, ctx, `minds-${told.is}`, 3);
 }
