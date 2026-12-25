@@ -1,5 +1,5 @@
 import type { Args, Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { crafts, find, grown, kin, listens, midway, nobody, who as pick, promised, saved, span, whoCan, WHO, type Hamlet, type Person } from './rules.ts';
+import { crafts, find, gives, grown, kin, listens, midway, nobody, who as pick, promised, putsOff, saved, span, whoCan, WHO, type Hamlet, type Person } from './rules.ts';
 import { ALONE, from, has, is, tell, when } from './tongue.ts';
 
 /**
@@ -117,9 +117,9 @@ export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       ctx.spend(asksFor(p, q), `to talk ${q.name} into twelve days for ${p.name}`);
       if (ctx.habit === 0) s.hand = ctx.now;
       // Whoever only waits by now begins to live again, and what they live counts.
-      const due = Math.max(p.till, s.day + 1);
-      p.till = due + DAYS;
-      if (p.due !== undefined) p.due += DAYS;
+      putsOff(p, s.day + 1);
+      const due = p.till;
+      gives(p, DAYS);
       q.till -= DAYS;
       s.loans = [...s.loans, { who: p.id, of: q.id, name: p.name, from: q.name, due }].slice(-FEW);
       ctx.first('rule', 'days');
