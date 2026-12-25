@@ -230,7 +230,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
   /** One line for the only one, and two for the best and the worst of several. */
   const lines = (several ? ['The page looks for the best of what you changed.', 'And for the one that did harm, or nothing.'] : rule === undefined ? [] : [rule.endsWith('.') ? rule : `${rule}.`])
-    .map((say) => { const behind = h('ul', {}); return { behind, line: lateFold(say, `rule two${several ? ' grows' : rule!.length > SHORT ? ' three' : ''}`, behind) }; });
+    .map((say) => { const behind = h('ul', {}); return { behind, line: lateFold(say, `rule two${several ? ' three grows' : rule!.length > SHORT ? ' three' : ''}`, behind) }; });
   const behindLast = h('ul', {});
   const lastLine = clear && lateFold(sayLast(top!.name, clear), 'came-to two all three', behindLast);
   const habits = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;

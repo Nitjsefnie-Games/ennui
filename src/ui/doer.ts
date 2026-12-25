@@ -1,3 +1,4 @@
+import { gains, type Fare } from '../core/again.ts';
 import { changed, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { OTHERS, plainness, SURE, type Brief } from '../core/odds.ts';
@@ -7,7 +8,7 @@ import { wasLent } from '../twists/tasks.ts';
 import { isSeenTo } from './done.ts';
 import type { Outcome } from './foremost.ts';
 import { harmsIn } from './harm.ts';
-import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
+import { askedOn, liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
@@ -45,8 +46,8 @@ export interface Doer {
   h?: Habit;
   now: number;
   without: number;
-  /** All that there are have been asked, and not only those that were at it. */
-  all?: true;
+  /** How far it has been looked for beyond those that were at it: among all habits, or only among some, where a page that was opened again knows what the others are worth and has not lived their nights. */
+  asked?: 'all' | 'some';
 }
 /** So many of them are asked about, and so many of those first of whom the page says that they took what is missing at this moment. */
 const [ASKED, MISSED] = [6, 3];
@@ -99,19 +100,24 @@ function* bearsOut(game: Game, session: Session, h: Habit, count: (night: Brief)
   const [a, b] = [0, 1].map((k) => Math.round(mean(times(SURE).map((x) => x[k]!)))) as [number, number];
   return isTheirDoing(times(SURE)) ? { h, now: a, without: b } : undefined;
 }
+/** So much of a place, of 1000, is gone without whoever keeps it going. */
+const KEEPS = 250;
+/** Whether there is still a place for it to go wrong in: a candle that nobody lights is not blown out, and that is no fault of whoever lights it. */
+export const isLeftOver = (p: string) => (nights: readonly (readonly [now: Fare, without: Fare])[]): boolean => mean(nights.map(([a, b]) => gains(a, b).find((x) => x.p === p)?.by ?? 0)) > -KEEPS;
 /** So many of all of them are asked on more nights than have been lived to find out what each is worth. */
 const BORNE = 3;
 /**
  * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 33 troubles that had somebody behind them it misses one, and nine of ten that it names are borne out by eight nights of another evening. Whoever
  * was at it oftenest had been named for want of anybody else, and was behind none of it.
  */
-export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
+export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life, habits };
   const some = habits.filter((x) => x.on && !x.nature).flatMap((h) => {
-    const times = nightsSoFar(seconds, now, { life, habits: habits.filter((y) => y !== h) }).map((pair) => pair.map(count) as [number, number]);
+    const nights = nightsSoFar(seconds, now, { life, habits: habits.filter((y) => y !== h) });
+    const times = nights.map((pair) => pair.map(count) as [number, number]);
     const [a, b] = [0, 1].map((k) => mean(times.map((x) => x[k]!))) as [number, number];
-    return times.length > 0 && mayBeDoing(times) && isDoing(a, b, HALF) ? [{ h, share: b / a }] : [];
+    return times.length > 0 && mayBeDoing(times) && isDoing(a, b, HALF) && isTheirs(nights) ? [{ h, share: b / a }] : [];
   });
   for (const { h } of some.sort((x, y) => x.share - y.share).slice(0, BORNE)) { const it = yield* bearsOut(game, session, h, count); if (it) return it; }
   return { now: 0, without: 0 };
@@ -136,13 +142,16 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
   const hands = all.sort((a, b) => isFirst(b) - isFirst(a) || b.did.n - a.did.n);
   const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
   const asked = [...new Set([...hands.filter(isFirst).map(({ x }) => x.id), ...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
-  return (book.doer = { hands, ...(yield* mostTowards(game, session, asked, timesIn(m))) });
+  return (book.doer = { hands, ...(yield* mostTowards(game, session, asked, timesIn(m), isLeftOver(m.p))) });
 }
 const timesIn = ({ kinds }: Pick<Outcome, 'kinds'>) => ({ counts }: Brief): number => kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0);
 /** The same where none of those is behind it, once it is known what each of all habits is worth. After that nobody is. */
-export function* doerOfAll(game: Game, session: Session, book: Book, m: Pick<Outcome, 'kinds'>): Generator<void, Doer> {
-  if (book.doer?.h || book.doer?.all) return book.doer;
-  return (book.doer = { hands: [], ...book.doer, all: true, ...(yield* mostOfAll(game, session, timesIn(m))) });
+export function* doerOfAll(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds'>): Generator<void, Doer> {
+  if (book.doer?.h || book.doer?.asked) return book.doer;
+  const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
+  const now: Eve = { life, habits };
+  const isKnown = (x: Habit) => !x.on || !!x.nature || askedOn(seconds, now, x.id)?.did === 0 || nightsSoFar(seconds, now, { life, habits: habits.filter((y) => y !== x) }).length > 0;
+  return (book.doer = { hands: [], ...book.doer, asked: habits.every(isKnown) ? 'all' : 'some', ...(yield* mostOfAll(game, session, timesIn(m), isLeftOver(m.p))) });
 }
 /** Since when it is as it was that night, for a sentence that goes on after its name. */
 const SINCE: Partial<Record<How, string>> = { new: 'new since last evening', instead: 'new since last evening', rewritten: 'rewritten last evening', woken: 'awake since last evening', moved: 'with another turn since last evening' };
@@ -158,7 +167,7 @@ export function didThere(game: Pick<Game, 'pastimes'>, book: Pick<Book, 'why' | 
 }
 /** In a line: the one without which there is less of it, by its `name`, with what it `did`, and how much less, in the words that a lot of it is called by (`many`), so that nobody has to ask what the one has to do with the other. Of nobody that is said. */
 export const sayDoerOf = (name: string, did: string, { now, without }: Pick<Doer, 'now' | 'without'>, many: string): string => `${name} ${did}. ${capital(many)}: ${now} a night, and ${without === 0 ? 'none' : without} without it.`;
-export const BY_ITSELF = 'None of your habits is behind that by itself: without any one of them it is much the same.';
+export const sayNoDoer = ({ asked }: Pick<Doer, 'asked'>): string => `None of ${asked === 'some' ? 'those that the page asked' : 'your habits'} is behind that by itself: without any one of them it is much the same.`;
 /** Whoever was behind it by what was told of it, the one that was so oftenest first. */
 export function behindIt({ was }: Pick<Book, 'was'>, kinds: readonly string[], habits: readonly Habit[]): Habit[] {
   const often = new Map<number, number>();
