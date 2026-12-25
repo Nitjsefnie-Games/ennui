@@ -286,10 +286,10 @@ export const understudyView: View = {
       }
     }
 
-    /** What there is to say of how it came to that. */
-    const came = (was: Lived, night: Lived, wall: readonly Card[], on: readonly Card[], changed: readonly number[], why: readonly Blame[], whose: string): string[] => {
+    /** What there is to say of how it came to that. In `brief` what only follows from the card that gave way is left out: what is to be chosen needs the room. */
+    const came = (was: Lived, night: Lived, wall: readonly Card[], on: readonly Card[], changed: readonly number[], why: readonly Blame[], whose: string, brief: boolean): string[] => {
       const x = chainOf(was, night, wall, on, changed, why);
-      return x ? sayChain(on, night, x, changed, whose, say) : why.slice(0, 2).map((b) => words(on, b, changed, whose));
+      return x ? sayChain(on, night, x, changed, whose, say) : why.slice(0, brief ? 1 : 2).map((b) => words(on, b, changed, whose));
     };
 
     /** What kept a change from coming to anything. */
@@ -680,7 +680,7 @@ export const understudyView: View = {
       const owed = s.brought?.owed ?? 0;
       const card = (q: Question) => say({ p: 'understudy', key: q, op: q === 'next' ? 'is' : 'atLeast', v: { noes: 1, since: 5, next: 'nothing' }[q] });
       if (owed === 0) return took ? [h('p', { class: 'asked' }, `Yours: “${card(took)}”. It is among the “if”s for every habit, on every page.`)] : [];
-      return [h('p', { class: 'asked' }, `Over there they put questions to your cards. ${owed > 1 ? `You may take ${owed} of them` : 'You may take one of them'} home:`),
+      return [h('p', { class: 'asked' }, `Take home ${owed > 1 ? owed : 'one'} of the questions that they ask:`),
         ...questionsLeft(s.brought).map((q) => h('button', { class: 'pinned theirs', 'data-key': `ask ${q}`, onclick: () => { took = q; host.deed('bring', { question: q }); again(); } }, ASKED[q][0], h('small', {}, ASKED[q][1])))];
     }
 
@@ -713,14 +713,14 @@ export const understudyView: View = {
         (x) => (x.habits ?? x.wall).find((c) => c.id === done.id), sense, (x, saw) => !!x.habits && !with_.find((c) => c.id === done.id)!.ifs.every((c) => passes(c, saw[c.key]!)));
       const line = (x: string, strong = false) => h('p', {}, strong ? h('b', {}, x) : x);
       const changed = changesOf(done.id, done.key).map((c) => c.id);
-      const why = came(was, night, s.wall, with_, changed, done.why, mine ? 'Your' : 'That').map((x) => line(x));
+      const why = came(was, night, s.wall, with_, changed, done.why, mine ? 'Your' : 'That', (s.brought?.owed ?? 0) > 0).map((x) => line(x));
       const cards = (on_: readonly Card[], id: number, key: string) => changesOf(id, key).map((x) => `“${cardSaid(on_.find((c) => c.id === x.id)!)}”`).join(' and ');
       const card = cards(with_, done.id, done.key);
       const [a, b] = [outs(was).length, outs(night).length];
       const found = `${ago(s, on).replace(/^From/, 'On the page from').replace(/^(An|Another|A third) /, (x) => `On ${lower(x)}`)} ${b > a ? `it ${a === 0 ? 'never went out' : `went out ${times(a)}`}. With this card it goes out ${times(b)}.` : 'it was not dark for nearly so long.'}`;
       const over = done.end !== 'caught' || s.backs >= backsOf(s);
       const more = done.end === 'caught' ? s.book.filter((e, i) => i !== done.page && e.n !== UNREAD && !holds(live(beside, e, s.wall), live(beside, e, s.wall, wallWith(beside, e, s.wall, done.id, done.key)!))) : [];
-      const others = `${more.length === 0 ? `No other evening ${s.book.some((e, i) => i !== done.page && e.n === UNREAD) ? 'that you know' : 'of theirs'} had anything against it.` : `${more.map((e) => ago(s, e)).join(' and ')} would have shown it as well.`}${over || s.peeks > 0 ? '' : ' This one lies open now, and shows what comes of a card before they do.'}`;
+      const others = `${more.length === 0 ? `No other evening ${s.book.some((e, i) => i !== done.page && e.n === UNREAD) ? 'that you know' : 'of theirs'} had anything against it.` : `${more.map((e, i) => (i > 0 ? lower(ago(s, e)) : ago(s, e))).join(' and ')} would have shown it as well.`}${over || s.peeks > 0 ? '' : ' This one lies open now, and shows what comes of a card before they do.'}`;
       const best = s.open[0];
       const chooses = (s.brought?.owed ?? 0) > 0;
       /** What the same card could have asked about the same thing without being seen on that evening: the nearest to it, and one that does it tonight before any other. */
@@ -832,7 +832,7 @@ export const understudyView: View = {
         const line = (x: string, strong = false) => h('p', {}, strong ? h('b', {}, x) : x);
         /** What is to be chosen comes before what can be read the next time as well. */
         const chooses = (s.brought?.owed ?? 0) > 0;
-        said.replaceChildren(line(`They had written “${cardSaid(c)}”.`, true), ...came(was, night, cards, went, [own.id], blame(was, night, went), 'That').map((x) => line(x)), ...(own.yours ? [line('They have that from you.')] : []),
+        said.replaceChildren(line(`They had written “${cardSaid(c)}”.`, true), ...came(was, night, cards, went, [own.id], blame(was, night, went), 'That', chooses).map((x) => line(x)), ...(own.yours ? [line('They have that from you.')] : []),
           ...(own.done === 'found' && !chooses ? [line(`${s.pens < 3 ? 'You may keep the card. It is in their own hand: whatever you write on the back of it' : 'You have three cards now that are in their own hand, and a fourth they would miss. Whatever you write on the back of one'} they will hang up next door without trying it first${s.doubt > 0 ? `, once they have forgotten the last one. As things stand they would try it on ${DOUBTED[s.doubt]}` : ''}.`)] : []),
           ...(first || chooses ? [] : [line(own.kept ? 'An evening has gone into your own book. Whatever they try next has to get past it.' : 'If you keep that evening in your own book, whatever they try next has to get past it.')]));
         wall.replaceChildren(...(s.brought?.owed || took ? questions(s) : own.done === 'found' ? inHand(s) : []));
