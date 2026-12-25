@@ -372,8 +372,9 @@ export const onceMore = (s: Skirmish, p: Past): Past => ({ ...p, taken: s.taken 
 export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): boolean =>
   meet(s.people, line, opposite(p, line), p.banner, s.taken).held !== p.far;
 /** Whether it is certain that a band comes the same way the next time: whoever has just got in does, until they stop trying or a card has mended it so often that they look for another way. */
-export const certain = (s: Skirmish, { banner, last, wins }: Clan): boolean =>
-  last === 'in' && banner !== 'match' && (isMade(banner) || (s.latest === banner && wins < PROUD && mended(s, s.raids - 1) < WORN));
+export const certain = (s: Skirmish, { banner, last, wins, line, past }: Clan): boolean =>
+  // Somebody may have joined them since, or sat down here, or they may only have come to look.
+  last === 'in' && banner !== 'match' && !!past && !past.result.held && stance(line) === stance(past.theirs) && (isMade(banner) || (s.latest === banner && wins < PROUD && mended(s, s.raids - 1) < WORN));
 
 /** How a hand has worked out that everybody is to stand when this band comes, unless that is no answer to it. */
 export function worked(s: Skirmish, banner: Banner): readonly Spot[] | undefined {
@@ -807,6 +808,7 @@ function after(s: Skirmish, ctx: Ctx) {
 function stillThere(s: Skirmish, ctx: Ctx) {
   const gone = reconsider(s, ctx, keeping(s));
   if (gone !== '') tell(s, ctx, 'wishes-gone', 6, { who: midway(gone) });
+  grants(s, ctx);
 }
 function ends(s: Skirmish, ctx: Ctx) {
   const past = lastOf(s)!;
@@ -1159,9 +1161,9 @@ function think(s: Skirmish, ctx: Ctx, was?: readonly Spot[]) {
   for (const { banner } of whom) (s.mine ??= {})[banner] = clone(s.line);
   if (!was && whom.length > 0 && whom.every(({ banner }) => banner !== 'light' && worked(s, banner))) s.held = clone(s.line);
 }
-/** A hand has everybody stand so that all that yours have wished for has come true, and nobody gets in. */
+/** All that yours have wished for has come true, and nobody gets in, whoever has seen to that. It waits for somebody to be there. */
 function grants(s: Skirmish, ctx: Ctx) {
-  if (ctx.habit !== 0 || !s.wishes || granted(s) < s.wishes.all.length || visits(s).some((p) => !against(s, p))) return;
+  if (!here(ctx) || !s.wishes || granted(s) < s.wishes.all.length || visits(s).some((p) => !against(s, p))) return;
   const { all } = s.wishes;
   delete s.wishes;
   s.wished = (s.wished ?? 0) + 1;
@@ -1328,8 +1330,8 @@ export const skirmish: Pastime<Skirmish> = {
         // With a reason to tell it is not to be lost among all that is told to whoever comes back.
         tell(s, ctx, 'morning', why.card || why.still ? 12 : 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '', ...why }, 'edge');
         [s.phase, s.until] = ['quiet', ctx.now];
-        stillThere(s, ctx);
       }
+      if (s.alone > 0) stillThere(s, ctx);
       s.alone = 0;
       delete s.lost;
       if (laid(s) && ctx.looked) {
@@ -1459,6 +1461,33 @@ export const skirmish: Pastime<Skirmish> = {
         s.line[seatOf(s, args.who ?? '')]!.order = { ...s.line[seatOf(s, args.as ?? '')]!.order };
         if (ctx.habit !== 0) wear(s, `+same ${args.who} ${args.as}`);
         think(s, ctx);
+        sound(s, ctx);
+        return true;
+      },
+    },
+    rest: {
+      say: 'let {who} sleep in', called: ({ who }, s) => `let ${who === 'nobody' ? 'nobody' : sayWho(who, s)} sleep in`, chore: 'letting people sleep in', light: true,
+      slots: [{ name: 'who', options: (s, forHabit) => ((s.wished ?? 0) > 0 ? [...whoTold(s, forHabit).filter(({ value }) => !(value.startsWith('s') && s.people[seatOf(s, value)]?.trait === 'goat')), { value: 'nobody', say: 'nobody' }] : []) }],
+      can(s, { who = '' }, ctx) {
+        if ((s.wished ?? 0) === 0 || s.phase === 'fight' || fixed(s, ctx)) return false;
+        const it = s.people[seatOf(s, who)];
+        return who === 'nobody' ? s.people.some((p) => p.rested) : !!it && !willful(it) && !it.rested;
+      },
+      because(s, { who = '' }, ctx) {
+        const it = s.people[seatOf(s, who)];
+        return fixed(s, ctx) ? fixedSay(s, ctx) : (s.wished ?? 0) === 0 ? 'there was no blanket yet' : s.phase === 'fight' ? 'they were in the middle of a fight' : who === 'nobody' ? 'nobody had slept in'
+          : !it ? noOne(s, who) : willful(it) ? `${nameOf(s, who)} slept whenever it liked` : `${nameOf(s, who)} had slept in already`;
+      },
+      touches: (s, { who = '' }) => (who === 'nobody' ? [] : one(s, who, 'let them sleep in')),
+      act(s, { who = '' }, ctx) {
+        const it = who === 'nobody' ? undefined : s.people[seatOf(s, who)]!;
+        for (const p of s.people) delete p.rested;
+        if (it) it.rested = true;
+        if (ctx.habit !== 0) wear(s, `+rest ${who}`);
+        think(s, ctx);
+        if (it && ctx.first('rule', 'rested')) ctx.tell('rested', 8, { who: it.name });
+        // It is another question now, for better or worse.
+        if (here(ctx)) stillThere(s, ctx);
         sound(s, ctx);
         return true;
       },

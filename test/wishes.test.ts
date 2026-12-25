@@ -4,7 +4,8 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { against, clanOf, crew, willful, type Skirmish, type Spot } from '../src/pastimes/skirmish/rules.ts';
+import { against, clanOf, crew, lastOf, willful, type Skirmish, type Spot } from '../src/pastimes/skirmish/rules.ts';
+import { would } from '../src/pastimes/skirmish/reckon.ts';
 import { onestep } from '../src/pastimes/skirmish/study.ts';
 import { comesTrue, granted, sayWish } from '../src/pastimes/skirmish/wishes.ts';
 
@@ -88,6 +89,42 @@ test('once all of them have it and nobody gets in it is over, that is remembered
   }
 });
 
+test('it is over also where somebody who sleeps in, or a visit, is what makes the difference, and not only a hand that moves somebody', () => {
+  const life = asked(1);
+  const { way } = of(life).wishes!;
+  const seat = of(life).people.findIndex((p) => !willful(p));
+  // All of it is so but for a visit that would get in: nobody has looked since that has changed.
+  const there = but(life, (s) => { s.line = structuredClone(way); s.wished = 1; });
+  expect(of(there)).toHaveProperty('wishes');
+  const rested = deed(there, 'rest', { who: `s${seat}` });
+  if (holds(of(rested))) expect(of(rested)).not.toHaveProperty('wishes');
+  let later = there;
+  for (let i = 0; i < 6 && of(later).wishes; i++) {
+    const { raids } = of(later);
+    while (of(later).raids === raids || of(later).phase === 'fight') later = pass(later, 2);
+    const { wishes } = of(later);
+    // Whenever a visit is over, what is so has been seen.
+    if (wishes) expect(granted(of(later)) === wishes.all.length && holds(of(later))).toBe(false);
+  }
+});
+
+test('the answer holds nothing that a player could not do, and is looked for again after a single visit that nobody saw', () => {
+  const life = asked(2);
+  const seat = of(life).people.findIndex((p) => willful(p));
+  expect(seat).toBeGreaterThanOrEqual(0);
+  // Whoever has stayed has thought again, and somebody was away for one visit.
+  const start = but(life, (s) => {
+    s.line[seat]!.order = { if: 'always', do: 'hold', else: 'wait' };
+    s.alone = 1;
+  });
+  const s = of(pass(start, 1));
+  if (s.wishes) {
+    expect(s.wishes.way[seat]!.order).toEqual(s.line[seat]!.order);
+    expect(holds(s, s.wishes.way)).toBe(true);
+  }
+  expect(s.alone).toBe(0);
+});
+
 test('nobody is asked while somebody would get in', () => {
   const life = content(1);
   const open = but(life, (s) => { s.wished = 0; for (const p of s.line.slice(1)) p.on = false; });
@@ -123,7 +160,17 @@ test('whoever has slept in does what the card says, and there is one blanket', (
   expect(bent(one)[a]).toBe('');
   const other = deed(one, 'rest', { who: `s${b}` });
   expect([bent(other)[a], bent(other)[b]]).toEqual([bent(life)[a], '']);
-  expect(bent(deed(other, 'rest', { who: `s${b}` }))).toEqual(bent(life));
+  expect(bent(deed(other, 'rest', { who: 'nobody' }))).toEqual(bent(life));
+  // A habit can see to that as well, and the flags reckon with it.
+  const by = game.step({ ...life, ennui: 1000 }, { do: 'write', habit: { name: 'bed', when: { p: 'skirmish', key: 'edge' }, ifs: [], dos: [{ p: 'skirmish', key: 'rest', args: { who: `s${a}` } }] } });
+  const start = but(by, (s) => { Object.assign(s, { phase: 'quiet', until: by.now + 9, hand: by.now - 99 }); });
+  const said = of(start).clans.map((c) => [c.banner, would(start, c.past!)] as const);
+  let later = start;
+  while (of(later).raids === of(start).raids) later = pass(later, 1);
+  expect(of(later).people[a]!.rested).toBe(true);
+  const { banner, theirs } = lastOf(of(later))!;
+  const was = clanOf(of(start), banner)!.past!.theirs;
+  if (JSON.stringify(was.map((f) => [f.x, f.y, f.order])) === JSON.stringify(theirs.map((f) => [f.x, f.y, f.order]))) expect(lastOf(of(later))!.result.held).toBe(new Map(said).get(banner)!.holds);
   // Nobody has heard of it before yours have had their way once.
   const never = content(1);
   expect(deed(never, 'rest', { who: `s${a}` })).toBe(never);

@@ -1,6 +1,7 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Act } from './fight.ts';
 import type { Skirmish, Spot } from './rules.ts';
+import { onestep } from './study.ts';
 import { own } from './supper.ts';
 import { tell } from './tongue.ts';
 import { from, serial } from '../tongue.ts';
@@ -163,6 +164,12 @@ function without(s: Skirmish, told: readonly number[], beds: readonly number[], 
   return n === kept.all ? way : undefined;
 }
 
+/** Whether one word or one place is enough for all of it. Whoever is moved can be beside one and away from another at once. */
+function atOnce(s: Skirmish, told: readonly number[], all: readonly Wish[], holds: Holds): boolean {
+  for (const line of onestep(s, s.line, (i) => told.includes(i))) if (all.every((w) => comesTrue(line, w)) && holds(line)) return true;
+  return false;
+}
+
 /** What they wish for, as hard as it should be by now, or nothing where there is no other way to stand. */
 export function dreamt(s: Skirmish, ctx: Ctx, kept: Kept): Wishes | undefined {
   let salt = 9000;
@@ -186,7 +193,7 @@ export function dreamt(s: Skirmish, ctx: Ctx, kept: Kept): Wishes | undefined {
     const share = won / NAIVE;
     // What is less than asked for is taken only where there is nothing else.
     const off = Math.abs(share - aim) + (many - all.length);
-    if (way && all.length > 1 && (!best || off < best.off)) best = { all, way, off };
+    if (way && all.length > 1 && (!best || off < best.off) && !atOnce(s, told, all, holds)) best = { all, way, off };
     if (best && best.off <= NEAR) break;
     beds = Math.max(0, Math.min(told.length - 1, beds + (way && share > aim ? 1 : -1)));
   }
@@ -201,8 +208,8 @@ export function reconsider(s: Skirmish, ctx: Ctx, kept: Kept): string {
   let gone = '';
   const drop = (w: Wish | undefined) => { if (w) [wishes.all, gone] = [wishes.all.filter((x) => x !== w), w.who]; };
   for (const w of wishes.all) if (s.people[w.seat]?.name !== w.who || (w.of !== undefined && !s.people[w.of])) drop(w);
-  // Whoever has come up since is not in it yet.
-  wishes.way = clone(s.line.map((p, i) => wishes.way[i] ?? { ...p, on: false }));
+  // Whoever has come up since is not in it yet, and what somebody has on a card of their own is not the player's to change.
+  wishes.way = clone(s.line.map((p, i) => ({ ...(wishes.way[i] ?? { ...p, on: false }), ...(!told.includes(i) && { order: p.order }) })));
   let salt = 9000;
   while (wishes.all.length > 0 && !(holds(wishes.way) && wishes.all.every((w) => comesTrue(wishes.way, w)))) {
     let way = wishes.way;
@@ -236,18 +243,6 @@ export const wishDeeds = (kept: (s: Skirmish) => Kept): Readonly<Record<string, 
       const n = every(kept(s))(s.line) ? granted(s) : 0;
       tell(s, ctx, 'wishes-enough', 7, { n, of: s.wishes!.all.length });
       delete s.wishes;
-      return true;
-    },
-  },
-  rest: {
-    say: 'let {who} sleep in', handOnly: true, light: true, slots: [{ name: 'who', options: (s) => folk(s).map((i) => ({ value: `s${i}`, say: s.people[i]!.name })) }],
-    can: (s, { who = '' }) => (s.wished ?? 0) > 0 && s.phase !== 'fight' && folk(s).includes(Number(who.slice(1))),
-    act(s, { who = '' }, ctx) {
-      const it = s.people[Number(who.slice(1))]!;
-      const was = it.rested;
-      for (const p of s.people) delete p.rested;
-      if (!was) it.rested = true;
-      if (ctx.first('rule', 'rested')) ctx.tell('rested', 8, { who: it.name });
       return true;
     },
   },

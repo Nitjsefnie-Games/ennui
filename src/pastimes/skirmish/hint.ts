@@ -73,7 +73,7 @@ function chair(s: Skirmish): number {
 const EVENINGS = 5;
 
 export const hint: Hint<Skirmish> = {
-  known: ['wishes', 'enough', 'rest'],
+  known: ['wishes', 'enough'],
   play(s, ctx, call) {
     if (seating(s)) return { key: 'seat', args: { chair: `h${chair(s)}` } };
     if (choosing(s)) return { key: 'snuffs', args: { who: [...pleased(s.supper), 'aunt'][s.raids % (pleased(s.supper).length + 1)]! } };

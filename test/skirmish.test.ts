@@ -1072,6 +1072,11 @@ test('only whoever has just got in is certain to come the same way, and whoever 
   for (const c of of(life).clans.filter((x) => x.past)) expect(would(life, c.past!).sure, c.banner).toBe(c.banner === bands()[0]);
   const home = but(life, (s) => { clanOf(s, bands()[0]!)!.last = 'home'; });
   expect(would(home, clanOf(of(home), bands()[0]!)!.past!).sure).toBe(false);
+  // Somebody has joined them since, or sits by the wall here, or they had only come to look.
+  for (const change of [(c: Skirmish['clans'][0]) => { c.line.push({ ...structuredClone(c.line[0]!), x: 4, y: 0, large: true }); }, (c: Skirmish['clans'][0]) => { c.line.pop(); }, (c: Skirmish['clans'][0]) => { c.past!.result.held = true; }]) {
+    const other = but(life, (s) => change(clanOf(s, bands()[0]!)!));
+    expect(would(other, clanOf(of(other), bands()[0]!)!.past!).sure).toBe(false);
+  }
   // They come in a way that gets in, and the time before it had been another that would not have.
   let [anew, same] = [0, 0];
   for (const banner of bands()) for (const other of bands()) {
