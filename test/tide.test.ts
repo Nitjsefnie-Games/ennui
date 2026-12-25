@@ -645,9 +645,31 @@ describe('a letter', () => {
   });
 
   test('of the story waits for somebody to be there, and any other goes by itself', () => {
-    const away = (no: number) => of(pass(game.step(shore({ no, at: -1 }), { do: 'return' }), 86_400, false)).post!;
-    expect(away(2)).toMatchObject({ no: 2, at: -1 });
+    const away = (no: number) => of(pass(shore({ no, next: 0 }), 86_400, false)).post!;
+    expect(away(2)).toMatchObject({ no: 2, goes: null, tries: 0 });
     expect(away(LETTERS).last).not.toBe(0);
+  });
+
+  test('for the sea gets there past nobody, and is the last of the story', () => {
+    const lost = pass(send(shore({ no: LETTERS - 1, to: 'sea', shun: ['swan', 'beaver'] })), 14);
+    expect(lost.story.counts['tide.post-sea']).toBe(1);
+    expect(of(lost).post!.no).toBe(LETTERS);
+    // Whoever is not to see it stands in the way, and it waits for another one for as long as that takes.
+    let life = led(shore({ no: LETTERS - 1, to: 'sea', shun: ['swan'] }));
+    for (let n = 0; n < 5; n++) life = pass(send(life), 14);
+    expect(life.story.counts['tide.post-read']).toBe(5);
+    expect(of(life).post).toMatchObject({ no: LETTERS - 1, to: 'sea', at: of(life).spring });
+  });
+
+  test('is for somebody else once whom it was for has gone, and asks for less once it has gone wrong three times', () => {
+    const gone = pass(given(shore(), (s) => { delete s.folk.swan; }), 1);
+    expect(gone.story.counts['tide.post-gone']).toBe(1);
+    expect(of(gone).post).toMatchObject({ to: 'beaver', at: 5, tries: 0 });
+    expect(of(pass(given(shore(), (s) => { s.folk = {}; }), 1)).post!.at).toBe(-1);
+    let life = shore({ no: 4, to: 'swan', via: 'beaver' });
+    for (let n = 0; n < 3; n++) life = pass(send(life), 14);
+    expect(life.story.counts['tide.post-minds']).toBe(1);
+    expect(of(life).post).toMatchObject({ to: 'swan', via: '', shun: [], tries: 3 });
   });
 
   test('comes to a shore from before there were any', () => {

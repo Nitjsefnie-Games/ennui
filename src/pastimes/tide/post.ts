@@ -37,12 +37,12 @@ export interface Post {
 /** Letters in the story, the last of them for the sea. */
 export const LETTERS = 9;
 /** The tide of the story from which there are any. */
-const FROM = 16;
+const FROM = 11;
 /** Moments between two letters, of the story and after it, and those after which one goes with nobody there to send it. */
 const SOON = 70;
 const LATER = 3 * TIDE;
 const PATIENCE = TIDE + TIDE / 2;
-/** So often it goes wrong before it is all the same to whoever wrote it who else reads it. */
+/** So often it goes wrong before it is all the same to whoever wrote it who else reads it. Of the one for the sea it never is. */
 const TRIES = 3;
 /** Those who can read. An eel reads with its whole body, and has had it before anybody can say whom it is for. */
 export const READERS: readonly Kind[] = ['crab', 'heron', 'folk', 'swan', 'beaver', 'otter'];
@@ -82,7 +82,7 @@ function isOpen(s: Tide, to: number, shun: readonly Kind[]): boolean {
 /** For whom it is, by way of whom, and who is not to see it: something that takes a spade while somebody is there who has one, if there is any such thing, and never what cannot be done. */
 function address(s: Tide, ctx: Ctx, p: Post, here: boolean): boolean {
   const all = READERS.filter((kind) => s.folk[kind]);
-  if (all.length < 2) return false;
+  if (all.length === 0) return false;
   const at = (kind: Kind) => s.folk[kind]!.at;
   const shy = (kind: Kind) => far(at(kind), s.spring) > reachOf(kind);
   if (p.no === LETTERS - 1) {
@@ -145,11 +145,13 @@ function fails(s: Tide, ctx: Ctx, p: Post, how: 'read' | 'out', by?: Kind) {
   tell(s, ctx, `post-${how}`, 6, { ...saysOf(s, p), ...(by && { by: nameOf(s, by), kind: by }) });
   if (p.no >= LETTERS && !ctx.looked) return void done(s, p, -1);
   p.tries += 1;
-  if (p.tries === TRIES && (p.via !== '' || p.shun.length > 0) && p.to !== 'sea') {
+  if (p.tries >= TRIES && (p.via !== '' || p.shun.length > 0) && p.to !== 'sea') {
     Object.assign(p, { via: '', shun: [] });
     tell(s, ctx, 'post-minds', 6, saysOf(s, p));
   }
   back(s, p);
+  // They may stand in another way by now, and leave none open.
+  if (p.to === 'sea') address(s, ctx, p, true);
 }
 
 /** Goes on by so many squares, and is there in the end, wherever that is. */
@@ -171,6 +173,7 @@ export function posts(s: Tide, ctx: Ctx, here: boolean, busy: boolean): void {
   }
   // Whom it was for has gone, and somebody else gets it, if there is anybody.
   if (p.to !== 'sea' && !s.folk[p.to]) {
+    p.tries = 0;
     back(s, p);
     if (!address(s, ctx, p, here)) return void done(s, p, 0);
     tell(s, ctx, 'post-gone', 6, saysOf(s, p));
@@ -218,7 +221,7 @@ const cap = (x: string): string => x.replace(/^./, (c) => c.toUpperCase());
 export function sayFor(s: Tide): string {
   const { to, via, shun } = s.post!;
   const those = shun.filter((kind) => s.folk[kind]);
-  return `For ${nameOf(s, to)}${via !== '' && s.folk[via] ? `, by way of ${nameOf(s, via)}` : ''}${those.length > 1 ? ', past nobody who is crossed out' : those.length > 0 ? `, not past ${nameOf(s, those[0]!)}` : ''}.`;
+  return `For ${nameOf(s, to)}${via !== '' && s.folk[via] ? `, by way of ${nameOf(s, via)}` : ''}${those.length > 1 ? ' and nobody else' : those.length > 0 ? `, not past ${nameOf(s, those[0]!)}` : ''}.`;
 }
 /** Where it would get to if it went now, or `then`. */
 export function sayWay(s: Tide, then = ''): string {
@@ -252,7 +255,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
   ] },
   'post-heron-1': { say: [() => 'The heron has read the letter standing up. Somebody asks what one says to somebody whom one sees every day. The heron has thought it over for a long time, and has written back: “Nothing.”'] },
   'post-heron-2': { say: [() => 'Is it rude, the heron is asked, to come running? “Yes,” it has written, and has drawn a line under that with one toe. It has looked at the line for a while. Then it has added: “Not always.”'] },
-  'post-folk-1': { say: [(x) => `${C(x.to)} has read it out at the door of the hut. How do people live, somebody asks, with one of them who goes away twice a day? One leaves a light on, is the answer, and says nothing about the floor.`] },
+  'post-folk-1': { say: [(x) => `${C(x.to)} has read it out at the door. How do people live, somebody asks, with one of them who goes away twice a day? One leaves a light on, is the answer, and says nothing about the floor.`] },
   'post-folk-2': { say: [(x) => `Ought one to take one’s shoes off first, the letter asks, and further down that whoever wrote it has never had any, and is only asking. ${C(x.to)} has put a pair out on the step.`] },
   'post-swan-1': { say: [() => 'The swan holds the letter a long way off, to read it. Somebody would like to know how one stays so calm, with all that water underneath. The swan has not answered. For a moment one foot has stopped.'] },
   'post-swan-2': { say: [() => 'How long does it take, the swan is asked, until something comes of it? “It is not the sitting,” the swan has written. “It is the not getting up.”'] },
@@ -277,7 +280,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
     is('kind', 'beaver', () => 'The letter has got to the beaver. It is the second one in the third row from the bottom.'),
     is('kind', 'otter', () => 'The otter lies on its back, with the letter on its front, and laughs. It has it the wrong way round.'),
     is('kind', 'otter', () => 'The otter has got a letter, and has taken it straight back up again, so as to see it arrive.'),
-    is('kind', 'folk', (x) => `${C(x.to)} has stuck the letter on the wall of the hut, beside the others. It is the best informed wall on the shore.`),
+    is('kind', 'folk', (x) => `${C(x.to)} has stuck the letter on the wall, beside the others. It is the best informed wall on the shore.`),
     from(6, (x) => `Another letter has got to where it was going. ${C(x.to)} has complained that it was late. That is how one knows that there is a post.`),
   ] },
   'post-read': { bad: true, many: 'letters read by somebody else', say: [

@@ -496,12 +496,12 @@ export function standing(s: Tide, kind: Kind, dark: boolean): Look & { say: stri
   if (kind === 'heron') return { at: d.at, say: `Where it stands ${!fresh(s, d.at) ? 'the sea gets in' : water <= 8 ? 'there is hardly any water left' : reeds >= 6 ? 'it is grown right over with reeds' : 'the water is too deep'}.` };
   return kind === 'crab' || !look.lack ? { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : 'This is no longer the place it came to.' } : { at: look.at, say: look.lack };
 }
-/** Whom the page asks after by itself: whoever lives here and will not be able to stay, and then whoever has been here and would come back for a place that is there to be seen. */
-export function wanting(s: Tide, dark: boolean): Kind | undefined {
+/** Whom the page asks after by itself: whoever lives here and will not be able to stay, and then whoever has been here and would come back for a place that is there to be seen. Where there is something else to do only the first of these is `grave` enough. */
+export function wanting(s: Tide, dark: boolean, grave = false): Kind | undefined {
   const way = road(s);
   return KINDS.find((kind) => (lost(s, kind) || (kind === 'swan' && s.folk.swan) ? !!standing(s, kind, dark).soon : s.folk[kind] && !isFriend(s, kind) && !WANT[kind].stay(s, s.folk[kind], way)))
     ?? KINDS.find((kind) => {
-      if (s.folk[kind] || (kind === 'crab' && s.folk.heron) || !(s.met.includes(kind) || s.tracks.includes(kind))) return false;
+      if (grave || s.folk[kind] || (kind === 'crab' && s.folk.heron) || !(s.met.includes(kind) || s.tracks.includes(kind))) return false;
       const { at, lack, soon } = standing(s, kind, dark);
       return at >= 0 && (!!lack || !!soon);
     });
@@ -1181,7 +1181,7 @@ function moment(s: Tide, ctx: Ctx) {
       const w = s.water[i]!;
       if (w === 0 || w > 49 || s.ground[i + W]! <= 100 || Math.abs(s.ground[i]! + w - level) > 23 || i === s.stone || i + W === s.stone) continue;
       lay(s, i, 2);
-      if (i + W < SEA) lay(s, i + W, -2);
+      if (i + W < SEA && !under(s, i + W)) lay(s, i + W, -2);
     }
     leans(s, ctx);
   }
