@@ -36,7 +36,7 @@ export const lasts = (soil: number, day: number): number => Math.min(Math.ceil((
 /** Whether nobody digs on that day, because somebody has said so. */
 export const lies = (s: Hamlet, day = s.day + 1): boolean => day < s.fallow.till;
 /** Whether a habit sees to it, and the soil is not going to wear out. */
-export const kept = (s: Hamlet): boolean => s.fallow.by > 0 && s.day - s.fallow.till < YEAR;
+export const kept = (s: Hamlet): boolean => s.fallow.by > 0;
 
 export const digging = (s: Hamlet): number => s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
 /** Whether they could be told so today: there is something to be had by it, somebody to stop, and no snow to do it for them. */
@@ -56,7 +56,7 @@ function against(s: Hamlet, light: number): 'bread' | 'late' | undefined {
 /** Whether it is what helps most today: the soil goes, and nothing is against it. */
 export const helpsToLie = (s: Hamlet, light = 700): boolean => s.soil < THIN && offers(s) && against(s, light) === undefined;
 /** How many bowls are filled if it has its day whenever it begins to give less. */
-export const withRests = (s: Hamlet, light?: number): number => later({ ...s, fallow: { ...s.fallow, by: Math.max(1, s.fallow.by), till: Math.max(s.fallow.till, s.day) } }, light).full;
+export const withRests = (s: Hamlet, light?: number): number => later({ ...s, fallow: { ...s.fallow, by: 1 } }, light).full;
 
 const sacks = (n: number): string => (n === 1 ? 'one sack' : `${n} sacks`);
 const inDays = (n: number): string => (n === 1 ? 'a day' : `${spelt(n)} days`);
@@ -109,8 +109,8 @@ export function goesOnLying(life: Life): HabitDraft | undefined {
 export function fallows(s: Hamlet, ctx: Ctx, dug: boolean, starving: boolean): void {
   const { fallow } = s;
   fallow.run = dug ? fallow.run + 1 : 0;
-  // One that is not there any more, or sleeps, sees to nothing.
-  if (fallow.by > 0 && !ctx.habits.some((h) => h.id === fallow.by && h.on)) fallow.by = 0;
+  // One that is not there any more, sleeps or says something else by now sees to nothing.
+  if (fallow.by > 0 && !ctx.habits.some((h) => h.id === fallow.by && h.on && h.dos.some((d) => d.key === 'lie'))) fallow.by = 0;
   if (!lies(s, s.day)) return;
   if (starving) fallow.bare = true;
   if (lies(s)) return;
