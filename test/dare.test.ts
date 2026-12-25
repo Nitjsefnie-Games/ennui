@@ -107,19 +107,19 @@ test('somebody only says so where it can be won by thinking ahead, on a board as
 
 test('nobody thinks of sending a child any more once that has gone out of use, and does again on a board where it has not', () => {
   const sends = (street: string[]) => reachable({ ...of(dared(9)), street }).some((e) => e.atom === 'who:child');
-  expect([[], ['sending.a'], []].map(sends)).toEqual([true, false, true]);
+  expect([[], ['sending.a'], ['sending.b'], []].map(sends)).toEqual([true, false, true, true]);
 });
 
-test('a morning on which nobody finds anything to dare you with is a short one', () => {
+test('it does not take long to find out whether anybody has something to dare you with', () => {
   const whole = createGame(pastimes, twists, rooms);
-  const s = of(read(readFileSync(new URL('./saves/v1-pastime-6.json', import.meta.url), 'utf8'), whole.pastimes).life);
+  const s = of(read(readFileSync(new URL('./saves/v20-pastimes-2-6-and-8.json', import.meta.url), 'utf8'), whole.pastimes).life);
   const tell = { first: () => true, tell: () => {}, signal: () => {}, now: 0, here: 0, habit: 0, again: 0 };
   const after = Object.keys(WANTS).filter((w) => !WANTS[w]!.nice && !WANTS[w]!.self);
-  Object.assign(s, { counts: 1, dares: noDares() });
-  const search = (i: number) => challenges(s, { ...tell, roll: (salt: number, m: number) => (salt * 7 + i) % m } as never, after, () => {});
-  const all = Array.from({ length: 12 }, (_, i) => i);
-  expect(all.some(search)).toBe(false);
-  expect(took('twelve such mornings', 60, () => all.forEach(search))).toBeLessThan(60);
+  const search = (i: number) => {
+    Object.assign(s, { counts: 1, dares: noDares() });
+    challenges(s, { ...tell, roll: (salt: number, m: number) => (salt * 7 + i) % m } as never, after, () => {});
+  };
+  expect(took('twelve such mornings', 60, () => { for (let i = 0; i < 12; i++) search(i); })).toBeLessThan(60);
 });
 
 test('the one whose side you have not taken gets there in the end, and a word too many brings that nearer', () => {

@@ -86,13 +86,14 @@ const darer = (s: Statute, d: Dare): Person | undefined => s.cast.find((p) => p.
 export const daring = (s: Statute): Dare | undefined => (s.dares.open?.on ? s.dares.open : undefined);
 
 type Idea = { edit: Edit & { do: 'count' }; cost: number };
+interface Near { atom: string; kind: Kind; cost: number }
 /** Every word that there is in what they think of, the nearest first, and how far out of their way the first thing is that has it. That goes by who they are and by the street, and by nothing on the board. */
-const near = new Map<string, readonly { atom: string; kind: Kind; cost: number }[]>();
-function wordsOf({ want, trait }: Person, street: Street): readonly { atom: string; kind: Kind; cost: number }[] {
+const near = new Map<string, readonly Near[]>();
+function wordsOf({ want, trait }: Person, street: Street): readonly Near[] {
   const id = `${want} ${trait} ${street.id}`;
   const known = near.get(id);
   if (known) return known;
-  const all = new Map<string, { atom: string; kind: Kind; cost: number }>();
+  const all = new Map<string, Near>();
   for (const way of waysIn(street, want, trait)) {
     if (way.why === 'why:asked') continue;
     for (const kind of KINDS) if (!all.has(way[kind])) all.set(way[kind], { atom: way[kind], kind, cost: way.cost });

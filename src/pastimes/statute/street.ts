@@ -30,7 +30,7 @@ export const STAYS: Readonly<Record<string, Stays>> = {
   'table.b': { say: 'no grown person is after anybody else’s fence or chair, unless somebody waits for that', gone: ['fence', 'seat'] },
 };
 
-export interface Street { /** What nobody thinks of any more, in one word. */ id: string; never: ReadonlySet<string>; kind: ReadonlySet<string>; asks: boolean; gone: ReadonlySet<string> }
+export interface Street { /** The words in `never`, joined: what is remembered of a street goes by it. */ id: string; never: ReadonlySet<string>; kind: ReadonlySet<string>; asks: boolean; gone: ReadonlySet<string> }
 const NONE: Street = { id: '', never: new Set(), kind: new Set(), asks: false, gone: new Set() };
 const known = new WeakMap<readonly string[], Street>();
 /** Everything that has stayed, taken together. Whoever adds to it makes a new list. */
