@@ -352,7 +352,7 @@ function isPlain(draft: HabitDraft | undefined, others: readonly HabitDraft[], c
 }
 
 /** What there is still to be put on a slate of what once stood there: whatever is nobody's by now, and whoever was struck out and is still there. */
-function asNow({ drafts, struck }: Pick<Slate, 'drafts' | 'struck'>, habits: readonly Habit[]): Slate {
+export function asNow({ drafts, struck }: Pick<Slate, 'drafts' | 'struck'>, habits: readonly Habit[]): Slate {
   const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   const mine = new Set(habits.filter((h) => h.on).map(same));
   // Whoever has gone since, or cannot be changed any more, has nobody in their place.

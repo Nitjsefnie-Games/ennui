@@ -54,6 +54,8 @@ export interface Save {
   wished?: Wish;
   /** What somebody was writing and has not kept, the last of them last. */
   begun?: readonly Begun[];
+  /** What somebody tries together before they pay for any of it. */
+  beside?: Beside;
   /** What was found out this evening about each habit, so that nobody reads something else of it for having opened the page again. */
   judged?: Judged;
 }
@@ -62,6 +64,11 @@ export interface Begun {
   draft: HabitDraft;
   from: HabitDraft;
   as?: HabitDraft;
+}
+/** Habits that nobody has yet, or that stand in other words in the place of those they have (with their numbers), and those that are left out for it. */
+export interface Beside {
+  drafts: HabitDraft[];
+  struck: number[];
 }
 /** What a player can want most, of all that places count already: a part that one fares by, or a tale that it tells, by its key. */
 export type Wish = { p: string } & ({ part: string } | { tale: string });
@@ -117,7 +124,7 @@ export interface Sent {
   /** That has stood on the page for as long as it takes to read, whether or not anybody has moved since: after the next night it is not told again. */
   stood?: true;
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'foretold' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished' | 'begun'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'foretold' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished' | 'begun' | 'beside'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -210,6 +217,7 @@ interface Raw {
   wish?: unknown;
   wished?: unknown;
   begun?: unknown;
+  beside?: unknown;
   life?: Old;
   left?: Old;
   kept?: { life?: Old; to: Tick };
@@ -240,7 +248,7 @@ export function read(text: string, pastimes: Known): Save {
   };
   const isBegun = (x: unknown): x is Begun => isRecord(x) && isDraft(x.draft) && isDraft(x.from) && (x.as === undefined || isDraft(x.as));
   const isTale = (x: Partial<Tale> | null): x is Tale => typeof x?.at === 'number' && isRecord(x.d) && !!pastimes.get(x.p ?? '')?.tales[x.kind ?? ''];
-  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, foretold, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, sent, wish, wished, begun }: Raw): Ended => {
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, foretold, arranged, stood, stayed, stayedAt, acted, went, lacked, earned, sent, wish, wished, begun, beside }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
@@ -258,6 +266,7 @@ export function read(text: string, pastimes: Known): Save {
       ...(Array.isArray(earned) && { earned: earned.filter(isTale) }),
       ...(Array.isArray(sent) && { sent: sent.filter((x: Partial<Sent> | null): x is Sent => typeof x?.at === 'number' && typeof x.p === 'string' && Array.isArray(x.kinds) && (x.told === undefined || isTale(x.told))) }),
       ...(Array.isArray(begun) && { begun: begun.filter(isBegun) }),
+      ...(isRecord(beside) && Array.isArray(beside.drafts) && Array.isArray(beside.struck) && { beside: { drafts: (beside.drafts as unknown[]).filter(isDraft), struck: (beside.struck as unknown[]).filter((id) => typeof id === 'number') } }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };

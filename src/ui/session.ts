@@ -1,10 +1,11 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said, type Told } from '../core/evening.ts';
-import { read, write, type Begun, type Ended, type Judged, type Kept, type Lacked, type Save, type Sheet, type Went, type Wish } from '../core/save.ts';
+import { read, write, type Begun, type Beside, type Ended, type Judged, type Kept, type Lacked, type Save, type Sheet, type Went, type Wish } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { canPromise, promisedBy, type Vow } from './inname.ts';
 import { rightOf } from '../twists/right.ts';
+import { asNow, isBare } from '../twists/tasks.ts';
 import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
 import { Theirs } from './theirs.ts';
@@ -29,6 +30,7 @@ export const KNOWN = 99;
 
 /** So many drafts are kept for whoever comes back to them. */
 const DRAFTS = 3;
+const NOTHING: Beside = { drafts: [], struck: [] };
 
 type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'foretold' | 'acted' | 'earned'>;
 
@@ -93,6 +95,8 @@ export class Session {
   wished: Wish | undefined;
   /** What they were writing and have not kept, the last of them last. */
   #begun: readonly Begun[] = [];
+  /** What they try together, and have paid for none of. */
+  #beside: Beside = NOTHING;
   /** What the page has found out about the habits this evening. */
   judged: Judged | undefined;
   /** What comes of having these habits instead of those, where somebody has tried that. The page knows. */
@@ -155,6 +159,7 @@ export class Session {
     this.#lacked = save.lacked ?? {};
     [this.wish, this.wished] = [save.wish, save.wished];
     this.#begun = save.begun ?? [];
+    this.#beside = save.beside ?? NOTHING;
     this.judged = save.judged;
     this.wall = save.wall || Date.now();
     this.waits = save.waits ?? [];
@@ -201,6 +206,13 @@ export class Session {
   writes(was: Begun | undefined, now?: Begun): void {
     const id = now?.draft.id;
     this.#begun = [...this.begun.filter((x) => x !== was && (id === undefined || x.draft.id !== id)), ...(now ? [now] : [])].slice(-DRAFTS);
+  }
+
+  /** What there is still to be tried of what they have put together: what is theirs by now is there anyway, and whoever has gone since has nobody in their place. */
+  get beside(): Beside { return asNow(this.#beside, this.life.habits); }
+  triesTogether(now: Beside = NOTHING): void {
+    this.#beside = now;
+    this.keep();
   }
 
   /** What is known of habits is of this life, and begins now. */
@@ -359,11 +371,12 @@ export class Session {
     const { life, left, kept, read: looked, laid, tried } = this;
     const [evening, went, lacked, { sent }] = [this.#evening, this.#went, this.#lacked, this.theirs];
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...this.#wanted(), begun: this.#begun, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), ...(sent.length > 0 && { sent }), laid };
+    this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...this.#wanted(), begun: this.#begun, beside: this.#beside, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), ...(sent.length > 0 && { sent }), laid };
     this.left = undefined;
     this.judged = undefined;
     [this.wish, this.wished] = [undefined, undefined];
     this.#begun = [];
+    this.#beside = NOTHING;
     this.kept = undefined;
     this.read = undefined;
     [this.laid, this.#awake] = [[], {}];
@@ -382,6 +395,7 @@ export class Session {
     const { sent } = this.ended;
     [this.wish, this.wished] = [this.ended.wish, this.ended.wished];
     this.#begun = this.ended.begun ?? [];
+    this.#beside = this.ended.beside ?? NOTHING;
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening = {}, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.#awake = {};
@@ -541,6 +555,7 @@ export class Session {
     Object.assign(save, this.#remembered());
     if (Object.keys(this.#lacked).length > 0) save.lacked = this.#lacked;
     if (this.#begun.length > 0) save.begun = this.#begun;
+    if (!isBare(this.#beside)) save.beside = this.#beside;
     if (this.judged) save.judged = this.judged;
     if (this.theirs.sent.length > 0) save.sent = this.theirs.sent;
     if (this.waits.length > 0) save.waits = this.waits;
@@ -584,6 +599,7 @@ export class Session {
     this.judged = undefined;
     [this.wish, this.wished] = [undefined, undefined];
     this.#begun = [];
+    this.#beside = NOTHING;
     this.kept = undefined;
     this.read = undefined;
     [this.laid, this.#awake] = [[], {}];
