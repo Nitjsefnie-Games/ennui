@@ -77,7 +77,7 @@ function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
   // It is one of the two that it wants more, and that is the one that is said.
   const rest = helpsToLie(s, light) ? withRests(s, light) : 0;
   const more = bowls(s, light) >= s.people.length ? `${spelt(over)} would be` : `it would be ${over < 0 ? spelt(full!) : `all of them${over > 0 ? `, and ${spelt(over)} over` : ''}`}`;
-  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. ${rest > bowls(s, light) ? `With two days to itself whenever the soil begins to give less it would be ${rest >= s.people.length ? 'all of them' : spelt(rest)}.` : `With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`}`;
+  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. ${rest > bowls(s, light) ? `With a day to itself whenever the soil begins to give less it would be ${rest >= s.people.length ? 'all of them' : spelt(rest)}.` : `With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`}`;
 }
 /** What comes of going to the Edge once the post is found, and for as long as there are few of them: by the time that somebody is back there may be more. */
 export const comesBack = (s: Hamlet): string => (custom(s, 'post') ? 'Whoever goes out there comes back with somebody.' : `Whoever goes out there comes back with somebody, if there are still fewer than ${spelt(HANDFUL)} of them by then.`);
@@ -105,7 +105,7 @@ export function eases(s: Hamlet, at: string, light: number, bleak: number, ennui
     const by = (id: string | undefined) => s.people.find((x) => `p${x.id}` === id);
     const [p, other] = [by(args.who), by(args.with ?? args.to?.replace(/^@by-/, ''))];
     if (key === 'candle' && p && other) return ennui < sitting(s) ? [] : [{ key, args, say, guess, done: `${p.name} and ${other.name} go home together.` }];
-    if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies for two days.' }];
+    if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies until it is black.' }];
     return key === 'put' && p ? [{ key, args, say, guess, done: sayWent(p, (other?.at ?? args.to) as Place) }] : [];
   });
   return all.filter((x, i) => all.findIndex((y) => y.args.to === x.args.to) === i);

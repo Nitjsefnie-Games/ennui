@@ -947,9 +947,9 @@ const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 :
 /** What a day under the snow gives back to the soil, and twice as much to one that is thin or worse: nobody has worn it out for good. */
 const [SNOWED, THINNER] = [30, 700];
 /** What it gets back on a day on which nobody digs. */
-const ALONE_DAY = 100;
-/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. A day without anybody is worth four with only one of them. */
-export const turns = (s: Hamlet, winter: boolean, farmers: number, soil = s.soil) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? (soil < THINNER ? 2 * SNOWED : SNOWED) : farmers === 0 ? ALONE_DAY : 24 - Math.floor((farmers * 4) / 5));
+export const BREATH = 200;
+/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. */
+export const turns = (s: Hamlet, winter: boolean, farmers: number, soil = s.soil) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? (soil < THINNER ? 2 * SNOWED : SNOWED) : farmers === 0 ? BREATH : 24 - Math.floor((farmers * 4) / 5));
 /**
  * What those who are in the Field now do to the soil when there is no snow: on a day of digging, and in six days, of which one may be too holy
  * to dig on. Below 0 it wears out, above it mends.
@@ -1039,16 +1039,18 @@ function aDay(s: Hamlet, was: Store, day: number, at: Hands, light: number, blea
   };
 }
 
-/** What a year from today on comes to, with everybody where they stand now: on how many days somebody goes without, and how much there is over at the end of it, or was lacking on the way. */
-export function ahead(s: Hamlet, light: number): { bare: number; came: number } {
+/** What a year from today on comes to, with everybody where they stand now: on how many days somebody goes without, and how much the Field brings in, whether the barn has room for it or not. */
+export function ahead(s: Hamlet, light: number): { bare: number; crop: number } {
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
-  let [bare, lacked] = [0, 0];
+  let [bare, crop] = [0, 0];
   for (let day = s.day + 1; day <= s.day + YEAR; day++) {
-    const next = aDay(s, store, day, hands(s, day), light, 0);
-    if (next.grain < 0) [bare, lacked] = [bare + 1, lacked - next.grain];
+    const at = hands(s, day);
+    if (season(day) !== 3 && !lies(s, day)) crop += at.farmers * store.soil;
+    const next = aDay(s, store, day, at, light, 0);
+    if (next.grain < 0) bare += 1;
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
   }
-  return { bare, came: store.grain - lacked };
+  return { bare, crop };
 }
 
 /** By a sky darker than that half as much grows, without lanterns. */
