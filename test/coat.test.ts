@@ -214,3 +214,44 @@ test('all that is told of it reads as a sentence', () => {
   for (const [kind, { say }] of Object.entries(game.pastimes.get('hamlet')!.tales)) if (/^(coat|said-)/.test(kind)) for (let way = 0; way < say.length; way++)
     for (const n of [1, 2, 3, 4, 5]) expect(sayTale({ at: 0, p: 'hamlet', kind, d: { ...d, n, nth: 9, sat: 1 }, w: 1, h: 0, card: 0, way }, game.pastimes), kind).toMatch(/^[^@&]{20,}$/);
 });
+
+test('nobody says to whoever wears the coat what anybody has said there on that day or on the last one, whoever they are', () => {
+  /** What was said, with the names taken out: a joke is the same one from somebody else. */
+  const bare = (s: Hamlet, line: string) => s.people.reduce((x, p) => x.replaceAll(p.name, '·'), line);
+  const kinds: ((s: Hamlet) => void)[] = [
+    (s) => { for (const p of plain(s)) p.knows = 1; },
+    (s) => { for (const p of plain(s)) p.wish = p.at === 'field' ? 'wood' : 'field'; },
+    (s) => { for (const p of plain(s)) p.sulks = true; },
+    (s) => { const all = plain(s); for (const [i, p] of all.entries()) p.hate = all[(i + 1) % all.length]!.id; },
+    (s) => { for (const p of plain(s)) p.knows = 0; },
+    (s) => { for (const p of plain(s)) Object.assign(p, { by: 1, kept: true, knows: 0, trait: 'counts' }); },
+  ];
+  for (const so of kinds) for (const from of [undefined, 2]) {
+    // The second of each is a coat that has been worn, from before anybody took note of what was said.
+    let life = town(so, { n: from ?? 0 });
+    const days: string[][] = [];
+    for (let day = 0; day < 6; day++) {
+      const s = village((life = structuredClone(life)));
+      Object.assign(s.coat!, { is: 'hangs', beside: [] });
+      so(s);
+      life = worn({ ...life, ennui: 100 }, plain(s).slice(day % 2, (day % 2) + HOURS).map((p) => p.id));
+      const now = village(life);
+      days.push([0, 1, 2].flatMap((i) => overheard(now, i, () => 'a rule')).map((x) => bare(now, x)));
+      now.coat!.n += 1;
+    }
+    days.forEach((all, i) => {
+      expect(all.length).toBeGreaterThanOrEqual(HOURS);
+      const near = [...all, ...(days[i + 1] ?? [])];
+      expect(near.filter((x, k) => near.indexOf(x) !== k)).toEqual([]);
+    });
+  }
+});
+
+test('a day in the coat from before it was written down what is said can be gone on with', () => {
+  const life = town();
+  const s = village(life);
+  Object.assign(s.coat!, { is: 'on', beside: plain(s).slice(0, 1).map((p) => ({ who: p.id, told: 'temper' })) });
+  expect(overheard(s, 0, () => undefined).every((x) => x.length > 20)).toBe(true);
+  const next = village(does(life, 'beside', { who: `p${plain(s)[1]!.id}` }));
+  expect(overheard(next, 1, () => undefined).every((x) => x.length > 20)).toBe(true);
+});
