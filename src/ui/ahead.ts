@@ -4,17 +4,19 @@ import { lastNight } from '../core/evening.ts';
 import { OTHERS } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points } from './again.ts';
+import { asTrial, brokenBy, notes, sayBroken, sayPoints, sayTaken } from './bench.ts';
 import { sayThatNight } from './blame.ts';
 import { brief } from './brief.ts';
 import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { asks, leadFrom, type Lead } from './nobody.ts';
-import { asTold, hasSlept, justNow, knownOdds, moveOn, nightAhead, nightsSoFar, othersLike, purposeSoFar, sayHeldUp, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
+import { asTold, hasSlept, justNow, knownOdds, liveUndone, moveOn, nightAhead, nightsSoFar, othersLike, purposeSoFar, sayHeldUp, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
 import { helps, isApart, isCounted, isOfDays, listOf, nameSubject, subjectsOf, timesOf, AS_IT_IS, WITH, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
+import type { Broken } from './sleeper.ts';
 import { sayOtherwise } from './since.ts';
 import { inFrames, OPENED } from './frames.ts';
-import { doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, NOTHING, numberOf, sayInFull, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
+import { doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, NOTHING, numberOf, sayInFull, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way, type Worth } from './verdict.ts';
 import { heldAgainst, numberThan, sayThan, wayThan, type Between, type Than } from './than.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTry } from './tries.ts';
@@ -51,20 +53,30 @@ const often = (n: number): string => (n === 0 ? 'none' : String(n));
 /** What is read of a draft: its number, and the one sentence that answers whether it is better than what somebody has. The rest is for whoever presses for it. */
 export interface Answer extends Than {
   number: string;
+  way: -1 | 0 | 1;
   bad: boolean;
+  /** What the number is made of. */
+  by: number;
+  of: Pick<Between, 'odds' | 'wish'>;
 }
-/** Finds out what comes of a habit as it is written among `habits`, beside what somebody has now, which is `had` or no such habit, and says it: as soon as something is known, and again once it is known what is to be done. */
-export function* judgeWords(game: Game, session: Session, habits: readonly Habit[], it: Habit, had: Habit | undefined, tell: (v: Verdict, answer: Answer) => void): Generator<void, Verdict> {
+/** Lives the nights that say what comes of a habit as it is written among `habits`, beside what somebody has now, which is `had` or no such habit. */
+export function* weigh(game: Game, session: Session, habits: readonly Habit[], it: Habit, had: Habit | undefined): Generator<void, { worth: Worth; answer(v: Verdict): Answer }> {
   const { life } = session;
   const worth = yield* judgeOne(game, session, habits, it);
   const between = yield* heldAgainst(game, session, habits, it);
   const untried = worth.idle ? yield* sayUntried(game, session, nightAhead(session), { life: justNow(game, session), habits }, it) : '';
-  const say = (v: Verdict) => {
+  return { worth, answer: (v) => {
     // Of one of which nothing is left, and of so little harm that the list says nothing of it, nights come to the same.
     const [none, little] = [!!v.undone && v.undone.times === v.undone.n, v.odds.better < 0 && !doesHarm(v)];
     const b: Between = had ? between : none ? { odds: NOTHING, minded: [], tells: [] } : { ...between, odds: little ? NOTHING : v.odds, wish: v.wish && between.wish };
-    tell(v, { number: numberThan(game, b), bad: wayThan(b) < 0, ...sayThan(game, life, it, v, b, untried, !!had) });
-  };
+    const way = wayThan(b);
+    return { number: numberThan(game, b), way, bad: way < 0, by: b.wish ? b.wish.way * Math.abs(b.wish.by) : b.odds.by, of: b, ...sayThan(game, life, it, v, b, untried, !!had) };
+  } };
+}
+/** The same, said as soon as something is known, and again once it is known what is to be done. */
+export function* judgeWords(game: Game, session: Session, habits: readonly Habit[], it: Habit, had: Habit | undefined, tell: (v: Verdict, answer: Answer) => void): Generator<void, Verdict> {
+  const { worth, answer } = yield* weigh(game, session, habits, it, had);
+  const say = (v: Verdict) => tell(v, answer(v));
   if (doesHarm(worth)) say({ ...worth, word: undefined });
   const v = yield* judgeWhole(game, session, habits, it);
   say(v);
@@ -134,6 +146,8 @@ export interface Ahead {
   lead: HTMLElement;
   /** Tries a habit on the nights to come as it is written among `habits`, or shows what is known of it where nothing has been `changed`. `had` is what the player has of it. */
   live(it: Habit, habits: readonly Habit[], changed: boolean, had?: Habit): void;
+  /** Says this in the place of any night: they have it already, and there is nothing to find out. */
+  tells(el: HTMLElement): void;
   /** Whether it is known by now that it is called and never does anything, neither at night nor in the next minutes. */
   isVain(): boolean;
 }
@@ -144,10 +158,21 @@ export function ofWhen(session: Session): HTMLElement | false {
   return say !== '' && h('p', { class: 'of-when' }, say);
 }
 
-/** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. `go` begins another habit, for whoever is led to something else, and `put` puts another way to write this one on its cards. */
-export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => void, put?: (draft: HabitDraft) => void): Ahead {
+/** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. `go` begins another habit, for whoever is led to something else, and `put` puts another way to write this one on its cards, and `look` leads to a thing on a page. */
+export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => void, put?: (draft: HabitDraft) => void, look?: (p: string, what: string) => void): Ahead {
   const much = figure();
   const said = h('p', { role: 'status' });
+  /** What the number is made of, for whoever presses it. */
+  const made = h('p', { class: 'made-of', role: 'status', hidden: true });
+  const key = h('button', { class: 'points', 'aria-label': 'What this number is', 'aria-expanded': 'false', onclick: () => { made.hidden = !made.hidden; key.setAttribute('aria-expanded', String(!made.hidden)); } }, much.el);
+  const tellMade = (say = '') => { made.textContent = say; key.disabled = say === ''; if (say === '') { made.hidden = true; key.setAttribute('aria-expanded', 'false'); } };
+  tellMade();
+  /** What it takes from whom, and the way to that. */
+  const takes_ = h('p', { class: 'takes', role: 'status', hidden: true });
+  const tellTakes = (x?: ReturnType<typeof sayBroken>) => {
+    takes_.hidden = !x;
+    takes_.replaceChildren(...(x ? [quoted(x.say), ...(x.p && look ? [' ', h('button', { class: 'who-did', onclick: () => look(x.p!, x.what!) }, 'Go there')] : [])] : []));
+  };
   /** That there is no answer yet, and how far it is. Nobody has to hear each step of that. */
   const waits = h('span', { class: 'not-known', 'aria-live': 'off' });
   const when = h('div', {});
@@ -163,7 +188,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   const rest = h('p', { class: 'more' });
   /** Whether these words are warmer than the last that were tried, and the way back to the warmest. */
   const warmth = h('div', { class: 'warmth', role: 'status' });
-  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, brief(said, rest), warmth);
+  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, key, brief(said, rest), made, takes_, warmth);
   // Whatever stands over the cards while they are changed is short, so that a word and its number are in sight together. The rest stands below them.
   const others = h('div', { class: 'other-words' });
   const below = h('div', { class: 'ahead-below' }, soon, others, lead, when);
@@ -196,11 +221,13 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   /** What stands here is asked again by itself once it is another evening. */
   function looks(): void {
     if (!el.isConnected) watch = void clearInterval(watch);
-    else if (!document.hidden && ready && last && (moveOn(game, session) || tonight(game, session) !== asked)) live(last, true);
+    // Whoever goes through a list tries all of its words on one evening.
+    else if (!document.hidden && !document.querySelector('dialog.finder') && ready && last && (moveOn(game, session) || tonight(game, session) !== asked)) live(last, true);
   }
   /** `again`: the same words are asked of another evening, and what was said of them stands until that is known. */
   function live([it, habits, changed, had]: Parameters<Ahead['live']>, again = false) {
     const mine = ++turn;
+    el.classList.remove('theirs');
     last = [it, habits, changed, had];
     const alive = () => mine === turn && el.isConnected;
     const say = (number: string, bad: boolean, how: How, ...all: (string | false | undefined)[]) => {
@@ -216,6 +243,8 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       vain = false;
       tellMore();
       soon.textContent = '';
+      tellMade();
+      tellTakes();
       if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
       if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
       others.replaceChildren();
@@ -249,6 +278,15 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       const next = yield* soonOf(game, session, habits, it.id);
       soon.textContent = quoted(saySoon(next));
       soon.classList.toggle('none', next.length === 0);
+      // What the habit that they have breaks off is what other words are held against: that is the evening as it is.
+      if (changed && had?.on) yield* liveUndone(game, nightAhead(session), was);
+      const breaks = (): Broken | undefined => {
+        const mine = brokenBy(game, session, habits, it.id);
+        tellTakes(sayBroken(next, mine, changed && had?.on ? brokenBy(game, session, was.habits, had.id) ?? null : undefined));
+        // The minutes to come are told once.
+        if (next.some((x) => x.breaks)) soon.textContent = '';
+        return mine;
+      };
       if (!changed) {
         const found = yield* judgeWhole(game, session, habits, it, (worth) => { if (!old && verdictOf(game, session, it)?.word === undefined) tell(worth, sayVerdict(game, life, it, worth)); });
         // The word is the one that the list has for it, where it has one.
@@ -256,7 +294,10 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         const v = known?.word ? { ...found, ...known } : found;
         const [main, more] = sayInFull(game, life, it, v, 2);
         tell(v, main);
+        tellMade(side(game, v) === 0 ? '' : sayPoints(game, v.odds, v.wish));
         tellMore(more);
+        yield* liveUndone(game, nightAhead(session), now);
+        breaks();
         const since = yield* sayOtherwise(game, session, it, { ...v.odds, wish: v.wish });
         const that = sayThatNight(game, session, bookOf(session)?.proofs, it);
         if (since || that) tell(v, main, since, that);
@@ -271,6 +312,9 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         hooked = hooks && !a.bad && a.number !== '';
         // Whatever is only there the first few times stands after the answer.
         say(a.number, a.bad, undefined, a.say, first && FOUND, hooked && HOOK);
+        tellMade(a.number === '' ? '' : sayPoints(game, a.of.odds, a.of.wish));
+        // What it takes from whom is known by the same nights, and stands there with the first answer.
+        notes(game, session, it, { ...asTrial(a, v.idle), takes: sayTaken(breaks()) });
         tellMore(known);
         // What nothing calls is neither.
         if (!warmed && !v.idle) warms(it, habits, had);
@@ -294,7 +338,17 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       }
     })(), alive, OPENED, { each: (_, over) => { ready ||= over; if (waits.isConnected && !again) reword(waits, waiting()); } });
   }
-  return { el, lead: below, live: (...all) => live(all), isVain: () => vain };
+  return { el, lead: below, live: (...all) => live(all), isVain: () => vain, tells: (x) => {
+    turn += 1;
+    [last, vain, ready] = [undefined, false, true];
+    el.classList.add('theirs');
+    waits.remove();
+    much.draw('');
+    tellMade();
+    tellTakes();
+    rest.textContent = '';
+    for (const y of [soon, others, warmth, lead, when]) y.replaceChildren();
+    delete lead.dataset.say;
+    said.replaceChildren(x);
+  } };
 }
-/** What the numbers are of. It is said once, at the foot of the page of habits. */
-export const SCALE = 'Better by 100: a whole place at its best, and not at its worst.';

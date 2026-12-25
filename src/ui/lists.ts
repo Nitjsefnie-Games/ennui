@@ -9,6 +9,8 @@ export type Choice = readonly [value: string, say: string, met?: number, more?: 
 export interface Bearing {
   /** The place it does something in. */
   own: string;
+  /** Those of its other cards, and of whatever has stood on them: a cause that belongs to another page is still at hand once the deed is chosen. */
+  also?: ReadonlySet<string>;
   /** All places, as they stand at the top of the page. */
   places: readonly string[];
   name(place: string): string;
@@ -29,7 +31,7 @@ const lookedUp = (say: string) => say.replace(/^(the|an?) /i, '');
  * the other places from the top of the page, and at the end what can be so of nobody just now. Within each it goes by the alphabet, and none has another place because it is new.
  */
 export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): Shelf<T>[] {
-  const rank = (p: string) => (to.places.includes(p) ? to.places.indexOf(p) : to.places.length);
+  const rank = (p: string) => (to.also?.has(p) ? -1 : to.places.includes(p) ? to.places.indexOf(p) : to.places.length);
   const places = [...new Set(all.map(([v]) => placeIn(v)))].filter((p) => p !== to.own).sort((a, b) => rank(a) - rank(b));
   const groupOf = ([v]: T) => (to.nobody?.(v) ? 'nobody' : to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : placeIn(v));
   return ([['about', ABOUT], [to.own, to.name(to.own)], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
@@ -38,8 +40,9 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): Shelf
 }
 
 /** What of such a list is near to whoever writes: what the habit is about, and the rest of its place. With none of that it is all of it. */
-export function nearOf<T extends Choice>(all: readonly Shelf<T>[], to: Pick<Bearing, 'own' | 'name'>): readonly Shelf<T>[] {
-  const near = all.filter(({ label }) => label === ABOUT || label === to.name(to.own));
+export function nearOf<T extends Choice>(all: readonly Shelf<T>[], to: Pick<Bearing, 'own' | 'also' | 'name'>): readonly Shelf<T>[] {
+  const names = [ABOUT, ...[to.own, ...(to.also ?? [])].map((p) => to.name(p))];
+  const near = all.filter(({ label }) => names.includes(label));
   return near.length > 0 ? near : all;
 }
 

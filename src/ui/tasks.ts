@@ -20,10 +20,11 @@ import type { Session } from './session.ts';
 import type { Asked as Asks } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
+import type { Trial, Wanted as Tryable } from './bench.ts';
 import { aboutOf, goodOf, inTheWay, isAskedStill, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
-import { nameOfTry, sayNearer, sayTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
+import { farOf, nameOfTry, sayNearer, sayTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
 import { capital, listed, nameIn, sentencesOf } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
@@ -270,13 +271,16 @@ export class Nights {
     const more = h('p', { class: 'came-of-it more', role: 'status', hidden: true });
     const el = h('div', { class: `nights-asked${short ? ' brief' : ''}` },
       h('table', {}, caption, h('tbody', {}, ...rows)), !short && answer, brief(said, more));
-    let turn = 0;
+    let [turn, shown] = [0, ''];
     return { el, answer, looks, live: (slate, then, old, id) => {
       const mine = ++turn;
       tellOf = () => {};
       const { life } = session;
       const [habits, had] = [withSlate(life.habits, slate, life.now), old && withSlate(life.habits, old, life.now)];
-      for (const row of cells) for (const cell of row) cell.el.className = 'waits';
+      // No number of other cards stands there as if it were of these.
+      const others = JSON.stringify([slate.drafts.map(({ id: of, when, ifs, dos }) => [of, when, ifs, dos]), slate.struck]);
+      for (const row of cells) for (const cell of row) { cell.el.className = 'waits'; if (others !== shown) { cell.say.textContent = '…'; cell.key.disabled = true; cell.key.removeAttribute('aria-label'); } }
+      shown = others;
       // What was said of other cards is no answer to these.
       const says = (say: string) => { if (short) said.textContent = say; else { said.textContent = ''; if (!this.#isDone) answer.textContent = say; } };
       const far = (n: number) => says(`No answer yet. ${n} of the four nights ${n === 1 ? 'has' : 'have'} been tried.`);
@@ -907,7 +911,7 @@ export class Nights {
    * The same four nights over the cards of a habit on the slate, as the `at`th there, for as long as somebody is seeing to it. Over any other habit they are a line that opens, whatever it is about, and the page says of that habit what it always does:
    * all that there is to the night stands where the night is.
    */
-  over(id: number | undefined, at?: number): { el: HTMLElement; live(habits: readonly Habit[]): void } | undefined {
+  over(id: number | undefined, at?: number): { el: HTMLElement; live(habits: readonly Habit[]): void; tries(habits: readonly Habit[]): ReturnType<Tryable> } | undefined {
     const task = this.#task;
     const { game } = this.#to;
     const { pastimes } = game;
@@ -959,9 +963,8 @@ export class Nights {
     el.classList.toggle('aside', aside);
     el.append(...(aside ? [line] : [name, before, beside, table.el, homely]));
     draw();
-    let turn = 0;
-    const live = (habits: readonly Habit[]) => {
-      last = habits;
+    /** The slate as it is, and with this habit on it, if anybody has said yet when it does anything. */
+    const onSlate = (habits: readonly Habit[]) => {
       const { life } = this.#to.session;
       const it = id ?? life.nextHabit;
       // Whoever changes the habit itself sees what comes of that, and not of what stands for it on the slate.
@@ -969,6 +972,29 @@ export class Nights {
       const was: Slate = aside && this.#slate.drafts.some((x) => x.id !== undefined && x.id === it) ? { ...others, drafts: this.#slate.drafts.filter((x) => x.id !== it) } : this.#slate;
       // Nobody has said yet what it does, or when: then it is said how nights stand without it.
       const mine = habits.find((x) => x.id === it && x.when.key !== '');
+      return { life, it, was, mine, now: mine && slateWith(was, life.habits, at, mine) };
+    };
+    /** What a wording that is only looked at in a list comes to on the same nights. Whoever has that night folded up is at work on something else. */
+    const trials = new Map<string, Trial>();
+    const tries_ = (habits: readonly Habit[]) => {
+      const { life, now } = onSlate(habits);
+      if (!now || (aside && !open)) return undefined;
+      const with_ = withSlate(life.habits, now, life.now);
+      const key = `${this.#benchNow().key} ${livedWith(with_)}`;
+      return { known: trials.get(key), ask: function* (this: Nights): Generator<void, Trial> {
+        const all = yield* this.#nights(with_, () => {});
+        const needs = needsOf(pastimes, task);
+        const missed = needs.flatMap((x, i) => (all.every(({ came }) => came[i]!.ok) ? [] : [`${capital(aboutOf(x))}: ${all.map(({ came }) => sayCame(x, came[i]!)).join(', ')}.`]));
+        const good = goodOf(all);
+        const trial: Trial = { number: `${good}/${all.length}`, way: good === all.length ? 1 : good === 0 ? -1 : 0, by: good * 1000 - farOf(all.map((x) => x.came), needs), say: [`${sayDo(all)}.`, ...missed].join(' ') };
+        trials.set(key, trial);
+        return trial;
+      }.bind(this) };
+    };
+    let turn = 0;
+    const live = (habits: readonly Habit[]) => {
+      last = habits;
+      const { life, it, was, mine, now } = onSlate(habits);
       const mine_ = ++turn;
       if (aside) {
         line.setAttribute('aria-expanded', String(open));
@@ -988,14 +1014,14 @@ export class Nights {
         }
       }
       tellBeside(was, at ?? was.drafts.findIndex((x) => x.id === it));
-      if (!mine) return table.live(was, draw);
-      const now = slateWith(was, life.habits, at, mine);
+      // Of one that stands on the slate already in other words nothing is said until these are whole.
+      if (!mine || !now) return table.live(at === undefined ? was : { ...was, drafts: was.drafts.toSpliced(at, 1) }, draw);
       const place = at ?? (now.drafts.length > was.drafts.length ? was.drafts.length : -1);
       table.live(now, draw, was, place < 0 ? it : SLATE + place);
       const [before_, after] = [was, now].map((x) => withSlate(life.habits, x, life.now)) as [Habit[], Habit[]];
       if (!aside) tellHome(before_, after, now.drafts.length > was.drafts.length && !life.habits.some((x) => x.id === mine.id), () => mine_ === turn && el.isConnected);
     };
-    return { el, live };
+    return { el, live, tries: tries_ };
   }
 
   /** What one takes that is nobody's yet, and what is in the way of it. */

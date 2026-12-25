@@ -32,6 +32,11 @@ test('what is near is what it is about and its own place, and all of it where th
   const others = inOrder(words.filter(([v]) => !v.startsWith('b.') && v !== 'c.draught'), to);
   expect(nearOf(others, to)).toEqual(others);
 });
+test('the pages of its other cards are near as well, and come right after its own', () => {
+  const all = { ...to, also: new Set(['b', 'c']) };
+  expect(inOrder(words, all).map((g) => g.label)).toEqual(['What this is about', 'B', 'C', 'A', 'MIND']);
+  expect(nearOf(inOrder(words, all), all).map((g) => g.label)).toEqual(['What this is about', 'B', 'C']);
+});
 test('nothing is lost or said twice', () => {
   expect(inOrder(words, to).flatMap((g) => g.of).sort()).toEqual([...words].sort());
 });

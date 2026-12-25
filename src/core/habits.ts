@@ -403,6 +403,10 @@ function coincidence(p: Pastime, about: readonly string[], samples: readonly Sam
   return best;
 }
 
+/** Whether something is still to be chosen on one of its cards. */
+export const hasGap = (life: Life, pastimes: ReadonlyMap<string, Pastime>, { ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>): boolean =>
+  ifs.some((c) => c.v === '' && !pastimes.get(c.p)?.senses[c.key]?.options?.(life.pastimes[c.p]?.s).some((o) => o.value === '')) || dos.some((c) => Object.values(c.args).includes(''));
+
 /** Why a habit cannot be written as it stands, or undefined when it can. Whoever asks about many at once counts the cards that are held only once. */
 export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft, held = cardsHeld(life)): string | undefined {
   let old: Habit | undefined;
@@ -420,8 +424,7 @@ export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draf
   if (!met('signal', draft.when)) return 'You have not met that yet.';
   if (!draft.ifs.every((c) => met('sense', c)) || !draft.dos.every((c) => met('deed', c)))
     return 'You have not met that yet.';
-  if (draft.ifs.some((c) => c.v === '' && !pastimes.get(c.p)?.senses[c.key]?.options?.(life.pastimes[c.p]?.s).some((o) => o.value === ''))
-    || draft.dos.some((c) => Object.values(c.args).includes(''))) return 'There is a gap on one of the cards.';
+  if (hasGap(life, pastimes, draft)) return 'There is a gap on one of the cards.';
   if (draft.dos.some((c: DoCard) => pastimes.get(c.p)?.deeds[c.key]?.handOnly)) return 'Only a hand can do that.';
   if (old?.nature) return 'You no longer notice doing it. Break the habit first.';
   const others = held - (old?.on ? roomFor(life, old) : 0);

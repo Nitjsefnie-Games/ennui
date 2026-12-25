@@ -5,6 +5,7 @@ import { OTHERS, SURE, type Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { lentTonight, withSlate } from '../twists/tasks.ts';
 import { points, sayChangesShort } from './again.ts';
+import { sayPoints } from './bench.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
@@ -227,7 +228,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const clear = promisedIn(others, more, first, wished && asClear(game, wished));
     // What is wanted is asked of more nights than all else: where the others have found it clear, nobody is told in the same breath that it is not.
     const isTold = !wished && !!session.wish && [...(first ? [first] : []), ...others.map((x) => ({ of: [x.of ?? ''] })), ...(more ? [more] : [])].some(({ of = [] }) => countedBy(subjectOf(session.wish!)).some((x) => of.includes(x)));
-    all.textContent = [!isTold && sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way)].filter(Boolean).join(' ');
+    all.textContent = [!isTold && sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way), odds.better !== 0 && sayPoints(game, odds)].filter(Boolean).join(' ');
     const say = sayPromiseShort(n, odds, clearOf(others, more, first, way), !isTold && session.wish ? (wished ? { say: sayMuch(game, wished), way: wished.way } : { say: sayWanted(game, subjectOf(session.wish)), way: 0 }) : undefined);
     const said = { ...promiseOf(session, odds), ...(clear && { clear }), say };
     inFull.set(said, all.textContent);
