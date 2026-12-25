@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
-import { withChances } from '../src/core/odds.ts';
+import { OTHERS, withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import { shortBy } from '../src/core/tasks.ts';
 import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
@@ -13,7 +13,7 @@ import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
-import { atHome, owedTo, sayHome } from '../src/ui/home.ts';
+import { atHome, lackingIn, owedTo, sayHome } from '../src/ui/home.ts';
 import { isOfUse, Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { Watch } from '../src/ui/watched.ts';
@@ -193,6 +193,7 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
   const frames: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
   vi.stubGlobal('document', { createElement: (tag: string) => new Part(tag) });
+  for (const name of ['MutationObserver', 'ResizeObserver']) vi.stubGlobal(name, class { observe() {} });
   // The player's own slates, one after the other: on some of them stands the hand that waits for another draught.
   const root = new Part('main');
   root.root = true;
@@ -210,7 +211,7 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
     while (frames.length > 0) frames.shift()!();
     expect(root.textContent).toContain('is there for that');
     expect(root.textContent).toMatch(/Who else changes what these go by|No other habit changes/);
-    expect(root.textContent).toMatch(/does something \d+ times a night/);
+    expect(root.textContent).toMatch(/“ *.+” +\d+ times a night/);
   }
   expect(tasksOf(page.life)!.now!.vain).toBeUndefined();
   // Whoever has followed it and had worse nights for it is not given it again, also once that try is forgotten.
@@ -223,28 +224,48 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
   expect(look()).not.toContain('is there for that');
 });
 
-test('whoever works at those nights of tonight that were none has just those before them', () => {
+/** The sheet of a night that is asked for, drawn to its end each time. */
+function sheetOf(life: Life) {
   const frames: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
   vi.stubGlobal('document', { createElement: (tag: string) => new Part(tag) });
+  for (const name of ['MutationObserver', 'ResizeObserver']) vi.stubGlobal(name, class { observe() {} });
   const root = new Part('main');
   root.root = true;
-  // It is lent, and would do on none of the nights of tonight by now.
-  const life = withTasks(evening(as(everybody)), { slate: { drafts: [candle('draught', 'shield')], struck: [903], lent: true } });
   const page = pageOf(life);
-  const sheet = new Nights({ game, session: page, shown: () => 'ember', open: (_: string, body: unknown) => root.replaceChildren(body as Part), where: () => ({ at: 0 }), putBack() {}, close() {}, describe: () => '', deed: () => true, edit() {}, done() {} } as unknown as ConstructorParameters<typeof Nights>[0]);
-  const draw = () => { while (frames.length > 0) frames.shift()!(); };
-  const matches = () => root.all('td').slice(0, 4).map((x) => Number.parseInt(x.textContent, 10));
-  sheet.show();
-  draw();
-  const before = matches();
-  root.all('button').find((x) => x.textContent.startsWith('Work at those'))!.hears.click!();
-  draw();
+  const deed = (key: string, args: Record<string, string> = {}) => { const old = page.life; page.life = game.step(old, { do: 'deed', p: TASKS, key, args }); return page.life !== old; };
+  const sheet = new Nights({ game, session: page, shown: () => 'ember', open: (_: string, body: unknown) => root.replaceChildren(body as Part), where: () => ({ at: 0 }), putBack() {}, close() {}, describe: () => '', deed, edit() {}, done() {} } as unknown as ConstructorParameters<typeof Nights>[0]);
+  return {
+    page,
+    look: () => { sheet.show(); while (frames.length > 0) frames.shift()!(); return root.textContent.replace(/\s+/g, ' '); },
+    matches: () => root.all('td').slice(0, 4).map((x) => Number.parseInt(x.textContent, 10)),
+  };
+}
+const [CAREFUL, SAME] = [{ drafts: [candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })], struck: [903] }, { drafts: [candle('draught', 'shield')], struck: [903] }];
+test('there is one answer to whether it will do tonight, and the four nights above it are among those that it is about', () => {
+  // It is lent, and would do on none of the nights of tonight by now.
+  const life = withTasks(evening(as(everybody)), { slate: { ...SAME, lent: true } });
+  const { look, matches } = sheetOf(life);
+  const said = look();
   const eve = leaving(game, life, 'ember');
-  const tonight = [5, 6, 7, 8].map((i) => whole(tryNight(game, withChances(eve, i), withSlate(life.habits, tasksOf(life)!.slate, life.now), NIGHT)).came[0]!);
+  const tonight = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => whole(tryNight(game, withChances(eve, OTHERS + i), withSlate(life.habits, SAME, life.now), NIGHT)).came[0]!);
   expect(tonight.every((x) => !x.ok)).toBe(true);
-  expect(matches()).toEqual(tonight.map((x) => x.n));
-  expect(matches()).not.toEqual(before);
+  expect(said.match(/\d of \d nights would do/g)).toEqual(['0 of 8 nights would do']);
+  expect(matches()).toEqual(tonight.slice(0, 4).map((x) => x.n));
+  // Before anything is lent the four are all that there is to go by.
+  expect(sheetOf(withTasks(life, { slate: SAME })).look().match(/\d of \d nights would do/g)).toEqual(['0 of 4 nights would do']);
+});
+test('whoever comes back to the sheet reads which try is on, how it stands, and what has become of it since they read that last', () => {
+  const life = evening(as(everybody));
+  const { page, look } = sheetOf(withTasks(life, { slate: CAREFUL }));
+  const first = look();
+  expect(first).toMatch(/Try 1\. With “.+” .*Tonight: [78] of 8 nights would do\./);
+  expect(first).not.toContain(' ago it was ');
+  expect(tasksOf(page.life)!.slate).toMatchObject({ lent: true, no: 1 });
+  // The same once more is no news.
+  expect(look()).not.toContain(' ago it was ');
+  page.life = { ...page.life, now: page.life.now + 120, habits: page.life.habits.map((x) => (x.id === 902 ? { ...x, on: false } : x)) };
+  expect(look()).toMatch(/Try 1\. .*Tonight: \d of 8 nights would do\. .*2 minutes ago it was [78] of 8: “.+” rests since\./);
 });
 
 test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
@@ -259,6 +280,19 @@ test('what a night costs at home is said before somebody agrees to it, with whos
   expect(sayHome(game, cost)).toMatch(/^At home it costs this: .+ without it.*\.$/);
   expect(whole(owedTo(game, page, NIGHT, { drafts: [], struck: [951, 950] }, cost))).toEqual({ id: 950 });
   expect(sayHome(game, without(951))).toBe('At home it costs nothing.');
+});
+test('what will be missing at home is said in the words of the place, for how long, and only where that comes of the slate', () => {
+  const nights = (...n: number[]) => n.map((x) => ({ lacked: new Map(x > 0 ? [['hamlet.wood', { n: x, say: 'There is no wood.' }]] : []), looks: 480 }) as unknown as Tried);
+  const lacking = lackingIn(nights(0, 0, 24, 0), nights(96, 48, 96, 48));
+  expect(lacking).toEqual([{ say: 'There is no wood.', now: 15, was: 1 }]);
+  const none = { odds: { better: 0, by: 0, changes: [] }, lost: [{ say: 'fewer places in use', good: false }] } as const;
+  expect(sayHome(game, none, undefined, lacking)).toBe('At home: “There is no wood.” So it will be for 15 of a hundred hours, and for 1 without it.');
+  expect(lackingIn(nights(96, 48, 96, 48), nights(96, 48, 96, 48))).toEqual([]);
+  expect(lackingIn(nights(0, 0, 0, 0), nights(96, 96, 0, 0))).toEqual([]);
+  // Any night that is tried knows it.
+  const { lacked, looks } = whole(tryNight(game, evening([]), [], NIGHT));
+  expect(looks).toBe(NIGHT / 60);
+  expect([...lacked.values()].every((x) => x.n > 0 && x.n <= looks && x.say.endsWith('.'))).toBe(true);
 });
 test('what was left is of use where something is counted or goes by turns, and nowhere else', () => {
   const of = (p: string, key: string, d: Record<string, string | number>) => { const needs = specOf(game.pastimes, { p, key })!.needs(d); return (['chalk', 'egg'] as const).filter((x) => isOfUse(x, needs)); };
@@ -305,7 +339,7 @@ test('whoever suggests a habit that spoils the night somebody works at says so, 
 test('what somebody was told of tonight is taken back once a habit is another one, on the same nights and with the reason', () => {
   const all = (...good: boolean[]) => good.map((ok) => ({ came: night(ok ? 9 : 14) }) as unknown as Tried);
   expect(sayTakenBack('a night on twelve matches', needs, all(true, true, true, true), all(true, false, false, true), '“Strike a match” rests since'))
-    .toBe('A night on twelve matches: that was to be four of four nights. “Strike a match” rests since, and it is two of the same four now. Matches, twelve at most: 14.');
+    .toBe('A night on twelve matches, tonight: 2 of 4 nights would do, and not 4: “Strike a match” rests since. Matches, twelve at most: 14.');
   const frames: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
   const habits = as(everybody.with(3, candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })));
@@ -317,7 +351,7 @@ test('what somebody was told of tonight is taken back once a habit is another on
   look();
   page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });
   look();
-  expect(page_.news).toMatch(/and tonight\?/);
+  expect(page_.news).toMatch(/, tonight: \d of 8 nights would do/);
   page_.told();
   page.life = { ...page.life, habits: page.life.habits.map((x) => (x.id === 902 ? { ...x, on: false } : x)) };
   look();
@@ -347,7 +381,7 @@ test('where the four nights still do and tonight has become another matter, it i
   page.life = { ...page.life, habits: [...page.life.habits, fresh(snips, 961, 0)] };
   look();
   look();
-  expect(page_.news).toMatch(/that was to be .+ of eight nights\. “.+” is there as well since, and it is .+ of the same eight now\. Matches, twelve at most: \d+/);
+  expect(page_.news).toMatch(/, tonight: \d of 8 nights would do, and not \d: “.+” is there as well since\. Matches, twelve at most: \d+/);
   page_.told();
   look();
   expect(page_.news).toBe('');
@@ -398,7 +432,7 @@ test('an attempt of long ago that would do it tonight is named in the evening, o
     if (first) expect(byWorth(tasksOf(page.life)!.tries, needs)[0]).toMatchObject({ no: 3, ok: true });
     return [first, look()];
   };
-  expect(told([does, fails], 300)).toEqual(['A night on twelve matches: number 3 of those that you have tried, with the better hand, would do it tonight, on each of eight nights.', '']);
+  expect(told([does, fails], 300)).toEqual(['A night on twelve matches: try 3 would do tonight, on 8 of 8 nights.', '']);
   expect(told([fails], 300)).toEqual(['', '']);
   // In the first minutes there is a morning to be read, and what did it this evening they know.
   expect(told([does], 60)).toEqual(['', '']);
@@ -418,6 +452,6 @@ test('where the slate that is lent would not do on every one of eight nights, an
     look();
     return look();
   };
-  expect(lent({ drafts: [candle('draught', 'shield')], struck: [903], lent: true })).toMatch(/and tonight\? .+ Number 3 of those that you have tried, with the better hand, would do it tonight, on (each|seven) of eight nights\.$/);
-  expect(lent({ drafts: does.drafts, struck: does.struck, lent: true })).not.toContain('Number 3');
+  expect(lent({ drafts: [candle('draught', 'shield')], struck: [903], lent: true })).toMatch(/, tonight: \d of 8 nights would do\. .+ Try 3 would do tonight, on [78] of 8 nights\.$/);
+  expect(lent({ drafts: does.drafts, struck: does.struck, lent: true })).not.toContain('Try 3');
 });

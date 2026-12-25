@@ -3,7 +3,7 @@ import { titleOf } from '../core/habits.ts';
 import { shortBy } from '../core/tasks.ts';
 import { OPS } from '../core/habits.ts';
 import type { DoCard, Habit, HabitDraft, IfCard, Life, Need, WhenCard } from '../core/types.ts';
-import { byWorth, doesIt, isBare, isSlate, LAST, SLATE, triedOf, withSlate, type Slate, type Try } from '../twists/tasks.ts';
+import { byWorth, doesIt, isBare, LAST, SLATE, triedOf, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { aboutOf, sayCame } from './trial.ts';
@@ -31,6 +31,8 @@ const NAMELESS = 'The same in another order';
 /** What is another word on a card of the same kind, and what stood there before, with nothing of what both of them say. Nothing where they are not about the same. */
 function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: WhenCard | IfCard | DoCard): string | undefined {
   if (was.p !== now.p || was.key !== now.key) return undefined;
+  // Of the same word it is enough to say that it is so now, or is not.
+  if ('op' in was && 'op' in now && was.v === now.v && [was.op, now.op].every((x) => x === 'is' || x === 'isNot')) return `${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}`;
   if ('op' in was && 'op' in now) return `${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}, and not ${was.op === now.op ? '' : `${OPS[was.op].replace(/^is /, '')} `}${sayValue(game, was)}`;
   if (!('args' in was && 'args' in now)) return undefined;
   const slots = Object.keys(now.args).filter((x) => now.args[x] !== was.args[x]);
@@ -75,11 +77,11 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
   return capital([...all.slice(0, NAMED), ...(all.length > NAMED ? [`and ${all.length - NAMED} more`] : [])].join(', '));
 }
 
-/** The best of them, and then the last few, the latest first. All others stand behind them. */
-export function shownOf(tries: readonly Try[], needs: readonly Need[]): { best: Try | undefined; last: Try[]; others: Try[] } {
+/** The best of them, and then the last few, the latest first. All others stand behind them. `but` stands somewhere else already. */
+export function shownOf(tries: readonly Try[], needs: readonly Need[], but?: Try): { best: Try | undefined; last: Try[]; others: Try[] } {
   const [best, ...rest] = byWorth(tries, needs);
-  const last = tries.filter((x) => x !== best).slice(-LAST).reverse();
-  return { best, last, others: rest.filter((x) => !last.includes(x)) };
+  const last = tries.filter((x) => x !== best && x !== but).slice(-LAST).reverse();
+  return { best: best === but ? undefined : best, last, others: rest.filter((x) => x !== but && !last.includes(x)) };
 }
 /** Those lines of numbers in which any of them was not what is wanted. What all of them had is nothing to tell them apart by. */
 const tellsApart = (tries: readonly Try[], needs: readonly Need[]): number[] => { const some = needs.flatMap((_, i) => (tries.some((x) => x.came.some((came) => !came[i]?.ok)) ? [i] : [])); return some.length > 0 ? some : needs[0] ? [0] : []; };
@@ -106,16 +108,18 @@ export function sayNearer(step: number, began: Try['came'], came: Try['came'], n
   return `${NEARER[step - 1]} ${capital(aboutOf(needs[i]!))}: ${row(came)}, and ${row(began)} at first.`;
 }
 
-/** A list of them, for the sheet and for whoever has the cards of one before them. `now` is what is on the slate, and `isOld` says of one that its numbers are of other nights than those that are tried now. */
-export function triesList(tries: readonly Try[], needs: readonly Need[], now: Some, isOld: (x: Try) => boolean, back: (at: number) => void, began?: Try['came']): HTMLElement {
+/** What one of them is called, everywhere. */
+export const nameOfTry = ({ no, say }: Pick<Try, 'no' | 'say'>): [no: string, say: string] => [`Try ${no}.`, say || NAMELESS];
+/** A list of them, for the sheet and for whoever has the cards of one before them. `now` is what is on the slate, which has a line of its own above the numbers on the `sheet`, and `isOld` says of one that its numbers are of other nights than those that are tried now. `tonight` is what is known of tonight with one of them. */
+export function triesList(tries: readonly Try[], needs: readonly Need[], now: Try | undefined, isOld: (x: Try) => boolean, back: (at: number) => void, began: Try['came'] | undefined, sheet: boolean, tonight: (x: Try) => string): HTMLElement {
   const lines = tellsApart(tries, needs);
-  const { best, last, others } = shownOf(tries, needs);
+  const { best, last, others } = shownOf(tries, needs, sheet ? now : undefined);
   const numbers = (all: Try['came']) => h('span', { class: 'numbers' }, ...lines.flatMap((i) => all.map((came) => h('i', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(needs[i]!, came[i]!)))));
   const row = (x: Try, name = '') => {
-    const on = isSlate(x, now);
+    const on = x === now;
     const say = lines.map((i) => `${needs[i]!.say}: ${x.came.map((came) => sayCame(needs[i]!, came[i]!)).join(', ')}`).join('; ');
-    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name} `}number ${x.no}, ${x.say || NAMELESS}. ${say}`, onclick: () => back(tries.indexOf(x)) },
-      h('span', { class: 'what' }, h('b', {}, `${name && `${name} `}${x.no}. `), x.say || NAMELESS, on && h('small', {}, ' on the slate now')),
+    return h('button', { class: `try${on ? ' on' : ''}${isOld(x) ? ' old' : ''}`, disabled: on, 'aria-label': `${on ? 'On the slate now' : 'Have it back'}: ${name && `${name} `}try ${x.no}, ${x.say || NAMELESS}. ${say}`, onclick: () => back(tries.indexOf(x)) },
+      h('span', { class: 'what' }, h('b', {}, `${name && `${name} `}${x.no}. `), x.say || NAMELESS, on ? h('small', {}, ' on the slate now') : tonight(x) !== '' && h('small', {}, ` ${tonight(x)}`)),
       numbers(x.came));
   };
   return h('div', { class: 'tries' }, best && row(best, doesIt(best) ? 'It did:' : best.ok ? 'It did on other nights:' : 'Best:'), ...last.map((x) => row(x)),

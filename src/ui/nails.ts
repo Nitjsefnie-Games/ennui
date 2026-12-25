@@ -10,8 +10,8 @@ const spelt = (n: number): string => COUNT[n] ?? String(n);
 export function nails(game: Game, life: Life): HTMLElement {
   const { all, had } = nightsThere(life, game.pastimes);
   const left = [...game.pastimes.values()].flatMap((p) => staysIn(life, game.pastimes, p.id));
-  const say = had === 0 ? `By the door there are ${all} nails in the wall, in a row, and nothing hangs on them yet. Somebody down there must have thought of something.`
-    : had < all ? `By the door there are ${all} nails in the wall, and something hangs on ${spelt(had)} of them, one for each night that they have had. Nobody says what the others are for.`
+  const say = had === 0 ? `${all} nails by the door, one for each night that they might have. Nothing hangs there yet.`
+    : had < all ? `${all} nails by the door, one for each night that they might have. Something hangs on ${spelt(had)}.`
     : `By the door there are ${all} nails in the wall, and something hangs on each of them. Somebody has been seen down there with a hammer.`;
   return h('section', { class: 'nails' },
     h('div', { class: 'row-of-them', 'aria-hidden': 'true' }, ...Array.from({ length: all }, (_, i) => h('i', { class: i < had && 'hangs' }))),
