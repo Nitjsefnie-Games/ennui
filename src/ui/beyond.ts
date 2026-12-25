@@ -67,17 +67,28 @@ export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = it
 const ACROSS = [0.12, 0.3, 0.5, 0.7, 0.88];
 /** A key is as whole as a row is, and a card that is higher than this goes on below like the sheet itself. */
 const KEY = 90;
-/** What stays at the foot of a sheet lies over whatever goes on below it. A row that it would cut in two is not seen before all of it is. Gives back what to call with each body that the sheet gets. */
+/** The rows and keys that the edge of what `stays` in sight cuts through, which is at `y`: whatever shows lies on the side that `way` points to. */
+function cutAt(sheet: HTMLElement, stays: HTMLElement, y: number, way: 1 | -1): DOMRect[] {
+  const { left, width } = stays.getBoundingClientRect();
+  const there = new Set(ACROSS.flatMap((x) => [2, 9].map((by) => document.elementFromPoint(left + width * x, y + way * by))).filter((x) => x && x !== sheet && sheet.contains(x) && !stays.contains(x)) as Element[]);
+  const keys = [...there].flatMap((x) => x.closest('button, .in-full, input, canvas') ?? []);
+  const lines = [...there].filter((x) => [...x.childNodes].some((z) => z.nodeType === 3)).flatMap(rowsOf);
+  const beyond = way < 0 ? EDGE : -EDGE;
+  return [...keys, ...lines].map((x) => x.getBoundingClientRect()).filter((x) => x.height < KEY && x.top < Math.min(y, y + beyond) && x.bottom > Math.max(y, y + beyond));
+}
+/** What stays at the foot of a sheet lies over whatever goes on below it, and the numbers of the nights at its head over what goes on above. A row that either would cut in two is not seen before all of it is. Gives back what to call with each body that the sheet gets. */
 export function wholeRows(sheet: HTMLElement): (body: HTMLElement) => void {
+  const uncut = (of: HTMLElement, all: readonly number[]) => of.style.setProperty('--uncut', `${Math.ceil(Math.max(0, ...all))}px`);
   const look = () => {
-    const foot = sheet.querySelector<HTMLElement>('.at-foot:not(:empty), .foot');
-    if (!foot) return;
-    const { top, left, width } = foot.getBoundingClientRect();
-    const there = new Set(ACROSS.flatMap((x) => [2, 9].map((y) => document.elementFromPoint(left + width * x, top - y))).filter((x) => x && x !== sheet && sheet.contains(x) && !foot.contains(x)) as Element[]);
-    const keys = [...there].flatMap((x) => x.closest('button, .in-full, input, canvas') ?? []);
-    const lines = [...there].filter((x) => [...x.childNodes].some((y) => y.nodeType === 3)).flatMap(rowsOf);
-    const cut = [...keys, ...lines].map((x) => x.getBoundingClientRect()).filter((x) => x.height < KEY && x.top < top && x.bottom > top + EDGE);
-    foot.style.setProperty('--uncut', `${Math.ceil(Math.max(0, ...cut.map((x) => top - x.top + EDGE)))}px`);
+    const [foot, head] = [sheet.querySelector<HTMLElement>('.at-foot:not(:empty), .foot'), sheet.querySelector<HTMLElement>('.asked > .nights-asked:not(.brief) > table')];
+    if (foot) {
+      const { top } = foot.getBoundingClientRect();
+      uncut(foot, cutAt(sheet, foot, top, -1).map((x) => top - x.top + EDGE));
+    }
+    if (head) {
+      const { bottom } = head.getBoundingClientRect();
+      uncut(head, cutAt(sheet, head, bottom, 1).map((x) => x.bottom - bottom + EDGE));
+    }
   };
   sheet.addEventListener('scroll', look, { passive: true });
   const grows = new ResizeObserver(look);

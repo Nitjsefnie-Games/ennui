@@ -28,6 +28,8 @@ export interface Laid {
 /** A finger wants so many pixels for each of them, across and down. */
 export const FINGER = 44;
 export const LEAST = 45;
+/** Where some of them would be out of sight otherwise a rank is a little lower, and all of them are there. */
+export const LOWEST = 40;
 /** Pixels that somebody is given at most, and those at which nobody has to share a row for the sake of the others. */
 const MOST = 52;
 const GOOD = 60;
@@ -99,7 +101,7 @@ export function lay(rooms: readonly Room[], width: number, height: number, best:
     if (high > tall) [rows, tall] = [now, high];
     if (tall >= GOOD) break;
   }
-  tall = Math.floor(Math.max(LEAST, Math.min(best, tall)));
+  tall = Math.floor(Math.max(tall < LOWEST ? LEAST : LOWEST, Math.min(best, tall)));
   const cells: Cell[] = [];
   let top = 0;
   for (const { ranks, above, cells: these } of rows) {

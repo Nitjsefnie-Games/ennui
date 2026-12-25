@@ -5,7 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { risks } from '../src/pastimes/hamlet/short.ts';
-import { FINGER, lay, LEAST, PAD } from '../src/pastimes/hamlet/rows.ts';
+import { FINGER, lay, LEAST, LOWEST, PAD } from '../src/pastimes/hamlet/rows.ts';
 import { signOf } from '../src/pastimes/hamlet/signs.ts';
 import { age, grown, hamlet, HUNGERED, keeping, lived, mayStand, PLACES, price, putBy, tooSmall, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -336,7 +336,9 @@ test('on a phone everybody has room for a finger, wherever they stand, and no pl
     const open = 1 + (i % 9);
     for (let p = 0; p < 21; p++) { const at = roll(open); n[at] = n[at]! + 1; }
     const { cells, tall, height } = lay(village(n), WIDTH, HEIGHT, 118);
-    expect(tall).toBeGreaterThanOrEqual(LEAST);
+    // Nobody is lower than they should be but for the sake of a place that would be out of sight.
+    if (tall < LEAST) expect(height + cells.filter((c, at) => at === 0 || c.top !== cells[at - 1]!.top).reduce((a, c) => a + c.ranks, 0) * (LEAST - tall)).toBeGreaterThan(HEIGHT);
+    expect(tall).toBeGreaterThanOrEqual(LOWEST);
     rolled = Math.max(rolled, height - HEIGHT);
     cells.forEach((c, at) => {
       expect(c.each, `${n}`).toBeGreaterThanOrEqual(FINGER);
@@ -348,8 +350,8 @@ test('on a phone everybody has room for a finger, wherever they stand, and no pl
       for (const x of cells.slice(at + 1)) expect(x.top >= c.top + c.height || (x.top === c.top && x.left >= c.left + c.width), `${n}`).toBe(true);
     });
   }
-  // One row at most has to be rolled into sight, and never because of what is written below.
-  expect(rolled).toBeLessThanOrEqual(LEAST);
+  // Nothing has to be rolled into sight.
+  expect(rolled).toBeLessThanOrEqual(0);
   // Where all that is said of two places has room in halves they have halves, so that nothing moves when somebody comes or goes.
   const lefts = (n: readonly number[]) => lay(village(n), WIDTH, HEIGHT, 118).cells.map((x) => [x.left, x.top]);
   expect(lefts([1, 1, 0, 1, 1, 0, 1, 0, 0])).toEqual(lefts([1, 1, 0, 2, 2, 0, 2, 0, 1]));

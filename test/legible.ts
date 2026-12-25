@@ -1,6 +1,6 @@
 export interface Line {
   /** What is wrong with it. */
-  how: 'cut' | 'covered' | 'outside' | 'over' | 'pale';
+  how: 'cut' | 'covered' | 'outside' | 'over' | 'border' | 'pale';
   text: string;
   /** What lies there as well, or how far it goes over the edge. */
   by: string;
@@ -74,6 +74,22 @@ export function unreadable(): Line[] {
     return (hi + 0.05) / (lo + 0.05);
   };
 
+  /** The key that a text is on, within its border, where one can see where that is. What is on a slip of its own there may hang over. */
+  const keyOf = (el: Element): Box | undefined => {
+    for (const x of up(el)) {
+      const css = getComputedStyle(x);
+      const wide = [css.borderTopWidth, css.borderRightWidth, css.borderBottomWidth, css.borderLeftWidth].map(parseFloat) as [number, number, number, number];
+      const isSeen = Math.min(...wide) > 0 || rgb(css.backgroundColor)[3] >= 0.3;
+      if (!x.matches('button, summary')) {
+        if (isSeen) return;
+        continue;
+      }
+      const r = x.getBoundingClientRect();
+      return isSeen ? { left: r.left + wide[3], right: r.right - wide[1], top: r.top + wide[0], bottom: r.bottom - wide[2] } : undefined;
+    }
+    return;
+  };
+
   const lines: { box: Box; el: Element; text: string }[] = [];
   const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -84,7 +100,7 @@ export function unreadable(): Line[] {
     range.selectNodeContents(node);
     const size = parseFloat(getComputedStyle(el).fontSize);
     const text = node.data.trim().replace(/\s+/g, ' ');
-    const [laid, shown] = [window_(el, false), window_(el, true)];
+    const [laid, shown, key] = [window_(el, false), window_(el, true), keyOf(el)];
     const short = text.length > 70 ? `${text.slice(0, 70)}…` : text;
     let worst: { how: Line['how']; by: string } | undefined;
     for (const r of range.getClientRects()) {
@@ -98,6 +114,9 @@ export function unreadable(): Line[] {
       // There is a key beside it that has the rest of it.
       if (past > 2 && el.closest('.in-brief')?.querySelector('button:not([hidden])')) continue;
       if (past > 2) { worst ??= { how: off >= past - 1 && !root.matches('dialog') ? 'outside' : 'cut', by: `${Math.round(past)} px` }; continue; }
+      // Letters that touch the border of their key are as good as over it.
+      const near = key ? Math.min(box.left - key.left, key.right - box.right, box.top - key.top, key.bottom - box.bottom) : Infinity;
+      if (near < 1) worst ??= { how: 'border', by: `${Math.round(-near)} px` };
       if (scrolled > 2) {
         // A page that scrolls as a whole is cut off somewhere, and everybody knows that it goes on. A small window on the page is not one.
         const partly = box.left < shown.right - 4 && box.right > shown.left + 4 && box.top < shown.bottom - 2 && box.bottom > shown.top + 2;
@@ -123,12 +142,16 @@ export function unreadable(): Line[] {
         }
         if (hides) over.set(hides, (over.get(hides) ?? 0) + 1);
       }
+      const staysOver = (z: Element) => (isPage(el) ? [...up(z)].find((x) => getComputedStyle(x).position === 'sticky') : undefined);
+      // The name of a sheet and what stays below it may each have a part of it.
+      const gone = [...over].reduce((sum, [z, n]) => sum + (staysOver(z) ? n : 0), 0);
       for (const [z, n] of over) {
-        // What stays in sight lies over whatever goes on under it: at the foot in whole rows, and at the head whoever reads on has read that.
-        const stays = isPage(el) && [...up(z)].find((x) => getComputedStyle(x).position === 'sticky');
+        // What stays in sight lies over whatever goes on under it, in whole rows. Under the name of a sheet whoever reads on has read that.
+        const stays = staysOver(z);
         // What is painted over the rest of such a row answers to no finger.
-        const reaches = stays ? stays.getBoundingClientRect().top - (parseFloat(getComputedStyle(stays, '::before').height) || 0) : 0;
-        if (stays && (n >= asked * 0.9 || reaches < box.top)) continue;
+        const painted = (at: '::before' | '::after') => parseFloat(getComputedStyle(stays!, at).height) || 0;
+        const { top: from, bottom: to } = stays ? stays.getBoundingClientRect() : box;
+        if (stays && (gone >= asked * 0.9 || (from < box.top ? stays.matches('.head') || to + painted('::after') > box.bottom : from - painted('::before') < box.top))) continue;
         if (n > asked * 0.06) worst ??= { how: 'covered', by: `${path(z)} “${(z.textContent ?? '').trim().slice(0, 30)}”` };
       }
       lines.push({ box, el, text: short });

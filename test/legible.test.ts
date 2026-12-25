@@ -6,8 +6,10 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
+import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import type { Understudy } from '../src/pastimes/understudy/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -30,6 +32,8 @@ interface Sight {
   change?(life: Life): void;
   /** What is pressed, how far the sheet is rolled, or anything else that is done on the page. */
   press: readonly (string | number | (() => void))[];
+  /** All of this is there without going on for it. */
+  all?: string;
 }
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
@@ -39,6 +43,23 @@ const word = (life: Life) => {
   const [first] = s.dead;
   s.word = { ...s.word, who: first!.id, given: true, till: s.day + 20 };
   s.people = s.people.filter((p) => p.at !== '').slice(0, 8);
+};
+/** Twenty of them, on the last day before the snow, with too little bread and everything that there is to do about it. */
+const twenty = (life: Life) => {
+  const s = village(life);
+  const on = (17 - (s.day % 24) + 24) % 24;
+  const at = [...Array.from({ length: 9 }, () => 'field' as const), ...Array.from({ length: 4 }, () => 'wood' as const), 'chandlery', 'chandlery', ...Array.from({ length: 4 }, () => 'watch' as const)] as const;
+  s.people.sort((a, b) => Number(a.trait === 'goat') - Number(b.trait === 'goat')).forEach((p, i) => Object.assign(p, { born: p.born + on, till: p.till + on, since: p.since + on, held: 0, at: p.trait === 'goat' ? '' : at[i] }));
+  Object.assign(s, { day: s.day + on, grain: 500, fuel: 770, thing: true, way: 3, bucket: { ...s.bucket, whose: 'yours', at: 'field' }, short: { ...s.short, winter: true }, without: { ...s.without, who: '' }, asks: { ...s.asks, who: 0 }, word: { ...s.word, till: s.day + on + 20 }, bench: { ...s.bench, made: 0 } });
+  for (const h of life.habits) h.on = false;
+  life.ennui = 2;
+};
+/** Three stools before the prize of which there is most to say, with another one on the only nail. */
+const stools = (life: Life) => {
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  const rival = (id: number, name: string) => ({ id, name, road: 'hills' as const, trait: '' as const, last: 5, sign: 'count' as const, line: 0 });
+  s.sale = { lot: 'barrow', rivals: [rival(9001, 'Runa'), rival(9002, 'Ma Thistle')], round: 0, paid: 0, skips: 0, at: s.voice.company, asked: true };
+  s.nail = { ...s.nail!, lot: 'hat', till: s.voice.company + 9000 };
 };
 /** Somebody wants another word than those that are near. */
 const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -61,8 +82,11 @@ const SIGHTS: readonly Sight[] = [
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
   { name: 'the player’s own wall in pastime 8', save: ALL, press: ['Understudy', 'Your wall'] },
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
+  ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),
+  { name: 'three stools', save: 'v21-pastimes-1-3-4-and-5', change: stools, press: ['Bazaar', 'Three stools'], all: '.say' },
   { name: 'below in pastime 7', save: ALL, change: (life) => { (life.pastimes.cipher!.s as Cipher).below.down = true; }, press: ['Cipher'] },
   { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
+  { name: 'twenty of them', save: 'v20-asked-for-and-lent', change: twenty, press: ['Hamlet'], all: '.picture' },
   { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'Sit up'] },
   { name: 'a coat that is nobody’s', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'The coat'] },
@@ -78,6 +102,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
   { name: 'the Chronicle', save: VILLAGE, press: ['Chronicle'] },
   { name: 'a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for'] },
+  ...[40, 47, 54, 61, 200, 209].map((down) => ({ name: `a night that is asked for, ${down} further down`, save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for', down] })),
   { name: 'a habit for a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for', 'Write one for it'] },
 ];
 
@@ -134,6 +159,7 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   }
   await pause(900);
   const lines = (await on(page, unreadable)).filter((x) => !(x.how === 'covered' && WAITS.test(x.at))).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
+  if (sight.all && (await on(page, (all) => { const it = document.querySelector(all); return !it || it.scrollHeight > it.clientHeight + 1 || [...it.querySelectorAll('.over, .under')].some((x) => x.checkVisibility()); }, sight.all))) missing.push(`Some of “${sight.all}” is out of sight.`);
   if (process.env.ENNUI_PICTURES) {
     const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(process.env.ENNUI_PICTURES, `${sight.name}-${size.join('x')}.png`), Buffer.from(String(data), 'base64'));
@@ -174,9 +200,10 @@ seen('what cannot be read is found', async () => {
       <p class="under" style="margin: 0">What lies below.</p><i class="lid" style="position: relative; top: -20px; display: block; height: 14px; width: 60px; background: #ccc"></i>
       <p class="wide" style="position: absolute; top: 200px; left: ${innerWidth - 40}px; white-space: nowrap">It goes on over the edge.</p>
       <b style="position: absolute; top: 300px; left: 10px">One text</b><b style="position: absolute; top: 304px; left: 20px">and another</b>
+      <button class="full" style="position: absolute; top: 340px; left: 10px; width: 60px; height: 40px; padding: 0; border: 1px solid; font: inherit; white-space: nowrap">More than it holds</button>
       <div style="background: #fff"><p class="faint" style="color: #aaa">It is too pale.</p></div></div>`;
   });
-  expect((await on(page, unreadable)).map(({ how, at }) => `${how} ${at}`).sort()).toEqual(['covered .under', 'cut .short', 'outside .wide', 'over b', 'pale div .faint']);
+  expect((await on(page, unreadable)).map(({ how, at }) => `${how} ${at}`).sort()).toEqual(['border .full', 'covered .under', 'cut .short', 'outside .wide', 'over b', 'pale div .faint']);
   await page.close();
 });
 
