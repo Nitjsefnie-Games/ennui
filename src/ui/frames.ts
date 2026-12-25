@@ -148,7 +148,7 @@ const numbers = new WeakMap<Life, number>();
 let last = 0;
 const numberOf = (life: Life): number => numbers.get(life) ?? numbers.set(life, ++last).get(life)!;
 /** How a night begins: the same for whichever habits. */
-const beginning = ({ asked: { life, i } }: Job): string => `${numberOf(life)} ${i ?? 0}`;
+const beginning = ({ asked: { life, i, later } }: Job): string => `${numberOf(life)} ${i ?? 0} ${later ?? ''}`;
 /** Of those that come next one that begins as another did that this one has lived, or else as nobody has yet. */
 function nextFor(it: Sleeper): Job | undefined {
   for (const { wants } of all) {

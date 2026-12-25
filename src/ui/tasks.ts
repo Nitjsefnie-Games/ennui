@@ -2,7 +2,7 @@ import { lastNight, LONG } from '../core/evening.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { cardsIn, livedWith, placeOf, priceOf, refusal, titleOf } from '../core/habits.ts';
-import { oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
+import { oddsOf, OTHERS, SURE, type Brief, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, shortBy, soThat, toldIn } from '../core/tasks.ts';
 import type { DoCard, Habit, HabitDraft, Life, Need, TaleData, Tick, WhenCard } from '../core/types.ts';
 import { asNow, byWorth, isBare, isSlate, lastSlate, loanOf, untouched, MOST, needsOf, nextGift, PAYS, specOf, TASKS, tasksOf, triedOf, tryOf, withSlate, SLATE, type Asked, type Gift, type Slate, type Try } from '../twists/tasks.ts';
@@ -10,14 +10,14 @@ import { h } from './dom.ts';
 import { blank, cards, sayCard, sayShort } from './habits.ts';
 import { didHarm, keyOf, type Hint } from './hints.ts';
 import { atHome, lackingIn, lackOwedTo, owedTo, sayHome, sayOwed } from './home.ts';
-import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, nightsSoFar, oddsBetween, oftenOf, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { asTold, leaving, mindedOf, NIGHT, nightAhead, nightsSoFar, oddsBetween, oftenOf, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { brief } from './brief.ts';
 import { nails } from './nails.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
-import type { Asked as Asks } from './sleeper.ts';
+import { eveFrom, type Asked as Asks, type Begins } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
@@ -104,14 +104,12 @@ interface Bench {
   key: string;
   of: Life;
   life: Life;
-  /** How each of the four begins, as far as that is known: the first of them as the evening was, and the others a little later. */
-  eves: Life[];
+  /** How each of the four begins: the first of them as the evening was, and the others a little later, or as some of tonight's do. */
+  eves: readonly Begins[];
   /** Something did it on all four, so that they stay for the evening. */
   solved?: true;
-  /** They are some of tonight's, and begin with evenings of their own. */
-  ofTonight?: true;
 }
-/** Whether tonight will do: this is the one answer to that, and the four nights that somebody works at are there to better it. All of these nights begin at the moment at which it was asked, since that second weighs in the whole night: a slate that did it on 15 nights of 24 did so ten minutes later on all of them. They are none of the four that somebody begins with. */
+/** Whether tonight will do: this is the one answer to that, and the four nights that somebody works at are there to better it. They begin over the next `AHEAD` seconds, since nobody knows at which of them somebody goes, and are none of the four that somebody begins with. */
 interface Tonight extends Pick<Bench, 'of' | 'life' | 'eves'> {
   print: string;
   /** What was on the slate, and how the evening was, whatever habits there were. */
@@ -126,8 +124,12 @@ interface Tonight extends Pick<Bench, 'of' | 'life' | 'eves'> {
 }
 /** The nights of tonight, and when they were chosen. */
 interface EightNights extends Pick<Bench, 'key' | 'of' | 'life' | 'eves'> { at: Tick }
-/** The same evening with other chances, eight times: whoever has been told in the evening of how many of them would do is told of the same ones in the morning. */
-const eight = (eve: Life): Life[] => Array.from({ length: SURE }, (_, i) => withChances(eve, OTHERS + i + 1));
+/** For so many seconds an answer holds: somebody who has read it goes within them, or is still there when it is asked again. */
+const AHEAD = 600;
+/** The same evening with other chances, eight times, as somebody leaves now or at any time until then. What ends on a clock of its own ends on the same side of the morning on all that begin at one second. The first few of them are as far apart as all are. */
+const eight = (life: Life): Begins[] => Array.from({ length: SURE }, (_, i) => ({ life, i: OTHERS + i + 1, later: Math.round((AHEAD * ((i * 3) % SURE)) / (SURE - 1)) }));
+/** The four that somebody works at. */
+const four = (life: Life): Begins[] => Array.from({ length: OTHERS }, (_, i) => ({ life, i: i + 1 }));
 /** This life with these habits in it, so that each has a name that tells it from the others. */
 const among = (life: Life, habits: readonly Habit[]): Life => ({ ...life, habits: [...habits] });
 
@@ -216,7 +218,8 @@ export class Nights {
     const eve = tonight(game, session);
     if (this.#bench?.key !== key || !(this.#bench.solved || isAskedStill(this.#bench.of, eve, life))) {
       const of = begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page);
-      this.#moves({ key, of, life: this.#asked(of), eves: [] });
+      const asked = this.#asked(of);
+      this.#moves({ key, of, life: asked, eves: four(asked) });
     }
     return this.#bench!;
   }
@@ -228,16 +231,13 @@ export class Nights {
   /** How long a night is. A break in the evening is none of those that somebody asks for. */
   get #seconds(): Tick { const ahead = nightAhead(this.#to.session); return ahead < LONG ? NIGHT : ahead; }
   #keyOf(i: number, habits: readonly Habit[]): string { return `${i} ${this.#seconds} ${livedWith(habits)}`; }
-  /** One of the nights that somebody works at, as it is asked for. Those of tonight begin with evenings of their own, and all others are told by their number from the one evening. */
-  #wants(i: number, habits: readonly Habit[]): Asks<'tried'> {
-    const { life, eves, ofTonight } = this.#bench!;
-    return { what: 'tried', habits, seconds: this.#seconds, ...(ofTonight ? { life: eves[i]! } : { life, i: i + 1 }) };
-  }
+  /** One of the nights that somebody works at, as it is asked for. */
+  #wants(i: number, habits: readonly Habit[]): Asks<'tried'> { return { what: 'tried', habits, seconds: this.#seconds, ...this.#bench!.eves[i]! }; }
   /** Tries these habits on nights like this one, and tells after each of them what is known. */
   *#nights(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
     const { game } = this.#to;
-    const [{ life, eves }, all]: [Bench, Tried[]] = [this.#benchNow(), []];
-    for (let i = 0; i < OTHERS; i++) eves[i] ??= yield* eveOf(game, life, i + 1);
+    const all: Tried[] = [];
+    this.#benchNow();
     const known = Array.from({ length: OTHERS }, (_, i) => this.#known.get(this.#keyOf(i, habits)));
     /** In their order, whichever of them is over first. */
     const tellOn = () => { while (known[all.length]) { all.push(known[all.length]!); tell(all); } };
@@ -340,7 +340,7 @@ export class Nights {
         if (!still) return;
         const it = habits.find((x) => x.id === id)!;
         const twin = habits.find((x) => x.on && x !== it && isAlike(x, it));
-        said.textContent = twin ? `Nothing moves by it: “${nameIn(game, among(life, habits), twin)}” says just that already.` : yield* sayStill(game, this.#benchNow().eves[0]!, habits, this.#seconds, id, all);
+        said.textContent = twin ? `Nothing moves by it: “${nameIn(game, among(life, habits), twin)}” says just that already.` : yield* sayStill(game, yield* eveFrom(game, this.#benchNow().eves[0]!), habits, this.#seconds, id, all);
       }).call(this), () => mine === turn && el.isConnected);
     } };
   }
@@ -506,7 +506,7 @@ export class Nights {
     const solved = this.#solved;
     const isKnown = tried.length > 0;
     const those = eves.map((eve, i) => ({ eve, one: tried[i] })).sort((a, b) => (isKnown ? Number(isMet(a.one!.came)) - Number(isMet(b.one!.came)) : 0)).slice(0, OTHERS);
-    this.#moves({ key: this.#benchNow().key, of, life, eves: those.map((x) => x.eve), ofTonight: true });
+    this.#moves({ key: this.#benchNow().key, of, life, eves: those.map((x) => x.eve) });
     those.forEach(({ one }, i) => { if (one) this.#known.set(this.#keyOf(i, habits), one); });
     // What did it this evening did, whichever nights are looked at.
     this.#solved = solved;
@@ -572,7 +572,7 @@ export class Nights {
       const four = all.filter((y) => isMet(y.came)).slice(0, OTHERS);
       // Whoever has nothing that does it works at those nights from now on, and finds it there as the one that did.
       if (!now) {
-        this.#moves({ key: this.#benchNow().key, of: it.of, life: it.life, eves: four.map((y) => it.eves[all.indexOf(y)]!), ofTonight: true });
+        this.#moves({ key: this.#benchNow().key, of: it.of, life: it.life, eves: four.map((y) => it.eves[all.indexOf(y)]!) });
         four.forEach((one, i) => this.#known.set(this.#keyOf(i, it.habits), one));
       }
       this.#keeps(x, four);
@@ -1101,7 +1101,7 @@ export class Nights {
     const line = lateFold('The page asks a few other nights from that evening.', 'cure two three all');
     return { el: line.el, work: (function* (): Generator<void, void> {
       const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
-      const was = yield* tryNight(game, left, left.habits, seconds);
+      const was = yield* tryNight(game, { life: left }, left.habits, seconds);
       for (const x of eight(left)) others.push(yield* tryNight(game, x, left.habits, seconds));
       const way = inTheWay(game, left, needsOf(game.pastimes, task), [was]);
       line.tell(sayWhyNot(game, was, others, ofOne([way?.say, way?.past?.say].filter(Boolean).join(' '))));

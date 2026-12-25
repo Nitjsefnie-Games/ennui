@@ -10,12 +10,12 @@ import { rooms } from '../src/rooms.ts';
 import { byWorth, needsOf, SLATE, specOf, TASKS, tasksOf, withSlate, type Tasks } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPast } from '../src/ui/decided.ts';
-import { leaving } from '../src/ui/odds.ts';
+import { leaving, nightAhead } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
 import { atHome, lackingIn, lackOwedTo, owedTo, sayHome } from '../src/ui/home.ts';
 import { isOfUse, Nights } from '../src/ui/tasks.ts';
-import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
+import { sayStood, sayTakenBack, tryNight, whatDecided, withAsked, type Tried } from '../src/ui/trial.ts';
 import { Watch } from '../src/ui/watched.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
 
@@ -41,7 +41,7 @@ const withTasks = (life: Life, some: Partial<Tasks>): Life => ({ ...life, pastim
 /** Two nights with these habits, and what there is to say of the `i`th thing that was asked for. */
 function nights(habits: readonly Habit[], task: typeof TWELVE = TWELVE): { life: Life; tried: Tried[]; say(i: number, of?: readonly Tried[]): ReturnType<typeof whatDecided> } {
   const life = leaving(game, evening(habits, task), 'ember');
-  const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), habits, NIGHT)));
+  const tried = [1, 2].map((i) => whole(tryNight(game, { life: withChances(life, i) }, habits, NIGHT)));
   const names = { ...life, habits: [...habits] };
   return { life: names, tried, say: (i, of = tried) => whatDecided(game, names, needsOf(game.pastimes, tasksOf(life)!.now!), of, i, (k, n, told) => specOf(game.pastimes, task)!.amiss[k]!(task.d, n, told)) };
 }
@@ -64,7 +64,7 @@ test('the slate names every habit that changes what its cards go by, wherever th
 
 test('where the trouble of a night comes from another place, whoever brings it about there is named, and nobody else', () => {
   const life = load('v20-asked-for-and-lent');
-  const tried = [1, 2].map((i) => whole(tryNight(game, withChances(life, i), life.habits, NIGHT)));
+  const tried = [1, 2].map((i) => whole(tryNight(game, { life: withChances(life, i) }, life.habits, NIGHT)));
   const [only, ...more] = fromElsewhere(game, tried, life.habits);
   expect([only!.p, only!.say, more]).toEqual(['hamlet', 'It is made at the Chandlery, by whoever stands there.', []]);
   // The one that did the most of it stands first, and has nothing to do with the candle by its cards.
@@ -157,7 +157,7 @@ test('of so many habits at most the one that does least is named, and what count
   ] as const satisfies readonly Need[];
   const with_ = createGame(pastimes.map((p) => (p.id === 'ember' ? { ...p, tasks: { ...p.tasks, box: { ...p.tasks!.box!, needs: () => odd } } } : p)), twists, rooms);
   const life = leaving(game, evening(as(everybody.slice(0, 3))), 'ember');
-  const tried = [whole(tryNight(with_, life, life.habits, NIGHT))];
+  const tried = [whole(tryNight(with_, { life }, life.habits, NIGHT))];
   expect(tried[0]!.came[0]).toMatchObject({ n: 3, ok: false });
   expect(whatDecided(with_, life, odd, tried, 0)!.say).toMatch(/^“.+” does the least of them, .+ a night\.$/);
   expect(tried[0]!.watched.gaps[1]).toEqual([]);
@@ -245,10 +245,10 @@ const [CAREFUL, SAME] = [{ drafts: [candle('draught', 'shield', { p: 'ember', ke
 test('there is one answer to whether it will do tonight, and the four nights above it are among those that it is about', () => {
   // It is lent, and would do on none of the nights of tonight by now.
   const life = withTasks(evening(as(everybody)), { slate: { ...SAME, lent: true } });
-  const { look, matches } = sheetOf(life);
+  const { page, look, matches } = sheetOf(life);
   const said = look();
-  const eve = leaving(game, life, 'ember');
-  const tonight = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => whole(tryNight(game, withChances(eve, OTHERS + i), withSlate(life.habits, SAME, life.now), NIGHT)).came[0]!);
+  const eve = withAsked(game, leaving(game, life, 'ember'), tasksOf(life)!.now!, tasksOf(life)!.gifts);
+  const tonight = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => whole(tryNight(game, { life: eve, i: OTHERS + i, later: Math.round((600 * (((i - 1) * 3) % 8)) / 7) }, withSlate(life.habits, SAME, life.now), nightAhead(page))).came[0]!);
   expect(tonight.every((x) => !x.ok)).toBe(true);
   expect(said.match(/\d of \d nights would do/g)).toEqual(['0 of 8 nights would do']);
   expect(matches()).toEqual(tonight.slice(0, 4).map((x) => x.n));
@@ -330,7 +330,7 @@ test('what will be missing at home is said in the words of the place, for how lo
   expect(lackingIn(nights(96, 48, 96, 48), nights(96, 48, 96, 48))).toEqual([]);
   expect(lackingIn(nights(0, 0, 0, 0), nights(96, 96, 0, 0))).toEqual([]);
   // Any night that is tried knows it.
-  const { lacked, looks } = whole(tryNight(game, evening([]), [], NIGHT));
+  const { lacked, looks } = whole(tryNight(game, { life: evening([]) }, [], NIGHT));
   expect(looks).toBe(NIGHT / 60);
   expect([...lacked.values()].every((x) => x.n > 0 && x.n <= looks && x.say.endsWith('.'))).toBe(true);
 });
@@ -386,7 +386,7 @@ test('what somebody was told of tonight is taken back once a habit is another on
   const life = evening(habits);
   const page = pageOf(life);
   page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, slate: { drafts: [habits[3]!], struck: [903], lent: true } } } } };
-  const page_ = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const page_ = new Nights({ game, session: page, deed: () => true } as unknown as ConstructorParameters<typeof Nights>[0]);
   const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); };
   look();
   page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });
@@ -407,7 +407,7 @@ test('where the four nights still do and tonight has become another matter, it i
   // An evening on which that is so of some of the eight: on others it is all or none.
   const life = withChances(evening(good), 1);
   const page = pageOf({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, slate: { drafts: [good[3]!], struck: [903], lent: true } } } } });
-  const page_ = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const page_ = new Nights({ game, session: page, deed: () => true } as unknown as ConstructorParameters<typeof Nights>[0]);
   const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); };
   look();
   page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });

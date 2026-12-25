@@ -9,7 +9,7 @@ import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type G
 import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Hint } from './hints.ts';
 import { isEvening, sayMoved } from './odds.ts';
-import { sameEve } from './sleeper.ts';
+import { sameEve, type Begins } from './sleeper.ts';
 import type { Tried } from './tried.ts';
 import { add } from './watched.ts';
 import { Reasons } from './why.ts';
@@ -30,12 +30,13 @@ export function withAsked(game: Game, of: Life, task: Asked, gifts: readonly Gif
 }
 
 /** One night with these habits, and what was in the way: see `tried.ts`. */
-export const tryNight = (game: Game, life: Life, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, `${seconds} ${livedWith(habits)}`, { what: 'tried', life, habits, seconds });
+export const tryNight = (game: Game, eve: Begins, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, keyOf(eve, habits, seconds), { what: 'tried', ...eve, habits, seconds });
+const keyOf = ({ i, later }: Begins, habits: readonly Habit[], seconds: Tick): string => `${i} ${later} ${seconds} ${livedWith(habits)}`;
 
 /** The same evening begun in several ways, side by side where that can be done. `tell` hears of those that are over each time that one is. */
-export function* tryNights(game: Game, eves: readonly Life[], habits: readonly Habit[], seconds: Tick, tell: (over: readonly Tried[]) => void = () => {}): Generator<void, Tried[]> {
+export function* tryNights(game: Game, eves: readonly Begins[], habits: readonly Habit[], seconds: Tick, tell: (over: readonly Tried[]) => void = () => {}): Generator<void, Tried[]> {
   const all: Tried[] = [];
-  yield* liveAll(game, eves.map((life, i): Wanted<'tried'> => ({ key: `${seconds} ${livedWith(habits)}`, asked: { what: 'tried', life, habits, seconds }, then: (one) => { all[i] = one; tell(all.filter(Boolean)); } })));
+  yield* liveAll(game, eves.map((eve, i): Wanted<'tried'> => ({ key: keyOf(eve, habits, seconds), asked: { what: 'tried', ...eve, habits, seconds }, then: (one) => { all[i] = one; tell(all.filter(Boolean)); } })));
   return all;
 }
 
@@ -173,7 +174,7 @@ const sayBecame = (game: Game, life: Life, { was: old, now }: ReturnType<typeof 
 const NAMED = 4;
 /** An evening on which all four nights were what somebody wants (`eves` are how those began, with what is asked for in them), and the habits of the player's own that there were then. */
 export interface Did {
-  eves: readonly Life[];
+  eves: readonly Begins[];
   own: readonly Habit[];
 }
 /**
