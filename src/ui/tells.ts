@@ -79,5 +79,5 @@ export function sayTell(game: Game, life: Life, { of, h, was, now }: Tell, [with
 }
 /** That there is something of which nobody has told them yet, and that it is not nice. */
 export const UNMET = 'Something comes of it that you have not seen yet, and nobody will thank you for it.';
-export const sayTells = (game: Game, life: Life, { tells, unmet }: { tells: readonly Tell[]; unmet?: true | undefined }, than?: readonly [string, string]): string =>
-  [...tells.map((x) => sayTell(game, life, x, than)), unmet && UNMET].filter(Boolean).join(' ');
+export const sayTells = (game: Game, life: Life, { tells, unmet }: { tells: readonly Tell[]; unmet?: true | undefined }): string =>
+  [...tells.map((x) => sayTell(game, life, x)), unmet && UNMET].filter(Boolean).join(' ');

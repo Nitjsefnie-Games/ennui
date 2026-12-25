@@ -7,8 +7,8 @@ import { asTold, liveUndone, nightAhead, nightsSoFar, oddsBetween, purposeSoFar,
 import { AS_IT_IS, countedBy, helps, isApart, isOfDays, nameSubject, sayFirst, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayTell, tellsOf, UNMET, type Tell } from './tells.ts';
-import { mindedBy, sayHinder, sayLater, sayNoWish, sayUndoes, sayUndone, type Verdict } from './verdict.ts';
-import { keyOfWish, nowOf, numberOfWish, sayMuch, sayWished, subjectOf, wishBetween, type Wished } from './wish.ts';
+import { changesOn, mindedBy, sayHinder, sayLater, sayNoWish, sayUndoes, sayUndone, type Verdict } from './verdict.ts';
+import { keyOfWish, nowOf, numberOfWish, sayMuch, subjectOf, wishBetween, type Wished } from './wish.ts';
 import { capital } from './words.ts';
 
 /**
@@ -82,8 +82,8 @@ function factsOf(game: Game, x: Pick<Habit, 'when' | 'dos'>, { odds, purpose, mi
   if (purpose?.differs) adds(helps(game, purpose), countedBy(purpose), named(purpose), purpose.was, purpose.now, purpose.part !== undefined);
   mind(minded.filter((y) => !y.loss));
   for (const { of, was, now, way } of tells) if (of !== undefined && way !== 0) { const [p, kind] = of.split(/\.(.*)/s) as [string, string]; adds(way, [of], game.pastimes.get(p)!.tales[kind]!.many!, was, now); }
-  const others = odds.changes.filter(({ p, key }) => !all.some((y) => y.of?.includes(`${p}.${key}`)));
-  for (const way of [1, -1] as const) for (const say of sayFor(game, others, way, placeOf(x))) all.push({ way, say });
+  const isTold = new Set(all.flatMap((y) => y.of ?? []));
+  for (const way of [1, -1] as const) for (const say of sayFor(game, (odds.split ? changesOn(odds.split, way) : odds.changes).filter(({ p, key }) => !isTold.has(`${p}.${key}`)), way, placeOf(x))) all.push({ way, say });
   return all;
 }
 
@@ -99,45 +99,58 @@ export interface Than {
   rest: string;
 }
 const join = (...all: (string | false | undefined)[]): string => all.filter(Boolean).join(' ');
+const GOES = { 1: 'Better', '-1': 'Worse' } as const;
+const with_ = (say: string | undefined): string => (say === undefined ? '' : `, with ${say}`);
+/** Whether it is better than what they have, with the `reason` and the `price`. Where nights do not agree it is told on how many of them it is so, and what the others have. `why` is what is in its way where nothing comes of it. */
+function sayAnswer(way: -1 | 0 | 1, { torn, split, nights = 0 }: Odds, reason?: string, price?: string, why = ''): string {
+  const but = price === undefined ? '' : ` But ${price}.`;
+  if (way !== 0) return `${GOES[way]} than what you have${with_(reason)}.${but}`;
+  if (split) {
+    const [most, few] = [split.better.n, split.worse.n].sort((a, b) => b - a) as [number, number];
+    const goes = leanOf(split);
+    return `${GOES[goes]} than what you have on ${most} of ${nights} nights${with_(reason)}. ${GOES[-goes as 1 | -1]} on ${often(few)}${few === 0 ? `.${but}` : `${with_(price)}.`}`;
+  }
+  return `${torn ? 'Better than what you have on some nights, and worse on others' : `${reason ?? price ? 'All in all n' : 'N'}o better and no worse than what you have${why}`}${with_(reason)}.${but}`;
+}
+/** Which way most of these nights go. */
+const leanOf = ({ better, worse }: NonNullable<Odds['split']>): 1 | -1 => (worse.n > better.n ? -1 : 1);
 /** `v` is what the habit is worth beside nights without it, `untried` why nothing at all comes of it, and `isTheirs` that there is one of theirs which it would take the place of. */
 export function sayThan(game: Game, life: Life, x: Habit, v: Verdict, b: Between, untried = '', isTheirs = false): Than {
   const { odds, purpose, wish } = b;
   const [way, facts] = [wayThan(b), factsOf(game, x, b)];
   const [good, bad] = [1, -1].map((side) => facts.filter((y) => y.way === side)) as [Fact[], Fact[]];
-  // Where nights do not agree it is told on how many of them it is better, and what most of them have.
-  const split = way === 0 && odds.torn ? odds.split : undefined;
-  const [up, down] = [split?.better.n ?? 0, split?.worse.n ?? 0];
-  const [mine, others] = (way || up - down) < 0 ? [bad, good] : [good, bad];
-  // What can be counted says more than that there is more of something.
-  const reason = (mine.find((y) => y.was !== undefined) ?? mine[0])?.say;
-  // What it is worse in and nobody can count is no price that somebody could weigh, and stands with all else.
-  const price = wish && odds.better === -way ? `all in all nights are ${odds.better > 0 ? 'better' : 'worse'}, by ${points(odds.by)}` : others.find((y) => y.was !== undefined)?.say;
-  const isPlain = way === 0 && !price && !reason;
-  const undone = sayUndone(game, life, x.id, v, true);
-  const occasion = v.idle ? '' : sayOccasion(game, life, x, v);
-  const verdict = way > 0 ? 'Better than what you have' : way < 0 ? 'Worse than what you have'
-    : split ? `${down > up ? 'Worse' : 'Better'} than what you have on ${Math.max(up, down)} of ${odds.nights} nights, and ${down > up ? 'better' : 'worse'} on ${often(Math.min(up, down))}`
-    : odds.torn ? 'Better than what you have on some nights, and worse on others' : `${isPlain ? 'N' : 'All in all n'}o better and no worse than what you have`;
-  // Whoever wrote it for a reason of their own sees by what else is otherwise that something came of it, and where nothing is, what is in its way.
-  const isEven = isPlain && !odds.torn;
+  const [mine, others] = (way || (odds.split && leanOf(odds.split)) || 1) < 0 ? [bad, good] : [good, bad];
+  // What can be counted says more than that there is more of something, and nobody could weigh a price that is not.
+  const isCounted = (y: Fact) => y.was !== undefined;
+  const reason = (mine.find(isCounted) ?? mine[0])?.say;
+  const price = wish && odds.better === -way ? `all in all nights are ${sayBy(odds)}` : (others.find(isCounted) ?? (way === 0 && odds.split ? others[0] : undefined))?.say;
+  /** Nothing is clear, and it is told what else comes of it, or why nothing does. */
+  const isPlain = way === 0 && !reason && !price;
+  const [undone, occasion] = [sayUndone(game, life, x.id, v, true), v.idle ? '' : sayOccasion(game, life, x, v)];
   const [own, ...neither] = b.tells.filter((y) => y.way === 0).map((y) => sayTell(game, life, y, AS_IT_IS)).filter(Boolean);
-  const hinder = way === 0 && !v.idle && v.acts ? sayHinder(game, life, x, v.acts) : '';
-  // A card that holds it back is something to change, and comes before that.
+  const hinder = isPlain && !undone && !v.idle && v.acts ? sayHinder(game, life, x, v.acts) : '';
+  // A card that holds it back is something to change, and comes before whatever else it does.
   const isOwn = isPlain && !untried && !undone && !!own && !hinder.startsWith(': “');
-  const why = isEven && !undone && !occasion && !isOwn ? hinder : '';
-  const isDays = isEven && !!purpose && isOfDays(life, purpose);
-  const because = untried && isPlain ? '' : isDays ? sayPurpose(game, life, purpose) : `${verdict}${why}${reason ? `, with ${reason}` : ''}.`;
-  const unmet = b.unmet && !price && way >= 0;
-  const say = join(because, untried || (price && `But ${price}.`), !untried && unmet && UNMET, isPlain && undone, isPlain && occasion, isOwn && own);
+  const why = !odds.torn && !occasion && !isOwn ? hinder : '';
+  const isDays = isPlain && !odds.torn && !!purpose && isOfDays(life, purpose);
+  const isUnmet = !!b.unmet && !untried && !price && way >= 0;
+  const answer = untried && isPlain ? '' : isDays ? sayPurpose(game, life, purpose) : sayAnswer(way, odds, reason, untried ? undefined : price, why);
+  const say = join(answer, untried, isUnmet && UNMET, isPlain && undone, isPlain && occasion, isOwn && own);
   // “Grain for fewer of them” tells nobody anything who reads how many days without bread there are.
-  const left = (all: readonly Fact[]) => all.filter((y) => !say.includes(y.say) && (y.was !== undefined || !all.some((z) => z.was !== undefined))).map((y) => y.say).join('; ');
+  const left = (all: readonly Fact[]) => all.filter((y) => !say.includes(y.say) && (isCounted(y) || !all.some(isCounted))).map((y) => y.say).join('; ');
   const [pros, cons] = [left(good), left(bad)];
-  const rest = join(way !== 0 && !wish && !!odds.nights && (odds.nights < SURE ? `So it is on each of ${odds.nights} nights.` : `So it is on ${odds.nights} nights together.`),
+  const isAim = !!purpose && facts.some((y) => y.of?.some((z) => countedBy(purpose).includes(z)));
+  const rest = join(
+    way !== 0 && !wish && !!odds.nights && (odds.nights < SURE ? `So it is on each of ${odds.nights} nights.` : `So it is on ${odds.nights} nights together.`),
+    !!wish && odds.better === way && `All in all nights are ${sayBy(odds)}.`,
     pros && `For it: ${pros}.`, cons && `Against it: ${cons}.`,
-    !isDays && !!purpose && !facts.some((y) => y.of?.some((z) => countedBy(purpose).includes(z))) && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither, isPlain && !why && !undone && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`, b.unmet && !unmet && UNMET,
-    sayLater(v), !isPlain && undone, sayUndoes(game, life, v), !isPlain && occasion, sayNoWish(game, { ...b, idle: v.idle }), isTheirs && !v.idle && sayWithout(game, life, v));
+    !isDays && !isAim && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither,
+    !why && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`,
+    b.unmet && !isUnmet && UNMET, sayLater(v), !isPlain && undone, sayUndoes(game, life, v), !isPlain && occasion,
+    sayNoWish(game, { ...b, idle: v.idle }), isTheirs && !v.idle && sayWithout(game, v));
   return { say, rest };
 }
-/** How it would be with no such habit at all, for whoever has one: that is what its number in the list is of. */
-const sayWithout = (game: Game, life: Life, { odds, wish }: Pick<Verdict, 'odds' | 'wish'>): string => (wish ? sayWished(game, life, wish)
-  : odds.torn ? '' : odds.better === 0 ? 'With no such habit nights come to the same.' : `With no such habit nights are ${odds.better > 0 ? 'worse' : 'better'}, by ${points(odds.by)}.`);
+const sayBy = ({ better, by }: Pick<Odds, 'better' | 'by'>): string => `${better > 0 ? 'better' : 'worse'}, by ${points(by)}`;
+/** How it would be with no such habit at all, for whoever has one: that is what its number in the list is of. Of what is wanted it is only said how much more or less there would be, since how many there are stands there already. */
+const sayWithout = (game: Game, { odds, wish }: Pick<Verdict, 'odds' | 'wish'>): string => (wish ? `With no such habit: ${sayMuch(game, { ...wish, was: wish.now, now: wish.was, way: wish.way > 0 ? -1 : 1 })}.`
+  : odds.torn ? '' : `With no such habit nights ${odds.better === 0 ? 'come to the same' : `are ${sayBy({ better: odds.better > 0 ? -1 : 1, by: odds.by })}`}.`);

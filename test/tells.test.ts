@@ -94,7 +94,7 @@ test('a price that has no part in the number is told as one', () => {
     say: expect.stringMatching(/^Better than what you have, with fewer days on which work was left undone: \d+ a night, and \d+ as you have it\. But fewer births: \d+ a night, and \d+ as you have it\.$/), rest: expect.stringMatching(/Against it: more days without bread: \d+ a night, and \d+ as you have it/) });
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
-  expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatchObject({ bad: true, number: expect.stringMatching(/^−\d+$/), say: 'Worse than what you have, with less light.', rest: expect.stringMatching(/^Times the sky went out: \d+ a night like this, and none as you have it\./) });
+  expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatchObject({ bad: true, number: expect.stringMatching(/^−\d+$/), say: 'Worse than what you have, with less light.', rest: expect.stringMatching(/Times the sky went out: \d+ a night like this, and none as you have it\./) });
 });
 
 test('nobody is told the name of something bad that they have not met, but that there is something', () => {

@@ -854,12 +854,15 @@ function sayWay(game: Game, life: Life, x: Habit, { at, draft, child }: Way): st
   if (twin) return quoted(`Wake “${nameIn(game, life, twin)}” in its place: it ${less ? `does without “${old}”` : `has “${now}”`}`);
   return quoted(child ? `Let its child have its way: ${more ? `it adds “${now}”` : less ? `it does without “${old}”` : `“${now}”, and not “${old}”`}` : more ? `Add “${now}”` : less ? `Throw away “${old}”` : `Change “${old}” to “${now}”`);
 }
+/** What the nights that go this `way` have of their own: what is better on the ones and worse on the others tells nobody anything but that. */
+export function changesOn({ better, worse }: NonNullable<Odds['split']>, way: 1 | -1): Side['changes'] {
+  const [mine, others] = way > 0 ? [better, worse] : [worse, better];
+  return mine.changes.filter((c) => c.by * way > 0 && !others.changes.some((d) => d.p === c.p && d.key === c.key && d.by * way < 0));
+}
 /** On how many nights it does good, and in what, and on how many harm: whoever writes the next version knows what to go for and what to spare. Which nights those are is chance, and nobody is told that they could be told apart, nor by how much each lot goes. */
 export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' | 'nights'>, p?: string, who = 'with it'): string {
   const { better, worse } = split!;
-  // What is better on the ones and worse on the others tells nobody anything but that.
-  const own = (x: Side, y: Side, way: 1 | -1) => ({ ...x, changes: x.changes.filter((c) => c.by * way > 0 && !y.changes.some((d) => d.p === c.p && d.key === c.key && d.by * way < 0)) });
-  const [good, bad] = [own(better, worse, 1), own(worse, better, -1)];
+  const [good, bad] = [{ ...better, changes: changesOn(split!, 1) }, { ...worse, changes: changesOn(split!, -1) }];
   const what = (x: Side, way: 1 | -1) => { const all = sayFor(game, x.changes, way, p, 2); return all.length > 0 ? `: ${listed(all)}` : ''; };
   const is = (n: number) => (n === 1 ? 'is' : 'are');
   // What there is more of has the first word: nobody is told that something can stay as it is and then that it would be better otherwise.

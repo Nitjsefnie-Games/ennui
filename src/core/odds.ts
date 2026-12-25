@@ -138,18 +138,18 @@ function asOne(nights: readonly Fare[]): Fare {
 /** Whether nights go this `way` in something one by one, all but one of eight, and not only all together. */
 const isEach = (by: readonly number[], way: number): boolean => by.filter((x) => x * way <= 0).length <= Math.floor(by.length / SURE);
 /**
- * By how much they go better or worse all together, and in what, down to changes of `least`. A part of a place is only named where it goes that way on each of them, and else the
+ * By how much they go better or worse all together, and in what, down to changes of `MOVED`. A part of a place is only named where it goes that way on each of them, and else the
  * place, where that does. What was named against a number before that was the largest of a dozen things that chance had moved: of 36 five were so on 32 other nights.
  */
-export function inAll(nights: readonly (readonly [was: Fare, now: Fare])[], least = MOVED): { by: number; changes: Change[] } {
+function inAll(nights: readonly (readonly [was: Fare, now: Fare])[]): { by: number; changes: Change[] } {
   const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
   const { p: most } = judge(was, now);
   const isSo = ({ p, key, by }: Pick<Change, 'p' | 'key' | 'by'>) => isEach(nights.map(([a, b]) => { const [x, y] = [a, b].map((z) => (key === undefined ? z.fared[p] : z.parts[p]?.[key])?.[0] ?? 0) as [number, number]; return y - x; }), Math.sign(by));
   // The morning after most nights is no one morning.
-  const all = changes(was, now, most, least).map((x) => ({ ...x, gone: false }));
+  const all = changes(was, now, most, MOVED).map((x) => ({ ...x, gone: false }));
   const named = all.flatMap(({ key, ...place }): Change[] => (key !== undefined && isSo({ ...place, key }) ? [{ ...place, key }] : place.p !== most && isSo(place) ? [place] : []));
   const whole = gains(was, now).find((x) => x.p === most);
-  if (whole && Math.abs(whole.by) >= least && isSo(whole) && !named.some((x) => x.p === most)) named.push({ ...whole, gone: false });
+  if (whole && Math.abs(whole.by) >= MOVED && isSo(whole) && !named.some((x) => x.p === most)) named.push({ ...whole, gone: false });
   return { by: gain(was, now), changes: named.sort((x, y) => Math.abs(y.by) - Math.abs(x.by)) };
 }
 
