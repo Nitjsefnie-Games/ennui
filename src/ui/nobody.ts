@@ -138,7 +138,8 @@ export function* findHelp(game: Game, session: Session, plain: HabitDraft): Gene
   found.set(keyOf(plain), { with: all, helps });
   return helps;
 }
-function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDraft): Generator<void, Helps | null> {
+/** With `most` it tries no more ways to write it than that, those first that do most about it on the first night, and the first that is good enough will do. */
+function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDraft, most?: number): Generator<void, Helps | null> {
   const first = old && { name: old.name, when: old.when, ifs: old.ifs, dos: old.dos };
   const { life } = session;
   const [seconds, was]: [number, Eve] = [nightAhead(session), { life: tonight(game, session), habits: life.habits }];
@@ -184,17 +185,43 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
   // What helped with other habits beside it most likely still does.
   const still = first && (yield* isGood(first, first.dos[0]!.p === cause?.p));
   if (still) return found(still);
-  if (cause) for (const draft of waysThere(game, life, plain, cause)) {
+  const glance = (all: readonly HabitDraft[]) => liveOthers(game, seconds, all.map((draft): Eve => ({ life: was.life, habits: withDraft(life, draft) })), 1);
+  const there = cause ? waysThere(game, life, plain, cause).slice(0, most) : [];
+  // Whoever tries few of them asks all at once, and else the first that helps saves the others.
+  if (most !== undefined) yield* glance(there);
+  for (const draft of there) {
     const one = yield* isGood(draft, true);
     if (one && (yield* goesOn(one))) return found(one);
   }
   const good: (Helps & { now: Eve; much: number })[] = [];
-  for (const draft of waysOf(game, life, plain)) {
+  const ways = waysOf(game, life, plain).slice(0, most);
+  // The first night of each says whether it is asked further, and all of those can be lived side by side.
+  yield* glance(ways);
+  if (most !== undefined) {
+    const left = new Map(ways.map((draft) => { const [[, night] = []] = nightsSoFar(seconds, was, { life: was.life, habits: withDraft(life, draft) }, 1); return [draft, night ? timesOf(game, of, night) : 0]; }));
+    // What goes wrong is there to be less of.
+    ways.sort((a, b) => left.get(a)! - left.get(b)!);
+  }
+  for (const draft of ways) {
     const one = yield* isGood(draft);
-    if (one) good.push(one);
+    if (!one) continue;
+    if (most === undefined) good.push(one);
+    else if (yield* goesOn(one)) return found(one);
   }
   for (const x of good.sort((a, b) => (b.wish?.by ?? 0) - (a.wish?.by ?? 0) || b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(x)) return found(x);
   return null;
+}
+
+/** So many things that go wrong are asked about for whoever has just come back, in so many ways each. */
+const [SOON, PLAINEST] = [3, 8];
+/** The first of the things that nobody sees to, those that go wrong most first, that something can be done about. What that is, and how far one gets with it, is for the page of habits to find: it tries many more ways, and says the better number. */
+export function* firstIdea(game: Game, session: Session): Generator<void, Weak | undefined> {
+  const { life } = session;
+  const base: Eve = { life: tonight(game, session), habits: life.habits };
+  yield* liveOthers(game, nightAhead(session), [base]);
+  const lots = unseen(game, session, nightsSoFar(nightAhead(session), base, base).map(([x]) => x)).filter(([x]) => x!.of).slice(0, SOON);
+  for (const [x] of lots) if (yield* search(game, session, x!.plain, undefined, PLAINEST)) return x;
+  return undefined;
 }
 
 /** By what it is remembered that somebody has asked what the page would do about something, or has tried something themselves that did no good. Another life has other answers. */
