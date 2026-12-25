@@ -6,7 +6,7 @@ import { pledged as kept } from './keeping.ts';
 import { bad, boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Amend, type Day, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { away, overhears, sitting } from './dare.ts';
 import { offers, rested, retold, sufferer, type Statute } from './rules.ts';
-import { chalks, noChalk, outread, rubs, theirLine, type Chalk } from './rival.ts';
+import { chalks, comesBy, noChalk, outread, rubs, theirLine, type Chalk } from './rival.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, STAYS, streetOf, thinkable } from './street.ts';
 import { roomFor } from './head.ts';
@@ -390,6 +390,7 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
     return;
   }
   brinks(s, ctx);
+  comesBy(s, ctx);
   chalks(s, ctx);
 }
 /** Both of them are one thing short of it, which is said once. */

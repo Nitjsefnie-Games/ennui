@@ -16,15 +16,16 @@ const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
 const of = (life: Life) => life.pastimes.statute!.s as Statute;
 const from = read(readFileSync(new URL('./saves/v13-pastime-6.json', import.meta.url), 'utf8'), game.pastimes).life;
 const tries = (life: Life, key: string, args: Args = {}): Life => game.step(life, { do: 'deed', p: 'statute', key, args });
-const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, ...(here && { here }) });
+const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, ...(here && { here, at: 'statute' }) });
 
 /** One of the twelve who can wait for something, who has got something already, with somebody against them, and everything that would come first closed to whoever would do it. */
 function board(key: string, x: Which, step: number, more: (s: Statute) => void = () => {}): Life {
-  const life = structuredClone(from);
+  // Somebody looks at that page.
+  const life = structuredClone(pass(from, 1));
   const s = of(life);
   const q = { key, a: { who: 'Ann', step: 0 }, b: { who: 'Ben', step: 0 }, mine: '' as const, put: false, round: 0, since: s.day, rush: 0, said: 0, at: 0, tried: [], chalk: noChalk(false) };
   q[x].step = step;
-  Object.assign(s, { how: '', petition: null, reader: '', unread: false, told: 0, hand: -99, due: 9999, customs: [], amends: [], street: [], laws: [] });
+  Object.assign(s, { until: life.now + 40, how: '', petition: null, reader: '', unread: false, told: 0, hand: -99, due: 9999, customs: [], amends: [], street: [], laws: [] });
   Object.assign(s.sides, { open: q, ends: { [key === 'night' ? 'table' : 'night']: { how: 'a', a: 'Cid', b: 'Dan', n: 1 } } });
   for (const p of s.cast) { delete p.for; delete p.dares; }
   Object.assign(s.cast.find((p) => p.want !== 'kid' && p.want !== 'goat')!, { for: x, want: QUARRELS[key]![x].theme, wit: 96 });
@@ -82,15 +83,13 @@ test('whoever has the last word on what a word means gets past it, whatever it i
   }
 });
 
-test('what has been made of it holds for a day, and is set right in the night after that, with a finger on it', () => {
+test('what has been made of it holds for a day, and is set right in the evening of it, with a finger on it', () => {
   let life = board('memory', 'a', 1);
   const [turn] = turnings(of(life));
   life = tries(life, 'turn', { word: turn!.word, to: turn!.to });
-  expect(bent(of(life))).toMatchObject({ seen: false });
+  expect(bent(of(life))).toBeDefined();
   life = pass(tries(life, 'morning'), 4);
   if (of(life).sides.open!.a.step > 1) return;
-  expect(bent(of(life))).toMatchObject({ seen: true });
-  life = pass(tries(pass(life, 8), 'morning'), 4);
   const s = of(life);
   expect(bent(s)).toBeUndefined();
   expect(s.sides.open!.chalk!.held).toBe(turn!.word);
@@ -125,7 +124,7 @@ test('of what everybody has to do it to they will not hear of the same thing twi
   let life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
   const { to } = turnings(of(life))[0]!;
   life = tries(life, 'turn', { word: 'thing', to });
-  for (let k = 0; k < 2; k++) life = pass(tries(pass(life, 9), 'morning'), 4);
+  life = pass(tries(life, 'morning'), 4);
   const s = of(life);
   if (s.sides.open!.a.step > 1) return;
   expect(theirLine(s)?.must).toBe(true);

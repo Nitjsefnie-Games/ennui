@@ -715,7 +715,7 @@ export const statuteView: View = {
       const [law, r, { held, no }] = [theirLine(s)!, q[other(x)].who, q.chalk!];
       const line = (say: string) => h('p', {}, h('i', { class: 'theirs' }, `“${sayLaw(law)}.” `), say);
       const off = bent(s);
-      if (off) return [line(`That is ${r}’s, and it says so still. ${off.as ? `But ${midway(`, ${sayCount(off.as, off.word, true)}`).slice(2)}${countsAs(s, off.word).includes(off.word) ? '' : `, and ${sayAtom(off.word)} is not`}.` : ''} ${off.seen ? `Tonight ${r} sets that right.` : `That holds for tomorrow. In the night after it ${r} sets it right.`}`)];
+      if (off) return [line(`That is ${r}’s, and it says so still. ${off.as ? `But “${sayCount(off.as, off.word, true)}${countsAs(s, off.word).includes(off.word) ? '' : `, and ${sayAtom(off.word)} is not`}.”` : ''} That holds for tomorrow, and in the evening ${r} sets it right.`)];
       const all = turnings(s).map((turn) => ({ turn, say: sayTurn(s, turn) })).sort((a, b) => shuffled(a.say) - shuffled(b.say));
       const { common, own } = previews(s, all.map(({ turn }) => ({ x: turn, would: without(wouldStep(s, turn), it.i) })));
       const finger = held && !law.must ? ` Just now ${r} has a finger on “${held === 'act' ? sayAct(law.act, law.thing) : sayWord(law.thing)}”.` : '';
@@ -728,7 +728,7 @@ export const statuteView: View = {
           return h('button', { 'data-key': `turn-${turn.word}-${turn.to}`, onclick: () => does('turn', { word: turn.word, to: turn.to }) }, `${say}.`, head && h('small', {}, `${head}.`), else_ ? h('small', { class: hurt(s, turn).length > 0 ? 'worse' : undefined }, else_) : '');
         }), deals(s) ? h('button', { 'data-key': 'deal', onclick: () => does('deal', {}) }, `Let ${r} have the next of it, for the line`, h('small', {}, `${r} wipes it out, and writes no other before ${q[x].who} has got this. ${r} has ${NUM[q[other(x)].step + 1]} of three then, and does that once.`)) : ''),
         ...(common && common !== SAME ? [h('p', { class: 'dim' }, sayCommon(common))] : []),
-        h('p', { class: 'dim' }, `${r} comes by every night with a lamp. What you make of it holds for tomorrow, and in the night after that ${r} sets it right${law.must ? `, and will not hear of it again${no.length > 0 ? `, as with ${list(no.map(sayAtom))}` : ''}` : held ? '' : ', and leaves a finger on the word'}.${finger}`)];
+        h('p', { class: 'dim' }, `What you make of it holds for one day. ${r} comes by every evening, sets it right${law.must ? `, and will not hear of the same thing twice` : ', and leaves a finger on that word'}.${finger}${law.must && no.length > 0 ? ` ${cap(list(no.map(sayAtom)))} will not do any more.` : ''}`)];
     }
     /** What can be said about it, in no order that would give anything away, and who else would be the worse for it. Which of it does more than it should is for whoever reads it to say. */
     function nearing(s: Statute, x: Which, it: Between): (Node | string)[] {
@@ -748,9 +748,10 @@ export const statuteView: View = {
         // What becomes of whoever is waited for stands on the sheet.
         const { common, own } = previews(s, all.map(({ step }) => ({ x: step, would: without(wouldStep(s, step), it.i) })));
         const wall = it.wall && walled(it) ? h('div', { class: 'acts' }, h('button', { 'data-key': 'to-wall', onclick: () => pick({ at: 'side', x, wall: true }) }, `Do something about ${q[other(x)].who}’s line …`, h('small', {}, `“${sayLaw(it.wall.law)}.” That is in the way as well.`))) : '';
+        const turned = bent(s) ? h('p', { class: 'dim' }, `What you have made of ${q[other(x)].who}’s line holds for tomorrow, and in the evening it is set right.`) : '';
         return [h('p', {}, back.length + all.length > 1 ? ask : 'There is one thing to be done about it:', common && common !== SAME && h('span', { class: 'dim' }, ` ${sayCommon(common)}`)),
           // First what it comes to, then how that is said about the board, and then what it costs.
-          h('div', { class: 'acts thoughts' }, ...back.map(again), ...all.map(({ step, say, come }) => { const head = sayComes(come); const else_ = own.get(step); return button(step, head || say, head && h('small', {}, `${say}.`), else_ ? h('small', { class: hurt(s, step).length > 0 ? 'worse' : undefined }, else_) : ''); })), wall, free];
+          h('div', { class: 'acts thoughts' }, ...back.map(again), ...all.map(({ step, say, come }) => { const head = sayComes(come); const else_ = own.get(step); return button(step, head || say, head && h('small', {}, `${say}.`), else_ ? h('small', { class: hurt(s, step).length > 0 ? 'worse' : undefined }, else_) : ''); })), wall, turned, free];
       }
       return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${owes(s) ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
         h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(again)), free];
