@@ -20,7 +20,7 @@ function lot(seed: number): (n: number) => number {
 
 /** Changes one word or one place at a time first, and starts afresh only when that leads nowhere. */
 function workOut(s: Skirmish, past: Past): Spot[] | undefined {
-  const key = JSON.stringify([past, s.people, s.acts.length]);
+  const key = JSON.stringify([past, s.people, s.acts.length, s.taken]);
   if (against(s, past)) return s.line;
   if (known.has(key)) return known.get(key);
   const roll = lot(past.id * 7919 + 13);
