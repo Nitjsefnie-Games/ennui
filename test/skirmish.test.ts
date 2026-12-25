@@ -977,15 +977,18 @@ test('what somebody with spectacles asks stays the same until it has its answer,
     const life = watched(kept(seed), 10);
     const lost = watched(deed(life, 'come'), 14);
     const line = structuredClone(clanOf(of(lost), 'spectacles')!.line);
-    const mended = but(lost, (s) => { s.uses = { '+place @idle @through': { n: 21, at: s.raids } }; s.until = lost.now; });
+    // A habit has put somebody where they got through, as it has done for a long time, and that would be enough.
+    const { past } = clanOf(of(lost), 'spectacles')!;
+    const answer = [...onestep(of(lost), of(lost).line, (i) => !willful(of(lost).people[i]!))].find((l) => against(of(lost), past!, l))!;
+    const mended = but(lost, (s) => { s.uses = { '+place @idle @through': { n: 168, at: s.raids } }; s.line = structuredClone(answer); s.until = lost.now; });
     const again = watched(mended, 2);
     expect(of(again).banner).toBe('spectacles');
     expect(clanOf(of(again), 'spectacles')!.line).toEqual(line);
   }
   // What a hand had worked out for its last visit is not how yours stand any more.
-  for (const seed of [1, 2, 3]) {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
     const start = kept(seed);
-    const other = [...onestep(of(start), of(start).line, (i) => !willful(of(start).people[i]!))][3]!;
+    const other = flipped(of(start).line).map((p) => ({ ...p, order: order('always', 'step') }));
     const life = watched(but(start, (s) => { s.mine = { spectacles: structuredClone(other) }; }), 10);
     const next = ahead(of(life))!;
     expect([...onestep(of(life), of(life).line, (i) => !willful(of(life).people[i]!))].some((line) => against(of(life), next, line))).toBe(true);
