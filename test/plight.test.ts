@@ -14,7 +14,7 @@ import { twists } from '../src/twists/index.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
-const saved = (): Life => read(readFileSync(new URL('./saves/v24-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life;
+const saved = (name = 'v24-pastime-2'): Life => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
 const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
 /** So many days with somebody there, who does what the page says or does not. */
 function lives(life: Life, n: number, does: boolean, seen: (s: Hamlet, was: Hamlet) => void): Life {
@@ -34,7 +34,7 @@ function lives(life: Life, n: number, does: boolean, seen: (s: Hamlet, was: Haml
 test('of old age no two of them die on one day, and whoever does what the page says keeps more of them than whoever does not', () => {
   const sum = { left: 0, done: 0 };
   for (let i = 1; i <= 4; i++) for (const does of [false, true]) {
-    lives(withChances(saved(), i), 3 * YEAR, does, (s, was) => {
+    lives(withChances(saved('v19-pastime-2'), i), 3 * YEAR, does, (s, was) => {
       const gone = was.people.filter((p) => !s.people.some((x) => x.id === p.id) && p.name !== s.soul && s.day >= p.till && p.at !== 'edge');
       expect(gone.length, `day ${s.day}`).toBeLessThanOrEqual(1);
       sum[does ? 'done' : 'left'] += folk(s) / (4 * 3 * YEAR);
@@ -43,11 +43,14 @@ test('of old age no two of them die on one day, and whoever does what the page s
   expect(sum.done).toBeGreaterThan(sum.left + 1);
 });
 
-test('one thing is said to be lacking, and it stays the same until it is done', () => {
-  let changes = 0;
-  let last = '';
-  lives(withChances(saved(), 1), YEAR, false, (s) => { const why = s.plight?.why ?? ''; if (why !== '' && why !== last) changes += 1; if (why !== '') last = why; });
-  expect(changes).toBeLessThanOrEqual(3);
+test('one thing is said to be lacking, and it stays the same until it is done or something else weighs clearly more', () => {
+  let [other, done] = [0, 0];
+  for (let i = 1; i <= 4; i++) lives(withChances(saved('v19-pastime-2'), i), 2 * YEAR, false, (s, was) => {
+    if (was.plight?.next === undefined && s.plight?.next !== undefined) done += 1;
+    if (was.plight && s.plight && was.plight.next === undefined && s.plight.next === undefined && was.plight.why !== s.plight.why) other += 1;
+  });
+  expect(other).toBeLessThanOrEqual(4);
+  expect(done).toBeGreaterThan(other);
 });
 
 test('that they are going to be fewer is said before they are, and nothing is said of it with nobody there', () => {

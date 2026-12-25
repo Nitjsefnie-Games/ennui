@@ -272,17 +272,17 @@ test('only those slacken whom the words have sent that they know by heart, and t
   expect(full(back)).toBe(full(other));
 });
 
-test('what the Field offers to write can be written: with less room it calls fewer, and with none it is the habit that takes most of them away', () => {
+test('what the Field offers to write can be written: with no room for it it is the habit that takes most of them away', () => {
   const life = tended(town([...of('field', 1), ...of('hill', 5), ...of('school', 3)], 14, { grain: 100 }), habit('thaw', '@from-field', 'hill'), habit('grown', '@it', 'school'));
   const [less, most] = life.habits.slice(-2) as [Life['habits'][number], Life['habits'][number]];
   village(life).flow = { now: { [less.id]: { made: less.made, put: 0, took: 2 }, [most.id]: { made: most.made, put: 0, took: 5 } }, last: {} };
   /** The same with room for so many cards more. */
   const having = (free: number): Life => ({ ...life, ennui: 100, wonder: (cardsHeld(life) + free - 6) * 4, firsts: { ...life.firsts, 'signal:hamlet.bowl': 1, 'signal:hamlet.scant': 1 } });
-  for (const [free, id, calls] of [[9, undefined, 3], [3, undefined, 2], [1, most.id, 2], [0, most.id, 1]] as const) {
+  for (const [free, id] of [[9, undefined], [2, undefined], [1, most.id], [0, most.id]] as const) {
     const from = having(free);
     expect(mind(from) - cardsHeld(from)).toBe(free);
     const draft = inTime(from)!;
-    expect([draft.id, draft.when.key, draft.dos.length], `room for ${free}`).toEqual([id, 'bowl', calls]);
+    expect([draft.id, draft.when.key, draft.dos.length], `room for ${free}`).toEqual([id, 'bowl', 1]);
     const now = game.step(from, { do: 'write', habit: draft });
     expect(now.habits.filter((h) => h.when.p === 'hamlet' && h.when.key === 'bowl'), `room for ${free}`).toHaveLength(1);
     // With that they have it, and nothing else is offered in its place.

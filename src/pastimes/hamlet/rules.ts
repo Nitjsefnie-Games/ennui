@@ -1439,8 +1439,7 @@ const small = (s: Hamlet): number => { let n = 0; for (const p of s.people) if (
 /** Those who go home together and are both well, the older one of each two. */
 export const homes = (s: Hamlet): Person[] => s.people.filter((p) => { const other = p.love !== 0 && able(s, p) ? find(s, p.love) : undefined; return !!other && p.id < other.id && able(s, other); });
 /**
- * Whether somebody has a child today, wherever they work: sooner with every couple, and with every lap that is free. So there are always some who are small, and not all of them at once, or whoever was born in one good year would grow old in one bad one: with children
- * for as long as there was bread, as it once was, a village of any size had fewer of them than it lost, and lived on the few weeks in which it had them all.
+ * Whether somebody has a child today, wherever they work: sooner with every couple, and with every lap that is free. So there are always some who are small, and not all of them at once, or whoever is born in one good year grows old in one bad one.
  */
 function expects(s: Hamlet, ctx: Ctx) {
   // One is enough to talk about for a day.
