@@ -721,7 +721,7 @@ seen('one press leads back to the warmest words, and what is put aside is there 
   }, [called, value] as const); };
   const where = () => on(page, () => [...document.querySelectorAll<HTMLSelectElement>('.editor select')].find((x) => x.getAttribute('aria-label') === 'to')!.value);
   const goesOn = () => on(page, () => [...document.querySelectorAll('.begun')].filter((x) => x.textContent!.startsWith('Go on with what you were writing')).length);
-  const judged = () => until(page, () => /than what you have/.test(document.querySelector('.editor .ahead')!.textContent!) && !document.querySelector('.editor .not-known'), 600);
+  const judged = () => until(page, () => /than what you have|All in all the night/.test(document.querySelector('.editor .ahead')!.textContent!) && !document.querySelector('.editor .not-known'), 600);
   await goes('Write one from nothing');
   await choose('What to wait for', 'hamlet.grown');
   await goes('What to do');
@@ -741,6 +741,24 @@ seen('one press leads back to the warmest words, and what is put aside is there 
   expect(await goesOn()).toBe(0);
   await page.close();
 }, 120_000);
+
+seen('over the cards of a phone there is no empty place, and of a night that is asked for only its numbers stay in sight', async () => {
+  const page = await opens({ save: 'v21-asked-for-and-tried' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const name of ['Habits', 'They ask for', 'Write one for it']) { await press(page, name); await pause(300); }
+  await until(page, () => !!document.querySelector('dialog[open] .editor .card'));
+  /** How much of the sheet stands over the cards once they have been moved up. */
+  const top = await on(page, () => { const sheet = document.querySelector<HTMLElement>('dialog[open]')!; sheet.style.maxHeight = '400px'; sheet.scrollBy(0, 600); return [...document.querySelectorAll('dialog[open] table')].map((x) => x.getBoundingClientRect().bottom).at(0)! - sheet.getBoundingClientRect().top; });
+  // The name of the sheet, and two lines of numbers.
+  expect(top).toBeGreaterThan(60);
+  expect(top).toBeLessThan(150);
+  await page.close();
+  // On a first evening there is nothing to say yet of a habit that nobody has changed.
+  const early = await opens({ save: 'v14-pastime-2' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const name of ['Habits', 'Put whoever is idle', 'Rewrite it']) { await press(early, name); await pause(300); }
+  await until(early, () => !!document.querySelector('dialog[open] .editor .card'));
+  expect(await on(early, () => [...document.querySelectorAll<HTMLElement>('dialog[open] .last-night.ahead')].map((x) => x.checkVisibility() && x.innerText.trim() === ''))).toEqual([false]);
+  await early.close();
+}, 60_000);
 
 seen('what somebody has written for a slate, or copied from a habit of theirs, never says that it came by itself and that they have not looked at it', async () => {
   const page = await opens({ save: 'v21-asked-for-and-tried' }, SIZES[0], server!.resolvedUrls!.local[0]!);
