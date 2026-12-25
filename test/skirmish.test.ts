@@ -730,7 +730,7 @@ test('whoever has met the same line-up often enough wins three times running bef
   const next = (met: number) => {
     const life = but(start, (s) => {
       const clan = s.clans.find((c) => c.past && c.banner !== 'light')!;
-      Object.assign(clan, { wins: 2, met: { 1: { n: met, at: clan.past!.id } }, past: { ...clan.past!, result: { ...clan.past!.result, held: false } } });
+      Object.assign(clan, { wins: 2, easy: [], met: { 1: { n: met, at: clan.past!.id } }, past: { ...clan.past!, result: { ...clan.past!.result, held: false } } });
       Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, clans: [clan], relit: false });
     });
     // They have come, and nobody has met them yet.
