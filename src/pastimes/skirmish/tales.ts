@@ -172,7 +172,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     has('fewer', (d) => `There is one fewer with ${d.banner} than the last time. It had not seemed worth everybody’s while.`),
     (d) => `The ones with ${d.banner} have come in their slippers.`,
     from(4, (d) => `Under ${d.banner} they have talked about something else the whole way here, and are only just finishing.`),
-    from(8, (d) => `Two wins, and the ones with ${d.banner} stand about like people waiting for a cake.`),
+    from(8, (d) => `They have won again, and the ones with ${d.banner} stand about like people waiting for a cake.`),
     has('still', (d) => `One of the ones with ${d.banner} has only come along to watch. They always win, so there is no need for everybody to do something.`),
     has('still', (d) => `Under ${d.banner} they have won like this so often that one of them has brought a chair, and is not going to get up.`),
   ] },

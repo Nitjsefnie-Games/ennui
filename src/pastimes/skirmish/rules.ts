@@ -898,7 +898,7 @@ function ends(s: Skirmish, ctx: Ctx) {
   for (const n of s.nights) {
     if (alike(s, n.line, past.ours)) clan.met[n.id] = oftener(clan.met[n.id], s.raids);
     // Called now, that night would come to what they have just seen. It is another line-up all the same, and they know it no better for that.
-    else if (within(s, n, past.ours)) clan.met[n.id] = { n: clan.met[n.id]?.n ?? 1, at: s.raids };
+    else if (within(s, n, past.ours)) clan.met[n.id] = { n: 1, at: s.raids };
   }
   /** The night that a card has just called by its name, whoever has joined since. */
   const named = s.nights.find((n) => n.id === Number.parseInt(clan.card.slice(1), 10) && within(s, n, past.ours));
@@ -951,8 +951,9 @@ function ends(s: Skirmish, ctx: Ctx) {
   clan.last = 'in';
   if (seats[result.by] !== undefined) s.sat = whose(result.by);
   // A card that names one night is good for one visit. The first time that shows, there is a way out of it to be told.
-  if (night && clan.beaten.includes(night.id)) {
-    const about = { night: (named ?? night).name, banner: BANNER_SAY[clan.banner] };
+  const known = [named, night].find((n) => n && clan.beaten.includes(n.id));
+  if (known) {
+    const about = { night: (named ?? known).name, banner: BANNER_SAY[clan.banner] };
     if (named && ctx.first('rule', 'named')) ctx.tell('named', 13, about, 'edge');
     else tell(s, ctx, 'seen', 10, about, 'edge');
   }
@@ -1078,8 +1079,9 @@ function study(s: Skirmish, ctx: Ctx, past: Past, clan: Clan) {
 export function recalled(s: Skirmish): Night[] {
   const last = (n: Night) => s.clans.some((c) => c.beaten[0] === n.id);
   const known = [...s.nights].sort((a, b) => Number(last(b)) - Number(last(a)) || b.used - a.used).slice(0, KNOWN).sort((a, b) => a.id - b.id);
-  // Where somebody has joined since, two of them can come to the same now. Then it is the one that knows of everybody.
-  return known.filter((n) => n.line.length >= s.people.length || !known.some((m) => m !== n && alike(s, arranged(s, n.line), m.line)));
+  // Where somebody has joined since, several of them can come to the same now. Then it is the one that knows of the most of yours.
+  const now = known.map((n) => arranged(s, n.line));
+  return known.filter((n, i) => !known.some((m, k) => m.line.length > n.line.length && alike(s, now[i]!, now[k]!)));
 }
 /** What a night is called in a line, and by a habit. */
 export const sayNight = (n: Pick<Night, 'name'>): string => (n.name === '' ? 'as you last worked it out' : n.name.startsWith('the night of') || !n.name.startsWith('the night ') ? `as on ${n.name}` : `as when ${n.name.slice('the night '.length)}`);

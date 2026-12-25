@@ -9,7 +9,7 @@ import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
 import { would } from '../src/pastimes/skirmish/reckon.ts';
-import { ahead, against, clanOf, lastOf, recalled, seatsOf, SKETCH, tellAgain, waiting, willful, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { ahead, against, clanOf, lastOf, recalled, seatsOf, SKETCH, skirmish, tellAgain, waiting, willful, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { onestep } from '../src/pastimes/skirmish/study.ts';
 import { flipped, turned } from '../src/pastimes/skirmish/twin.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -742,6 +742,23 @@ test('whoever has met the same line-up often enough wins three times running bef
   expect(next(20, [false, false, true, false])).toBe(0);
 });
 
+test('with nobody there, a band that does not try any more comes only once to a night that a card has called, for as long as nearly everybody gets in', () => {
+  const start = pass(its(LONG), 3600, false);
+  /** Whether a band that has got in once comes again at once. */
+  const again = (change: (s: Skirmish, clan: Skirmish['clans'][0]) => void = () => undefined) => of(pass(but(start, (s) => {
+    const clan = s.clans.find((c) => c.past && c.banner !== 'light')!;
+    Object.assign(clan, { wins: 1, easy: structuredClone(clan.line), met: {}, card: '@long', past: { ...clan.past!, result: { ...clan.past!.result, held: false } } });
+    Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, clans: [clan], relit: false, recent: [false, false, true, false], alone: 3 });
+    change(s, clan);
+  }), 1, false)).clans[0]!.wins === 1;
+  expect(again()).toBe(false);
+  expect(again((s) => { s.alone = 0; })).toBe(true);
+  expect(again((s) => { s.recent = [false, true, true, false]; })).toBe(true);
+  expect(again((_, clan) => { clan.card = ''; })).toBe(true);
+  // They have thought of something, and it has worked.
+  expect(again((_, clan) => { clan.easy[0]!.x += 1; })).toBe(true);
+});
+
 test('nobody prepares for a card that does not say anything any more', () => {
   const life = its();
   expect(of(life).clans.some((c) => c.card === '@long')).toBe(true);
@@ -781,6 +798,8 @@ test('whoever has joined since a night stays as they stand when it is called, or
   expect(moss).toMatchObject({ on: true, order: order('before', 'throw') });
   expect([moss!.x, moss!.y]).not.toEqual([first!.x, first!.y]);
   expect(oda).toEqual(of(start).line[2]);
+  // Whoever has not been moved is not said to have been.
+  expect(skirmish.deeds.stand!.touches!(of(start), { as: `n${night!.id}:x` }, game.look(start, 'skirmish')).map((t) => t.what)).toEqual(['s0', 's1']);
   // By a habit it comes to the same, and those who are kept out by all three are not said to have been sent home by the one.
   let life = minded(start, ['edge', 'stand', { as: `n${night!.id}:x` }]);
   while (!of(life).clans.some((c) => c.past && c.past.id > of(start).raids && c.past.result.held)) life = pass(life, 60, false);
