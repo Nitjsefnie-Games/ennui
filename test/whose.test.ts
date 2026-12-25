@@ -126,7 +126,7 @@ test('a habit is blamed for what there would have been less of without it, and n
   const none = ask('sweep');
   expect(none.by).toBeUndefined();
   expect(sayProven('“X”', none)).toBe('Much the same without “X”.');
-  expect(sayProven('“X”', { was: 55, without: 70 })).toBe('70 times, and not 55, without “X”.');
+  expect(sayProven('“X”', { was: 55, without: 70 })).toBe('That night it would have been 70 times, and not 55, without “X”.');
   expect(sayProven('“X”', { by: { h: session('carry').habits[0]! }, was: 9, without: 0 })).toBe('“X” did that: none of it without it, and not 9.');
   // Whoever has only been asked about with others is asked about alone as soon as that is wanted.
   const { session: x, book } = morning(session('carry'));

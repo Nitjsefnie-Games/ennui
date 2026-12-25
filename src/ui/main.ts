@@ -383,7 +383,7 @@ root.addEventListener('click', (e) => {
     const long = 1200 + (name.length + text.length) * 35;
     cut = Math.max(0, quiet - performance.now());
     const line = aloud(text, long);
-    line.append(' ', h('small', {}, sayPressed(name, text)));
+    line.insertBefore(h('small', {}, ` ${sayPressed(name, text)} `), line.querySelector('.before-that'));
     fitVoice();
     answer = line;
     setTimeout(() => { if (answer === line) unsay(); }, Math.max(STANDS, long));

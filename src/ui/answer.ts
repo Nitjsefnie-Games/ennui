@@ -169,7 +169,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
     if (own) {
       const [name, rests] = [`“${nameIn(game, life, h)}”`, own.word === 'rest'];
       const how = rests ? `without ${name}` : `with something else on ${name}`;
-      return `Nothing that the page tried helps against this. All the same ${own.gains ? `there is ${sayMuch(game, own.gains)} ${how} on most nights` : `most nights are better ${how}, by about ${points(own.by!)}`}: ${rests ? 'let it rest' : 'the page of habits says with what'}.`;
+      return `Nothing that the page tried helps against this. All the same ${own.gains ? `on most nights ${sayMuch(game, own.gains)} ${how}` : `most nights are better ${how}, by about ${points(own.by!)}`}: ${rests ? 'let it rest' : 'the page of habits says with what'}.`;
     }
     if (named) return `Leave it as it is. “${capital(named)}” would have done something, and most nights are no better for it.`;
     const good = worth.odds.better > 0 && !(vain && worth.idle);
@@ -188,7 +188,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   const known = `${twin ? ` “${nameIn(game, life, twin)}” is just that, and rests.` : ''}${!turned ? '' : brief ? ' So it was until last evening.' : ` ${sayTurnedBack(turned)}`}`;
   const without = of.id === h.id ? 'without it' : `without “${nameIn(game, life, of)}”`;
   // A second habit has its name there, and that is more than there is room for beside it.
-  const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
+  const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : `, ${then < was ? 'and' : 'but'} last night ${then === 0 ? 'none of this' : `this ${times(then)}, not ${was}`}`;
   // Whoever wants one thing most is told what it costs before they press it.
   const price = costs < ACT ? '' : `, but all in all worse by ${points(costs)}`;
   if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}${price}.` : `On most nights ${sayMuch(game, wish)}${spared}${price}: ${what}${known}`;
