@@ -3,7 +3,7 @@ import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option
 import { putByElsewhere } from '../gifts.ts';
 import { benchDeeds, benched, benchTales, noBench, sits, type Bench } from './bench.ts';
 import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDays, noCalendar, setAside, takeDays, wonders, type Calendar } from './named.ts';
-import { aboutButtons, buttonDeeds, buttonGoes, buttonSense, buttonTales, hasGiven, heldBy, placed, standsThere, takesPlace, wears as hasButton } from './button.ts';
+import { aboutButtons, buttonDeeds, buttonGoes, buttonSense, buttonTales, hasGiven, heldBy, placed, standsThere, takesPlace, wantsSewing, wears as hasButton, type Taken } from './button.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { earDeeds, earSignals, earTales, gathers, type Ears } from './ears.ts';
 import { pleaDeeds, pleads, pleaTales, priceOf, standing as atDoors, type Pleas } from './pleas.ts';
@@ -293,8 +293,8 @@ export interface Hamlet {
   kin: number | null;
   /** What they lack most, while they get fewer or are about to with somebody there. */
   plight: Plight | null;
-  /** Whom a habit had taken from where a hand had put them (`who`, on which `day`) as a button was last offered for that, and how many offers before it have been let be (`let`). */
-  sewing: { who: number; day: number; let: number } | null;
+  /** Whom a habit has taken from where a hand had put them last, for whoever is to be offered a button for it. */
+  sewing: Taken | null;
   /** For how many days running somebody has had this page before them. */
   looked: number;
   /** Whom a hand has put somewhere last, and how they were before that. */
@@ -3779,6 +3779,7 @@ export const hamlet: Pastime<Hamlet> = {
         // Whoever a hand has put beside them stays behind, and that is what is undone by it. Only somebody who is there is told of that, and a night has other things to do.
         const alone = p.at === '' || habit === 0 || !heard(ctx) ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
         if (habit !== 0) today(s).moved.push({ who: p.name, to, ...((alone || (p.kept && p.at !== '')) && { from: p.at as Place }), ...(alone && !p.kept && { beside: alone.name }) });
+        if (habit > 0 && p.at !== '' && (alone || p.kept)) wantsSewing(s, p, to, p.kept ? 0 : alone!.id);
         if (p.at === 'field') {
           [p.dugTill, p.leftBy] = [s.day, habit];
           if (season(s.day) !== 3 && able(s, p)) {

@@ -112,7 +112,7 @@ const undone = (free: boolean) => (life: Life) => {
   const all = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul && p.at !== '' && p.at !== 'edge');
   const p = all.find((x) => x.name === 'Lorn')!;
   Object.assign(p, { kept: false, held: 0, by: life.habits[0]?.id ?? 1, since: s.day, till: s.day + 20, hurt: 0, ill: 0 });
-  Object.assign(s, { waits: '', choice: '', losses: [], just: { day: s.day, moved: [{ who: p.name, to: p.at, from: p.at === 'wood' ? 'field' : 'wood' }], died: [] } });
+  Object.assign(s, { waits: '', choice: '', losses: [], just: { day: s.day, moved: [], died: [] }, sewing: { who: p.id, day: s.day, from: p.at === 'wood' ? 'field' : 'wood', beside: 0, seen: -1, lets: 0 } });
   if (!free) for (const x of all.filter((y) => y !== p).slice(0, 3)) x.button = '';
 };
 /** Three stools before the prize of which there is most to say, with another one on the only nail. */

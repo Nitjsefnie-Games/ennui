@@ -7,7 +7,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { minutes } from '../wants.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
-import { BUTTONS, buttoned, buttonsBecame, isOffered, onCoat, sayButton, sayStay, seesButtons, standsThere, wantsButton, wears as hasButton } from './button.ts';
+import { BUTTONS, buttoned, buttonsBecame, onCoat, sayButton, sayStay, seesButtons, standsThere, taken as takenFrom, wears as hasButton } from './button.ts';
 import { between, partner, single, ways, would } from './between.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
 import { among, sayCoat } from './among.ts';
@@ -1367,15 +1367,13 @@ export const hamletView: View = {
       const full = pending(s, brief) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky()), brief) : '');
       const open = narrow.matches && guessed ? full.replace(/(?<=[.?]) .*$/, '') : full;
       // Whoever has had their hand undone reads whose doing that was in the same place, by its name.
-      const gone = (me || open === '') && !pail && !bowls && !naming && !refused && asked === undefined ? takenAway(s, long(life)) : [];
-      const lately_ = me ? gone.find((x) => x.p === me) : gone.at(-1);
-      const kept = lately_ && wantsButton(s, lately_.p, lately_.from) ? backTo(s, lately_, picks(life)) : undefined;
-      const taken = open === '' && wanes(s) === undefined && !me && !pail && !bowls && !naming && asked === undefined ? takenAway(s, long(life)).at(-1)?.p : undefined;
+      const lost_ = (me || (open === '' && wanes(s) === undefined)) && !pail && !bowls && !naming && !refused && asked === undefined ? takenFrom(s) : undefined;
+      const could = lost_ && (!me || lost_.p === me) ? lost_ : undefined;
+      const kept = could && backTo(s, could, picks(life));
+      const taken = open === '' && wanes(s) === undefined && !me && !pail && !bowls && !naming && asked === undefined ? (could ?? takenAway(s, long(life)).at(-1))?.p : undefined;
       const away = taken && host.habits(`p${taken.id}`, taken.name);
       const whoDid = (p: Person) => { const text = host.habits(`p${p.id}`, p.name)?.textContent; return text?.includes(' put them at ') ? text : undefined; };
-      const news = (): Said[] | undefined => { const all = befell(s, long(life), some, whoDid, !!away); return all.length === 0 ? undefined : all.map(({ what, says, leads }, i) => ({ says, ...(leads && { leads }), ...(kept && i === all.findLastIndex((x) => (away ? x.leads : x.what === 'away')) && { asks: true as const }), ...(what === 'moved' && { least: true as const }) }))
-        // What can be pressed for somebody goes before what has become of the others, and stays where there is little room.
-        .sort((a, b) => Number(!!b.asks) - Number(!!a.asks)); };
+      const news = (): Said[] | undefined => { const all = [...(could ? [{ what: 'away' as const, says: `${wasPut(could)}${away ? '' : ' A habit has moved them since.'}`, leads: true as const }] : []), ...befell(s, long(life), some, whoDid, !!away && !could, could?.p.name)]; return all.length === 0 ? undefined : all.map(({ what, says, leads }, i) => ({ says, ...(leads && { leads }), ...(could && i === 0 && { asks: true as const }), ...(what === 'moved' && { least: true as const }) })); };
       const [first, rest]: readonly [string, string | Said[]] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : naming === 'edge' ? [`would be gone for ${NUMBER[WALK]} days.`, 'Once a day has gone by nobody can be called back from out there, whatever becomes of the rest. After that they stand where they stand now.'] : naming === 'days' ? list.some((x) => x.key === 'lend') ? narrow.matches ? [guessed ? 'has not long left.' : 'has not long left. Nobody here has any days over: whoever gives them twelve dies so much sooner.', ''] : ['has not long left. Nobody here has any days over, so they would have to be somebody’s: twelve, which is as long as it takes to teach somebody something.', 'Whoever gives them dies so much sooner.'] : ['has not long left, and there is nobody just now who would give them any days.', ''] : portrait(s, me, ruled, signed(life, me), picks(life)) : naming === 'two' ? asking2(s) : naming === 'cradle' ? [`${refused ? `${refused} ` : ''}Who would you like another one of?`, `Whoever has the cradle has a child in spring, who takes after them and knows one thing that they know, unless they have nobody by then, or there are ${atMost()} mouths, which is all that there is room for. ${s.people.length >= MOST ? 'So many there are now. ' : ''}It is one more to feed.`] : naming ? [`${refused ? `${refused} ` : ''}Who is to go without? Touch them.`, `${risks(s, ...sky())}${s.people.some((p) => p.trait === 'goat' && whyFull(s, p) === undefined) ? ' The goat would do it as well, until it gets hungry.' : ''}`] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? withSent(scarce ?? (asked === 'field' && offers(s) ? [knowers(s, asked, sky()[0]), purpose(life, asked)] : [purpose(life, asked), knowers(s, asked, sky()[0])])) : bowls ? spoken(s) : [weather(s), open || (wanes(s) === undefined ? news() ?? question(s) : mourned(s)) || (life.pastimes.hamlet!.folded && wanes(s) === undefined ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
@@ -1480,7 +1478,7 @@ export const hamletView: View = {
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(went ? [h('p', {}, went)] : []), ...(me ? [] : [h('p', { class: went ? 'rest minor' : 'rest' }, first, hands ? ' ' : '', hands)]));
         // Where it is read what the matter is, the weather is what there may be no room for.
-        else who.replaceChildren(h('p', {}, ...matter, between_ && !me ? between_ : '', between_ && !me ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, whose ? ' ' : '', whose ? host.ebb : '', starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', ...(apart ? [] : [lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '])), ...(me && kept ? [h('p', { class: 'offer' }, `You had put them at ${PLACE_SAY[lately_!.from]}. `, hands, hands ? ' ' : '', kept)] : []), ...(apart ? lines : fewerBowls ? [] : [h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands && !(me && kept) ? ' ' : '', me && kept ? '' : hands, stoned ? ' ' : '', stoned ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[stoned]}.`) : '', between_ && me ? ' ' : '', between_ && me ? between_ : '')]));
+        else who.replaceChildren(h('p', {}, ...matter, between_ && !me ? between_ : '', between_ && !me ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, whose ? ' ' : '', whose ? host.ebb : '', starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', ...(apart ? [] : [lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '])), ...(me && kept ? [h('p', { class: 'offer' }, `${wasPut(could!)} `, hands, hands ? ' ' : '', kept)] : []), ...(apart ? lines : fewerBowls ? [] : [h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands && !(me && kept) ? ' ' : '', me && kept ? '' : hands, stoned ? ' ' : '', stoned ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[stoned]}.`) : '', between_ && me ? ' ' : '', between_ && me ? between_ : '')]));
         // How many they are stays with it: the bowls are what somebody may want to see before they answer.
         const heads_ = counts && !aside && !(narrow.matches && guessed) && (!alone || s.choice === 'seed' || s.choice === LAPSES || list.some((x) => x.key === 'without'));
         if (asking) who.prepend(h('p', { class: 'asks' }, open, heads_ ? ' ' : '', heads_ ? count : ''));
@@ -1508,13 +1506,13 @@ export const hamletView: View = {
       if (told) fitWho();
     }
 
+    const wasPut = ({ p, from, beside }: NonNullable<ReturnType<typeof takenFrom>>) => (beside ? `You had put ${beside.name} beside ${p.name} at ${PLACE_SAY[from]}.` : `You had put ${p.name} at ${PLACE_SAY[from]}.`);
     /** Whoever a habit has taken away can be put back with one press, for good if there is a button for it, and what that does is said with it. */
-    function backTo(s: Hamlet, { p, from, beside: by }: ReturnType<typeof takenAway>[number], about: boolean): HTMLElement {
+    function backTo(s: Hamlet, { p, from, beside }: NonNullable<ReturnType<typeof takenFrom>>, about: boolean): HTMLElement {
       const all = buttoned(s);
       const free = onCoat(s) > 0;
-      const other = by && s.people.find((x) => x.name === by && x.at === from);
       const press = h('button', { class: 'who-did sew-on', 'data-of': `p${p.id} ${p.since}`, onclick: () => {
-        host.deed('put', { who: `p${p.id}`, to: other ? `@by-p${other.id}` : from });
+        host.deed('put', { who: `p${p.id}`, to: beside ? `@by-p${beside.id}` : from });
         const now = state(host.life());
         const it = now.people.find((x) => x.id === p.id);
         if (it?.at !== from) return host.hinder(it ? whyNot(now, it, from) : 'They are not there any more.');
@@ -1536,7 +1534,7 @@ export const hamletView: View = {
       const [id, day] = of.split(' ');
       const s = state(life);
       const p = s.people.find((x) => `p${x.id}` === id && String(x.since) === day);
-      if (!p || isOffered(s, p)) return;
+      if (!p || s.sewing?.who !== p.id || s.sewing.seen >= 0) return;
       const { left, top, width, height } = el.getClientRects()[0] ?? new DOMRect();
       if (el.contains(document.elementFromPoint(left + width / 2, top + height / 2))) host.deed('offered', { who: id! });
       else stood = ms;

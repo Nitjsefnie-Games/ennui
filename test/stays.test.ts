@@ -7,8 +7,7 @@ import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { DoCard, HabitDraft, IfCard, Life, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { heldBy, sayStay, wantsButton } from '../src/pastimes/hamlet/button.ts';
-import { takenAway } from '../src/pastimes/hamlet/moved.ts';
+import { heldBy, sayStay, taken, wantsSewing } from '../src/pastimes/hamlet/button.ts';
 import { hamlet, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { portrait } from '../src/pastimes/hamlet/view.ts';
 import { whose } from '../src/pastimes/hamlet/whose.ts';
@@ -193,29 +192,59 @@ test('in a save from before this whoever has a button stays where a hand has put
   for (const p of was) expect(by(l, p.id)).toMatchObject({ at: p.at, stay: p.at });
 });
 
-test('it is offered to whoever has just lost somebody to a habit, and not where it would be of no use', () => {
+/** Somebody put at the School by hand whom a habit has just taken from there. */
+function lost(): { l: Life; p: Person } {
   const start = town();
   const p = adult(start, (x) => x.at !== 'school');
-  const l = structuredClone(does(start, 'put', { who: `p${p.id}`, to: 'school' }));
+  let l = structuredClone(does(start, 'put', { who: `p${p.id}`, to: 'school' }));
   for (const x of village(l).people) if (x.id === p.id) x.held = 0; else if (x.at === 'school') x.at = 'field';
-  let after = having(l, habit('bowl', [card('put', { who: '@from-school', to: 'wood' })]));
-  const last = () => takenAway(village(after), false).find((x) => x.p.id === p.id);
-  for (let i = 0; i < 5 && !last(); i++) after = days(after, 1);
-  const it = last()!;
-  expect([it.from, it.to]).toEqual(['school', 'wood']);
-  const offered = (so: (s: Hamlet, x: Person) => void = () => {}): boolean => { const x = structuredClone(after); so(village(x), by(x, p.id)); return wantsButton(village(x), by(x, p.id), 'school'); };
-  expect(offered()).toBe(true);
-  // Not before the coat has hung there, nor to somebody who has a button, nor where the eight days of a hand are all that they have.
-  expect(offered((s) => { s.coat = null; })).toBe(false);
-  expect(offered((_, x) => { x.button = ''; })).toBe(false);
-  expect(offered((s, x) => { x.till = s.day + 8; })).toBe(false);
-  // Whoever has let it be twice is not asked a third time, and whoever has given one is.
-  const lets = (n: number) => (s: Hamlet) => { s.sewing = { who: 0, day: 0, let: n - 1 }; };
-  expect([1, 2].map((n) => offered(lets(n)))).toEqual([true, false]);
-  const read1 = does(after, 'offered', { who: `p${p.id}` });
-  expect([village(read1).sewing!.let, village(does(read1, 'offered', { who: `p${p.id}` })).sewing!.let]).toEqual([0, 0]);
-  expect(wantsButton(village(read1), by(read1, p.id), 'school')).toBe(true);
-  expect(village(sewn(read1, p)).sewing).toBe(null);
+  l = having(l, habit('bowl', [card('put', { who: '@from-school', to: 'wood' })]));
+  for (let i = 0; i < 5 && !village(l).sewing; i++) l = days(l, 1);
+  return { l: { ...l, habits: [] }, p };
+}
+const seen = (l: Life): Life => does(l, 'offered', { who: `p${village(l).sewing!.who}` });
+
+test('it is offered to whoever has just lost somebody to a habit, and not where it would be of no use', () => {
+  const { l, p } = lost();
+  const it = taken(village(l))!;
+  expect([it.p.id, it.from, it.p.at]).toEqual([p.id, 'school', 'wood']);
+  const offered = (so: (s: Hamlet, x: Person) => void): boolean => { const x = structuredClone(l); so(village(x), by(x, p.id)); return !!taken(village(x)); };
+  // Not to somebody who has a button, nor where the eight days of a hand are all that they have, nor once something else has moved them.
+  expect([offered(() => {}), offered((_, x) => { x.button = ''; }), offered((s, x) => { x.till = s.day + 8; }), offered((_, x) => { x.by = 0; })]).toEqual([true, false, false, false]);
+  // Before the coat has hung there nobody takes note of it.
+  const plain = structuredClone(l);
+  Object.assign(village(plain), { sewing: null, coat: null });
+  wantsSewing(village(plain), by(plain, p.id), 'field', 0);
+  expect(village(plain).sewing).toBe(null);
+});
+
+test('it waits until it has been read, and then it is news for a day', () => {
+  const { l } = lost();
+  const after = (from: Life, n: number): boolean => { const x = structuredClone(from); village(x).day += n; return !!taken(village(x)); };
+  expect([after(l, 5), after(l, 9)]).toEqual([true, false]);
+  const late = structuredClone(l);
+  village(late).day += 5;
+  expect([after(seen(late), 1), after(seen(late), 2)]).toEqual([true, false]);
+});
+
+test('whoever has read it twice and let it be is not asked again, until they have given a button away', () => {
+  let { l } = lost();
+  const asked: boolean[] = [];
+  const again = () => {
+    l = structuredClone(l);
+    const s = village(l);
+    s.day += 3;
+    const x = adult(l, (y) => y.id !== s.sewing?.who && y.at !== 'field' && y.button === null);
+    x.till = s.day + 60;
+    wantsSewing(s, x, 'field', 0);
+    Object.assign(x, { at: 'field', since: s.day, by: 1, kept: false });
+  };
+  for (let i = 0; i < 4; i++) { asked.push(!!taken(village(l))); if (asked[i]) l = seen(l); again(); }
+  expect(asked).toEqual([true, true, false, false]);
+  l = does(l, 'button', { who: `p${adult(l, (x) => x.button === null).id}` });
+  expect(village(l).sewing).toBe(null);
+  again();
+  expect(taken(village(l))).toBeDefined();
 });
 
 test('what is behind a lack can be a button, and it is said by its name', () => {

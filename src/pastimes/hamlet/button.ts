@@ -171,10 +171,9 @@ export const buttonDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   offered: {
     say: 'read what a button would do for {who}', handOnly: true, light: true,
     slots: [{ name: 'who', options: () => [] }],
-    can: (s, { who }) => { const p = find(s, said(who)); return !!p && !isOffered(s, p); },
-    act(s, { who }) {
-      const p = find(s, said(who))!;
-      s.sewing = { who: p.id, day: p.since, let: s.sewing ? s.sewing.let + 1 : 0 };
+    can: (s, { who }) => s.sewing?.who === said(who) && s.sewing.seen < 0,
+    act(s) {
+      s.sewing!.seen = s.day;
       return true;
     },
   },
@@ -190,11 +189,25 @@ export const buttonDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     },
   },
 };
-/** Whether it has been offered for this once already. */
-export const isOffered = ({ sewing }: Hamlet, p: Person): boolean => sewing?.who === p.id && sewing.day === p.since;
-/** Whether whoever a habit has just taken from there could be put back for good: with a button, unless that has been let be twice, or it would do nothing that a hand does not do for the rest of their days. */
-export const wantsButton = (s: Hamlet, p: Person, from: Place): boolean =>
-  seesButtons(s) && !wears(p) && p.trait !== 'goat' && p.till - s.day > HELD && mayStand(s, p, from) && !rooted(p) && (isOffered(s, p) || (s.sewing?.let ?? -1) < 1);
+/** Whom a habit has taken from where, on which day: `beside` is somebody whom a hand had put there for them, or 0. `seen` is the day on which somebody had read what is offered for it, or -1, and `lets` how many offers before this one were read and let be. */
+export interface Taken { who: number; day: number; from: Place; beside: number; seen: number; lets: number }
+/** So many offers are let be before there are no more. */
+const LETS = 2;
+/** It is kept until somebody has read it, for as long as a hand would have kept them there: something else may be asked just then. */
+const isNews = (s: Hamlet, { day, seen }: Taken): boolean => (seen < 0 ? s.day - day <= HELD : s.day - seen <= 1);
+/** A habit takes somebody from where a hand had put them. Whoever has read twice what could be done about it, and has let it be, is not asked again until they have given a button away, and while one is offered no other takes its place under a finger. */
+export function wantsSewing(s: Hamlet, p: Person, to: Place, beside: number): void {
+  const was = s.sewing;
+  if (!seesButtons(s) || to === 'edge' || (was && was.who !== p.id && isNews(s, was) && find(s, was.who))) return;
+  s.sewing = { who: p.id, day: s.day, from: p.at as Place, beside, seen: -1, lets: was ? was.lets + Number(was.seen >= 0) : 0 };
+}
+/** Whoever could be put back from where a habit has taken them. Nobody whom something else has moved since, nor who has no more days left than a hand would keep them there for. */
+export function taken(s: Hamlet): { p: Person; from: Place; beside: Person | undefined } | undefined {
+  const it = s.sewing;
+  const p = it && it.lets < LETS && isNews(s, it) ? find(s, it.who) : undefined;
+  if (!it || !p || p.since !== it.day || p.by <= 0 || wears(p) || p.trait === 'goat' || p.name === s.soul || p.till - s.day <= HELD || rooted(p) || !mayStand(s, p, it.from)) return undefined;
+  return { p, from: it.from, beside: s.people.find((x) => x.id === it.beside && x.at === it.from) };
+}
 /** Those who can be moved sooner than if they were told today to stay. */
 const stays = (s: Hamlet): Person[] => s.people.filter((p) => wears(p) && p.at !== '' && p.at !== 'edge' && p.held < s.day + HELD);
 
