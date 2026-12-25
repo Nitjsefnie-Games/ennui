@@ -554,7 +554,7 @@ export const tideView: View = {
         if (alone.textContent !== say) alone.textContent = say;
       } else alone.remove();
       for (const how of ask.querySelectorAll<HTMLElement>('[data-way]')) {
-        const say = `${how.dataset.way === 'march' ? crossing(s).say : sayPost(s)} ${spent(s) && `The bucket is ${s.bucket === '' ? 'empty' : 'full'}: press it.`}`.trim();
+        const say = `${how.dataset.way === 'march' ? crossing(s).say : sayPost(s)} ${spent(s) && `Bucket ${s.bucket === '' ? 'empty' : 'full'}: press it.`}`.trim();
         if (how.textContent !== say) how.textContent = say;
       }
       const dark = host.world('light', 700) < 150;
