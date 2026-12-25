@@ -99,6 +99,11 @@ const twenty = (life: Life) => {
   for (const h of life.habits) h.on = false;
   life.ennui = 2;
 };
+/** Three of them can be told from the others, one of whom has had that from somebody who is dead. */
+const buttoned = (life: Life) => {
+  const s = village(life);
+  for (const [name, button] of [['Lorn', 'Quill'], ['Oda', ''], ['The goat', '']] as const) s.people.find((p) => p.name === name)!.button = button;
+};
 /** Three stools before the prize of which there is most to say, with another one on the only nail. */
 const stools = (life: Life) => {
   const s = life.pastimes.bazaar!.s as Bazaar;
@@ -254,6 +259,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'all that there is to do in the village', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'can wait'] },
   { name: 'a question, and what anybody could guess about each answer', save: VILLAGE, change: (life) => { coat('hangs', 0)(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); }, press: ['Hamlet', 'What would come'] },
   { name: 'twenty of them', save: 'v20-asked-for-and-lent', change: twenty, press: ['Hamlet'], all: '.picture' },
+  { name: 'one of twenty who has a button off the coat', save: 'v27-pastime-2', change: buttoned, press: ['Hamlet', 'Lorn'], all: '.picture' },
   { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a coat that is nobody’s', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'The coat'] },

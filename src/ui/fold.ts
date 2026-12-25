@@ -82,6 +82,8 @@ export class Fold {
   #keeps = '';
   /** The one that stands there, where nothing is asked. */
   #one: One | undefined;
+  /** Which of the page's own that is. */
+  #on: HTMLElement | undefined;
   /** For how long each of what nobody has ever had before them has stood there, and when that was last looked at. */
   readonly #stood = new Map<string, number>();
   #at = 0;
@@ -162,8 +164,8 @@ export class Fold {
     }
   }
   /** Which of all that is there stands on the page, and that one is marked among those of the page itself. Those who live here and laugh have the room anyway, and what is the player’s own stays beside the line. */
-  #first(): One | undefined {
-    if (!this.#narrow.matches || !this.stage.querySelector(WAYS) || this.offers.querySelector(':scope > .laughs:not([hidden])')) return undefined;
+  #first(): [one?: One | undefined, on?: HTMLElement | undefined] {
+    if (!this.#narrow.matches || !this.stage.querySelector(WAYS) || this.offers.querySelector(':scope > .laughs:not([hidden])')) return [];
     const ways = this.#ways();
     const [begun, called] = ['begun', 'called'].map((is) => ways.find((x) => x.classList.contains(is)));
     const { all, unseen: [offer] } = this.rest();
@@ -173,20 +175,20 @@ export class Fold {
     const one = oneOf({ begun: Number(!!begun), unseen, called: Number(!!called), ways: ways.length, offers: all, deeds: this.#there().length });
     const on = begun ?? (unseen === 'way' ? way : called) ?? ways[0];
     for (const x of ways) x.classList.toggle('first', one === 'way' && x === on);
-    return one;
+    return [one, one === 'way' ? on : undefined];
   }
 
   /** Asked at every frame, right after the page is drawn, so that both change at once. */
   look(): void {
     this.#looks();
     const open = this.stage.querySelector<HTMLElement>(ASKS);
-    const one = open ? undefined : this.#first();
+    const [one, on] = open ? [] : this.#first();
     const turned = this.#state.look(open !== null || one !== undefined, this.#narrow.matches, open ? open.dataset.about : one && 'one');
     // There is room for what is asked and its answers, or for all the rest, and never for both.
     this.root.classList.toggle('aside', open !== null && this.#narrow.matches && !this.is);
     const keeps = open?.dataset.asks ?? (one === 'deed' ? this.#there()[0]!.key : '');
-    const other = keeps !== this.#keeps || one !== this.#one;
-    [this.#keeps, this.#one] = [keeps, one];
+    const other = keeps !== this.#keeps || one !== this.#one || on !== this.#on;
+    [this.#keeps, this.#one, this.#on] = [keeps, one, on];
     for (const { key, name } of this.#deeds()) if (!this.is || isKept(keeps, key)) this.#seen.add(name);
     if (!turned) {
       if (!other) return;
