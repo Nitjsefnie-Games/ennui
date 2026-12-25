@@ -93,9 +93,9 @@ test('of several that do the same work each could go and not all of them, and on
 test('what is said of a heap never says more than is known', () => {
   const all = (n: number) => Array.from({ length: n }, () => ({}) as Habit);
   expect(sayRestsShort({ alone: all(8), all: [], by: 0, over: false })).toBe('8 make no difference one by one');
-  expect(sayRests({ alone: all(8), all: [], by: 0, over: false })).toBe('8 of them make no difference one by one. The page tries nights without all of them at once.');
-  expect(sayRests({ alone: all(8), all: all(5), by: 0, over: false })).toBe('A few nights are no worse without 5 of them, all at once. The page asks others.');
-  expect(sayRests({ alone: all(8), all: all(5), by: -4, over: true })).toBe('Without 5 of them, all at once, nights are no worse.');
-  expect(sayRests({ alone: all(8), all: all(1), by: 40, over: true })).toBe('Without one of them nights are better, by 4.');
+  expect(sayRests({ alone: all(8), all: [], by: 0, over: false })).toBe('The page tries nights without all of them at once.');
+  expect(sayRests({ alone: all(8), all: all(5), by: 0, over: false })).toBe('A few nights are no worse without them. The page asks others.');
+  expect(sayRests({ alone: all(8), all: all(5), by: -4, over: true })).toBe('Without them nights are no worse.');
+  expect(sayRests({ alone: all(8), all: all(1), by: 40, over: true })).toBe('Without it nights are better, by 4.');
   expect([sayRestsShort, sayRests].map((say) => say({ alone: all(8), all: [], by: 0, over: true }))).toEqual(['', '']);
 });
