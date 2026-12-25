@@ -177,7 +177,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     | “They are sorry, you know” | somebody with a grudge | the two make it up, for good | every second grudge ends before anybody is hit |
     | “How do you do that?” | somebody who knows something, beside one who does not | the other one knows it | whenever somebody has learnt something, one more who stands there knows it as well |
     | “Nobody does that as you do” | somebody who would like to be elsewhere | they want to stay | whoever has been in one place for eight days wants to be there, and does not ask |
-    | “It means well” | everybody, about oneself | whoever has sat down gets up | nobody sits down, however often they are let ask |
+    | “It means well” | everybody, about oneself | whoever has sat down gets up | nobody sits down over a place that they have asked for in vain. Whoever is sent home from the doors does |
     | “They keep looking at you” | somebody who goes home alone, of somebody they would take to, from the second day in it on | the two go home together | whoever goes home alone looks round where they stand, and sees at once who would take to them |
 
     Each of these is said in other words the second time and the third, and told in others.

@@ -322,6 +322,14 @@ function question(s: Hamlet): string {
   // Somebody asks nearly always, and that is to be seen on them as well.
   return owed(s) || owing(s) || (p && d ? `${p.name} has asked what ${late(s, d)} was like.${hurry(s, p)}` : '');
 }
+/** What the season makes of the price of telling of whoever is in hand (`of`), by name: whoever has just paid for somebody reads of nobody else being cheaper as though it were about that. Of whoever has the word that was given it is said with the price that it takes all of it, also in winter. */
+export function sayEvenings(s: Hamlet, of?: Dead): string {
+  const left = 24 - (s.day % 24);
+  const promised = !!of && s.word.given && of.id === s.word.who;
+  const half = `telling ${of ? `of ${of.name} ` : ''}takes half${of ? '' : ' as much'}.`;
+  if (season(s.day) !== 3) return `The evenings are short.${promised ? '' : ` In winter ${half}`}`;
+  return `The evenings are long${left === 1 ? ' today for the last time' : ` for ${left} more days`}${promised ? '.' : `: ${half}`}`;
+}
 /** What there is to tell of somebody, and who will hear it as well. */
 export function was(s: Hamlet, d: Dead, p?: Person): string {
   const { widow, foe } = p ? listening(s, p, d) : {};
@@ -815,11 +823,8 @@ export const hamletView: View = {
         put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${p.id === s.asks.who ? ', who has asked' : ''}${soon && `, and ${soon}`}`);
         return el;
       }));
-      const left = 24 - (s.day % 24);
       const promised = !!of && s.word.given && of.id === s.word.who;
-      // Of whoever has a word it is said below that it takes all of it, also in winter.
-      const half = (say: string) => (promised ? '.' : say);
-      write(hour, (season(s.day) === 3 ? `The evenings are long${left === 1 ? ' today for the last time' : ` for ${left} more days`}${half(': telling takes half as much.')}` : `The evenings are short${half('. In winter telling takes half as much.')}`) + untellable(s, narrow.matches));
+      write(hour, sayEvenings(s, of) + untellable(s, narrow.matches));
       taking &&= promised;
       write(bed, taking ? 'Keep it' : 'Good night');
       back.hidden = taking || !promised;
