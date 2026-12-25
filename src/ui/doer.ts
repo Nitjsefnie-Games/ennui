@@ -3,6 +3,7 @@ import type { Game } from '../core/game.ts';
 import { OTHERS, plainness, SURE, type Brief } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { wasLent } from '../twists/tasks.ts';
+import { isSeenTo } from './done.ts';
 import type { Outcome } from './foremost.ts';
 import { harmsIn } from './harm.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
@@ -62,8 +63,6 @@ export function isTheirDoing(times: readonly (readonly [now: number, without: nu
   if (!mayBeDoing(times) || !isDoing(a, b, HALF)) return false;
   return b === 0 ? times.filter(([x]) => x > 0).length * 2 >= times.length : plainness(times.map(([x, y]) => x - y)) >= CLEAR;
 }
-/** Whether somebody has written a habit anew since that night, or laid it to rest, or forgotten it. */
-export const isSeenTo = ({ life }: Pick<Session, 'life'>, { to }: { to: number }, { id }: Pick<Habit, 'id'>): boolean => { const x = life.habits.find((y) => y.id === id); return !x?.on || x.made >= to; };
 /** Of these the one without which there is least of what is counted on nights like the one to come, where that is its doing: how often it is so with that one, and without. `isTheirs` says of the nights with one and without whether it can be called its doing at all. */
 export function* mostTowards(game: Game, session: Session, asked: readonly Habit[], count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
   const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];

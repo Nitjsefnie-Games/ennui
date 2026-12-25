@@ -4,7 +4,8 @@ import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import { SURE } from '../core/odds.ts';
 import type { Wish } from '../core/save.ts';
-import type { Habit } from '../core/types.ts';
+import type { Habit, Life } from '../core/types.ts';
+import { loanOf, wasLent } from '../twists/tasks.ts';
 import { nightsOf } from './again.ts';
 import { isDoing, isTheirDoing, mayBeDoing } from './doer.ts';
 import { spared, type Suspect } from './ebb.ts';
@@ -14,6 +15,7 @@ import { liveOthers, nightsSoFar, sameEve, type Eve } from './odds.ts';
 import { timesOf, wayOf } from './purpose.ts';
 import type { Session } from './session.ts';
 import { subjectOf } from './wish.ts';
+import { nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
 
 /** Whether what went wrong in a night was the doing of the habit that did it last, of something that the player has won or chosen, of what they had changed in the evening, or of none of that. The night is lived again without each, and nobody is blamed without whom it would have been as bad. */
@@ -22,6 +24,8 @@ export interface Proof {
   by?: Suspect;
   /** It is what was done to that one in the evening, and it is held against the habit as it was before. */
   how?: How;
+  /** It is what had been lent for that night, or left out for it. */
+  lent?: true;
   /** So many changes of the evening are behind it together, and none of those that were asked about alone. */
   all?: number;
   /** How often it was, and how often it would have been without that one, or without the habit that was there. */
@@ -70,14 +74,21 @@ export function* proofOfChanges(game: Game, session: Asked, book: Book, p: strin
   return one ?? { all: all.length, was, without: n };
 }
 
-/** Lives the night without each thing that was won or chosen, and without each of these habits. Where none of those is behind it, and habits were asked about, it is lived without what was changed in the evening. */
-export function* proofOf(game: Game, session: Asked, book: Book, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>, habits: readonly Habit[]): Generator<void, Proof> {
-  const key = JSON.stringify([p, kinds, habits.map((x) => x.id)]);
+/** Lives the night without what was lent for it, which made it another one than the night before, then without each thing that was won or chosen, and without each of these habits. Where none of those is behind it, and somebody asks for that, it is lived without what was changed in the evening. */
+export function* proofOf(game: Game, session: Asked, book: Book, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>, habits: readonly Habit[], changes = habits.length > 0): Generator<void, Proof> {
+  const key = JSON.stringify([p, kinds, habits.map((x) => x.id), changes]);
   const known = (book.proofs ??= new Map()).get(key);
   if (known) return known;
   const [left, to] = [session.left!, session.night()!.to];
   const count = countOf(kinds);
   const was = count(book.was!);
+  const own = loanOf(left)?.own;
+  const gone = own ? count((yield* nightsOf(game, left, to, [own], book.was))[0]!) : was;
+  if (own && isDoing(was, gone) && (yield* isSo(game, session, count, { life: left, habits: own }))) {
+    const lent: Proof = { lent: true, was, without: gone };
+    book.proofs.set(key, lent);
+    return lent;
+  }
   const chosen = left.pastimes[p] ? game.pastimes.get(p)!.chosen?.(left.pastimes[p].s) ?? [] : [];
   let [most, last, once]: [Proof | undefined, number, boolean] = [undefined, was, false];
   for (const x of [...chosen.map((c): Suspect => ({ c })), ...habits.map((h): Suspect => ({ h }))]) {
@@ -90,7 +101,7 @@ export function* proofOf(game: Game, session: Asked, book: Book, { p, kinds }: P
     if (yield* isSo(game, session, count, x.h ? { life: left, habits: life.habits } : { life, habits: life.habits })) most = { by: x, was, without: n };
     else if (x.h) once = true;
   }
-  if (!most && !once && habits.length > 0) { const x = yield* proofOfChanges(game, session, book, p, count); if (!x?.once) most = x; }
+  if (!most && !once && changes) { const x = yield* proofOfChanges(game, session, book, p, count); if (!x?.once) most = x; }
   const found = most ?? { was, without: last, ...(once && { once: true as const }) };
   book.proofs.set(key, found);
   return found;
@@ -141,8 +152,18 @@ const DONE: Record<How, (name: string, n: string) => string> = {
   new: (x, n) => `${x} is new, and did that: ${n} without it`, rewritten: (x, n) => `${x} does that since you rewrote it: ${n} as you had it`, instead: (x, n) => `${x} does that in the place of the old one: ${n} with that`,
   rest: (x, n) => `It comes of laying ${x} to rest: ${n} with it`, woken: (x, n) => `It comes of waking ${x}: ${n} without it`, forgotten: (x, n) => `It comes of forgetting ${x}: ${n} with it`, moved: (x, n) => `It comes of the other turn that ${x} has: ${n} as it was`,
 };
+/** What was lent for a night and what was left out for it, as something that things can come of: by its name where that was one habit. */
+export function sayLoan(game: Game, left: Life): string {
+  const loan = loanOf(left);
+  if (!loan) return '';
+  const { drafts, struck } = loan;
+  const [it] = drafts.length + struck.length === 1 ? left.habits.filter((x) => wasLent(left, x.id) || struck.includes(x.id)) : [];
+  return it ? (struck.length > 0 ? `leaving out “${nameIn(game, left, it)}” for the night that was asked for` : `“${nameIn(game, left, it)}”, lent for the night that was asked for`)
+    : `what was ${struck.length === 0 ? 'lent' : drafts.length === 0 ? 'left out' : 'lent and left out'} for the night that was asked for`;
+}
 /** `name` is the one that is behind it, or the habit that was there last: “the wheelbarrow over your table”. What it goes by stands before a name that is not to blame, or nobody would come to read it. */
-export function sayProven(name: string, { by, how, all, was, without, once }: Proof): string {
+export function sayProven(name: string, { by, how, all, was, without, once, lent }: Proof): string {
+  if (lent) return `That comes of ${name}: ${often(without)} without that, and not ${was}.`;
   if (all) return `That comes of ${all === 2 ? 'both things' : `all ${all} things`} that you changed last evening, together: ${often(without)} without that, and not ${was}.`;
   if (by && how) return `${DONE[how](name, often(without))}, and not ${was}.`;
   if (by) return `${by.c ? `That comes of ${name}` : `${name} did that`}: ${often(without)} without it, and not ${was}.`;

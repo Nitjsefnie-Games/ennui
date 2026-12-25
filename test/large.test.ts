@@ -107,7 +107,7 @@ test('what is to be said at once waits for nothing that came before it, and that
 test('what a press has brought about is not talked over by what came of the one before it, and of one press the best is said first', () => {
   // Somebody gives away a goose, with which a sentence comes true, and a moment later the last of three things that somebody else had waited for.
   const [goose, sentence, play] = [tale('goose', 11), tale('sentence', STORY), tale('play', 4)];
-  const turn = (answers: readonly Tale[]) => (t: Tale) => (answers.includes(t) ? AT_ONCE : turnOf({ large: false, earned: true, help: false, here: true, grave: false, silent: false }));
+  const turn = (answers: readonly Tale[]) => (t: Tale) => (answers.includes(t) ? AT_ONCE : turnOf({ large: false, earned: true, answers: false, help: false, here: true, grave: false, silent: false }));
   const first = nextOf([goose, sentence], turn([goose, sentence]), () => true)!;
   expect(first.next).toBe(sentence);
   const second = nextOf([...first.rest, play], turn([play]), () => true)!;

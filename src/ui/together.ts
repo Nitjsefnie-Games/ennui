@@ -54,7 +54,7 @@ export function asleep(game: Game, session: Session, woke: (all: readonly Habit[
   if (lots.length === 0) return false;
   /** What would spoil the night that somebody works at says so beside the press, one after the other. */
   const warnings: Generator<void, void>[] = [];
-  const [good, lines] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, lots.flat().length === 1 ? 'One habit that you have laid to rest' : `${lots.flat().length} habits that you have laid to rest`))];
+  const [good, lines] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, sayAsleep(lots.flat().length, life.habits.filter((x) => !x.on).length)))];
   const helpful = (el: HTMLElement) => { good.append(el); lines.hidden = lines.childElementCount < 2; };
   const each = lots.map((all) => {
     let room = mind(life) - cardsHeld(life);
@@ -81,6 +81,9 @@ export function asleep(game: Game, session: Session, woke: (all: readonly Habit[
   inFrames((function* (): Generator<void, void> { for (const x of warnings) yield* x; })(), () => all.isConnected, SPARE);
   return all;
 }
+
+/** What the fold is called behind which some of those at rest can be woken again. That there are more of them than that is said with it, since the places count them all. */
+export const sayAsleep = (n: number, all: number): string => (n < all ? `${n} of the ${all} habits at rest, to be woken again` : n === 1 ? 'One habit that you have laid to rest' : `${n} habits that you have laid to rest`);
 
 /** So many of the things that they were written for are named. */
 const FOR = 2;

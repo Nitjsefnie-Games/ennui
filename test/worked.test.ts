@@ -11,7 +11,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { Session } from '../src/ui/session.ts';
-import { mostOf, readingTime, turnOf, Unread } from '../src/ui/worked.ts';
+import { answersPress, mostOf, readingTime, turnOf, Unread } from '../src/ui/worked.ts';
 
 /** What somebody has worked for is there to be read, whoever undid a hand is named, and trouble elsewhere is said in time. */
 
@@ -98,12 +98,21 @@ test('whoever finds another call than their own can see which habit it was', () 
   expect(by()).toBeUndefined();
 });
 
+test('what comes of a press a moment later is its answer on the page where it was pressed, and nowhere else', () => {
+  // A day goes by before a quarrel is over, and meanwhile a child is born elsewhere.
+  const over = { p: 'statute', w: 16 };
+  const press = { on: 'statute', at: 'statute', ago: 4000 };
+  expect(answersPress(over, press)).toBe(true);
+  expect([{ ...over, p: 'hamlet' }, { ...over, w: 1 }].map((t) => answersPress(t, press))).toEqual([false, false]);
+  expect([{ ...press, ago: 60_000 }, { ...press, at: 'hamlet' }, { ...press, on: 'hamlet' }].map((x) => answersPress(over, x))).toEqual([false, false, false]);
+});
+
 test('what somebody has worked for comes first and stands the longest, and trouble that can be helped is not kept waiting', () => {
-  const no = { large: false, earned: false, help: false, here: false, grave: false, silent: false };
+  const no = { large: false, earned: false, answers: false, help: false, here: false, grave: false, silent: false };
   const order = [{ ...no, earned: true, large: true }, { ...no, large: true }, { ...no, help: true, grave: true }, { ...no, here: true }, { ...no, grave: true }, { ...no, silent: true }].map(turnOf);
   expect(order).toEqual(order.toSorted((a, b) => a - b));
   expect(new Set(order).size).toBe(6);
-  expect(turnOf({ ...no, earned: true })).toBe(order[0]);
+  expect([turnOf({ ...no, earned: true }), turnOf({ ...no, answers: true, here: true })]).toEqual([order[0], order[0]]);
   expect(turnOf(no)).toBe(Infinity);
   expect(readingTime(100, true)).toBeGreaterThan(readingTime(100, false, 12));
   expect(readingTime(100, true)).toBeGreaterThan(10_000);
