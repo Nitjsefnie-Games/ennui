@@ -54,6 +54,7 @@ function frame(): void {
     if (!waits) for (const x of old) it.wants.add(x);
     if (performance.now() >= until) break;
   } } finally { goOn(); }
+  if (those?.some((x) => x.at && ++x.for > SILENT)) failed('somebody has not come back');
   sendOut();
 }
 /** Only the last that asked for a frame has it. */
@@ -105,6 +106,8 @@ interface Sleeper {
   worker: Worker;
   /** What it is living, and the evenings that it knows, the last of them last. */
   at?: Job | undefined;
+  /** For how many frames it has been at that. */
+  for: number;
   knows: number[];
   /** Which of the other nights it has begun, by the evening: what goes on until a later one begins takes it longer than most nights do, and is there for all others that begin the same. */
   begun: Set<string>;
@@ -112,12 +115,15 @@ interface Sleeper {
 /** What one of them is told: which evening it is, the evening itself where that is a new one, and which it can forget. */
 export interface Told {
   eve: number;
-  comes?: { life: Life; page: string };
+  /** As it is written in a save: what is read from text has the shape that the engine knows from the game's own things, and what is sent as it is has another, with which each night takes a tenth longer. */
+  comes?: { life: string; page: string };
   goes?: number | undefined;
   asked: Omit<Asked, 'life'>;
 }
 /** So many of them at most, with one core left for the page, and so many evenings that each of them keeps. */
 const [MOST, KEEPS] = [4, 4];
+/** After so many frames, about a minute of them, whoever has not answered is gone: a browser can end one without a word. No time is counted in which nothing is drawn, as while a machine sleeps. */
+const SILENT = 3600;
 let those: Sleeper[] | undefined;
 function sleepers(): Sleeper[] {
   if (those) return those;
@@ -125,11 +131,12 @@ function sleepers(): Sleeper[] {
   if (typeof Worker === 'undefined') return those;
   try {
     for (let n = Math.min(MOST, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); n > 0; n--) {
-      const it: Sleeper = { worker: new Worker(new URL('./sleeper.worker.ts', import.meta.url), { type: 'module' }), knows: [], begun: new Set() };
+      const it: Sleeper = { worker: new Worker(new URL('./sleeper.worker.ts', import.meta.url), { type: 'module' }), for: 0, knows: [], begun: new Set() };
       it.worker.addEventListener('message', ({ data }: MessageEvent<{ answer: Answers[keyof Answers] }>) => {
         if (it.at) it.at.answer = data.answer;
         it.at = undefined;
-        sendOut();
+        // What that night was for may ask for another one in the next frame, and that goes before all that can wait.
+        sendOut(BUDGET);
       });
       for (const wrong of ['error', 'messageerror']) it.worker.addEventListener(wrong, (e) => failed((e as ErrorEvent).message ?? 'nobody else could be had'));
       those.push(it);
@@ -150,19 +157,20 @@ const numberOf = (life: Life): number => numbers.get(life) ?? numbers.set(life, 
 /** How a night begins: the same for whichever habits. */
 const beginning = ({ asked: { life, i, later } }: Job): string => `${numberOf(life)} ${i ?? 0} ${later ?? ''}`;
 /** Of those that come next one that begins as another did that this one has lived, or else as nobody has yet. */
-function nextFor(it: Sleeper): Job | undefined {
-  for (const { wants } of all) {
+function nextFor(it: Sleeper, least: number): Job | undefined {
+  for (const { wants, weight } of all) {
+    if (weight < least) return undefined;
     const free = [...wants].filter((x) => !x.out);
     if (free.length > 0) return free.find((x) => it.begun.has(beginning(x))) ?? free.find((x) => !those!.some((y) => y.begun.has(beginning(x)))) ?? free[0];
   }
   return undefined;
 }
-/** Gives whoever has nothing to do the first night that somebody still waits for. What nobody waits for any more is not lived. */
-function sendOut(): void {
+/** Gives whoever has nothing to do the first night that somebody still waits for. What nobody waits for any more is not lived, and what has less than the `least` weight is not begun yet. */
+function sendOut(least = 0): void {
   let told = false;
   for (const it of those ?? []) {
     if (it.at) continue;
-    const job = nextFor(it);
+    const job = nextFor(it, least);
     if (!job) return;
     const { life, ...asked } = job.asked;
     const eve = numberOf(life);
@@ -174,8 +182,9 @@ function sendOut(): void {
     const goes = it.knows.length > KEEPS ? it.knows.shift() : undefined;
     if (goes !== undefined) for (const x of it.begun) if (x.startsWith(`${goes} `)) it.begun.delete(x);
     it.begun.add(beginning(job));
-    [it.at, job.out] = [job, true];
-    it.worker.postMessage({ eve, ...(isNew && { comes: { life, page: pageBefore(life) } }), goes, asked } satisfies Told);
+    [it.at, it.for, job.out] = [job, 0, true];
+    // What cannot be sent can be lived here.
+    try { it.worker.postMessage({ eve, ...(isNew && { comes: { life: JSON.stringify(life), page: pageBefore(life) } }), goes, asked } satisfies Told); } catch (error) { return failed(String(error)); }
   }
 }
 

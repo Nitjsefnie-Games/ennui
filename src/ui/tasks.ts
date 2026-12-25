@@ -10,7 +10,7 @@ import { h } from './dom.ts';
 import { blank, cards, sayCard, sayShort } from './habits.ts';
 import { didHarm, keyOf, type Hint } from './hints.ts';
 import { atHome, lackingIn, lackOwedTo, owedTo, sayHome, sayOwed } from './home.ts';
-import { asTold, leaving, mindedOf, NIGHT, nightAhead, nightsSoFar, oddsBetween, oftenOf, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { asTold, leaving, mindedOf, NIGHT, nightAhead, moreOn, nightsSoFar, oddsBetween, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { brief } from './brief.ts';
 import { nails } from './nails.ts';
 import { lateFold } from './late.ts';
@@ -1166,7 +1166,7 @@ export class Nights {
       const nights = nightsSoFar(seconds, has, without, both.nights).map((pair) => pair.map((x) => (had ? elsewhere(x, had) : x)) as [Brief, Brief]);
       const odds = asTold(life, had ? oddsOf(nights)! : both);
       const minded = mindedOf(game, life, seconds, has, without).filter((x) => !had || !x.of?.startsWith(`${had}.`));
-      const more = oftenOf(game, life, nights.slice(0, OTHERS));
+      const more = yield* moreOn(game, life, seconds, has, without, OTHERS, (x) => (had ? elsewhere(x, had) : x));
       if (had && odds.better === 0 && !odds.torn && !more && minded.every((x) => x.good)) return line.tell(`${what}.`, false);
       const said = sayGone(game, odds, minded, more, had && ' in the other places');
       all.textContent = quoted(`${said} ${what}.`);

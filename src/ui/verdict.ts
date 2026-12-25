@@ -13,12 +13,13 @@ import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
 import { MANY } from './kept.ts';
 import { changedAt } from './moment.ts';
-import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nextEve, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, range, sayOccasion, sayOften, settledIn, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { askedOn, asTold, countOf, earlier, gainsOf, isEvening, isLuck, isMostlyIdle, lastEve, twinOf, justNow, knownOdds, liveOthers, liveUndone, liveWhile, mayBeBetter, mayMind, mindedOf, nextEve, nightAhead, nightsSoFar, oddsBetween, onceFor, othersLike, purposeSoFar, range, sayOccasion, sayOften, settledIn, takes, tonight, undoneShare, type AskedOn, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { asClearly, countedBy, helps, isCounted, isOfDays, sayBut, sayFirst, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayTurnedOver } from './since.ts';
-import { childOf } from '../twists/children.ts';
-import { athome } from '../twists/past.ts';
+import { childOf, children } from '../twists/children.ts';
+import { foretold } from '../twists/foretold.ts';
+import { athome, past } from '../twists/past.ts';
 import { happenedIn } from '../twists/telling.ts';
 import { sayTells, tellsOf, type Tell } from './tells.ts';
 import { hasDone, lostCards, sayLost, sayWaits } from './why.ts';
@@ -126,6 +127,8 @@ export const NOTHING: Odds = { better: 0, by: 0, changes: [] };
 const TORN: Odds = { ...NOTHING, torn: true };
 const without = (habits: readonly Habit[], id: number): readonly Habit[] => habits.filter((x) => x.id !== id);
 
+/** Rules of a life by which it makes no odds how often a habit is called, once it has somewhere to go: of 963 nights without one that had done nothing in them all were the same, and under two of the others five of 27 were not. */
+const UNCOUNTED: readonly string[] = [past.id, foretold.id, children.id];
 /** After so many nights it can be known already that no number can come of the others any more. */
 const SAME = 2;
 /** Whether what it is for may still turn out to be another number without it: it has gone the same way on each of the nights so far, by as much as is worth a word. */
@@ -163,9 +166,9 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
   const x = habits.find((y) => y.id === id)!;
   const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, x, n);
   // One that never does anything changes nothing, unless the rules of this life count how often a habit is called.
-  if (idle && life.twists.length === 0) return { odds: { ...NOTHING, nights: OTHERS }, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
+  if (idle && (life.twists.length === 0 || ((short || eve === tonight(game, session)) && athome(life, x) && life.twists.every((y) => UNCOUNTED.includes(y))))) return { odds: { ...NOTHING, nights: OTHERS }, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
   if (short) for (let n = SAME; n < OTHERS; n++) {
-    yield* liveOthers(game, seconds, [was], n);
+    yield* liveOthers(game, seconds, [was, now], n);
     const gains = gainsOf(seconds, was, now, n);
     if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : TORN, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
   }
@@ -303,19 +306,25 @@ function* betterWay(game: Game, session: Session, habits: readonly Habit[], x: H
     const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: now }];
     if (wished) {
       const gains = yield* wishBetween(game, session, ...both);
-      if (gains && gains.way > 0 && !isMostlyIdle(seconds, both[1], x.id) && !(yield* isDenied(game, session, habits, now, gains)) && !(yield* costs(both[1]))) good[i] = { way, now, by: gains.by, gains };
+      if (gains && gains.way > 0 && !isMostlyIdle(seconds, both[1], x.id)) good[i] = { way, now, by: gains.by, gains };
       return;
     }
     // Two that say no are too many.
     let no = 0;
     for (let n = SAME; n <= OTHERS && no < 2; n++) { yield* liveOthers(game, seconds, both, n); no = gainsOf(seconds, ...both, n).filter((by) => by < MOVED).length; }
-    if (no > 1) return;
+    // Those that do not agree are asked for as long as it may still be good for most of them.
+    if (no > 1 || (!knownOdds(seconds, ...both) && !(yield* liveWhile(game, seconds, both, SURE, (n) => mayBeBetter(seconds, ...both, n))))) return;
     const odds = asTold(life, yield* oddsBetween(game, seconds, ...both));
     // What does good only by doing nothing is no better way, but a reason to let it rest.
-    if (odds.better > 0 && odds.by >= ACT && !isMostlyIdle(seconds, both[1], x.id) && !(yield* costs(both[1]))) good[i] = { way, now, by: odds.by };
+    if (odds.better > 0 && odds.by >= ACT && !isMostlyIdle(seconds, both[1], x.id)) good[i] = { way, now, by: odds.by };
   }));
   // The best of many is the luckiest as well, so it is asked of more nights, and the next one after it.
-  for (const { way, now, by, gains } of good.filter((x) => x !== undefined).sort((a, b) => b.by - a.by).slice(0, 2)) {
+  let asked = 0;
+  for (const { way, now, by, gains } of good.filter((x) => x !== undefined).sort((a, b) => b.by - a.by)) {
+    if (asked === 2) break;
+    // What other evenings say against one is only asked of those that would be named.
+    if ((gains && (yield* isDenied(game, session, habits, now, gains))) || (yield* costs({ life: eve, habits: now }))) continue;
+    asked += 1;
     // For a wish as many have been asked already.
     const odds = gains ? { by } : yield* isSure(game, session, habits, now);
     if (odds && !isMostlyIdle(seconds, { life: eve, habits: now }, x.id, SURE) && (yield* undoneShare(game, seconds, { life: eve, habits: now }, x.id)) <= Math.max(UNDONE, yield* undoneShare(game, seconds, { life: eve, habits }, x.id))) return { way, by: odds.by, ...(gains && { gains }) };
@@ -690,6 +699,13 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   [court.words, court.tried, court.lots] = [words, allOf(session), new Map([[allOf(session), lots]])];
   keep(session, evening, court);
   tell();
+}
+/** Lives the first of the nights that `judgeAll` asks for in any case, and takes no note of what they come to: who is judged first, and for whom, is for its callers. */
+export function* livesAhead(game: Game, session: Session): Generator<void, void> {
+  const [life, { habits }, seconds] = [tonight(game, session), session.life, nightAhead(session)];
+  const now: Eve = { life, habits };
+  yield* liveOthers(game, seconds, [now]);
+  yield* liveOthers(game, seconds, [now, ...habits.filter((x) => x.on && !isMostlyIdle(seconds, now, x.id)).map((x): Eve => ({ life, habits: without(habits, x.id) }))], SAME);
 }
 /** Of one that is known already, what it does for something that is only wanted since, or not any more. Its number stays. */
 function* wantedOf(game: Game, session: Session, habits: readonly Habit[], x: Habit, court: Court): Generator<void, void> {

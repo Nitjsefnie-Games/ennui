@@ -9,7 +9,7 @@ import { sayPoints } from './bench.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
-import { isOutdatedPromise, sayOutdated, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { isOutdatedPromise, sayOutdated, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreOn, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { asClearly, countedBy, helps, isSameCount, nameSubject, sayBut, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
@@ -214,7 +214,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const seconds = nightAhead(session);
     const wished = yield* wishBetween(game, session, was, now);
     // Whatever is counted is counted on as many nights as the number is of.
-    const [minded, more] = [mindedOf(game, session.life, seconds, was, now, odds.nights), moreSoFar(game, session.life, seconds, was, now, odds.nights)];
+    const [minded, more] = [mindedOf(game, session.life, seconds, was, now, odds.nights), yield* moreOn(game, session.life, seconds, was, now, odds.nights)];
     // What any of them was written for and does comes before what it spoils. One that is gone is known as it was.
     const purposes = changed(session.life.habits, evening).flatMap(({ id }) => { const x = [...now.habits, ...was.habits].find((y) => y.id === id); return (x && purposeSoFar(game, seconds, was, now, x, odds.nights)) ?? []; }).filter((x) => x.differs);
     const purpose = purposes.find((x) => helps(game, x) > 0) ?? purposes[0];

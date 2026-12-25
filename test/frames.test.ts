@@ -116,6 +116,20 @@ test('a night that was given up is not taken for another one that begins with th
   expect(got).toEqual([{ i: 6 }, { i: 5 }]);
 });
 
+test('whoever does not come back, or cannot be told of a night, leaves it to the page', async () => {
+  const said = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  // The four that begin with it are waited for, and nobody ever answers.
+  const ends = (n: number) => { if (n > 50_000) throw new Error('the page waits for ever'); };
+  const silent = await oddsInFrames(ends);
+  vi.resetModules();
+  vi.stubGlobal('Worker', class extends Fake { override postMessage() { throw new Error('it cannot be cloned'); } });
+  const unsent = await oddsInFrames(ends);
+  expect(said).toHaveBeenCalledTimes(2);
+  const here = await oddsHere();
+  expect(silent).toEqual(here);
+  expect(unsent).toEqual(here);
+});
+
 test('where nobody can live them elsewhere, or somebody falls ill, the page lives them itself', async () => {
   const said = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const ill = await oddsInFrames((n) => { if (n === 0) sleepers[0]!.fails(); });
@@ -147,6 +161,17 @@ test('what stands above is asked for first, and what nobody waits for any more i
   expect(waiting).toHaveLength(0);
 });
 
+test('whoever is free waits a frame for what matters more before they begin what can wait', async () => {
+  const { BELOW, inFrames, liveAll } = await import('../src/ui/frames.ts');
+  const life = evening();
+  const asks = (seconds: number) => liveAll(game, [{ key: `${seconds}`, asked: { what: 'brief' as const, life, i: 1, habits: [], seconds }, then() {} }]);
+  inFrames(asks(3), () => true, BELOW);
+  inFrames((function* (): Generator<void, void> { yield* asks(1); yield* asks(2); })(), () => true);
+  frame();
+  for (let i = 0; i < 2; i++) { sleepers[0]!.answer(); frame(); }
+  expect(sleepers[0]!.told.map((x) => x.asked.seconds)).toEqual([1, 2, 3]);
+});
+
 test('whoever has begun a night has the others that begin like it, and somebody else begins another', async () => {
   vi.stubGlobal('navigator', { hardwareConcurrency: 3 });
   const { inFrames, liveAll } = await import('../src/ui/frames.ts');
@@ -163,6 +188,23 @@ test('whoever has begun a night has the others that begin like it, and somebody 
   frame();
   expect(sleepers.map(({ told }) => told.map(({ asked }) => [asked.i, asked.seconds]))).toEqual([[[1, 1], [1, 2]], [[2, 1], [2, 2]]]);
   expect(over).toBe(true);
+});
+
+test('a night that is held against another is the same without what comes to nothing in it, and has none of its tales', async () => {
+  const { live } = await import('../src/ui/sleeper.ts');
+  const { again } = await import('../src/core/again.ts');
+  const { inBrief } = await import('../src/core/odds.ts');
+  const life = saved('v6-pastime-3');
+  const rules = ['children', 'foretold'];
+  expect(life.twists).toEqual(expect.arrayContaining(rules));
+  const end = <T>(nights: Generator<unknown, T>): T => { for (;;) { const { done, value } = nights.next(); if (done) return value; } };
+  const without = (all: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(all).filter(([key]) => !rules.includes(key.split('.')[0]!)));
+  const [brief, full] = [end(live(game, { what: 'brief', life, habits: life.habits, seconds: 8 * 3600 })), inBrief(end(again(game, life, life.habits, life.now + 8 * 3600)))];
+  expect(end(live(game, { what: 'brief', life, habits: life.habits, seconds: 8 * 3600, keeps: rules }))).toEqual(full);
+  expect(brief.fared).toEqual(full.fared);
+  expect(brief.calls).toEqual(full.calls);
+  expect(brief.counts).toEqual(without(full.counts));
+  expect(Object.keys(without(full.counts)).length).toBeLessThan(Object.keys(full.counts).length);
 });
 
 test('ten things that are found out at once have one frame together, and all of them are found out', async () => {

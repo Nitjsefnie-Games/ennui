@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft, type Fare } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
-import { isHopeless, LATER, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
+import { isHopeless, LATER, mayGo, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -89,6 +89,18 @@ test('where eight nights go either way it goes by the only place in which anythi
 test('nobody goes on asking once two nights have spoken against it', () => {
   const nights = (...by: number[]) => by.map((x) => [fare(500), fare(500 + x)] as const);
   expect([[30, 0], [30, 0, 30, 30, 0], [30, 0, 30, 30, 30], [0, 0]].map((x) => isHopeless(nights(...x)))).toEqual([false, true, false, true]);
+});
+
+test('nobody goes on asking once most nights cannot come to be better any more, and nobody stops before that', () => {
+  const night = (by: number): readonly [Fare, Fare] => [0, by].map((y): Fare => ({ fared: { a: [500 + y] }, parts: { a: { x: [500 + y] } }, wrongs: { length: 0 } })) as [Fare, Fare];
+  for (let k = 0; k < 3 ** 8; k++) {
+    const all = Array.from({ length: 8 }, (_, i) => night([-30, 0, 30][Math.floor(k / 3 ** i) % 3]!));
+    const better = ([1, -1] as const).filter((way) => all.every((_, i) => mayGo(all.slice(0, i + 1), way, 'a')));
+    const { better: found } = oddsOf(all, 'a')!;
+    if (found !== 0) expect(better).toContain(found);
+  }
+  expect(mayGo([night(0), night(30)], 1)).toBe(true);
+  expect(mayGo([night(0), night(30), night(-30)], 1)).toBe(false);
 });
 
 test('where nights do not agree it is known which place makes them so, if one does more than all others', () => {

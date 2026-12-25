@@ -135,8 +135,8 @@ function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generat
   const lots: number[] = [];
   for (const { eve, from } of [{ eve: life, from: SURE }, last ? { eve: last, from: 0 } : { eve: life, from: SURE + 2 * LOT }, { eve: life, from: SURE + LOT }]) {
     const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: without }];
-    yield* liveOthers(game, seconds, both, from + LOT);
-    const by = onAverage(gainsOf(seconds, ...both, from + LOT).slice(from));
+    yield* liveOthers(game, seconds, both, from + LOT, from);
+    const by = onAverage(gainsOf(seconds, ...both, from + LOT, from));
     if (by <= -ACT) return undefined;
     lots.push(by);
   }
