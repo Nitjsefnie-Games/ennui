@@ -4,8 +4,8 @@ import type { Game } from '../core/game.ts';
 import { cardsIn, livedWith, placeOf, priceOf, refusal, titleOf } from '../core/habits.ts';
 import { oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, shortBy, soThat, toldIn } from '../core/tasks.ts';
-import type { DoCard, Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { asNow, byWorth, GIFTS, isBare, isSlate, lastSlate, loanOf, untouched, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, triedOf, tryOf, withSlate, SLATE, type Asked, type Gift, type Slate, type Try } from '../twists/tasks.ts';
+import type { DoCard, Habit, HabitDraft, Life, Need, TaleData, Tick, WhenCard } from '../core/types.ts';
+import { asNow, byWorth, isBare, isSlate, lastSlate, loanOf, untouched, MOST, needsOf, nextGift, PAYS, specOf, TASKS, tasksOf, triedOf, tryOf, withSlate, SLATE, type Asked, type Gift, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank, cards, sayCard, sayShort } from './habits.ts';
 import { didHarm, keyOf, type Hint } from './hints.ts';
@@ -40,20 +40,25 @@ const FOUR = 'Four nights like this one';
 const GIFT: Readonly<Record<Gift, string>> = {
   chalk: 'They have left a piece of chalk. From now on a habit can make a mark on the door frame, and wipe the marks off, and any habit can ask how many there are.',
   egg: 'They have left an egg timer. From now on a habit can turn it, and another can wait for it to ring, or ask whether it is running.',
+  list: 'They have left a list. From now on a habit can put whoever it is about on it, and have the first on it called, and another can wait for a name to be called, or ask whether somebody is on it.',
+  boots: 'They have left a pair of boots, for whoever goes when nobody else does. From now on a habit can wait for something being the matter that nobody else sees to, whatever that is and on whichever page.',
 };
 
 /** The same once more, for whoever has never put it on a card: where it could be used, and not how. */
-const AGAIN_WITH: Readonly<Record<Gift, { say: string; note: string; does: DoCard }>> = {
+const AGAIN_WITH: Readonly<Record<Gift, { say: string; note: string; does?: DoCard; when?: WhenCard }>> = {
   chalk: { say: 'Write one with the piece of chalk', note: 'It still lies by the door. One habit can make a mark each time, and another ask how many there are', does: { p: TASKS, key: 'mark', args: {} } },
   egg: { say: 'Write one with the egg timer', note: 'It still stands by the door. One habit can turn it, and another wait for it to ring', does: { p: TASKS, key: 'turn', args: { long: '1200' } } },
+  list: { say: 'Write one with the list', note: 'It still hangs by the door. One habit can put whoever it is about on it, and another wait for a name to be called', does: { p: TASKS, key: 'enter', args: {} } },
+  boots: { say: 'Write one with the boots', note: 'They still stand by the door. It is asked about whatever is the matter and no other habit sees to', when: { p: TASKS, key: 'nobody' } },
 };
 /** Whether something is to be so for a while and then not, by one and the same sense, or only every so many-th time. */
 const isByTurns = (needs: readonly Need[]): boolean => {
   const alone = needs.flatMap((x) => (x.of === 'time' && x.so.length === 1 ? [`${x.so[0]!.p}.${x.so[0]!.key}`] : []));
   return needs.some((x) => x.of === 'time' && !!x.every) || new Set(alone).size < alone.length;
 };
-/** What has been left is of use on a night on which something is counted or goes by turns. The timer is none for whoever only counts. */
-export const isOfUse = (gift: Gift, needs: readonly Need[]): boolean => isByTurns(needs) || (gift === 'chalk' && needs.some((x) => (x.of === 'tale' || x.of === 'deed') && !!x.most));
+/** What has been left is of use on a night on which something is counted or goes by turns, and on one that was made for it, which says so (`by`). The timer is none for whoever only counts. */
+export const isOfUse = (gift: Gift, needs: readonly Need[], { by }: TaleData = {}): boolean =>
+  gift === by || ((gift === 'chalk' || gift === 'egg') && isByTurns(needs)) || (gift === 'chalk' && needs.some((x) => (x.of === 'tale' || x.of === 'deed') && !!x.most));
 
 /** How far down a sheet somebody is, and what they have pressed there (`data-row`), with how high on the screen that was. */
 export interface Place { at: number; row?: string | undefined; y?: number }
@@ -760,6 +765,10 @@ export class Nights {
       return h('div', { class: 'in-hand' }, h('div', { class: 'left-out' }, h('s', {}, `“${nameIn(game, life, x)}”`), h('small', {}, 'Left out')),
         h('button', { class: 'strike', 'aria-label': `Take “${nameIn(game, life, x)}” off the slate`, onclick: again }, 'take off'));
     });
+    /** Where only so many may do anything, whoever begins with none of them has one press for that, and one to have them all back. */
+    const crowd = spec.needs(task.d).flatMap((x) => (x.of === 'hands' ? [{ x, some: mayHave().filter((y) => !y.nature && y.dos.some((d) => d.p === x.p)) }] : [])).filter(({ x, some }) => some.length > x.most);
+    const strikes = (some: readonly Habit[]) => () => { this.#take(); for (const x of some) deed('strike', { id: String(x.id) }); back(); };
+    const leftOut = struck.length > FEW ? [h('details', { class: 'by-place' }, h('summary', {}, `${struck.length} are left out`), h('button', { class: 'wide', onclick: strikes(life.habits.filter((x) => x.on && out.includes(x.id))) }, 'Take all of them off the slate'), ...struck)] : struck;
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
     const slate = drafts.map((x, i) => { const name = `“${nameIn(game, all, { ...x, id: SLATE + i })}”`; return h('div', { class: 'in-hand', 'data-row': `s${i}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#write(i, here(e)) }, h('span', {}, name), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
       h('button', { class: 'strike', 'aria-label': `Take ${name} off the slate`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'take off')); });
@@ -789,13 +798,14 @@ export class Nights {
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       task.taken ? which : said, table.el, will.better, will.el, tries.el, table.looks,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...struck), shared,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...leftOut), shared,
       !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} left out` : ''}`)),
+      ...crowd.map(({ x, some }) => h('button', { class: 'wide', onclick: strikes(some) }, `Leave out all ${some.length} that do anything in the ${game.pastimes.get(x.p)!.name}`, h('small', {}, 'Only for this night, and any of them can be had back'))),
       drafts.length < MOST && h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e)) }, 'Write one for it', slate.length + struck.length === 0 && h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       ...(drafts.length < MOST ? [...this.#withGifts(here), this.#takesUp(here)] : []),
       h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words.' : 'The slate is full. Whoever changes one of these now changes it for good.'), those,
       !!task.taken && h('details', { class: 'by-place' }, h('summary', {}, 'What they said'), said),
-      (!task.taken || tasksOf(life)!.gifts.length < GIFTS.length) && h('p', { class: 'note' }, [!task.taken && 'It costs nothing if a night is none, and there is always another.', tasksOf(life)!.gifts.length < GIFTS.length && 'Whoever has their night leaves something by the door.'].filter(Boolean).join(' ')),
+      (!task.taken || !!nextGift(tasksOf(life)!)) && h('p', { class: 'note' }, [!task.taken && 'It costs nothing if a night is none, and there is always another.', nextGift(tasksOf(life)!) && 'Whoever has their night leaves something by the door, and this time it is something to write habits with.'].filter(Boolean).join(' ')),
       !!task.taken && h('div', { class: 'row' }, answer('Something else', 'give', () => this.show())), ...this.#backTo(() => this.show()), nails(game, life)), at);
     const alive = () => table.el.isConnected;
     let isAsked = false;
@@ -855,7 +865,7 @@ export class Nights {
   #withGifts(here: (e: Event) => () => void): HTMLElement[] {
     const { game, session: { life } } = this.#to;
     const needs = needsOf(game.pastimes, this.#task!);
-    return untouched(life).filter((x) => isOfUse(x, needs)).map((x) => { const { say, note, does } = AGAIN_WITH[x]; return h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e), { ...blank(placesIn(needs)[0]!), dos: [does] }) }, say, h('small', {}, note)); });
+    return untouched(life).filter((x) => isOfUse(x, needs, this.#task!.d)).map((x) => { const { say, note, does, when } = AGAIN_WITH[x]; return h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e), { ...blank(placesIn(needs)[0]!, when), dos: does ? [does] : [] }) }, say, h('small', {}, note)); });
   }
   /** Those that have been tried and are not on the slate now: whoever has another thought about one goes on from its cards. */
   #takesUp(here: (e: Event) => () => void): HTMLElement | false {

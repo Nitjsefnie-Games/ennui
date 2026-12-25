@@ -31,6 +31,15 @@ const [GONE, BACK] = [70, 60];
 const [QUARTER, BEHIND] = [180, 550];
 /** Days after which somebody at the Watch has sat there for too long, and for how much of the night it is to be otherwise. Whoever sends the second one home has it for 250 to 550, by whom that happens to be. */
 const [WARMED, FRESH] = [4, 550];
+/**
+ * For how much of the night somebody waits who has asked once, and nobody who has asked twice. By what does it at once nobody ever waits, by nothing at all it is 250 to 850, by the list 545 to 930. Once two hours are over nobody is there any more who had asked before anybody left, and
+ * from then on nobody waits who has asked twice if each is known by name: by a timer or a mark, which are there for all of them together, somebody does for 30 to 200 of a thousand.
+ */
+const [ONCE, HEARD, LATER] = [520, 970, 7200];
+/** So few of them sit down on a night on which everybody who asks is heard. */
+const FEW = 3;
+/** So many habits may do anything in the village. For so much of the night nobody may stand by the doors who could work, and nobody wait to be elsewhere: by one that is asked about everything it is 935 and more, and 820 at most by any other. Who sits down is not counted, since that can come of the evening before. */
+const [ALONE, PLACED, HEEDED] = [1, 850, 900];
 const candle = (v: 'lit' | 'out') => ({ p: 'ember', key: 'lit', op: 'is', v }) as const;
 const inSeason = (v: 'spring' | 'summer' | 'autumn' | 'winter', op: 'is' | 'isNot' = 'is') => ({ p: 'hamlet', key: 'season', op, v }) as const;
 const snows = (op: 'is' | 'isNot') => inSeason('winter', op);
@@ -198,6 +207,42 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     well: () => 'They have come and gone all night, and none of them has seen anything out there. The last one says that it was quite dull. They have never been so relieved to hear it. Something out there has waved, and nobody has told anybody.',
     amiss: [(_, came) => `For ${share(came)} of a hundred hours there was one of them there who had not been there long. In the others the stool was empty, or there were two on it, or somebody had sat there for a week, and has told them in the morning whom they know out there by now, and what those are called.`],
     stays: () => ({ p: 'hamlet', say: 'At the Watch lies a book in which each of them has written what there was to be seen. It says “nothing”, in a great many hands. On one page it says “hello”, and nobody knows that hand.' }),
+  },
+  /** Whether somebody has asked before is known to no card, and a mark or a timer is there for all of them together. So each has to be remembered by their name. Whoever writes them down first has them on the list already when the next habit looks. */
+  ask: {
+    asks: (s, _, ctx) => (isLeft(ctx, 'list') && s.people.length >= ENOUGH && puts(ctx.habits) >= 1 ? { by: 'list' } : undefined),
+    called: () => 'a night on which everybody has to ask twice',
+    say: () => 'It is about those who would like to be somewhere else. Somebody asks, and is there before they have got their hat, and in the week after they would like to come back. So they have agreed on something. The first time that somebody asks it was the weather, and nobody need do anything about it. The second time they mean it, and then it had better be done. A third time nobody asks. They sit down.',
+    needs: () => [
+      { say: `somebody waits who has asked once, and nobody twice, ${hours(ONCE)}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'is', v: 'once' }], least: ONCE },
+      { say: `once two hours are over, nobody who waits and has asked twice, ${hours(HEARD)}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'isNot', v: 'twice' }], least: HEARD, after: LATER },
+    ],
+    well: () => 'They have all asked twice, or have asked once and then looked out of the window, and it had stopped raining. One of them has practised at home. The second time it came out quite differently, and now they are at the School, and rather pleased.',
+    amiss: [
+      // Hardly anybody waits who has asked once, because it is done at once or because it is never done: those sit down.
+      (_, n, told) => (n < 100 && told('hamlet.strike') <= FEW ? 'Nobody had to ask twice. They had hardly opened their mouths and were somewhere else, and have stood there with the rest of the sentence.'
+        : n < 100 ? 'They have asked once, and they have asked twice, and it came to the same. Whoever wanted to be somewhere else is where they were, and most of them are sitting.' : `For ${share(n)} of a hundred hours it was as it should be. In the others nobody was waiting, or somebody had asked for the second time, a little louder, and has looked round to see whether there was anybody.`),
+      (_, n) => `They have asked once, and that was the weather. Then they have asked twice, and for ${share(1000 - n)} of a hundred hours one of them stood there who had, with their hat in their hand. Some have sat down in the end, and one had brought a cushion, so they must have known beforehand.`,
+    ],
+    stays: () => ({ p: 'hamlet', say: 'By the doors hangs a list of all who have asked for something once. Behind most of the names somebody has written “weather”, and behind one of them “no”.' }),
+  },
+  /** One that waits for whoever is ready to work has nobody there for all the others, and those sit down. Whoever wants to be one for everything has to be asked about everything. */
+  one: {
+    asks: (s, _, ctx) => (isLeft(ctx, 'boots') && s.people.length >= ENOUGH && puts(ctx.habits) > ALONE && !ctx.habits.some((h) => h.on && h.nature && h.dos.some((d) => d.p === 'hamlet')) ? { by: 'boots' } : undefined),
+    called: () => 'a night on which one habit looks after the whole village',
+    say: () => 'It is about how many of them there are. There is one for whoever is ready, and one for whoever coughs, and one that only comes when it snows and stands in the way. They mean well, and they do not know each other. So they would like to know whether it could be one, for a night: somebody who comes whenever anything is the matter, whatever it is, and does what one does then. There would be soup.',
+    needs: () => [
+      { say: 'habits that do anything in the village, one at most', of: 'hands', p: 'hamlet', most: ALONE },
+      { say: `nobody by the doors who could work, ${hours(PLACED)}`, of: 'time', so: [at('at-doors', 'under', 1)], least: PLACED },
+      { say: `nobody who has asked to be elsewhere and waits, ${hours(HEEDED)}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'is', v: 'nobody' }], least: HEEDED },
+    ],
+    well: () => 'There was one, and it came each time. It has put them where they wanted to be, or where they were missed, and one of them into the cupboard, but they had asked for that. In the morning there stood a bowl of soup before the door, with a cloth over it, and two spoons, as nobody knew how one says it.',
+    amiss: [
+      (_, n) => `${n} of them have come. They have stood in the street and have let each other go first, and whoever had wanted something has gone home.`,
+      (_, n) => (n < 100 ? 'Nobody has come. They have stood by the doors all night, ready to work, and in the end somebody has fetched a bench.' : `For ${share(n)} of a hundred hours nobody stood by the doors. In the others there was always somebody there who was ready to work, and has said so, and has looked at their hands.`),
+      (_, n) => `It was one, and what it did it did well. ${n < 100 ? 'There was always somebody who had wanted something else' : `For ${share(n)} of a hundred hours nobody had wanted anything else. In the others somebody had`}, and has asked once more, and then has sat down, and has said that there is no hurry.`,
+    ],
+    stays: () => ({ p: 'hamlet', say: 'By the doors stands a pair of boots, rather large. Nobody has ever been seen in them. In the morning they are sometimes wet, and once there was a spoon in the left one.' }),
   },
   /** It takes somebody who goes: for as long as all of them are in there is nobody whom a light would be for. They are out for four days, and nothing says that they are back. */
   lamp: {

@@ -621,8 +621,8 @@ test('what a place has before it can be had but for one thing, goes along with t
 
 /** A well at which something happens every ten seconds, by turns, with somebody who may draw, and a place that belongs to no page. */
 const water: Pastime<{ drew: number[]; who: string[] }> = {
-  id: 'well', no: 1, name: 'Well', v: 1, begin: () => ({ drew: [], who: [] }), beat: (_, ctx) => (ctx.signal(ctx.now % 20 < 10 ? 'look' : 'drip', `b${ctx.now}`), 10),
-  signals: { look: { say: 'somebody looks' }, drip: { say: 'it drips' }, splash: { say: 'it splashes' } }, tales: {},
+  id: 'well', no: 1, name: 'Well', v: 1, begin: () => ({ drew: [], who: [] }), beat: (_, ctx) => (ctx.signal(ctx.now % 20 < 10 ? 'look' : 'drip', `b${ctx.now}`), ctx.signal('calm'), 10),
+  signals: { look: { say: 'somebody looks' }, drip: { say: 'it drips' }, splash: { say: 'it splashes' }, calm: { say: 'all is well', quiet: true } }, tales: {},
   senses: { deep: { say: 'the water', read: () => 3, steps: [1, 2, 3] } },
   deeds: { draw: { say: 'draw', can: () => true, act: (s, _, ctx) => (s.drew.push(ctx.now), s.who.push(ctx.subject), ctx.signal('splash'), true) } },
 };
@@ -640,6 +640,7 @@ const wellOf = (life: Life) => life.pastimes.well!.s as { drew: number[]; who: s
 
 test('whoever waits for what nobody else sees to is asked about just that, and only then', () => {
   const alone = wells.step(yardWith('rest'), { do: 'pass', to: 60 });
+  // What is quiet is no trouble, and nobody is asked about it.
   expect(wellOf(alone).drew).toHaveLength(5);
   // It is about the same as what had come.
   expect(wellOf(alone).who).toEqual(wellOf(alone).drew.map((t) => `b${t}`));
