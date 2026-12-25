@@ -91,8 +91,8 @@ const LESS = 50;
 const BELOW = 5;
 /** On a phone what is said and what can be done under the picture have so many pixels between them, on a low screen and on a high one, and what happens over it as many as one or two lines take. The picture has all the rest, and is as high whatever is asked, said or offered. */
 const [UNDER, UNDER_HIGH, OVER_LOW, OVER_HIGH, LOW] = [178, 206, 70, 99, 736];
-/** What is said there has room for two lines at the least. */
-const TWO = 40;
+/** What is said there has room for two lines at the least, and what is asked for three, also over all the rest that there is to do. */
+const [TWO, THREE] = [40, 56];
 /** Pixels of the picture that are always to be seen. */
 const LEFT = 150;
 /** What a place says while the bowls are out, as wide as it can get, so that nothing moves when it changes. */
@@ -1076,7 +1076,7 @@ export const hamletView: View = {
         el.style.setProperty('--drop', `${Math.max(0, at[i]!.line) * (size + 0.5)}px`);
       });
     }
-    /** Puts every place where it has room for all who stand there. True when anything has moved. What is `long` has a room of its own below. */
+    /** Puts every place where it has room for all who stand there. True when anything has moved. What is said below has so much at the `least`. */
     let arranged = '';
     /** The room there is while nobody reads. */
     let ample = 0;
@@ -1087,24 +1087,24 @@ export const hamletView: View = {
       const low = innerHeight <= LOW;
       return stage.parentElement!.clientHeight - voice.offsetTop - (low ? OVER_LOW + UNDER : OVER_HIGH + UNDER_HIGH);
     };
-    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean, bowls: boolean, long: boolean): boolean {
+    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean, bowls: boolean, least: number): boolean {
       if (!stage.classList.contains('whole')) ample = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
       const room = ample;
       const across = stage.clientWidth - 2 * SIDE;
       const desk = stage.clientWidth >= WIDE;
       const said = shown.map((at) => (at === '' ? [] : bowls && at !== 'edge' ? FILLS : [...new Set((desk ? [false] : [false, true]).map((brief) => caption(s, at, sky(), brief)))].filter((x) => x !== '')));
       const high = steady();
-      const now = JSON.stringify([room, high, across, graves, long, shown.map((at, i) => [at, crowd(at), said[i]])]);
+      const now = JSON.stringify([room, high, across, graves, least, shown.map((at, i) => [at, crowd(at), said[i]])]);
       if (now === arranged || across <= 0) return false;
       arranged = now;
       const rooms = shown.map((at, i) => ({
         site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, at === 'field' || at === 'wood' ? 'italic bold' : 'italic') * 11) + (at === 'edge' ? SLIP : 4)), ...(at === 'edge' && { alone: true as const }),
       }));
-      const told = long ? STONES : TOLD;
+      const told = Math.max(least, TOLD);
       const large = high === undefined ? lay(rooms, across, room - told - LINES - ABOVE, HIGH) : undefined;
-      const { cells, tall, height } = large && large.tall >= LARGE ? large : lay(rooms, across, (high === undefined ? room - told : Math.min(high, room - TWO)) - ABOVE, HIGH);
+      const { cells, tall, height } = large && large.tall >= LARGE ? large : lay(rooms, across, (high === undefined ? room - told : Math.min(high, room - (least > THREE ? TWO : least))) - ABOVE, HIGH);
       // What the picture has no use for goes to the text, and what it lacks comes from there as far as that can be read. On a phone it is the text that takes what is left.
-      const text = high !== undefined ? Math.max(long ? STONES : TWO, room - Math.min(high, room - TWO)) : Math.max(long ? STONES : LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
+      const text = high !== undefined ? Math.max(least, room - Math.min(high, room - least)) : Math.max(least, LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
       stage.style.setProperty('--told', `${text}px`);
       stage.style.setProperty('--high', `${tall}px`);
       stage.classList.toggle('low', tall < 58);
@@ -1408,7 +1408,7 @@ export const hamletView: View = {
         // Where it is read what the matter is, the weather is what there may be no room for.
         else who.replaceChildren(h('p', {}, ...matter, between_ && !me ? between_ : '', between_ && !me ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, whose ? ' ' : '', whose ? host.ebb : '', starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', ...(apart ? [] : [lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '])), ...(apart ? lines : fewerBowls ? [] : [h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, stoned ? ' ' : '', stoned ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[stoned]}.`) : '', between_ && me ? ' ' : '', between_ && me ? between_ : '')]));
         // How many they are stays with it: the bowls are what somebody may want to see before they answer.
-        const heads_ = counts && !(narrow.matches && guessed) && (!alone || s.choice === 'seed' || s.choice === LAPSES || list.some((x) => x.key === 'without'));
+        const heads_ = counts && !aside && !(narrow.matches && guessed) && (!alone || s.choice === 'seed' || s.choice === LAPSES || list.some((x) => x.key === 'without'));
         if (asking) who.prepend(h('p', { class: 'asks' }, open, heads_ ? ' ' : '', heads_ ? count : ''));
         if (lost && !only) who.append(h('p', { class: 'rest' }, h('button', { class: 'who-did lost-to', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; update(host.life()); who.querySelector<HTMLElement>('.lost-to')?.focus({ preventScroll: true }); } }, 'What became of the others?'), ...(unfolded ? [` ${lost}`, !named && !host.ebb.hidden ? ' ' : '', !named && !host.ebb.hidden ? host.ebb : '', hands ? ' ' : '', hands] : [])));
         if (on && !only) who.firstElementChild!.after(h('p', {}, h('button', { class: 'who-did', onclick: () => host.write!(on) }, instead(on) || 'A hand fills a bowl once. A habit would go on filling it.')));
@@ -1426,7 +1426,7 @@ export const hamletView: View = {
       }
       if (!late && !heard) {
         // The text may have been given more room, or less.
-        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, graves, bowls, graves || (bowls && !only))) told = true;
+        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, graves, bowls, graves || (bowls && !only) ? STONES : aside ? THREE : TWO)) told = true;
         if (bowls) fills(s, me);
         for (const [at, x] of cellOf) if (!band(at).row.hidden) writeAll(band(at), x);
       }
