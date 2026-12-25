@@ -513,3 +513,10 @@ test('a pastime that remembers what it has said chooses the words, and what was 
     expect([...lines, ...rest].filter((x) => x.t.kind === 'hen').map((x) => [x.t.way, x.t.quiet])).toEqual([[2, quiet || undefined]]);
   }
 });
+
+test('a night that is told anew says as well of whom it was told whether they had only been asked', () => {
+  const by = createGame([{ ...road, beat: (_, ctx) => { ctx.signal('dog'); ctx.tell('hen', 5, {}, 'dog'); return 60; }, deeds: { wave: { ...road.deeds.wave, can: () => false } }, tales: { hen: { say: [() => 'A hen.'] } } } as Pastime<{ n: number }> as unknown as Pastime], [], [rooms.at(-1)!]);
+  const night = nights(1, by);
+  const { lines, rest } = tellBy(by.pastimes, night, night.past.at(-1)!, [plain()]);
+  expect([...lines, ...rest].filter((x) => x.t.kind === 'hen' && x.t.h > 0).map(({ t }) => [t.card, t.asked])).toEqual([[1, true]]);
+});

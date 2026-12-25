@@ -74,7 +74,7 @@ import { sayFirst, sayFor } from './theirs.ts';
 import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
-import { introduced } from './why.ts';
+import { introduced, sayNow } from './why.ts';
 import { asNamed, capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { payLine, saysLeft, tollLine } from './pays.ts';
@@ -1384,8 +1384,10 @@ const JUST = 60;
 const justDone = ({ p, what }: Thing) => { const last = session.life.hands.all.findLast((x) => x.p === p && x.what === what); return last && session.life.now - last.at <= JUST && !session.worked.isMine(p, what) ? last : undefined; };
 /** From a thing on the page to the habits that have a hand in it. */
 function handKey(thing: Thing): HTMLElement | undefined {
-  // Where a habit has changed what a hand had chosen, or has only just done it, it is named at once.
-  const undone = session.worked.undone(session.life, thing.p, thing.what) ?? justDone(thing);
+  const cause = game.pastimes.get(thing.p)!.whose?.(session.life.pastimes[thing.p]!.s, thing.what);
+  const itself = !!cause && cause.by === undefined;
+  // Where a habit has changed what a hand had chosen, or has only just done it, it is named at once, unless something else has been at it since.
+  const undone = itself ? undefined : session.worked.undone(session.life, thing.p, thing.what) ?? justDone(thing);
   if (undone) {
     const { name, h: by } = doneBy(game, session.life, undone);
     const say = `${name} ${undone.say}.`;
@@ -1395,8 +1397,8 @@ function handKey(thing: Thing): HTMLElement | undefined {
   // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
   if (!isKnown(session) && !bookOf(session)) goThrough(game, session, () => !isKnown(session), () => {});
   const all = handsIn(game, session, thing);
-  return all.length > 0
-    ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, !isKnown(session) || all.some((x) => x.did || x.yielded) ? 'Whose doing is this?' : 'Which habits could change this?') : undefined;
+  return all.length > 0 || itself
+    ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, itself || !isKnown(session) || all.some((x) => x.did || x.yielded) ? 'Whose doing is this?' : 'Which habits could change this?') : undefined;
 }
 function showHands(thing: Thing, at = 0) {
   open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark, as) => {
@@ -1603,17 +1605,19 @@ const sayLent = (id: number): string => `Behind it was “${nameIn(game, session
 /** When it happened, and what was behind it. Of what is still going on nobody knows when it began, only how long ago something was. */
 function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const at = capital(story === session.life.story ? `${sayTime(session.life.now - tale.at)} ago.` : `${sayTime(tale.at - story.from)} in.`);
-  const plain = (why: string) => h('p', { class: 'note' }, at + why);
+  const by = game.pastimes.get(tale.p)?.tales[tale.kind]?.whose?.(tale.d);
+  const plain = (why: string) => h('p', { class: 'note' }, `${at}${by ? ` Behind it was ${by}.` : why}`);
   // When it was says nothing by itself of a night that is over.
-  if (tale.h === 0) return story === session.life.story ? plain('') : h('p', { class: 'note' });
+  if (tale.h === 0) return story === session.life.story || by ? plain('') : h('p', { class: 'note' });
   const habit = session.life.habits.find((x) => x.id === tale.h);
   if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ` ${sayLent(tale.h)}` : ' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was ${story === session.night() ? thatNight(game, session, habit).name.replace(/,$/, '') : `“${nameIn(game, session.life, habit)}”, as it was before you rewrote it`}.`);
   // It is about the habit, and not about something that it did.
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
   const deed = habit.dos[tale.card - habit.ifs.length - 1];
-  const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told:' : tale.card <= habit.ifs.length ? 'was held back by this card:' : 'had this to do with it:';
-  return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave, undefined, matter);
+  const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told:' : tale.card <= habit.ifs.length ? 'was held back by this card:' : tale.asked ? 'was asked about it, and this did no good:' : 'had this to do with it:';
+  const why = !tale.asked ? undefined : story === session.life.story ? session.why.mostly(habit.id, tale.card) || sayNow(game, session.life, habit, deed!) : story === session.night() && bookOf(session)?.why.mostly(habit.id, tale.card);
+  return behind(habit, tale.card, `${at}${by ? ` Behind it was ${by}.` : ''} “${nameIn(game, session.life, habit)}” ${how}`, back, leave, why ? h('p', { class: 'note' }, why) : undefined, matter);
 }
 
 /** Wakes a habit that rests, if there is room for it. */
@@ -1854,8 +1858,9 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow:
   const [name, { name: called, link }] = [`“${nameIn(game, life, x)}”`, linkTo(x, () => edit(x, card, back, back))];
   const since = !x.on || x.made >= night.to;
   const holds = !since && card > 0 && card <= x.ifs.length ? `${capital(sayCard(game, life, x, card))}` : '';
-  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : 'had this to do with it.'}`);
-  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}`];
+  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : t?.asked ? 'was asked about it, and did no good.' : 'had this to do with it.'}`);
+  const ordered = t && game.pastimes.get(t.p)?.tales[t.kind]?.whose?.(t.d);
+  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}${ordered ? ` Behind it was ${ordered}.` : ''}`];
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
   // What would have done it is said by the answer below.
   const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };

@@ -2,9 +2,11 @@ import { expect, test } from 'vitest';
 import { again, type Night } from '../src/core/again.ts';
 import { undoAll } from '../src/core/evening.ts';
 import { createGame, fresh, type Game } from '../src/core/game.ts';
-import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
+import type { HabitDraft, Life, Pastime, Touch } from '../src/core/types.ts';
 import { proofOf, sayProven, sayThatNight, wantedBy, type Proof } from '../src/ui/blame.ts';
 import { isTheirDoing } from '../src/ui/doer.ts';
+import { sayCause, sayOwn, type Hand } from '../src/ui/many.ts';
+import { Worked } from '../src/ui/worked.ts';
 import { Ebbs, sayBehind, sayNobody, sayTried, waning, whoseEbb, type Behind } from '../src/ui/ebb.ts';
 import type { Session } from '../src/ui/session.ts';
 import type { Book } from '../src/ui/worth.ts';
@@ -215,4 +217,55 @@ test('over the cards of a habit it is said what it did last night, and whether o
   expect(say({ was: 8, without: 4, by: { h: carry }, how: 'rewritten' })).toContain('8, and 4 as you had it.');
   // Of another one, of one that made no difference and of one that is another by now there is nothing to say.
   expect([say({ was: 8, without: 4, once: true }, sweep), say({ was: 8, without: 8 }), say({ was: 8, without: 4, once: true }, { ...carry, made: life.now + 7200 })]).toEqual(['', '', '']);
+});
+
+test('a tale says whether the habit behind it did that, or was only asked about it and did no good', () => {
+  /** The lamp goes out by itself, and can be lit only while there is oil. */
+  const lamp: Pastime<{ oil: number }> = {
+    id: 'lamp', no: 1, name: 'Lamp', v: 1, begin: () => ({ oil: 1 }),
+    beat(_, ctx) { ctx.signal('out'); ctx.tell('out', 5, undefined, 'out'); return 60; },
+    signals: { out: { say: 'the lamp goes out' } }, senses: { oil: { say: 'the oil', read: (s) => s.oil, steps: [1, 2] } },
+    deeds: { light: { say: 'light it', can: (s) => s.oil > 0, act: (s, _, ctx) => { s.oil -= 1; ctx.tell('lit', 5); return true; } } },
+    tales: { out: { say: [() => 'It is out.'] }, lit: { say: [() => 'It is lit.'] } },
+  };
+  const game = createGame([lamp] as unknown as Pastime[]);
+  const [begun, h] = [game.begin(1, ['lamp']), 1];
+  const after = (ifs: HabitDraft['ifs'], oil: number) => {
+    const light: HabitDraft = { name: 'Light it', when: { p: 'lamp', key: 'out' }, ifs, dos: [{ p: 'lamp', key: 'light', args: {} }] };
+    // The second time that it goes out the habit has been called for the first.
+    const { lately } = game.step({ ...begun, habits: [fresh(light, h, 0)], pastimes: { lamp: { ...begun.pastimes.lamp!, s: { oil } } } }, { do: 'pass', to: 70, here: true });
+    return Object.fromEntries(lately.toSorted((a, b) => a.at - b.at).map(({ kind, h, card, asked }) => [kind, { h, card, asked }]));
+  };
+  // What it did itself, and what it was asked about and did.
+  expect(after([], 1)).toEqual({ lit: { h, card: 1, asked: undefined }, out: { h, card: 0, asked: undefined } });
+  expect(after([], 0)).toEqual({ out: { h, card: 1, asked: true } });
+  // One that was held back by a card of its own has not tried.
+  expect(after([{ p: 'lamp', key: 'oil', op: 'atLeast', v: 2 }], 0)).toEqual({ out: { h, card: 1, asked: undefined } });
+});
+
+test('whose doing it is that something is where it is is said by what its place knows, and then what a hand did there', () => {
+  const worked = new Worked();
+  const puts = (say: string): Touch[] => [{ what: 'p1', say }];
+  const [x, thing] = [{ id: 7, made: 100 } as Hand['x'], { p: 'inn', what: 'p1' }];
+  const session = { life: { now: 1000, habits: [x] }, worked, night: () => undefined } as unknown as Session;
+  const by = (at: number): Hand => ({ x, still: true, did: { n: 1, no: 1, at, say: 'put them at the School' } });
+  const said = (cause: Parameters<typeof sayCause>[1], latest?: Hand) => { const { h, before, after } = sayCause(session, cause, latest); return `${before}${h ? '“It”' : ''}${after}`; };
+  const [school, itself] = [{ by: 7, say: 'put them at the School' }, { say: 'They went there by themselves.' }];
+  expect(said(school, by(700))).toBe('“It” put them at the School, 5 minutes ago.');
+  expect(said(school, by(40))).toBe('“It” put them at the School, 16 minutes ago, as it was written then.');
+  // Something else is the last that is remembered of it.
+  expect(said(school, { ...by(700), did: { ...by(700).did!, say: 'told them a story' } })).toBe('“It” put them at the School.');
+  expect(said({ ...school, by: 8 })).toBe('A habit since forgotten put them at the School.');
+  expect(said({ ...school, by: 0 })).toBe('You put them at the School yourself.');
+  expect(said({ ...school, by: -1 })).toBe('Your hand put them at the School, and nobody had told it to.');
+  expect(said(itself)).toBe('They went there by themselves.');
+
+  expect(sayOwn(session, thing, itself)).toBe('');
+  worked.hand('inn', puts('put them at the Watch'), 400);
+  // The hand was the last to do anything, and all the same it is not what has brought them there.
+  expect(sayOwn(session, thing, itself)).toBe('The last that your own hand did here was 10 minutes ago: it put them at the Watch.');
+  expect(sayOwn(session, thing, { by: 0, say: 'put them at the Watch' })).toBe('');
+  expect(sayOwn(session, thing, undefined)).toBe('Your own hand did something here last, 10 minutes ago: it put them at the Watch.');
+  worked.habit('inn', puts('put them at the School'), 700);
+  expect(sayOwn(session, thing, undefined)).toBe('');
 });

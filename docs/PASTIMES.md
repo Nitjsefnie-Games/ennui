@@ -109,6 +109,8 @@ smallest complete example.
   “put Osk there”. What the deed is about is called *them* or *it* in its own line (“put them at the Field”): by that it is told apart from where it happens, and a habit has undone what a hand did only if it did something to that. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
   the habits that had a hand in it. It is nothing while there are few habits, or none that had. No rule may lean on it, and asking changes nothing.
   Where a pastime says what it `lacks` it is asked at every deed of a habit, right after `can`, so it has to be as cheap as that.
+- **`whose` says what has brought a thing to where it is,** by the names that `touches` has for things: a habit by its number, a hand, or neither, where everybody has moved up by one on the first of spring. Whoever asks whose doing it is reads that first, and what habits have done
+  there after it. So a place in which something moves by itself writes down in its state what moved it, for as long as it stands there, and says so where that is not known. On a tale `whose` completes “Behind it was …” by the data of the tale, where that was no habit: a habit that was only the last to be asked about it is then not taken for the one that did it.
 - **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after
   it is asked. It can do so just now, or until somebody is back, which means nothing to whoever is there. Until then no habit at all is asked about
   the same signal with the same subject, so give a signal the subject by which a second asking is the same thing over again. What was left be

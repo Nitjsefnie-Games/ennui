@@ -18,15 +18,15 @@ const isAbout = ({ say }: Touch): boolean => /\b(them|their|it)\b/.test(say);
  */
 export class Worked {
   /** When a hand last did something to each, and whether no habit has since. */
-  readonly #things = new Map<string, { at: Tick; mine: boolean; scene: boolean }>();
+  readonly #things = new Map<string, { at: Tick; mine: boolean; scene: boolean; say: string }>();
 
   hand(p: string, all: readonly Touch[], at: Tick): void {
     const about = all.some(isAbout);
     for (const x of all) {
-      const { what } = x;
+      const { what, say } = x;
       const key = `${p} ${what}`;
       this.#things.delete(key);
-      this.#things.set(key, { at, mine: true, scene: about && !isAbout(x) });
+      this.#things.set(key, { at, mine: true, scene: about && !isAbout(x), say });
     }
     for (const key of this.#things.keys()) {
       if (this.#things.size <= THINGS) break;
@@ -46,6 +46,8 @@ export class Worked {
   }
   /** Whether a hand was the last to do something to it. */
   isMine(p: string, what: string): boolean { return this.#things.get(`${p} ${what}`)?.mine === true; }
+  /** What a hand did to it last, as in `Touch.say`, and when. */
+  last(p: string, what: string): { at: Tick; say: string } | undefined { return this.#things.get(`${p} ${what}`); }
   /** What habits have done to things that a hand was still working with, the last of each, by its number. Of what it did in that moment it is said with a name in it, where there is one: “put Orrin there”. */
   against({ hands }: Pick<Life, 'hands'>): ReadonlyMap<number, Touched> {
     const all = new Map<number, Touched>();
