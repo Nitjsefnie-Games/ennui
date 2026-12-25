@@ -1,6 +1,7 @@
+import { mix } from '../../core/rand.ts';
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { ALONE } from '../tongue.ts';
-import { boardOf, edited, harms, meanings, MOST, opener, outcome, sayLaw, wayOf, waysOf, type Edit, type Law, type Way } from './law.ts';
+import { boardOf, countsAs, edited, harms, meanings, MOST, opener, outcome, sayLaw, wayOf, waysOf, type Edit, type Law, type Way } from './law.ts';
 import { hurt, taken, type Move, type Step } from './near.ts';
 import { lawOf, learn, retold, type Statute } from './rules.ts';
 import { brinks, costs, goal, leaves, LINE, missing, other, STEPS, storyOf, walled, wishOf, type Which } from './sides.ts';
@@ -76,13 +77,13 @@ export function rubs(s: Statute) {
   }
   if (c) { [c.line, c.no] = [0, []]; delete c.seen; }
 }
-/** What everybody could have to do that keeps whoever it is from anything else: something that somebody is the worse for, and that no line forbids. What they are after themselves comes first. */
+/** What everybody could have to do that keeps whoever it is from anything else: something that somebody is the worse for, and that no line forbids. What they are after themselves comes first, and it is a word that still means one thing: they would like to be understood. */
 function chore(s: Statute, mine: Which): Pick<Law, 'act' | 'thing'> | undefined {
   const q = s.sides.open!;
   const open = opener(boardOf(s), '');
   const plain = (w: Way) => w.who === 'who:grown' && w.when === 'when:day' && w.why === 'why:none';
   for (const x of [other(mine), mine]) {
-    const way = waysOf(storyOf(q, x).theme, '').find((w) => plain(w) && harms(w) && !q.chalk!.had.includes(w.act) && open(w) && !s.customs.some((c) => c.act === w.act) && !streetOf(s.street).kind.has(w.thing) && !fits(wishOf(q, mine), w) && s.words.includes(w.act) && s.words.includes(w.thing));
+    const way = waysOf(storyOf(q, x).theme, '').find((w) => plain(w) && harms(w) && !q.chalk!.had.includes(w.act) && countsAs(s, w.thing).length === 1 && open(w) && !s.customs.some((c) => c.act === w.act) && !streetOf(s.street).kind.has(w.thing) && !fits(wishOf(q, mine), w) && s.words.includes(w.act) && s.words.includes(w.thing));
     if (way) return way;
   }
   return undefined;
@@ -163,6 +164,7 @@ function turns(s: Statute, word: string, to: string): word is (typeof WORDS)[num
   const k = word as Kind;
   return !!law && WORDS.includes(k as 'act') && !turnedOf(s, law).includes(k) && kindOf(to) === k && to !== law[k] && !isCoined(to) && (s.words.includes(to) || (law.must && k === 'thing' && mild(s, law, to))) && movesOf(s, law[k], to).every((m) => !guarded(s, m as Edit));
 }
+const lot = (x: string, n: number): number => [...x].reduce((m, c) => mix(m, c.charCodeAt(0)), n);
 /** So many words are tried for each of theirs, and so many are offered. */
 const [TRIED, OFFERED, FEW] = [10, 3, 4];
 /** What belongs to nobody, whether or not anybody has thought of it yet. */
@@ -181,11 +183,13 @@ export function turnings(s: Statute): Turn[] {
   const now = missing(s, x);
   const did = retold(s);
   const wish = wishOf(q, x);
-  const from = (word: 'act' | 'thing'): string[] => (law.must ? [...PLAIN.filter((a) => mild(s, law, a)), ...s.words.filter((a) => kindOf(a) === 'thing' && !mild(s, law, a)).slice(-FEW)] : [...now!.sooner.map((w) => w[word]), ...did.map((o) => o.way[word]), ...s.words.filter((a) => kindOf(a) === word)]);
+  // It is another one each time that would do, or nobody would have to think about it twice.
+  const mixed = (all: string[]) => [...all].sort((a, b) => lot(a, law.id) - lot(b, law.id));
+  const from = (word: 'act' | 'thing'): string[] => (law.must ? [...mixed(PLAIN.filter((a) => mild(s, law, a))), ...mixed(s.words.filter((a) => kindOf(a) === 'thing' && a !== 'thing:word' && !mild(s, law, a))).slice(0, FEW)] : [...now!.sooner.map((w) => w[word]), ...did.map((o) => o.way[word]), ...s.words.filter((a) => kindOf(a) === word)]);
   const all = !now ? [] : (law.must ? ['thing' as const] : WORDS).flatMap((word) => [...new Set(from(word))]
     .filter((to) => !wish.includes(to) && turns(s, word, to)).slice(0, TRIED).flatMap((to): (Turn & { harm: number })[] => {
       const moves = movesOf(s, law[word], to);
-      const then = taken(s, moves, now.p.name);
+      const then = taken(s.words.includes(to) ? s : { ...s, words: [...s.words, to] }, moves, now.p.name);
       const left = then && missing(then, x);
       return left && (law.must || !walled(left)) ? [{ word, to, moves, left, again: false, harm: hurt(s, { moves, left }).length }] : [];
     }));

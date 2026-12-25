@@ -141,25 +141,20 @@ export function missing(s: Statute, x: Which): Missing | undefined {
   const open = opener(board, p.name);
   const line = theirs?.id;
   const sooner: Way[] = [];
-  /** Whoever has to do something else does nothing of their own, whoever it is that says so. */
-  const bound = (must: Outcome | undefined): Pick<Missing, 'laws' | 'wall'> => {
-    const law = must && (must.end === 'stuck' || must.made) ? board.laws.find((l) => l.id === must.law) : undefined;
-    return { laws: law && law.id !== line ? [law] : [], ...(law?.id === line && law && { wall: { way: near!, law } }) };
-  };
-  let near: Way | undefined;
+  /** The line because of which they have to do something else, and may not or would not, so that they do nothing of their own. */
+  const must = board.laws.some((l) => l.must) ? outcome(board, day, { ...p, wit: MOST }, s.words) : undefined;
+  const bound = must && (must.end === 'stuck' || must.made) ? board.laws.find((l) => l.id === must.law) : undefined;
+  const held = (it: Missing): Missing => (bound && bound.id === line ? { ...it, wall: { way: it.way, law: bound } } : it);
   for (const way of waysOf(p.want, p.trait)) {
     if (!thinkable(street, way, WANTS[p.want]!)) continue;
     if (!fits(wish, way)) { if (open(way)) sooner.push(way); continue; }
     const all = forbidders(board, way, p.name);
     const [laws, wall] = [all.filter((l) => l.id !== line), all.find((l) => l.id === line)];
     if (all.length > 0) { first ??= { p, i, o, way, laws, sooner: [...sooner], ...(laws.length > 0 && { shut: { way, laws } }), ...(wall && { wall: { way, law: wall } }) }; continue; }
-    if (first && first.sooner.length + LINE * (first.laws.length + Number(walled(first))) < sooner.length) return first;
-    near = way;
-    // Whoever has to do something else, and may not or would not, does nothing of their own.
-    const must = board.laws.some((l) => l.must) ? outcome(board, day, { ...p, wit: MOST }, s.words) : undefined;
-    return { p, i, o, way, sooner, ...(first?.shut && { shut: first.shut }), ...(first?.wall && { wall: first.wall }), ...bound(must) };
+    if (first && first.sooner.length + LINE * (first.laws.length + Number(walled(first))) < sooner.length) return held(first);
+    return held({ p, i, o, way, sooner, ...(first?.shut && { shut: first.shut }), ...(first?.wall && { wall: first.wall }), laws: bound && bound.id !== line ? [bound] : [] });
   }
-  return first;
+  return first && held(first);
 }
 
 export interface Between extends Missing {
