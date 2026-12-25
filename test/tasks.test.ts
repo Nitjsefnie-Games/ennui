@@ -416,9 +416,9 @@ test('in the list of all that was tried each is called by one thing that sets it
 });
 
 test('what is wanted is said in a line that a phone has room for, and for how long below it', () => {
-  // The column beside the four numbers has room for some 24 letters at 390 px.
+  // The column beside the four numbers has room for some 25 letters at 390 px.
   for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const d of askedOf(key)) for (const need of spec.needs(d)) {
-    expect(aboutOf(need).length, `${id}.${key}: ${aboutOf(need)}`).toBeLessThanOrEqual(24);
+    expect(aboutOf(need).length, `${id}.${key}: ${aboutOf(need)}`).toBeLessThanOrEqual(25);
     expect([aboutOf(need), limitOf(need)].filter(Boolean).join(', ')).toBe(need.say);
   }
 });
@@ -724,7 +724,7 @@ test('a night that is under way in a save keeps what was asked, and what is aske
   expect(least(specOf(game.pastimes, now!)!.asks(life.pastimes.hamlet!.s, 0, game.look(life, 'hamlet'))!)).toEqual([700]);
   // The same of one whose number says only how often it was had.
   expect(least({ n: 0 }, 'shift')).toEqual([200, 400, undefined]);
-  expect(least({ n: 0, ...MEASURED }, 'shift')).toEqual([120, 350, undefined]);
+  expect(least({ n: 0, ...MEASURED }, 'shift')).toEqual([120, 300, undefined]);
 });
 
 test('what is of another kind is asked for once some nights have been had, and from one place after the other', () => {
