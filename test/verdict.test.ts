@@ -286,6 +286,8 @@ test('a verdict says what to do, on which card, and what for, people before nigh
   expect(say({ purpose: { ...idle, was: 10, now: 18 } }, 0)).toBe('Days on which work was left undone: 18 a night with it, and 10 without it. All in all most nights come to the same.');
   expect([saysSomething(game, v({ purpose: idle })), saysSomething(game, v({}))]).toEqual([true, false]);
   expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Times that a draught put it out: none on nights like this one. All in all most nights come to the same without it.');
+  // Two numbers that are apart are both told, also before it is known what is to be done.
+  for (const word of ['leave', undefined] as const) expect(say({ word, purpose: { ...purpose, was: 31, now: 26, differs: false, steady: false } })).toMatch(/^Times that a draught put it out: 26 a night with it, and 31 without it\. That may be chance\./);
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”. Without it: more light.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”. Without it: more light.');
