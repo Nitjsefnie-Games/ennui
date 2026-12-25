@@ -5,7 +5,7 @@ import { matters, PARTS, whole } from './bucket.ts';
 import { amid, costs, hangs, isOn, sayings } from './coat.ts';
 import { teller } from './ears.ts';
 import { priceOf, standing } from './pleas.ts';
-import { helpsToLie } from './fallow.ts';
+import { helpsToLie, lieDown } from './fallow.ts';
 import { cradles, crafts, CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, rocker, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 import { table } from './table.ts';
 
@@ -77,7 +77,7 @@ export const hint: Hint<Hamlet> = {
         return p && { key: 'cradle', args: { who: `p${p.id}` } };
       }
       case 'thins':
-        return helpsToLie(s, ctx.world('light', 700)) ? { key: 'lie', args: { long: 'black' } } : undefined;
+        return helpsToLie(s, ctx.world('light', 700)) ? { key: 'lie', args: lieDown(s, ctx.world('light', 700)).args } : undefined;
       case 'seed':
         return { key: 'seed-keep' };
       case 'why':
