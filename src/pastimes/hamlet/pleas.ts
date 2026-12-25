@@ -90,11 +90,13 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   if (s.choice !== '') return;
   if (x?.is === 'said') {
     if (!x.slept && comeIn(s) > 0) return;
-    const all = wishes(s);
-    if (all.length < 2) return;
-    // It is not the same two things every time.
-    const two = [0, 1].map((i) => all[(x.n + i) % all.length]!);
+    if (wishes(s).length < 2) return;
     return comes('pleas', () => {
+      // The day is over by now, and not everybody has seen the end of it.
+      const all = wishes(s);
+      if (all.length < 2) return;
+      // It is not the same two things every time.
+      const two = [0, 1].map((i) => all[(x.n + i) % all.length]!);
       Object.assign(x, { is: 'open', at: s.company, two, n: x.n + 1 });
       delete x.slept;
       // Nobody dies while they stand there.
