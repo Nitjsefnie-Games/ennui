@@ -49,6 +49,27 @@ test('what is given away comes back as what became of it', () => {
   expect(at(after).guests.find((g) => g.because === 'egg')).toMatchObject({ name: 'Oda', has: 'cake', want: 'bright' });
 });
 
+test('after three days with nobody there a beat is four times as long, whoever waits does so for as many of them, and the first who looks finds the old pace', () => {
+  const beats = (from: Life, seconds: number) => at(pass(from, seconds)).n - at(from).n;
+  const left = pass(table(['egg', 'wool']), 2 * DAY);
+  const alone = pass(left, DAY + 3600);
+  // Everything goes four times slower by then as well.
+  expect(beats(left, DAY / 2)).toBe(288);
+  expect(beats(alone, 2 * DAY)).toBe(72);
+  // Nobody goes away sooner, by the beats, than they would have the day before.
+  const waited = (from: Life, long: number) => {
+    const life = structuredClone(from);
+    const s = at(life);
+    s.guests = [{ id: 9999, name: 'Oda', road: 'village', has: 'hen', more: '', want: 'ring', till: s.n + 15, because: '' }];
+    let now = life;
+    while (at(now).guests.some((g) => g.id === 9999)) now = pass(now, long);
+    return at(now).n - s.n;
+  };
+  expect(waited(alone, 2400)).toBe(waited(left, 150));
+  const back = game.step(alone, { do: 'return' });
+  expect(beats(back, 40)).toBeGreaterThanOrEqual(10);
+});
+
 test('giving something away is tiresome only once it is known what comes of it', () => {
   const swap = (known: Kind[]) => {
     const life = table(['egg'], (s) => { stands('hen', 'food')(s); s.known = known; });
@@ -328,6 +349,8 @@ test('a rule left to itself is worked out by the road, until it is another rule'
   const told = moments(life.story, 'bazaar').find((t) => t.kind === 'worn-more');
   expect(told).toMatchObject({ h: life.habits[0]!.id, card: 1 });
   expect(told!.w).toBeGreaterThan(life.story.best.find((t) => t.kind === 'traded')!.w);
+  // Whoever changes a card has come back for it.
+  life.here = life.now - 10_000;
   const same = pass(life, DAY / 2);
   const other = pass(game.step(life, rule('@spare', life.habits[0]!.id)), DAY / 2);
   expect(at(same).trick).toBe('@fit @any');
