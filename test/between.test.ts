@@ -4,8 +4,8 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { guess } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, Life } from '../src/core/types.ts';
-import { between, lonely, sitting, ways } from '../src/pastimes/hamlet/between.ts';
 import { hamlet, whyNot, YEAR, type Hamlet, type Person, type Place, type Trait } from '../src/pastimes/hamlet/rules.ts';
+import { between, lonely, sitting, ways } from '../src/pastimes/hamlet/between.ts';
 import { noSince } from '../src/pastimes/hamlet/since.ts';
 import { sayWanes, sends } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -37,8 +37,13 @@ function town(all: readonly (readonly [Place, Trait])[], over: Partial<Hamlet> =
   s.next = 2000;
   return life;
 }
-/** Two who would take to each other and never meet, among others who have the same temper as the first, whom nobody takes to. */
-const apart = (over: Partial<Hamlet> = {}) => town([['wood', 'counts'], ['field', 'sings'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts']], over);
+/** One at the Wood who has more time left than the others, and one in the Field who would take to them, and to the four beside them as well. */
+function apart(over: Partial<Hamlet> = {}): Life {
+  const life = town([['wood', 'counts'], ['field', 'sings'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts'], ['field', 'counts']], over);
+  one(life, 1000).till += 5;
+  one(life, 1001).till += 5;
+  return life;
+}
 
 test('where there is bread for a child the page names two who go home alone, and what is between them, and there is more than one thing to press', () => {
   const life = apart();
@@ -73,7 +78,7 @@ test('an evening with a candle takes ennui, ends what is between them, and there
 });
 
 test('a child waits until there is bread for one, and nobody pays for that without knowing it', () => {
-  let life = apart({ grain: 0 });
+  let life = apart({ grain: 0, soil: 100 });
   expect(ways(village(life), one(life, 1000), one(life, 1001), 700, 60)[0]!.guess).toMatch(/A child waits for bread, for/);
   life = day(deed(life, 'candle', { who: 'p1000', with: 'p1001' }));
   expect(village(life).courts!.wait).toEqual([1000]);
@@ -82,7 +87,7 @@ test('a child waits until there is bread for one, and nobody pays for that witho
   expect(village(life).courts!.wait).toEqual([]);
   expect(village(life).people.some((p) => p.parents.includes(1000))).toBe(true);
   // Of two of whom one is dead nothing is waited for any more.
-  life = day(deed(apart({ grain: 0 }), 'candle', { who: 'p1000', with: 'p1001' }));
+  life = day(deed(apart({ grain: 0, soil: 100 }), 'candle', { who: 'p1000', with: 'p1001' }));
   one(life, 1001).till = village(life).day;
   expect(village(day(day(life))).courts!.wait).toEqual([]);
 });
@@ -130,7 +135,7 @@ test('a habit does both by the same rules', () => {
 });
 
 test('a save from before there were such evenings goes on', () => {
-  const old = saved('v24-pastime-4');
+  const old = saved('v25-first-morning');
   expect('courts' in village(old)).toBe(false);
   expect(() => day(day(old))).not.toThrow();
 });
