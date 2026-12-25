@@ -936,12 +936,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const notes = [h('p', { class: 'note' }, `${awake === 1 ? 'Your habit takes' : `Your ${awake} habits take`} ${cardsHeld(life)} of the ${mind(life)} cards that you can keep in mind.`), judges && h('p', { class: 'note' }, SCALE)];
   const quote = (some: readonly string[]) => some.map((x) => `“${x}”`).join(', ');
   const page = h('div', { class: 'all-habits' });
-  /** What they were writing last when they closed the page over it. Whatever they had begun before that comes up again once this is theirs, or gone. */
-  const begun = thing ? [] : session.begun.slice(-1).map((x) => {
+  /** What they were writing when they closed the page over it: the last of it, and all that is older behind a line of its own. */
+  const [last, ...older] = (thing ? [] : session.begun).map((x) => {
     const [old, { when, dos }] = [life.habits.find((y) => y.id === x.draft.id), x.draft];
     const said = Array.from({ length: cardsIn(x.draft) }, (_, at) => (at === 0 && when.key === '' ? '…' : sayCard(game, life, x.draft, at)));
     return h('button', { class: 'wide begun', onclick: () => edit(old ?? x.from) }, old ? `Go on rewriting “${nameIn(game, life, old)}”` : 'Go on with what you were writing', h('small', {}, capital([...said, ...(dos.length === 0 ? ['…'] : ['.'])].join(', ').replace(/, \.$/, '.'))));
-  });
+  }).reverse();
+  const begun = last ? [last, ...(older.length > 0 ? [h('details', { class: 'by-place' }, h('summary', {}, `${older.length} older`), ...older)] : [])] : [];
   // Whoever has seen the dot on the button comes for the new words. Those that are only counted stand among the last in the list of words.
   const said = words.length > 0 ? `New words for it: ${quote(words.slice(0, SOME))}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.` : many ? '' : `Trying it out is free. To keep it takes ${BLANK_COST} ennui, or less where it does something that you are tired of.`;
   const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(own)) }, 'Write one from nothing', said && h('small', {}, said));

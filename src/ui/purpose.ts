@@ -86,7 +86,7 @@ const often = (n: number): string => (n === 0 ? 'none' : String(n));
 /** What happens does so in a night, and what is there is there. */
 const each = ({ part }: Subject): string => (part === undefined ? ' a night' : '');
 /** Several of these numbers in a row, each with what it is of. The first that is one says that it is of a night. */
-const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]): string => {
+export const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]): string => {
   const first = all.findIndex(([n]) => n > 0);
   return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(n)}${i === first ? each(x) : ''} ${of}`).join(', ');
 };
@@ -128,8 +128,16 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
 }
 /** Two things that go different ways, the one after the other. */
 export const sayBut = (one: string, other: string): string => `${one} But ${other[0]!.toLowerCase()}${other.slice(1)}`.trim();
-/** What it was written for, for whoever is told what came of it before anything else: also where that is the same with it and without it. Nothing where nobody counts it, or nobody knows how it is without. */
-export const sayFirst = (game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, had?: Purpose): string => (x && !x.half ? sayPurpose(game, life, x, had) : '');
+/** So large a part of it two numbers have to be apart, for whoever has seen both, before it is said that this may be chance. Any less is as good as the same. */
+const APART = 0.25;
+/** What it was written for, for whoever is told what came of it before anything else: also where that is no other thing on every night. Two numbers that are apart all the same are told with that. Nothing where nobody counts it, or nobody knows how it is without. */
+export function sayFirst(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, had?: Purpose): string {
+  if (!x || x.half) return '';
+  const isApart = (y: Purpose) => Math.abs(y.now - y.was) >= Math.max(1, Math.max(y.now, y.was) * APART);
+  if (!isCounted(x) || x.differs || had?.differs || isOfDays(life, x)) return sayPurpose(game, life, x, had);
+  const [y, now, was] = had && isSameCount(had, x) && isApart(had) ? [had, 'like this', 'as you had it'] as const : [x, 'with it', 'without it'] as const;
+  return isApart(y) ? `${nameSubject(game, life, x)}: ${listOf(x, [[y.now, now], [y.was, was]])}. That may be chance.` : sayPurpose(game, life, x, had);
+}
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];

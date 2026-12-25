@@ -9,14 +9,14 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayNight } from '../src/ui/again.ts';
-import { judgeWords, sayEven } from '../src/ui/ahead.ts';
+import { judgeWords, sayEven, sayHelping } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
 import { sayCure, sayWaking, type Minded } from '../src/ui/odds.ts';
 import { clearOf, sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
 import { sayBut, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, sayWithout } from '../src/ui/together.ts';
-import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { doesHarm, judgeAll, numberOf, sayAll, sayFactsOf, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 import { withName } from '../src/ui/words.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -32,7 +32,7 @@ const ways = new Map(pastimes.flatMap((p) => [
 interface Pair { name: string; now: number; was: number; /** It stands beside a “but”. */ but: boolean }
 const n = (x: string) => (x === 'none' ? 0 : Number(x));
 /** All that is told with one number for nights with a habit and another without it. */
-const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it(?=(\. But )?)/g)]
+const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it(?!\. That may be chance)(?=(\. But )?)/g)]
   .map(([, name, now, was, before]) => ({ name: name!.trim().toLowerCase().replace(/^but /, ''), now: n(now!), was: n(was!), but: name!.trim().startsWith('But ') || !!before }));
 /** What is wrong with a sentence, for whoever reads it beside its number. */
 function faults(number: string, say: string): string[] {
@@ -98,6 +98,24 @@ test('whatever is known of a habit, no two things that are said of it contradict
           }
         }
   expect(said).toBeGreaterThan(1500);
+  expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
+});
+
+test('of one that nobody has yet it is never said that all in all it helps where nights are worse for it, whatever is wanted', () => {
+  const x = fresh(draft, 900, 0);
+  const people = { of: { p: 'hamlet', key: '' }, part: 'people', steady: true, never: false, differs: true };
+  const wishes = [undefined, { ...people, was: 9, now: 11, way: 1 as const, by: 2 }, { ...people, was: 11, now: 9, way: -1 as const, by: 2 }];
+  const wrong: string[] = [];
+  for (const wish of wishes) for (const by of [58, 12, 0, NaN, -12, -58]) for (const minded of [[], [minds(true)], [minds(false)]]) for (const purpose of [undefined, ...[[9, 2], [2, 9], [5, 5]].map(([was, now]) => counts('ember', 'draught', 'blown', was!, now!))])
+    for (const [isTheirs, asBefore] of [[false, false], [true, false], [true, true]] as const) {
+      const v: Verdict = { odds: Number.isNaN(by) ? { ...odds(0), torn: true } : odds(by), minded, idle: false, word: 'leave', purpose, ...(wish && { wish, wanted: 'part hamlet.people' }) };
+      const say = sayFactsOf(game, life, x, v, sayHelping(game, v, isTheirs, asBefore));
+      if (/helps[.,]/.test(say) && /nights are worse/.test(say)) wrong.push(say);
+      if (wish && /does harm|helps[.,]/.test(say)) wrong.push(say);
+      // What it was written for has the first word, whatever is wanted.
+      if (purpose && !say.startsWith('Times that a draught put it out')) wrong.push(say);
+      if (/undefined|\. But $/.test(say)) wrong.push(say);
+    }
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
 });
 

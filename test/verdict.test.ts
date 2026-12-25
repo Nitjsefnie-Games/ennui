@@ -695,8 +695,8 @@ test('whoever tries words of which nothing can be told hears which card is worth
   const x = named(session, 'feeds');
   const found = whole(otherWord(game, session, session.life.habits, x, whole(judgeOne(game, session, session.life.habits, x))));
   // Which card it is on is said, and the word itself is there for a press.
-  expect(found.say).toMatch(/^With something else in the place of “.+” most nights would be better, by \d+\.$/);
+  expect(found.say).toMatch(/^With(out “.+”| something else in the place of “.+”), most nights would be better, by \d+\.$/);
   expect(found.way!.draft).toMatchObject({ id: x.id });
   const good = session.life.habits.find((y) => y.dos[0]!.key === 'light')!;
-  expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(|With .+ most nights would be better, by \d+\.)$/);
+  expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(|With(out)? .+ most nights would be better, by \d+\.)$/);
 });

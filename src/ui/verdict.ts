@@ -30,8 +30,8 @@ import { times } from './worth.ts';
  * What is said of a habit, and there is nothing else, wherever it is said: over its cards, in the list, where several are left out, and in the morning. It is what most nights that begin like this
  * evening are with it, held against the same nights without it, everything else being as it is now.
  *
- * No sentence here can contradict its number or another one, since all of them are made from the same `Verdict` in one place (`sayVerdict`): `side` says which way it goes, whatever speaks for that stands first, and whatever speaks against it
- * comes after a “but”. What does not go the same way on every night speaks for nothing.
+ * No sentence here can contradict its number or another one, since all of them are made from the same `Verdict` in one place (`sayVerdict`): what a habit was written for stands first, `side` says which way all of it goes, and of what goes
+ * different ways the second comes after a “but”. What does not go the same way on every night speaks for nothing.
  */
 
 export interface Worth {
@@ -1023,7 +1023,8 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
 /** The same of one that nobody has yet, or not in these words: `all` is what all of it comes to, and stands after what it was written for. */
 export function sayFactsOf(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>, v: Verdict, all: string, had?: Purpose, hadWish?: Wished): string {
   const { first, against, then } = factsOf(game, life, x, v, 2, had, hadWish);
-  return [against ? sayBut(first, all) : `${first} ${all}`.trim(), then].filter(Boolean).join(' ');
+  const rest = [all, then].filter(Boolean).join(' ');
+  return against && rest ? sayBut(first, rest) : [first, rest].filter(Boolean).join(' ');
 }
 /** Of another way that is the one somebody had until last evening: that both were so, each on its evening. */
 export const sayTurnedBack = ({ then }: Turned): string => (then < 0 ? `You had it like that until last evening, and nights were worse for it then, by ${points(then)}. They are others now.` : 'You had it like that until last evening, and it was no worse then.');
