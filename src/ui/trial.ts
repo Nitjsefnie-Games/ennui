@@ -33,6 +33,8 @@ export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evenin
 
 /** The first of what it is about, for a line that is only to be told from the others. */
 export const aboutOf = ({ of, say }: Need): string => say.replace(of === 'time' ? /, \d+ hours .*$/ : /, .*$/, '');
+/** For how long it has to be so, or how often, where that is not all of it already. */
+export const limitOf = (need: Need): string => need.say.slice(aboutOf(need).length).replace(/^, /, '');
 /** What it is about, without for how long: that stands beside its numbers. */
 const nameOf = ({ say }: Need): string => capital(say.replace(/, \d+ hours .*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);

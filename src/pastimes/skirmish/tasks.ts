@@ -17,7 +17,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Skirmish>>> = {
     called: () => 'a night on which nobody blows it out for you',
     say: () => 'It is not that they get in, say yours. One gets used to that. It is how pleased they are when they have blown it out. They would like them to come all that way, just once, and get past everybody, and fall over the chair, and take a deep breath. And then they would like to see their faces.',
     needs: () => [
-      { say: 'times that a visitor blows it out, none', of: 'tale', name: 'ember.visited', most: 0 },
+      { say: 'blown out by a visitor, never', of: 'tale', name: 'ember.visited', most: 0 },
       { say: `light, ${hours(LIGHT)}`, of: 'time', so: [candle], least: LIGHT },
       { say: 'a light when you are back', of: 'morning', so: candle },
     ],
