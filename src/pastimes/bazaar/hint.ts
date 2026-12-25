@@ -5,11 +5,14 @@ import { cardKey, choice, type Card } from './over.ts';
 import { costs } from './sale.ts';
 import { disturbs, needsOf } from './parcel.ts';
 import { complete, debtors, doubted, fits, kept, turns, type Bazaar } from './rules.ts';
+import { atBend, LARGE, rounds } from './bend.ts';
 import { pays, takes } from './yours.ts';
 import { AWAY, drying, isLike, pathOf, ROOM, sortOf, steps } from './signs.ts';
 
 /** How much ennui is worth it, to somebody who hangs up whatever they can get. */
 const SITS = 24;
+/** What is left over of a round is worth a look from there on. */
+const GOOD = 30;
 /** How much each kind of thing is worth to somebody who knows what comes of what: most to whoever sits, less with each step away. */
 function worth(s: Bazaar): Record<string, number> {
   const w: Record<string, number> = Object.fromEntries(KINDS.map((k) => [k, k === 'mud' || k === 'smell' || k === 'goat' || k === 'coin' ? -30 : 4]));
@@ -46,7 +49,7 @@ function leans(s: Bazaar, give: Kind, got: readonly (Kind | '')[], back: Kind | 
   }
 }
 export const hint: Hint<Bazaar> = {
-  known: ['aim', 'rub', 'dry'],
+  known: ['aim', 'rub', 'dry', 'round'],
   play(s, { ennui }, call) {
     const all = s.sitters.find((x) => complete(s, x));
     if (all) return { key: 'hand', args: { who: `s${all.id}` } };
@@ -82,6 +85,12 @@ export const hint: Hint<Bazaar> = {
     const card = s.over && !s.over.asks && s.over.told !== 'gone' && s.over.left > 0 ? s.over.card : undefined;
     const lies = card && s.table.find((t, i) => t && (card.takes === t.kind || card.takes === 'any') && t.kind !== card.gives && !kept(s, i) && w[card.gives]! > w[t.kind]! + 2);
     if (lies) return { key: 'across', args: { what: lies.kind } };
+    // Whoever sees that things could go round has it done where what is left over is good for something, or where it is a longer way than any so far.
+    if (!call && s.gifts.length === 0) {
+      const all = atBend(s).flatMap((d) => rounds(s, d, 6)).map((x) => ({ x, by: w[x[0]!.because as Kind]! + (x.length < LARGE ? 0 : 60) + (s.past[`round-${x.length}`] === undefined ? 100 : 0) }));
+      const it = all.reduce<(typeof all)[number] | undefined>((a, c) => (a && a.by >= c.by ? a : c), undefined);
+      if (it && it.by >= GOOD) return { key: 'round', args: { who: it.x.map((d) => `d${d.id}`).join(' ') } };
+    }
     let best: { key: string; args: Record<string, string> } | undefined;
     // Unasked, a poor swap is better than none.
     let most = call ? 0 : -60;

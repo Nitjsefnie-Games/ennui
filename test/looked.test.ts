@@ -293,9 +293,11 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
       // What they leave is not given away before a hand has seen it.
       const gifts = (l: Life) => table(l).table.filter((t) => t?.gift && t.since > table(given).n).length;
       expect([gifts(later), gifts(on(later, 20, 'bazaar'))]).toEqual(right ? [1, 1] : [0, 0]);
-      // Whoever looks elsewhere meanwhile has missed them, and nothing comes of it.
-      const missed = on(on(given, 400, 'hamlet'), 60, 'bazaar');
-      expect(told(missed, 'sought-yes') + told(missed, 'sought-no')).toBe(0);
+      // Whoever looks elsewhere meanwhile has not missed them: they come once somebody is there to be shown it.
+      const away = on(given, 400, 'hamlet');
+      expect(told(away, 'sought-yes') + told(away, 'sought-no')).toBe(0);
+      const back = on(away, 60, 'bazaar');
+      expect(told(back, 'sought-yes') + told(back, 'sought-no')).toBe(1);
     }
   });
 
@@ -353,11 +355,13 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
     expect(table(room).table.filter((t) => t?.kind === gift!.kind && t.gift)).toHaveLength(1);
   });
 
-  test('and nobody of that kind stands there for somebody who looks elsewhere', () => {
+  test('and whoever is there waits for somebody who looks elsewhere, and nobody else of that kind comes meanwhile', () => {
     let l = on(life, 200, 'hamlet');
     for (let i = 0; i < 100; i++) {
-      expect(theirs(l)).toBeUndefined();
+      expect(table(l).guests.flatMap((g) => (g.yours ? [g.id] : []))).toEqual([who.id]);
       l = on(l, 20, 'hamlet');
     }
+    // And they are there still when somebody is back, for as long as anybody would be.
+    expect(theirs(on(l, 40, 'bazaar'))?.id).toBe(who.id);
   });
 });

@@ -680,3 +680,5 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   lured: { many: 'people who went across the road', say: [(d) => `${d.who} looked at your table, and then at the other, and took ${d.what} over there. They came away with ${d.for}. It is what it says on the card.`] },
   'lured-again': { say: [(d) => `${d.who} has gone to the other table as well. It does not ask how anybody is, and it is quicker.`] },
 };
+/** Whoever has given somebody all they had come for is told as well what they have for it. */
+export const paying = (all: Readonly<Record<string, TaleSpec<Bazaar>>>): Record<string, TaleSpec<Bazaar>> => Object.fromEntries(Object.entries(all).map(([kind, tale]) => [kind, !kind.startsWith('gets-') ? tale : { ...tale, say: tale.say.map((x) => Object.assign((d: TaleData) => `${x(d)}${d.pays ? ` You have ${d.pays} now.` : ''}`, x)) }]));

@@ -97,6 +97,8 @@ export const NAMES: Record<Road, readonly string[]> = {
   town: ['Mr Pym', 'Widow Auster', 'Lucasta', 'Quillon, Notary', 'Dr Vole', 'Miss Inch', 'Ambrose', 'Quillon, Notary too', 'Perpetua', 'Mr Pym’s brother'],
 };
 
+/** One or two things in a sentence. */
+export const sayBoth = (all: readonly Kind[]): string => (all.length > 1 && all[0] === all[1] ? `two ${GOODS[all[0]!].many}` : all.map((k) => GOODS[k].say).join(' and '));
 export const sayWant = (w: Want): string => (w === 'any' ? 'anything at all' : w in QUALITY_SAY ? QUALITY_SAY[w as Quality] : GOODS[w as Kind].say);
 
 /** Those who sit down opposite and do not leave until they have everything they came for. */

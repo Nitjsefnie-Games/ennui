@@ -76,7 +76,7 @@ const wantsOf = (key: string): readonly Want[] => (key === 'pair' ? ['book', 'po
 /** What can be made out of it. */
 export function mumble({ nap }: Bazaar): string {
   const all = nap?.over === 'stopped' ? nap.soon && [nap.soon.name, `from ${ROAD_SAY[nap.soon.road]}`, nap.soon.has === '' ? 'empty hands' : GOODS[nap.soon.has].say, ...(nap.soon.more ? [`and ${GOODS[nap.soon.more].say}`] : []), nap.soon.want === 'any' ? 'does not mind what' : `wants ${sayWant(nap.soon.want)}`]
-    : nap?.bench ? [nap.bench === 'pair' ? 'two will sit down' : 'somebody will sit down', ...wantsOf(nap.bench).map(sayWant)] : null;
+    : nap?.bench ? [nap.bench === 'pair' ? 'the next two to sit down want' : 'the next one to sit down wants', ...wantsOf(nap.bench).map(sayWant)] : null;
   return all ? `… ${all.join(' … ')} …` : nap?.over === 'stopped' ? '… somebody who has been here before …' : '… nobody … nobody …';
 }
 
