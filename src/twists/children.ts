@@ -1,5 +1,5 @@
 import { but, cardsHeld, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
-import type { Ctx, Habit, HabitDraft, Life, Tick, Twist } from '../core/types.ts';
+import type { Ctx, Habit, HabitDraft, Life, Mind, Tick, Twist } from '../core/types.ts';
 import { nameVariant, takenBy, variants, wouldDo } from '../core/vary.ts';
 
 /**
@@ -261,21 +261,32 @@ function refused(s: Children, parent: Habit, child: Pick<HabitDraft, 'name' | 'd
   else ctx.tell(how, 5, { who: called({ ...child, when: parent.when }, ctx), parent: called(parent, ctx) });
 }
 
+/** What each habit is called by its cards, which all copies of a life share. */
+const titles = new WeakMap<Habit['dos'], Pick<Habit, 'name' | 'when'> & { pastimes: Mind['pastimes']; title: string }>();
+function titleIn(pastimes: Mind['pastimes'], h: Habit): string {
+  const known = titles.get(h.dos);
+  if (known && known.name === h.name && known.when === h.when && known.pastimes === pastimes) return known.title;
+  const title = titleOf(pastimes, h);
+  titles.set(h.dos, { name: h.name, when: h.when, pastimes, title });
+  return title;
+}
+
 /** Thinks of a child. Nobody hears of it until it has shown what it can do. */
 function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
   const old: HabitDraft = { name: s.names[h.id] ?? titleOf(pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos };
   const spare = roomBy(life, h);
-  const taken = takenBy(pastimes, life, old, new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]));
+  const taken = takenBy(pastimes, life, old, new Set([...life.habits.map((x) => titleIn(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]));
   // One that waits for something else is no child of this one.
-  const fit = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare && !taken(v));
+  const some = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare);
   // A card too many is the least interesting thing to be told of.
   const weight = (card: number) => (card === -1 ? 3 : 6);
-  const kinds = [...new Set(fit.map((v) => v.card))];
+  // To find a name takes the longest, so only as many are asked for theirs as it takes.
+  const kinds = [...new Set(some.map((v) => v.card))].filter((card) => some.some((v) => v.card === card && !taken(v)));
   if (kinds.length === 0) return later(l);
   let lot = ctx.roll(h.id * 2, kinds.reduce((n, c) => n + weight(c), 0));
   const card = kinds.find((c) => (lot -= weight(c)) < 0)!;
-  const alike = fit.filter((v) => v.card === card);
+  const alike = some.filter((v) => v.card === card && !taken(v));
   const pick = alike[ctx.roll(h.id * 2 + 1, alike.length)]!;
   const { ifs, dos } = pick.draft;
   const what = card === -1 ? 'more' : card > h.ifs.length ? 'other' : ifs.length < h.ifs.length ? 'less' : 'number';
