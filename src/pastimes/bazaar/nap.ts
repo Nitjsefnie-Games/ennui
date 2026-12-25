@@ -112,7 +112,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     }];
   })),
   bore: {
-    say: 'bore whoever cannot sleep with {what}', answers: 'wakeful', light: true,
+    say: 'bore whoever cannot sleep with {what}', answers: 'wakeful', light: true, needs: (s, ctx) => { const nap = awake(s); return !!nap && enough(nap, ctx.ennui); },
     called: ({ what = '' }) => `bore them with ${DREAMS.find((x) => x.value === what)?.say ?? 'something'}`,
     costs: (s, _, ctx) => { const nap = awake(s); return `${nap ? (ctx.habit === 0 ? costs(nap) : left(nap)) : 'about 40'} ennui`; },
     // A habit does all of it in one go, and is only asked how it is to end.

@@ -169,7 +169,7 @@ export const betweenDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     comes: () => ['born'],
     called: ({ who = '' }) => `hold the candle for ${who.startsWith('@') ? sayWho(who) : 'two of them'}`,
     starts: (signal = ''): Args => ({ who: ['grown', 'quarrel', 'wish'].includes(signal) ? '@it' : '@youngest' }),
-    needs: (s) => s.day >= YEAR,
+    needs: (s, ctx) => s.day >= YEAR && ctx.ennui >= sitting(s),
     slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : wanted(s) ? s.people.filter((p) => partner(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []) }],
     fits(s, args, ctx) {
       const p = whoIs(s, args.who ?? '', ctx);
