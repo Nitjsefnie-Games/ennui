@@ -1359,9 +1359,12 @@ function held(s: Bazaar, ctx: Ctx): number[] {
   if (!s.eyes) while (kept.length > 0 && kept.length + all.length > PLACES - OTHERS) kept.pop();
   return [...all, ...kept];
 }
+const NONE: readonly number[] = [];
 /** The same for whoever sits there: nothing is kept from those who are waiting for it. */
-const heldBack = (s: Bazaar, ctx: Ctx): number[] => (ctx.habit === 0 ? [] : aside(s));
-function aside(s: Bazaar): number[] {
+const heldBack = (s: Bazaar, ctx: Ctx): readonly number[] => (ctx.habit === 0 ? [] : aside(s));
+function aside(s: Bazaar): readonly number[] {
+  // Of a night there is mostly nothing of the kind, and it is asked many times for each deal.
+  if (!s.eyes && s.snatch === null && !s.table.some((t) => t && (t.mine || t.gift))) return NONE;
   const who = s.eyes ? s.guests.find((g) => g.yours) : undefined;
   const gifts = [...s.table.flatMap((t, i) => (t && (t.mine || justGot(s, t)) ? [i] : [])), ...pledged(s)];
   const fit = who ? s.table.flatMap((t, i) => (t && (isWay(who.yours) ? takes(s, who, t.kind) : leads(t.kind, who.yours!, lotOf(s), s.signs.up)) ? [i] : [])) : [];
@@ -1738,7 +1741,8 @@ export const bazaar: Pastime<Bazaar> = {
         const room = goesFor(args);
         if (room) leftLying(s, ctx, madeWay(s, room, place));
         if (g.other && args.who!.endsWith(` ${g.other}`)) [g.has, g.other] = [g.other, g.has as Kind];
-        const before = s.sitters.map((x) => covered(s, x.wants));
+        // Nobody has less than before who does not need it.
+        const before = awaited(s, place) ? s.sitters.map((x) => covered(s, x.wants)) : undefined;
         const thing = s.table[place]!;
         const kind = take(s, place);
         s.swaps += 1;
@@ -1779,7 +1783,7 @@ export const bazaar: Pastime<Bazaar> = {
         deal(s, ctx, { gave: [kind], got: [g.has, g.more].filter((k) => k !== ''), who: g.name, guest: g.id, place });
         if (way) tell(s, ctx, asks === 'cloth' ? 'cloth-off' : asks === 'letter' ? (said ? (two ? 'letter-said' : 'letter-fell') : 'letter-true') : 'either-one', ASKED, { who: g.name, what: GOODS[g.has as Kind].say, gave: GOODS[kind].say, ...(other && { other: GOODS[other].say }) }, undefined, () => seen);
         if (g.want === 'any' && kind === 'goat') ctx.tell('goatgone', 9, { who: g.name });
-        const loser = s.sitters.find((x, i) => covered(s, x.wants) < before[i]!);
+        const loser = before && s.sitters.find((x, i) => covered(s, x.wants) < before[i]!);
         if (loser && ctx.habit !== 0) {
           ctx.first('failure', 'wasted');
           const { lost } = loser;
