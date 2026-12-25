@@ -658,7 +658,7 @@ function refresh() {
     const beside = n > 0 && n < 3 && !laughs && mine.el.hidden && shown !== life.deal[0];
     root.classList.toggle('offers-beside', beside);
     root.classList.toggle('no-deeds', low && n === 0);
-    offers.show(resting() ? [] : offered(rows).map((o) => ({ ...o, hasty: hasty.some((want) => o.key === `${shown} ? ${want}`) })), shown, laughs || beside);
+    offers.show(resting() ? [] : offered().map((o) => ({ ...o, hasty: hasty.some((want) => o.key === `${shown} ? ${want}`) })), shown, laughs || beside);
     fold.tell();
   };
   const look = pages[shown]!.describe(asNamed(game, life));
@@ -736,14 +736,13 @@ const LOW = matchMedia('(max-width: 40rem) and (max-height: 46rem)');
 /** With less room than this for cards there is none for a habit that asks anything before it does something. */
 const LEAST = 3;
 /** What is on offer beside what there is to do, by and large the newest last: habits to be had, and what the rules of this life ask for, or the life before. */
-function offered(rows: readonly { key: string; say: string }[]): Offer[] {
+function offered(): Offer[] {
   const { life } = session;
   const spec = game.pastimes.get(shown)!;
   const full = cardsHeld(life) >= mind(life) - 1;
   const all: Offer[] = Object.entries(spec.deeds).flatMap(([key, deed]) => {
-    const row = rows.find((r) => r.key === key);
     const cost = habitCost(life, `${shown}.${key}`, deed.tires);
-    if (deed.handOnly || cost === Infinity || !(row || deed.slots)) return [];
+    if (deed.handOnly || cost === Infinity) return [];
     // What cannot be paid for yet can be looked at and tried all the same, once somebody has a habit to know what that is.
     // One that has been laid to rest would do it, and is woken for nothing: whoever has just done that is not sold it again.
     const old = had(key);
@@ -753,11 +752,11 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     if (old && !old.on && isKnownToHarm(game, session, old)) return [];
     const does = forming(life, spec, key);
     // Choosing among things is the view's business; growing sick of it is not.
-    if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
-    // What stands right beside its button does not begin with the same words, where there are others for it.
-    const say = deed.chore ? `Leave ${deed.chore} to habit` : row ? `Never ${row.say} again` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
+    if (deed.slots ? does && has(does) : life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key))) return [];
+    // What stands right beside its button does not begin with the same words, where there are others for it. It stands there also while there is no such button, since what can be done for moments only is what a habit is good for.
+    const say = deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
-    const it = forHabit({ cost, ...(short && { have: life.ennui }), ...(does && { cards: Array.from({ length: 1 + does.ifs.length }, (_, i) => sayCard(game, life, does, i)), ...(!row && { name: nameOf(game.pastimes, does, life) }) }) });
+    const it = forHabit({ cost, ...(short && { have: life.ennui }), ...(does && { cards: Array.from({ length: 1 + does.ifs.length }, (_, i) => sayCard(game, life, does, i)), ...(deed.slots && { name: nameOf(game.pastimes, does, life) }) }) });
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, ...(old && !old.on ? { note: `“${nameIn(game, life, old)}” would, and is resting` } : full ? { note: 'there is no room for the habit' } : it), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])

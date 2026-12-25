@@ -1620,7 +1620,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, striking(s, args, ctx), 'wipe'),
     },
     grant: {
-      say: 'grant it', answers: 'petition', about: ['effect'], tires: 3,
+      say: 'grant it', chore: 'granting what they ask for', answers: 'petition', about: ['effect'], tires: 3,
       // A hand answers what it has read. A habit has a card for that.
       can: (s, _, ctx) => s.petition !== null && !theirs(s) && valid(s, s.petition.edit) && (ctx.habit !== 0 ? !minded(s) : !!s.petition.seen),
       because: (s) => (minded(s) ? TAKEN : !s.petition ? 'nobody was asking for anything' : theirs(s) ? 'they had stopped asking you' : 'the board had changed, and what they asked for could not be done any more'),
@@ -1642,7 +1642,7 @@ export const statute: Pastime<Statute> = {
       },
     },
     refuse: {
-      say: 'refuse it', answers: 'petition', about: ['effect'], tires: 3,
+      say: 'refuse it', chore: 'refusing what they ask for', answers: 'petition', about: ['effect'], tires: 3,
       can: (s, _, ctx) => s.petition !== null && (ctx.habit !== 0 ? !minded(s) : !!s.petition.seen),
       because: (s) => (minded(s) ? TAKEN : 'nobody was asking for anything'),
       act(s, _, ctx) {

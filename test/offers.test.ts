@@ -65,6 +65,8 @@ test('what has come back and stays has the place that it had, but never that of 
   const [match, why, feed] = [{ key: 'light', p: 'ember' }, { key: 'why', p: 'ember', asks: true as const }, { key: 'feed yet', p: 'ember', later: true as const }];
   expect(front([[0, feed], [3, feed, match], [5, feed], [12, feed, match], [20, feed, match], [30, feed, match]])).toEqual(['feed yet', 'light', 'feed yet', 'feed yet', 'feed yet', 'light']);
   expect(front([[0, why], [3, why, match], [5, why], [12, why, match], [50, why, match]])).toEqual(['why', 'light', 'why', 'why', 'why']);
+  // Nor what is new, once it has been there for long enough to be read, for as long as the question is asked.
+  expect(front([[0, why], [3, why, wick], [17, why, wick], [18, why, wick], [60, why, wick], [61, wick]])).toEqual(['why', 'trim', 'trim', 'why', 'why', 'trim']);
   // The question has been gone as well, and has its place again before all that is older.
   expect(front([[0, wick], [3, wick, why], [90, wick], [120, wick, why], [140, wick, why]])).toEqual(['trim', 'why', 'trim', 'trim', 'why']);
 });

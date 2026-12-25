@@ -25,45 +25,50 @@ export interface Offer {
   fresh?: string;
   /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
   goal?: boolean;
-  /** It asks about something that has just happened, and nothing that only comes back goes before it. */
+  /** It asks about something that has just happened, and only what is new goes before it, for as long as it takes to be read. */
   asks?: true;
   go(): void;
 }
 
 /** Milliseconds for which an offer has to have been gone to be new when it comes back: ennui is spent and earned again. */
 const FORGOTTEN = 60_000;
-/** Milliseconds for which an offer that was gone for less than that has to be back before it moves anything: some are there for a few seconds at a time, and what stands in the row is to be read and pressed. */
-const BACK = 15_000;
+/** Milliseconds in which whatever stands in the row can be read and pressed. An offer that was gone for less than `FORGOTTEN` has to be back for that long before it moves anything: some are there for a few seconds at a time. */
+const READ = 15_000;
 /** Milliseconds after a change in which a finger may still be on its way to what was there before. */
 export const ON_ITS_WAY = 700;
 
 /** What has been offered, the oldest first, and which of it somebody has heard of. */
 export class Met {
-  readonly #met = new Map<string, { p: string; gone?: number; back?: number; told?: true }>();
+  readonly #met = new Map<string, { p: string; since: number; gone?: number; back?: true; told?: true }>();
 
   /** Those that are offered on the page `shown` at this moment, the newest first. Of several that are new, the later is the newer one. */
   sort<T extends Pick<Offer, 'key' | 'p'>>(all: readonly T[], shown: string, now: number): T[] {
     const here = new Set(all.map((o) => o.key));
     for (const [key, met] of this.#met) {
       if (here.has(key)) {
-        if (met.gone !== undefined) met.back = now;
+        if (met.gone !== undefined) Object.assign(met, { since: now, back: true });
         delete met.gone;
       }
       // Of what belongs to another page nobody can say that it is gone.
       else if (met.p === '' || met.p === shown) met.gone ??= now;
       if (met.gone !== undefined && now - met.gone > FORGOTTEN) this.#met.delete(key);
     }
-    for (const { key, p } of all) if (!this.#met.has(key)) this.#met.set(key, { p });
+    for (const { key, p } of all) if (!this.#met.has(key)) this.#met.set(key, { p, since: now });
     const order = [...this.#met.keys()];
     return [...all].sort((a, b) => order.indexOf(b.key) - order.indexOf(a.key));
   }
 
-  /** The same, once they are `ranked`, with what has only just come back after all that was there meanwhile, and a question before whatever has ever been gone. What will not wait itself, what is news and what somebody saves for wait for nobody. */
-  steady<T extends Pick<Offer, 'key' | 'hasty' | 'first' | 'goal' | 'asks'>>(all: readonly T[], now: number): T[] {
-    const back = (o: T) => (o.hasty || o.first || o.goal ? undefined : this.#met.get(o.key)!.back);
-    const [asks, to] = [all.findIndex((o) => o.asks), all.findIndex((o) => back(o) !== undefined)];
-    const order = to >= 0 && to < asks ? [...all.slice(0, to), all[asks]!, ...all.slice(to).filter((o) => o !== all[asks])] : [...all];
-    const waits = (o: T) => { const at = back(o); return at === undefined || now - at >= BACK ? 0 : at; };
+  /**
+   * The same, once they are `ranked`, with what has only just come back after all that was there meanwhile. A question goes before whatever is only on offer and has been gone, or has been there for long enough to be read: it
+   * will not be there for long. What will not wait itself, what is news and what somebody saves for wait for nobody.
+   */
+  steady<T extends Pick<Offer, 'key' | 'hasty' | 'first' | 'fresh' | 'goal' | 'asks'>>(all: readonly T[], now: number): T[] {
+    const isFirst = (o: T) => o.hasty || o.first || o.goal;
+    const met = (o: T) => this.#met.get(o.key)!;
+    const isRead = (o: T) => now - met(o).since >= READ;
+    const [asks, to] = [all.findIndex((o) => o.asks), all.findIndex((o) => !isFirst(o) && !o.fresh && (met(o).back || isRead(o)))];
+    const order = to >= 0 && to < asks ? all.toSpliced(asks, 1).toSpliced(to, 0, all[asks]!) : [...all];
+    const waits = (o: T) => (isFirst(o) || !met(o).back || isRead(o) ? 0 : met(o).since);
     return order.sort((a, b) => waits(a) - waits(b));
   }
 
