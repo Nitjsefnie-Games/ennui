@@ -10,8 +10,8 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
 import { isSeenTo } from '../src/ui/done.ts';
-import { didThere, doerOf, isDoing, isShared, lackedAt, sayDoerOf, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
-import { foremost } from '../src/ui/foremost.ts';
+import { didThere, doerOf, doerOfAll, isDoing, isShared, lackedAt, sayDoerOf, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
+import { foremost, occasionsOf, ofLack } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
 import { Session } from '../src/ui/session.ts';
@@ -31,8 +31,8 @@ function page(name?: string, saved?: string): Session {
   vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
   return new Session(game);
 }
-function sleep(session: Session) {
-  vi.advanceTimersByTime(8 * 3_600_000);
+function sleep(session: Session, minutes = 480) {
+  vi.advanceTimersByTime(minutes * 60_000);
   session.catchUp();
 }
 /** What is found out of the last absence before anything else. */
@@ -204,6 +204,40 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(sayDoerOf('“X”', did([had]), { now: 14, without: 3 }, 'days without bread')).toBe('“X” took people out of the Field 20 times. Days without bread: 14 a night, and 3 without it.');
   expect(sayDoerOf(sinceEvening('“X”', 'rewritten'), did([had]), { now: 14, without: 0 }, 'days without bread')).toBe('“X”, rewritten last evening, took people out of the Field 20 times. Days without bread: 14 a night, and none without it.');
   expect([sinceEvening('“X”', undefined), sinceWhen('“X”', { made: 0 }, undefined, 172_800), sinceWhen('“X”', { made: 0 }, 'woken', 172_800)]).toEqual(['“X”', '“X”, written 2 days ago,', '“X”, awake since last evening,']);
+});
+
+test('there is no wood, and it is winter: behind that is the habit that takes people out of the Wood, and none that was at another place oftener', () => {
+  const save = JSON.parse(readFileSync(new URL('./saves/v5-pastime-2.json', import.meta.url), 'utf8')) as { life: { habits: Habit[]; nextHabit: number; now: number } };
+  const { life } = save;
+  const school: HabitDraft = { name: 'Put someone from the Wood at the School', when: { p: 'hamlet', key: 'ending' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@from-wood', to: 'school' } }] };
+  const harm = life.habits[life.habits.push(fresh(school, life.nextHabit++, life.now)) - 1]!;
+  const session = page(undefined, JSON.stringify(save));
+  sleep(session, 500);
+  const [lacks] = session.lacks();
+  expect(lacks).toMatchObject({ p: 'hamlet', say: 'There is no wood, and it is winter.' });
+  const { worst } = foremost(game, session);
+  const m = ofLack(game, session, worst, 'hamlet', lacks!.all)!;
+  expect([m.lack, m.kinds, isShared(game, m), occasionsOf(game, m)]).toEqual(['wood', ['hamlet.froze'], true, ['cold', 'snow', 'frost']]);
+  const [doer, did] = first(session, function* (book) { const it = yield* doerOf(game, session, book, m); return [it, it.h && didThere(game, book, 'hamlet', { ...it, h: it.h }, 'people out of the Wood')] as const; });
+  expect(doer.h?.id).toBe(harm.id);
+  expect(sayDoerOf('“X”', did!, doer, 'days of burning furniture')).toMatch(/^“X” took people out of the Wood \d+ times\. Days of burning furniture: \d+ a night, and \d+ without it\.$/);
+  expect(doer.now - doer.without).toBeGreaterThanOrEqual(doer.now * 0.2);
+  // What the night has no number for is another trouble than whatever went wrong.
+  expect(ofLack(game, session, worst, 'hamlet', [{ ...lacks!.all[0]!, when: 'grown' }])).toBeUndefined();
+});
+
+test('nobody has a child any more, and no habit is behind that: whoever took people out of the Field oftenest is not named for it, once all of them have been asked', () => {
+  const session = page('v11-pastime-8');
+  sleep(session);
+  const m = foremost(game, session).worst.find((x) => x.kinds.includes('hamlet.ebb'))!;
+  const [some, all] = first(session, function* (book) {
+    const some = yield* doerOf(game, session, book, m);
+    yield* judgeAll(game, session, () => {});
+    return [some, yield* doerOfAll(game, session, book, m)] as const;
+  });
+  // Somebody was at it often enough, and that is all that there is to be said of them.
+  expect([some.h, some.hands[0]!.did.n > 9, some.all]).toEqual([undefined, true, undefined]);
+  expect([all.h, all.all, all.hands]).toEqual([undefined, true, some.hands]);
 });
 
 test('of a trouble that many had a hand in what was written last evening comes first, and whoever only brings somebody there is not named', () => {
