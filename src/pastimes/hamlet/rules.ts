@@ -1435,18 +1435,22 @@ export const kin = (a: Person, b: Person) => a.parents.includes(b.id) || b.paren
 const cradled = (s: Hamlet, ctx: Ctx): boolean => s.people.length < MOST && feedsOne(s) && !crowdedOut(s, ctx);
 /** So many small children they can look after at once, and for so many days each of them is one. */
 const [LAPS, SMALL] = [7, 8];
-const small = (s: Hamlet): number => { let n = 0; for (const p of s.people) if (p.parents.length > 0 && p.name !== s.soul && age(s, p) < SMALL) n += 1; return n; };
 /** Those who go home together and are both well, the older one of each two. */
 export const homes = (s: Hamlet): Person[] => s.people.filter((p) => p.love > p.id && able(s, p) && s.people.some((x) => x.id === p.love && able(s, x)));
 /**
  * Whether somebody has a child today, wherever they work: sooner with every couple, and with every lap that is free. So there are always some who are small, and not all of them at once, or whoever is born in one good year grows old in one bad one.
  */
 function expects(s: Hamlet, ctx: Ctx) {
-  // One is enough to talk about for a day.
-  if (s.people.some((p) => p.born === s.day && p.parents.length > 0)) return;
+  let small = 0;
+  for (const p of s.people) if (p.parents.length > 0 && age(s, p) < SMALL && p.name !== s.soul) {
+    // One is enough to talk about for a day.
+    if (p.born === s.day) return;
+    small += 1;
+  }
+  if (small >= LAPS) return;
   const all = homes(s);
   // Whether there is bread takes longest to find out.
-  if (all.length === 0 || ctx.roll(13, 8) >= all.length * (LAPS - small(s)) || !cradled(s, ctx)) return;
+  if (ctx.roll(13, 8) >= all.length * (LAPS - small) || !cradled(s, ctx)) return;
   const a = all[ctx.roll(15, all.length)]!;
   birth(s, ctx, a, find(s, a.love)!, 0);
 }

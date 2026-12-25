@@ -25,7 +25,8 @@ export function table(s: Hamlet, light = 700): Table {
   // Whoever spends the snow in bed eats half as much in it.
   const bed = s.hunger.why === 'winter';
   // One of six days may be too holy for the one or for the other.
-  const [plain, holy] = [hands(s, 1), hands(s, 0)];
+  const plain = hands(s, 1);
+  const holy = s.holy === '' ? plain : hands(s, 0);
   const crop = (farmers: number) => { const n = Math.floor((farmers * 40 * s.soil) / 10_000); return light < 200 && !custom(s, 'lantern') ? n >> 1 : n; };
   const found = (cutters: number) => Math.floor(cutters / 3) + (cutters > 0 && s.bucket.at === 'wood' ? MUSHROOMS : 0);
   const days = (each: (x: typeof plain) => number) => (5 * each(plain) + each(holy)) / 6;
