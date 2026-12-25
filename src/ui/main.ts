@@ -46,7 +46,7 @@ import { bestOf } from './older.ts';
 import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session, type Lacks } from './session.ts';
-import { Offers, type Offer } from './offers.ts';
+import { forHabit, Offers, type Offer } from './offers.ts';
 import { asksItself } from '../pastimes/tongue.ts';
 import { AT_ONCE, atMost, enough, hasRead, isLate, isOver as isNoMore, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
 import { isOfMorning, lookingUp, Missed } from './missed.ts';
@@ -753,8 +753,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     // What stands right beside its button does not begin with the same words, where there are others for it.
     const say = deed.chore ? `Leave ${deed.chore} to habit` : row ? `Never ${row.say} again` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
-    const what = row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when';
-    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
+    const it = forHabit({ cost, ...(short && { have: life.ennui }), ...(does && { cards: Array.from({ length: 1 + does.ifs.length }, (_, i) => sayCard(game, life, does, i)), ...(!row && { name: nameOf(game.pastimes, does, life) }) }) });
+    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, ...(old && !old.on ? { note: `“${nameIn(game, life, old)}” would, and is resting` } : full ? { note: 'there is no room for the habit' } : it), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])
     all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), ...(x.fresh && !isKnownWay(`${shown} ? ${x.want}`) && { fresh: x.fresh }), ...(x.first && { first: true as const }), go: () => {

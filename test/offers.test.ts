@@ -7,7 +7,7 @@ import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { fitted, Met, ranked } from '../src/ui/offers.ts';
+import { fitted, forHabit, Met, ranked } from '../src/ui/offers.ts';
 import { ended, nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
@@ -86,6 +86,19 @@ test('where there is no room for it the shorter way to say it is taken, before a
   expect(fitted(o, (_, note) => note.length < 60)).toEqual({ say: o.say, note: o.note });
   expect(fitted(o, (_, note) => note.length < 40)).toEqual({ say: o.say, note: o.brief });
   expect(fitted(o, (_, note) => note.length < 32)).toEqual({ say: o.say, note: 'for 8 ennui: “Dig, … looks”' });
+});
+
+test('a habit that is on offer says when it would do it, and with little room that goes before all else but the price', () => {
+  const says = (o: Parameters<typeof forHabit>[0], most: number) => fitted({ say: 'Never trim the wick again', ...forHabit(o) }, (_, note) => note.length <= most).note;
+  const low = { cost: 8, have: 4, cards: ['When the tallow runs low', 'if the wick is under 4 tenths'] };
+  expect(says(low, 200)).toBe('for 8 ennui, and you have 4: a habit does it when the tallow runs low, if the wick is under 4 tenths');
+  expect(says(low, 45)).toBe('for 8 ennui: when the tallow runs low, if …');
+  expect(says({ ...low, cards: low.cards.slice(0, 1) }, 45)).toBe('for 8 ennui: when the tallow runs low');
+  // Where nothing ever called for it nobody can say, and where there are many ways to do it it is said which.
+  expect(says({ cost: 8 }, 200)).toBe('for 8 ennui: a habit does it, once you have said when');
+  const put = { cost: 6, name: 'Put the oldest at the Field', cards: ['When someone is ready to work'] };
+  expect(says(put, 200)).toBe('for 6 ennui: “Put the oldest at the Field”, when someone is ready to work');
+  expect(says(put, 60)).toBe('for 6 ennui: “Put the oldest at the Field”');
 });
 
 test('a sentence that is too long keeps its last part, and never makes one name of two', () => {
