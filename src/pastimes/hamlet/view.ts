@@ -1200,7 +1200,7 @@ export const hamletView: View = {
       };
       const livedWith = (s: Hamlet) => (s.hunger.why === '' ? '' : `You had said that ${saidWhy(s.hunger.why)}. ${weigh(s, light * 1000)}`);
       // Where the Field is short, what habits do against each other there is what has to be known to get out of it, unless it is said already which of them had a hand in it.
-      const known = asked === 'field' ? byHeart(s, life.habits) : undefined;
+      const known = asked === 'field' ? byHeart(s, life.habits, light * 1000) : undefined;
       const scarce = asked === undefined ? undefined : ((x): readonly [string, Said[]] | undefined => x && [x[0], [{ says: x[1] }, ...(asked === 'field' && (host.harm.hidden || host.harm.dataset.what !== 'field') ? [{ says: against(s, life.habits), minor: true as const }] : [])].filter(({ says }) => says !== '')])(shortAt(s, asked, ...sky()));
       const withSent = ([x, y]: readonly [string, string | Said[]]) => [sent + x, y] as const;
       const open = pending(s) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky())) : '');
@@ -1214,7 +1214,7 @@ export const hamletView: View = {
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
       // The first step out of it, for whoever asks where it is lacking.
       /** Where there is room for no other it is one of theirs that could say something else. */
-      const instead = ({ id }: HabitDraft) => { const mine = life.habits.find((x) => x.id === id); return mine ? `“${mine.name}” takes most of them from the Field, and could see to this instead.` : ''; };
+      const instead = ({ id }: HabitDraft) => { const mine = life.habits.find((x) => x.id === id); return mine ? `“${mine.name}” takes people out of the Field, and could see to this instead.` : ''; };
       const begin = asked === 'field' && !refused && !naming && host.write ? (scarce && known?.h) ?? inTime(life, light * 1000) : undefined;
       const graves = asked === 'hill' && s.lost.length > 0 && (!me || !!reader);
       stage.classList.toggle('reads', graves);
