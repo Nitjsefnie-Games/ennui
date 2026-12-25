@@ -272,7 +272,7 @@ export const statuteView: View = {
       const o = chosen.at === 'who' && told > chosen.i ? all[chosen.i] : undefined;
       const draft = drafted(s) ?? s;
       // What is spoken of is in sight: the line that somebody would get past, or the one that is in their way.
-      const staked = chosen.at === 'dare' ? s.dares.open?.line : chosen.at === 'side' && s.sides.open && !s.last.still ? between(s, chosen.x)?.laws[0]?.id : undefined;
+      const staked = chosen.at === 'dare' ? s.dares.open?.line : chosen.at === 'side' && s.sides.open && !s.last.still ? (chosen.wall ? undefined : between(s, chosen.x)?.laws[0]?.id) ?? theirLine(s)?.id : undefined;
       lines.replaceChildren(...draft.laws.map((l) => {
         const about = o && !(s.last.dark && o.way.when === 'when:night') && (o.law === l.id || o.against === l.id) && (o.end !== 'fine' && o.end !== 'back');
         const off = l.id === s.last.off;

@@ -6,7 +6,7 @@ import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { retold, statute, valid, type Statute } from '../src/pastimes/statute/rules.ts';
 import { sayLaw } from '../src/pastimes/statute/law.ts';
 import { bent, deals, noChalk, theirLine, turnings } from '../src/pastimes/statute/rival.ts';
-import { between, goal, minds, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
+import { between, goal, minds, other, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { fits } from '../src/pastimes/statute/street.ts';
 
@@ -28,7 +28,9 @@ function board(key: string, x: Which, step: number, more: (s: Statute) => void =
   Object.assign(s, { until: life.now + 40, how: '', petition: null, reader: '', unread: false, told: 0, hand: -99, due: 9999, customs: [], amends: [], street: [], laws: [] });
   Object.assign(s.sides, { open: q, ends: { [key === 'night' ? 'table' : 'night']: { how: 'a', a: 'Cid', b: 'Dan', n: 1 } } });
   for (const p of s.cast) { delete p.for; delete p.dares; }
-  Object.assign(s.cast.find((p) => p.want !== 'kid' && p.want !== 'goat')!, { for: x, want: QUARRELS[key]![x].theme, wit: 96 });
+  const [one, two] = s.cast.filter((p) => p.want !== 'kid' && p.want !== 'goat');
+  Object.assign(one!, { for: x, want: QUARRELS[key]![x].theme, wit: 96 });
+  Object.assign(two!, { for: other(x), want: QUARRELS[key]![other(x)].theme, wit: 9 });
   s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark: false, shy: false, keen: false, still: false };
   more(s);
   minds(s);
