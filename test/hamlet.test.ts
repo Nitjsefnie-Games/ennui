@@ -565,6 +565,18 @@ test('those who set out after somebody who has something to tell are not brought
   expect(seen.people.find((p) => p.id === b.id)!.at).toBe('edge');
 });
 
+test('whoever is out finishes the walk when somebody at home works out once more where the light stops', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  Object.assign(s, { way: POST, left: 4, found: { ...s.found, road: 1 }, brewing: { road: 2 } });
+  Object.assign(a, { trait: 'restless', at: 'wood' });
+  Object.assign(b, { at: 'edge', left: 'wood', since: s.day });
+  const now = village(watch(life, 20));
+  expect(crafts(now.people.find((p) => p.id === a.id)!.knows)).toContain('road');
+  expect(now.people.find((p) => p.id === b.id)!.at).toBe('edge');
+});
+
 test('over a night nobody is out for longer than two walks, though something waits to be shown and habits go on sending', () => {
   let life = settled();
   const s = plain(life);
