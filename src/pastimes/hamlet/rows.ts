@@ -18,7 +18,7 @@ export interface Cell {
   note: number;
   above: boolean;
 }
-/** `tall` is how high one rank is. What is higher than there is room for is rolled: nobody is ever drawn smaller for it. */
+/** `tall` is how high one rank is. What is higher than there is room for with ranks of `LOWEST` is rolled. */
 export interface Laid {
   cells: Cell[];
   tall: number;

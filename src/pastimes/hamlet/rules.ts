@@ -1524,11 +1524,13 @@ function quiet(s: Hamlet, ctx: Ctx) {
   ctx.first('sense', 'cradle');
   const [folk, winter] = [s.people.filter((p) => p.trait !== 'goat'), season(s.day) === 3];
   const young = folk.reduce((a, b) => (b.born > a.born ? b : a));
+  const took = why === 'bread' ? blame(s) : undefined;
+  // It speaks of the soup where no habit has taken the bread, and whoever asks about it hears about what it speaks of.
+  const thin = s.without.who === 'all' && took === undefined;
   tell(s, ctx, why === 'bread' ? 'ebb' : 'ebb-apart', begins ? 14 : 8, {
-    old: NUMBER[leaving(s)] ?? 'ten or so', ...(s.grain < s.people.length * 10 && { bare: 1 }), ...(winter ? { winter: 1 } : !folk.some((p) => p.at === 'field') && { idle: 1 }), ...(s.without.who === 'all' && { all: 1, ...(!s.without.hand && { habit: 1 }) }),
+    old: NUMBER[leaving(s)] ?? 'ten or so', ...(s.grain < s.people.length * 10 && { bare: 1 }), ...(winter ? { winter: 1 } : !folk.some((p) => p.at === 'field') && { idle: 1 }), ...(thin && { all: 1, ...(!s.without.hand && { habit: 1 }) }),
     ...(grown(s, young) && { young: young.name }), ...(folk.length < s.people.length && { goat: 1 }),
-    // What is said of the soup is asked of whoever has made it thin.
-  }, why !== 'bread' ? undefined : (s.without.who === 'all' && s.without.by) || blame(s));
+  }, took ?? (why === 'bread' && thin && s.without.by > 0 ? s.without.by : undefined));
   ctx.signal('ebb');
 }
 /** For so many days they remember how many of them there were. */
@@ -3678,7 +3680,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     thin: {
       say: 'make the soup thin, once it snows', answers: 'scant', about: ['grain'],
-      costs: () => 'a day off each of them for every day of it',
+      costs: () => 'a day off each of them for every day that needs it',
       needs: (s) => s.short.winter,
       can: (s, _, ctx) => s.short.winter && s.without.who !== 'all' && (ctx.habit === 0 || !s.without.hand),
       because: (s) => (!s.short.winter ? 'the grain was going to last the winter' : s.without.who === 'all' ? 'they were going to have thin soup already' : 'you had said yourself who was to go without'),
