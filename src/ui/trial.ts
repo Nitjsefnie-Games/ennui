@@ -192,7 +192,8 @@ function sayMissed(needs: readonly Need[], tried: readonly Tried[]): string {
   const n = [...new Set(missed.map((x) => Number(sayCame(need, x))))].sort((a, b) => a - b);
   return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}.`;
 }
-const goodOf = (tried: readonly Tried[]): number => tried.filter((x) => isMet(x.came)).length;
+/** On how many of them it was what is wanted. */
+export const goodOf = (tried: readonly Tried[]): number => tried.filter((x) => isMet(x.came)).length;
 /** The one answer to whether a night will do, in the same words wherever it is given: on how many of those that have been asked it does. */
 export const sayDo = (tried: readonly Tried[]): string => `${goodOf(tried)} of ${tried.length} night${tried.length === 1 ? '' : 's'} would do`;
 /** Something that somebody has been told of tonight is not so any more, or is better by now, on the very same nights: `why` is what has become of the habits. */
@@ -203,9 +204,9 @@ export function sayTonight(needs: readonly Need[], tried: readonly Tried[], head
   const missed = tried.filter((x) => !isMet(x.came));
   return `${head}: ${sayDo(tried)}.${missed.length === 0 ? '' : ` ${sayMissed(needs, missed)}`}`;
 }
-/** What has become of an answer since it was given `ago`: `why` is what has become of the habits, and where they are the same it is the evening, with how many `heads` there are by now where that is another number. */
-export const sayWas = (was: readonly Tried[], ago: Tick, why: string, heads = ''): string =>
-  `${capital(sayTime(ago))} ago it was ${goodOf(was)} of ${was.length}${why ? `: ${why}.` : `. Your habits are the same, and the evening is not.${heads && ` ${heads}`}`}`;
+/** What has become of an answer (`n` of so many nights) since it was given `ago`: `why` is what has become of the habits, and where they are the same it is the evening, with how many `heads` there are by now where that is another number. Where nobody knows which habits there were then nothing is said of that. */
+export const sayWas = (n: number, of: number, ago: Tick, why?: string, heads = ''): string =>
+  `${capital(sayTime(ago))} ago it was ${n} of ${of}${why ? `: ${why}.` : why === undefined ? '.' : `. Your habits are the same, and the evening is not.${heads && ` ${heads}`}`}`;
 /** Of whatever is counted in a place there are many more by now, or fewer. */
 export function sayHeads(game: Game, was: Life, now: Life): string {
   const moved = movedIn(...([was, now].map((x) => headsAt(game, x, Object.keys(now.pastimes))) as [Record<string, number>, Record<string, number>]));

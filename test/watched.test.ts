@@ -13,7 +13,7 @@ import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
-import { atHome, lackingIn, owedTo, sayHome } from '../src/ui/home.ts';
+import { atHome, lackingIn, lackOwedTo, owedTo, sayHome } from '../src/ui/home.ts';
 import { isOfUse, Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { Watch } from '../src/ui/watched.ts';
@@ -271,6 +271,43 @@ test('whoever comes back to the sheet reads which try is on, how it stands, and 
   expect(look()).toMatch(/Four of tonight’s eight.*Tonight: \d of 8 nights would do\./);
 });
 
+test('what has become of a try that does not do yet is said as well, and on a page that has been opened anew by the number that was read last', () => {
+  const life = evening(as(everybody));
+  const { page, look } = sheetOf(withTasks(life, { slate: CAREFUL }));
+  look();
+  expect(tasksOf(page.life)!.tries[0]!.told).toMatchObject({ of: 8 });
+  // Nobody knows on that page which habits there were, and so nothing is said of them.
+  const later = { ...page.life, now: page.life.now + 1200 };
+  const read = (n: number, of: number) => withTasks(later, { tries: tasksOf(later)!.tries.map((x) => ({ ...x, told: { n, of, at: page.life.now } })) });
+  expect(sheetOf(read(3, 8)).look()).toMatch(/Tonight: [78] of 8 nights would do\. .*20 minutes ago it was 3 of 8\./);
+  const { tries } = tasksOf(sheetOf(withTasks(life, { slate: SAME })).page.life)!;
+  expect(tries).toEqual([]);
+  const same = sheetOf(withTasks(life, { slate: SAME }));
+  expect(same.look()).not.toContain(' ago it was ');
+  same.page.life = withTasks({ ...same.page.life, now: same.page.life.now + 1200 }, { tries: tasksOf(same.page.life)!.tries.map((x) => ({ ...x, told: { n: 2, of: 4, at: same.page.life.now } })) });
+  expect(sheetOf(same.page.life).look()).toMatch(/0 of 4 nights would do\. 20 minutes ago it was 2 of 4\./);
+  // A night later it is another evening, and what was read before that says nothing of it. A save from before that was kept has none.
+  expect(tasksOf(load('v21-asked-for-and-tried'))!.tries.every((x) => x.told === undefined)).toBe(true);
+  const back = game.step(game.step(game.step(page.life, { do: 'leave' }), { do: 'pass', to: page.life.now + NIGHT }), { do: 'return' });
+  expect(tasksOf(back)!.tries.every((x) => x.told === undefined)).toBe(true);
+});
+test('where the habits that there are do it with nothing on the slate, the answer is of tonight as well', () => {
+  const habits = as(everybody.with(3, CAREFUL.drafts[0]!));
+  const { page, look } = sheetOf(evening(habits));
+  expect(look()).toMatch(/Tonight: [78] of 8 nights would do\./);
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1500, here: true, at: 'ember' });
+  expect(look()).toMatch(/Tonight: \d of 8 nights would do\./);
+});
+test('what a home will be without is laid to the one thing on the slate without which it would not be', () => {
+  const nights = (n: number) => Array.from({ length: 4 }, () => ({ lacked: new Map(n > 0 ? [['hamlet.wood', { n, say: 'There is no wood.' }]] : []), looks: 480 }) as unknown as Tried);
+  const slate = { drafts: [candle('dark', 'light')], struck: [900, 901] };
+  const live = function* ({ struck }: { struck: readonly number[] }) { yield; return nights(struck.includes(901) ? 96 : 0); };
+  const lacking = lackingIn(nights(0), nights(96));
+  expect(whole(lackOwedTo(slate, lacking, nights(0), live))).toEqual({ id: 901 });
+  const none = { odds: { better: 0, by: 0, changes: [] }, lost: [] } as const;
+  expect(sayHome(game, none, undefined, [...lacking, { key: 'hamlet.grain', say: 'There is no grain.', now: 9, was: 0 }])).toBe('At home: “There is no wood.” So it will be for 20 of a hundred hours, and for none without it. “There is no grain.” For 9, and for none without it.');
+});
+
 test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
   const send = card('hamlet', 'grown', []);
   send.dos = [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: '@missed' } }];
@@ -287,7 +324,7 @@ test('what a night costs at home is said before somebody agrees to it, with whos
 test('what will be missing at home is said in the words of the place, for how long, and only where that comes of the slate', () => {
   const nights = (...n: number[]) => n.map((x) => ({ lacked: new Map(x > 0 ? [['hamlet.wood', { n: x, say: 'There is no wood.' }]] : []), looks: 480 }) as unknown as Tried);
   const lacking = lackingIn(nights(0, 0, 24, 0), nights(96, 48, 96, 48));
-  expect(lacking).toEqual([{ say: 'There is no wood.', now: 15, was: 1 }]);
+  expect(lacking).toEqual([{ key: 'hamlet.wood', say: 'There is no wood.', now: 15, was: 1 }]);
   const none = { odds: { better: 0, by: 0, changes: [] }, lost: [{ say: 'more places standing empty', good: false }] } as const;
   expect(sayHome(game, none, undefined, lacking)).toBe('At home: “There is no wood.” So it will be for 15 of a hundred hours, and for 1 without it.');
   expect(lackingIn(nights(96, 48, 96, 48), nights(96, 48, 96, 48))).toEqual([]);

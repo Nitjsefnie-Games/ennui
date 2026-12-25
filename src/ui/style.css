@@ -778,7 +778,8 @@ ul.came-to .met b { color: #e9c46a; }
 /* Which of them is on the slate, and whether it will do: eight nights side by side, those above first. */
 .which { margin: 4px 0 6px; font-size: 0.86rem; line-height: 1.3; }
 .answer { margin: 8px 0 0; font-size: 0.95rem; line-height: 1.35; font-weight: bold; }
-.answer .who-did { font-weight: normal; }
+.answer :is(.who-did, .since) { font-weight: normal; }
+.answer .since { color: var(--paper); }
 .of-eight { display: inline-flex; gap: 2px; margin-right: 0.5em; vertical-align: -0.1em; }
 .of-eight i { width: 6px; height: 0.95em; border: 1px solid var(--dim); }
 .of-eight i:nth-child(5) { margin-left: 5px; }
