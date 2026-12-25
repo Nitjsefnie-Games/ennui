@@ -8,7 +8,7 @@ import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
-import { isOutdatedPromise, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { isOutdatedPromise, sayOutdated, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { asClearly, countedBy, helps, isSameCount, nameSubject, sayBut, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
@@ -74,6 +74,17 @@ export interface Came {
   has?: number;
   without?: number;
 }
+/** So far something counted can be from what had been told of it, or half of that, before it is said why. */
+const SOME = 3;
+/** Why there was so much less of what had been told of `them`, or more: either the night was another one also without them, or it went otherwise with them. Nothing where it was as told, by and large. */
+function sayOther({ was, now }: Clearly, has: number, without: number, them: string): string {
+  const is = now - was;
+  if (Math.abs(has - without - is) < Math.max(SOME, Math.abs(is) / 2)) return '';
+  const often = (n: number) => (n === 0 ? 'none' : String(n));
+  const itself = Math.abs(without - was) >= Math.abs(has - now);
+  const [came, told] = itself ? [without, was] : [has, now];
+  return `${itself ? came < told ? 'Even without' : 'Without' : 'With'} ${them} the night had ${often(came)}, not ${often(told)}.`;
+}
 /** What the evening had put first, where that has a number of its own: nights have none then, or somebody wanted just that. */
 export const ledBy = (said: Said | null | undefined): Clearly | undefined => (said?.clear && (said.clear.wanted || said.on === 'torn' || Math.abs(said.by) < MOVED) ? said.clear : undefined);
 /** What the evening had said that is not what it had put first. */
@@ -84,8 +95,8 @@ const others = (said: Said): Said | undefined => { const { clear, ...nights } = 
  */
 export function sayKept(n: number, said: Said | null | undefined, came?: Came, further = false, lent = false): string {
   if (further) { const more = said && others(said); return more ? sayKept(n, more, came) : ''; }
-  // What was lent has made another night of it than the one that this was said of.
-  if (lent && came && said && !said.lent) return `${sayKept(n, said, came)} That was said without what was lent to you.`;
+  // What was lent has made another night of it than the one that this was said of, and there is no need for another reason.
+  const why = lent && came && said && !said.lent ? ' That was said without what was lent to you.' : '';
   const clear = ledBy(said);
   const them = n === 1 ? 'it' : 'them';
   const told = clear ? sayMore(clear.now - clear.was, clear.say) : said && said.on !== 'torn' ? sayNights(said.by) : '';
@@ -95,13 +106,14 @@ export function sayKept(n: number, said: Said | null | undefined, came?: Came, f
     const [has, without, is] = [came.has ?? 0, came.without ?? 0, clear.now - clear.was];
     const by = has - without;
     const often = (x: number) => (x === 0 ? 'None' : String(x));
-    if (by === 0) return `${ofChanges(n, `no difference to ${clear.say.charAt(0).toLowerCase()}${clear.say.slice(1)}, and you had been told ${Math.abs(is)} ${is > 0 ? 'more' : 'fewer'}`)} ${often(has)} with ${them} or without.`;
-    return `${ofChanges(n, `${sayMore(by, clear.say)}, ${by === is ? 'as you had been told' : `and you had been told ${Math.abs(is)}${by > 0 === is > 0 ? '' : is > 0 ? ' more' : ' fewer'}`}`)} ${often(has)} with ${them}, and ${often(without).toLowerCase()} without.`;
+    const other = why ? '' : sayOther(clear, has, without, them);
+    if (by === 0) return `${ofChanges(n, `no difference to ${clear.say.charAt(0).toLowerCase()}${clear.say.slice(1)}, and you had been told ${Math.abs(is)} ${is > 0 ? 'more' : 'fewer'}`)} ${other || `${often(has)} with ${them} or without.`}${why}`;
+    return `${ofChanges(n, `${sayMore(by, clear.say)}, ${by === is ? 'as you had been told' : `and you had been told ${Math.abs(is)}${by > 0 === is > 0 ? '' : is > 0 ? ' more' : ' fewer'}`}`)} ${other || `${often(has)} with ${them}, and ${often(without).toLowerCase()} without.`}${why}`;
   }
   const is = sayNights(came.by);
-  if (!told) return ofChanges(n, is) + nobody;
+  if (!told) return ofChanges(n, is) + nobody + why;
   const alike = Math.abs(came.by) >= MOVED && Math.abs(said!.by) >= MOVED && came.by > 0 === said!.by > 0;
-  return ofChanges(n, `${is}, ${is === told ? 'as you had been told' : `and you had been told ${alike ? points(said!.by) : told}`}`);
+  return ofChanges(n, `${is}, ${is === told ? 'as you had been told' : `and you had been told ${alike ? points(said!.by) : told}`}`) + why;
 }
 /** So far one night can be from what most are, of 1000, or half of that number, before anybody asks why. */
 const FAR = 50;
@@ -109,6 +121,9 @@ export const isKept = (said: number, came: number): boolean => Math.abs(came - s
 /** Why a night was not what had been said: by what eight others that begin as somebody left come to. Either it was that one night, or what had been said was so no longer. */
 export const sayMissed = (said: number, others: number): string => (isKept(said, others) ? `That was one night. Eight others from that evening are ${sayNights(others)}, on average.`
   : `That was not so any more as you left: eight other nights that begin at that moment are ${sayNights(others)}, on average.`);
+/** The same for the line itself, in a few words: `more` is what other nights have for it that this one had not, “more light”. Nothing where the night was better than had been said. */
+export const sayMissedShort = (n: number, said: number, came: number, others: number, more = ''): string => (!isKept(said, others) ? 'That was no longer so as you left.'
+  : came > said ? '' : more ? `On other nights ${n === 1 ? 'it brings' : 'they bring'} ${more}.` : 'Other nights are as you had been told.');
 /** The same in full, what one of them was written for before all else: `way` is which way that goes. Whatever else goes the other way than the nights do is said last. */
 export function sayPromise(game: Game, n: number, { better, by, changes }: Pick<Odds, 'better' | 'by' | 'changes'>, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;
@@ -181,7 +196,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
       if (!line.el.isConnected || session.evening !== evening) return clearInterval(at);
       if (document.hidden || !isOutdatedPromise(session)) return;
       clearInterval(at);
-      line.tell('Things have changed since. The page tries what you have changed on a few nights like this one again.');
+      line.tell(`${sayOutdated(session)} The page tries what you have changed once more.`.trim());
       ask();
     }, 1000);
   };
