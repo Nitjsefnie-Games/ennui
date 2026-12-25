@@ -1035,7 +1035,7 @@ describe('how a card has failed', () => {
     const e: Evening = { n: 21, seed: 56626, age: 300, sent: [{ what: 'matches', at: 551 }], goal: { kind: 'stay', at: 720, to: 840 } };
     const { why, says } = said(life, e, wall, 3, next, e.goal);
     expect(why[0]).toMatchObject({ finger: '2.1', at: 681 });
-    expect(says).toEqual(['At 11:21 the tallow is at 7.4 tenths, so your hand card says no, and at 11:51 it goes out in the draught.', 'Then it is out, and there is no match in the house.']);
+    expect(says).toEqual(['At 11:21 the tallow is at 7.4 tenths, so your hand card says no, and at 11:51 it goes out in the draught.', 'Then it is to be lit again, and there is no match in the house.']);
   });
 });
 

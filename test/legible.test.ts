@@ -136,13 +136,13 @@ const wishes = (life: Life) => {
 /** So many evenings are in the book next door, and nobody has a card of theirs. */
 const evenings = (n: number) => (life: Life): void => {
   const s = life.pastimes.understudy!.s as Understudy;
-  Object.assign(s, { book: s.book.slice(0, n), pens: 0 });
+  Object.assign(s, { book: s.book.slice(0, n), pens: 0, own: null });
 };
 /** What came of a card there: it has come back, or it is dark and there is a question to be had for it. */
 const came = (end: 'caught' | 'dark') => (life: Life): void => {
   const s = life.pastimes.understudy!.s as Understudy;
   const [{ id, key }] = s.open as [Understudy['open'][0]];
-  Object.assign(s, { slipped: { id, key: end === 'caught' ? '>dark' : key, end, page: end === 'caught' ? 0 : -1, dark: 200, long: 200, why: [], at: life.now, by: 0, due: false }, ...(end === 'caught' ? { backs: 1, shown: [0] } : { brought: { owed: 1, had: [] } }) });
+  Object.assign(s, { slipped: { id, key: end === 'caught' ? '0stale.atLeast.8' : key, end, page: end === 'caught' ? 0 : -1, dark: 200, long: 200, why: [], at: life.now, by: 0, due: false }, ...(end === 'caught' ? { backs: 1, shown: [0] } : { brought: { owed: 1, had: [] } }) });
 };
 /** All that two bands can leave has been left, and one of them stands on the cloth. */
 const allLeft = (life: Life) => {
@@ -267,7 +267,8 @@ const SIGHTS: readonly Sight[] = [
     { name: `a card of pastime 8 that asks something, with evenings in the book: ${n}`, save: ALL, change: evenings(n), press: ['Understudy', 'When the tallow runs low', 'Wick'] },
   ]),
   { name: 'a card of pastime 8 that has come back', save: ALL, change: came('caught'), press: ['Understudy'] },
-  { name: 'what there is to be had in pastime 8', save: ALL, change: came('dark'), press: ['Understudy'], all: '.papered' },
+  { name: 'what there is to be had in pastime 8', save: ALL, change: came('dark'), press: ['Understudy'] },
+  { name: 'what somebody has chosen in pastime 8', save: ALL, change: came('dark'), press: ['Understudy', 'When did you last'] },
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
   ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),
   { name: 'three stools', save: 'v21-pastimes-1-3-4-and-5', change: stools, press: ['Bazaar', 'Three stools'], all: '.say' },
@@ -466,6 +467,17 @@ seen('on a low screen a strip of pastime 8 is high enough for its dots, however 
       expect(names > 0 ? names : strips.length, `${n} ${x}`).toBe(n + 1);
       expect(Math.min(...strips), `${n} ${x}: ${strips}`).toBeGreaterThanOrEqual(40);
     }
+    await page.close();
+  }
+});
+seen('on a low screen whoever has read what came of a card in pastime 8 has all that is to be pressed there in sight', async () => {
+  for (const [end, keys] of [['caught', 1], ['dark', 4]] as const) {
+    const page = await opens({ save: ALL, change: came(end) }, SIZES[0], server!.resolvedUrls!.local[0]!);
+    await press(page, 'Understudy');
+    await pause(900);
+    const out = await on(page, () => [...document.querySelectorAll<HTMLElement>('.nextdoor button')].filter((x) => x.checkVisibility()).map((x) => { const { top, bottom } = x.getBoundingClientRect(); return { says: x.innerText, whole: top >= 0 && bottom <= innerHeight }; }));
+    expect(out.filter((x) => !x.whole), end).toEqual([]);
+    expect(out.length, end).toBe(keys);
     await page.close();
   }
 });
