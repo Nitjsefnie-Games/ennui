@@ -14,6 +14,7 @@ import { driesIn, isWet, OPENS, sealed, willCome } from './ember/post.ts';
 import type { Ember } from './ember/rules.ts';
 import { AFTERNOON, unsat } from './hamlet/bench.ts';
 import { LEAST as BUCKET_TAKES, matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
+import { costs as wearing, FIRST as COAT, hangs } from './hamlet/coat.ts';
 import { candidates, countedIn, isCounting, LEAST as DAY_TAKES, nameless, naming, willAsk } from './hamlet/named.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
 import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
@@ -89,9 +90,11 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const [old] = s.people.filter((p) => waning(s, p) && givers(s, p).length > 0).sort((a, b) => crafts(b.knows).length - crafts(a.knows).length);
     const days = old ? givers(s, old).map((q) => asksFor(old, q)) : [];
     const days_ = nameless(s) ? candidates(s).map(naming) : [];
-    return { soon: m.open === 0 ? { n: BUCKET_TAKES, say: 'something that everybody there has heard about, and nobody to the end' }
-      : willAsk(s) ? { n: DAY_TAKES, say: 'something that would come back every year' } : undefined, all: [
+    return { soon: !s.coat ? { n: COAT, say: 'something that is nobody’s, and that has been waiting for somebody of your size' }
+      : m.open === 0 ? { n: BUCKET_TAKES, say: 'something that everybody there has heard about, and nobody to the end' }
+      : willAsk(s) ? { n: DAY_TAKES, say: 'something that would come back every year' } : s.coat.is === 'gone' ? { n: wearing(s), say: 'a coat that is just being brushed' } : undefined, all: [
       ...(unsat(s) ? [one('bench', AFTERNOON, 'to sit on a bench for an afternoon', true)] : []),
+      ...(hangs(s) ? [one('coat', wearing(s), 'to put on a coat that is nobody’s, and to be one of them for a day', true)] : []),
       ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true, s.calendar.put > 0), most: Math.max(...days_), ...(isCounting(s) && { due: `They are counting the days once more, for ${minutes(countedIn(s))} yet.` }) }] : []),
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put, m.put)] : []),
       ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),

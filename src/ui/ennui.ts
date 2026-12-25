@@ -18,8 +18,8 @@ const NTH = ['', '', '', 'third', 'fourth', 'fifth'];
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 /** With so much somebody has some to spare: they are told as well where nobody has asked for anything yet, and once what else there is. */
 const SPARE = 40;
-/** With so much they have more than small things take, and there is something large to want. */
-const MORE = 25;
+/** With so much they have more than small things take, and there is something large to want: whoever has nothing before them that takes more than they have is told what is still to come, before they spend it on whatever is there. */
+const MORE = 20;
 /** So many pages are named where there is some to be had, and so many things to do on each. */
 const [PAGES, DEEDS] = [3, 3];
 /** So often a thing can be done in one go before it has come to harm, or is not there to be done any more. */
@@ -150,15 +150,16 @@ export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Sess
   const { ennui } = life;
   if (!said.ennui) return ennui < SOME ? undefined
     : { keys: ['ennui'], text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
-  if (ennui < SPARE) return undefined;
+  const soon = putByIn(game, life) > 0 ? undefined : toCome(life, 1);
+  const ahead = soon && !said[`soon ${soon.p} ${soon.say}`] ? { keys: [`soon ${soon.p} ${soon.say}`], text: `You have ${ennui} ennui. There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}.` } : undefined;
+  // With one page there is enough to find out yet, and what is large there is an hour away.
+  if (ennui < SPARE) return life.deal.filter((p) => life.pastimes[p]).length > 1 && tooDear(life).length === 0 ? ahead : undefined;
   // What takes the most is something to want for the longest.
   const [want, ...others] = newlyWanted(game, session).sort((a, b) => b.n - a.n);
   if (want) return { keys: news(game, session), text: `You have ${ennui} ennui. For ${want.n} there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
   if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
-  const soon = putByIn(game, life) > 0 ? undefined : toCome(life, 1);
-  if (soon && !said[`soon ${soon.p} ${soon.say}`]) return { keys: [`soon ${soon.p} ${soon.say}`], text: `You have ${ennui} ennui. There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}.` };
-  return undefined;
+  return ahead;
 }
 
 /** So many moments are before whoever chooses one, no more than two of them from one place. The others lie behind a line. */

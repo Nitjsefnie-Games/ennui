@@ -263,6 +263,18 @@
 [data-pastime='hamlet'] .matter.asks .spoken { min-height: 0; }
 [data-pastime='hamlet'] .matter .choice .verdict { flex: 1 1 100%; min-height: 44px; padding: 4px 0.8em; text-align: left; font-size: 0.86rem; line-height: 1.2; }
 [data-pastime='hamlet'] .verdict b { color: var(--light); }
+/* A day as one of them: whoever wears the coat stands before the others in the light, beside whoever says something, and whom that is about stands further off. */
+[data-pastime='hamlet'] .among { overflow: hidden auto; }
+[data-pastime='hamlet']:has(.among:not([hidden])) > .voice { display: none; }
+[data-pastime='hamlet'] .among .scene { flex: 0 1 150px; min-height: 84px; width: 100%; max-width: 30rem; display: flex; align-items: flex-end; justify-content: center; gap: 2px; background: linear-gradient(var(--figure), var(--figure)) 0 100% / 100% 2px no-repeat; }
+[data-pastime='hamlet'] .among .scene svg { flex: 0 1 96px; height: 100%; min-width: 0; transform-origin: 50% 100%; transform: scale(0.8); }
+[data-pastime='hamlet'] .among .scene .you { fill: var(--light); transform: none; }
+[data-pastime='hamlet'] .among .scene .small { transform: scale(0.46); }
+[data-pastime='hamlet'] .among .scene .far { margin-left: 12%; opacity: 0.4; transform: scale(0.66); }
+[data-pastime='hamlet'] .among .choice { flex-wrap: wrap; justify-content: center; }
+[data-pastime='hamlet'] .among .verdict { flex: 1 1 100%; min-height: 44px; padding: 4px 0.8em; text-align: left; font-size: 0.86rem; line-height: 1.2; }
+[data-pastime='hamlet'] .among.asks .scene { flex-basis: 84px; }
+[data-pastime='hamlet'] .among.asks .spoken { min-height: 0; }
 [data-pastime='hamlet'] .verdict b { font-size: 1.02rem; line-height: 1; }
 [data-pastime='hamlet'] .verdict small { display: inline; font-size: inherit; line-height: inherit; color: var(--paper); }
 

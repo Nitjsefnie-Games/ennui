@@ -7,6 +7,8 @@ import type { View } from '../../ui/view.ts';
 import { minutes } from '../wants.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
+import { among, sayCoat } from './among.ts';
+import { costs, hangs, isOn } from './coat.ts';
 import { hung } from './hung.ts';
 import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
@@ -553,6 +555,14 @@ export const hamletView: View = {
       put(path, 'd', FIGURE[p.trait]);
       return h('span', { class: `one${grown(state(host.life()), p) ? '' : ' small'}`, title: p.name }, pic as unknown as Node);
     }, () => hear(false));
+    /** The day on which somebody is one of them. */
+    const coat = h('button', { class: 'situp', 'data-want': 'coat', onclick: () => hear(true, true) });
+    const outing = among(host, FIGURE, (d, looks) => {
+      const [pic, path] = svg('0 0 44 60');
+      put(path, 'd', d);
+      put(pic, 'class', looks);
+      return pic as unknown as Node;
+    }, (id) => host.life().habits.find((x) => x.id === id)?.name, () => hear(false));
     /** What there is to say to whatever they are asking. */
     const replies = h('div', { class: 'answers', 'data-asks': true, role: 'group', 'aria-label': 'What you can say to that' });
     /** Something out there wants something for something, and where that is said it can be answered. */
@@ -574,8 +584,8 @@ export const hamletView: View = {
       [naming, asked, refused, bowls] = [on && 'days', undefined, '', false];
       update(host.life());
     } });
-    const nights = h('div', { class: 'nights' }, sitUp, hears, thing, last_, cradle);
-    stage.append(canvas, picture.el, about.el, replies, nights, night, matter.el);
+    const nights = h('div', { class: 'nights' }, sitUp, hears, thing, last_, cradle, coat);
+    stage.append(canvas, picture.el, about.el, replies, nights, night, matter.el, outing.el);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
     const fit = () => {
@@ -626,8 +636,8 @@ export const hamletView: View = {
     let [subject, late] = [0, false];
     /** Whether somebody is about to take their word back. */
     let taking = false;
-    /** Whether they are telling about the bucket, and whether it is what is in hand. */
-    let [heard, pail] = [false, false];
+    /** Whether they are telling about the bucket or somebody is one of them in a coat (`worn`), and whether the bucket is what is in hand. */
+    let [heard, worn, pail] = [false, false, false];
     /** Who was in hand before it, and is again after it, unless somebody was told: then it is they, who may want to be somewhere else now. */
     let held = 0;
     const seats = new Map<string, HTMLButtonElement>();
@@ -677,12 +687,13 @@ export const hamletView: View = {
       (on ? tell : sitUp).focus({ preventScroll: true });
       if (on) seats.get(`p${chosen}`)?.scrollIntoView({ block: 'nearest' });
     }
-    function hear(on: boolean) {
+    function hear(on: boolean, inCoat = worn) {
       naming = false;
-      [heard, chosen, pail, asked, refused] = [on, 0, false, undefined, ''];
+      [heard, worn, chosen, pail, asked, refused] = [on, inCoat, 0, false, undefined, ''];
       update(host.life());
-      if (on) matter.focus();
-      else if (!hears.hidden) hears.focus({ preventScroll: true });
+      const from = worn ? coat : hears;
+      if (on) (worn ? outing : matter).focus();
+      else if (!from.hidden) from.focus({ preventScroll: true });
     }
     function takes(on: boolean) {
       taking = on;
@@ -1039,12 +1050,12 @@ export const hamletView: View = {
       stage.classList.toggle('lanterns', s.customs.includes('lantern'));
       const focus = document.activeElement;
       late &&= tellable(s).length > 0;
-      heard &&= matters(s);
+      heard &&= worn ? hangs(s) || isOn(s) : matters(s);
       const yours = s.bucket.whose === 'yours';
       pail &&= yours;
       stage.classList.toggle('late', late || heard);
-      [picture.el.hidden, about.el.hidden, night.hidden, matter.el.hidden] = [late || heard, late || heard, !late, !heard];
-      if (heard) matter.update(s, life.ennui);
+      [picture.el.hidden, about.el.hidden, night.hidden, matter.el.hidden, outing.el.hidden] = [late || heard, late || heard, !late, !heard || worn, !heard || !worn];
+      if (heard) (worn ? outing : matter).update(s, life.ennui);
       // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
       sitUp.hidden = late || heard || !s.asks.ever || tellable(s).length === 0;
       // Whoever has been asked for their word is asked for nothing else meanwhile.
@@ -1072,6 +1083,10 @@ export const hamletView: View = {
       stage.classList.toggle('bowls', bowls);
       stage.classList.toggle('holds', !!me);
       thing.hidden = late || heard || !s.thing || asked === 'edge' || (wanes_ && !cradle.hidden);
+      // There is room for no more than three, and it goes on hanging there.
+      coat.hidden = late || heard || !(hangs(s) || isOn(s)) || !!me || [sitUp, hears, thing, last_, cradle].filter((x) => !x.hidden).length > 2;
+      write(coat, sayCoat(s, life.ennui));
+      coat.classList.toggle('called', isOn(s) || life.ennui >= costs(s));
       drawAnswers(s);
       stage.classList.toggle('asks', list.length > 0);
       const asker = askerOf(s);

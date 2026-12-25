@@ -4,6 +4,7 @@ import { putByElsewhere } from '../gifts.ts';
 import { benchDeeds, benched, benchTales, noBench, sits, type Bench } from './bench.ts';
 import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDays, noCalendar, setAside, takeDays, wonders, type Calendar } from './named.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
+import { coatDay, coatDeeds, coatTales, isNew, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
@@ -197,6 +198,8 @@ export interface Hamlet {
   word: { who: number; given: boolean; till: number };
   bucket: Bucket;
   bench: Bench;
+  /** Not there before it has hung by the doors for the first time. */
+  coat?: Coat;
   /** The days of the year that are called after somebody. */
   calendar: Calendar;
   /** Days that somebody has given somebody else, the last few times. */
@@ -1415,6 +1418,10 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
       tell(s, ctx, 'mended', 5, { a: a.name, b: b.name });
       return;
     }
+    if (saysSo(s, 'mend') && ctx.roll(12, 2) === 0) {
+      a.hate = b.hate = 0;
+      return tell(s, ctx, 'said-mend', 5, { a: a.name, b: b.name });
+    }
     if (gaveWay(s, ctx, a, b, sayPlace)) return;
     const [older, younger] = a.born > b.born ? [b, a] : [a, b];
     const hurt = younger.hurt > 0 && { hurt: 1 };
@@ -1426,6 +1433,7 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
   } else if (a.love === b.id) {
     if (cradled(s, ctx) && s.day % 3 !== 0) birth(s, ctx, a, b, turn);
   } else if (a.love === 0 && b.love === 0 && a.hate === 0 && b.hate === 0 && !kin(a, b)) {
+    if (madeUp(s, a, b)) return;
     if (suits(a, b)) {
       [a.love, b.love] = [b.id, a.id];
       tell(s, ctx, 'love', 4, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place], ...both(s, ctx, a, b), ...(near > 1 && { others: 1 }) });
@@ -2245,6 +2253,13 @@ function lessons(s: Hamlet, ctx: Ctx) {
     p.knows |= lesson.bit;
     there[p.at] |= p.knows;
     tell(s, ctx, 'learnt', 3, { who: p.name, from: teacher.name, what: CRAFT_SAY[lesson.craft], craft: lesson.craft, temper: p.trait, ...(p.parents.includes(teacher.id) && { child: 1 }) });
+    const other = saysSo(s, 'teach') && s.people.find((x) => x.at === p.at && x !== p && (x.knows & lesson.bit) === 0 && x.trait !== 'goat' && able(s, x) && !bent(s, x));
+    if (other) {
+      other.knows |= lesson.bit;
+      other.lesson = 0;
+      there[p.at] |= other.knows;
+      tell(s, ctx, 'said-teach', 3, { who: other.name, from: teacher.name, what: CRAFT_SAY[lesson.craft] });
+    }
     const twin = s.pair.includes(p.id) && s.people.find((x) => x !== p && s.pair.includes(x.id));
     if (!twin || twin.knows & lesson.bit) continue;
     twin.knows |= lesson.bit;
@@ -2348,6 +2363,10 @@ function wishes(s: Hamlet, ctx: Ctx) {
     if (!goes(s, p)) return;
     return tell(s, ctx, 'by-themselves', 4, { who: p.name, at: PLACE_SAY[p.at as Place] });
   }
+  if (saysSo(s, 'stay') && s.day - p.since >= SETTLED) {
+    Object.assign(p, { wish: p.at, asked: 0 });
+    return tell(s, ctx, 'said-stay', 3, { who: p.name, at: PLACE_SAY[p.at as Place] });
+  }
   const [love, foe] = [find(s, p.love), find(s, p.hate)];
   if (asks(s, ctx, p)) tell(s, ctx, 'wish', 3, { who: p.name, at: PLACE_SAY[p.wish], trait: TRAIT_SAY[p.trait], ...(p.wish === WISH[p.trait] && { temper: p.trait }), from: PLACE_SAY[p.at as Place], ...(love?.at === p.wish && { love: love.name }), ...(foe?.at === p.at && { foe: foe.name }),
     ...(s.people.some((x) => x !== p && x.at === p.at && able(s, x)) && { others: 1 }), ...(p.asked === 2 && s.day > 60 && { twice: 1 }) });
@@ -2356,6 +2375,12 @@ function wishes(s: Hamlet, ctx: Ctx) {
 function asks(s: Hamlet, ctx: Ctx, p: Person): boolean {
   ctx.first('sense', 'wish');
   p.asked += 1;
+  if (p.asked >= 3 && s.day > 60 && saysSo(s, 'hand')) {
+    p.asked = 0;
+    tell(s, ctx, 'said-hand', 4, { who: p.name, at: PLACE_SAY[p.wish] });
+    ctx.signal('wish', `p${p.id}`);
+    return false;
+  }
   if (p.asked >= 3 && s.day > 60) {
     p.sulks = true;
     ctx.first('failure', 'strike');
@@ -3112,6 +3137,8 @@ export const hamlet: Pastime<Hamlet> = {
     s.idle = 0;
     // It is one long night on which they tell about the bucket, and nobody grows older or goes hungry over it as long as somebody listens.
     if (matters(s) && s.bucket.told > 0 && ctx.now - s.bucket.when <= LOOKING) return DAY;
+    // And one long day for whoever is one of them.
+    if (isOn(s) && ctx.now - s.coat!.when <= LOOKING) return DAY;
     if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     const back = s.company % 2 === 1 && ctx.now - ctx.here <= ALONE;
     attend(s, ctx, Math.min(ctx.now - s.dawn, DAY * SLOW));
@@ -3181,6 +3208,7 @@ export const hamlet: Pastime<Hamlet> = {
     keeps(s, ctx, lasting(s, 'grain', 0, ctx.world('light', 700)));
     counted(s, ctx);
     sits(s, ctx);
+    coatDay(s, ctx);
     keepsDays(s, ctx, DAY, counts);
     waitsFor(s, ctx);
     livesBy(s, ctx);
@@ -3728,6 +3756,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     ...bucketDeeds(() => PLACE_SAY),
     ...benchDeeds,
+    ...coatDeeds,
     ...dayDeeds,
   },
 
@@ -3785,6 +3814,7 @@ export const hamlet: Pastime<Hamlet> = {
 
   gives: {
     asking: (s) => asking(s) || wonders(s),
+    offered: isNew,
     owed: (s) => putBy(s) + setBy(s) + setAside(s),
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),
     deaths: (s) => s.deaths,
@@ -3813,5 +3843,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };

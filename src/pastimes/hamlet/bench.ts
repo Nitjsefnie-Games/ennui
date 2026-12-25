@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { asked } from './bucket.ts';
+import { before } from './coat.ts';
 import { breaksOff } from './craft.ts';
 import { grown, isAble, isHeld, mayStand, PLACE_SAY, rooted, type Hamlet, type Person, type Place } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
@@ -28,7 +29,7 @@ export const benched = (s: Hamlet, a: Person): boolean => s.bench.at !== '' && a
 export function sits(s: Hamlet, ctx: Ctx): void {
   const { bench } = s;
   if (bench.made === 0) {
-    if (s.story < FROM || ctx.now - ctx.here > ALONE || s.choice !== '' || s.waits !== '' || asked(s)) return;
+    if (s.story < FROM || ctx.now - ctx.here > ALONE || s.choice !== '' || s.waits !== '' || asked(s) || before(s) || ctx.world('opened', false)) return;
     const all = s.people.filter((p) => isAble(s, p) && p.at !== '' && p.name !== s.soul);
     const p = all.find((x) => x.at === 'wood') ?? all[0];
     if (!p) return;

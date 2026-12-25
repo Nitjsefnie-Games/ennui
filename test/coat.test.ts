@@ -1,0 +1,186 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
+import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Life, Tale } from '../src/core/types.ts';
+// Their parts need the rules that they belong to, which begin here.
+import { pastimes } from '../src/pastimes/index.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
+import { overheard } from '../src/pastimes/hamlet/among.ts';
+import { amid, costs, HOURS, sayings, type Coat, type Saying } from '../src/pastimes/hamlet/coat.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { wantsOf } from '../src/pastimes/wants.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { plenty, tooDear } from '../src/ui/ennui.ts';
+
+/** Something to want in the first evening, after which one can say what a hand cannot do, and that is there again later. */
+
+const game = createGame(pastimes, twists, rooms);
+const village = (l: Life) => l.pastimes.hamlet!.s as Hamlet;
+const saved = (name: string): Life => structuredClone(read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life);
+const does = (life: Life, key: string, args: Record<string, string> = {}): Life => game.step(life, { do: 'deed', p: 'hamlet', key, args });
+const NEW: Coat = { at: 0, is: 'hangs', n: 0, beside: [], when: 0, peace: [] };
+/** A village from before there was any of this, with nothing else to answer, and with whatever is `so` in it. */
+function town(so: (s: Hamlet) => void = () => {}, coat: Partial<Coat> | undefined = {}): Life {
+  const life = saved('v10-pastime-2');
+  Object.assign(life, { habits: [], ennui: 100 });
+  const s = village(life);
+  Object.assign(s, { waits: '', choice: '', word: { who: 0, given: false, till: 99_999 }, grain: 900, fuel: 900 });
+  if (coat) s.coat = structuredClone({ ...NEW, at: s.company, ...coat });
+  for (const p of s.people) Object.assign(p, { hate: 0, sulks: false, asked: 0, wish: p.at || 'field', hurt: 0, ill: 0, till: s.day + 90 });
+  so(s);
+  return life;
+}
+const told: Tale[] = [];
+const watch = (life: Life, seconds: number, done: (s: Hamlet) => boolean = () => false): Life => {
+  for (let i = 0; i < seconds && !done(village(life)); i += 10) life = game.step(life, { do: 'pass', to: life.now + 10, here: true, at: 'hamlet' }, { call() {}, tale: (t) => void told.push(t) });
+  return life;
+};
+const plain = (s: Hamlet) => amid(s).filter((p) => p.trait !== 'goat' && p.name !== s.soul && s.day - p.born > 5 && p.at !== '');
+const worn = (life: Life, who: readonly number[]): Life => who.reduce((l, id) => does(l, 'beside', { who: `p${id}` }), does(life, 'coat', { what: 'coat' }));
+const says = (life: Life, kind: Saying): Life => does(life, 'murmur', { what: sayings(village(life)).find((x) => x.what.startsWith(kind))!.what });
+
+test('a save from before there was any of it is read, and has it within some minutes of somebody being there, and not of an absence', () => {
+  const life = town(undefined, undefined);
+  expect(village(life).coat).toBeUndefined();
+  expect(wantsOf('hamlet', village(life)).soon!.n).toBeLessThanOrEqual(40);
+  const away = game.step(game.step(structuredClone(life), { do: 'leave' }), { do: 'pass', to: life.now + 20_000 });
+  expect(village(away).coat).toBeUndefined();
+  const there = watch(life, 900, (s) => !!s.coat);
+  expect(village(there).coat).toMatchObject({ is: 'hangs', n: 0 });
+  expect(wantsOf('hamlet', village(there)).all.find((x) => x.key === 'coat')).toMatchObject({ n: costs(village(there)), say: expect.any(String) });
+});
+
+test('whoever has paid is one of them for a day, stands beside so many of them and says one thing, and no time goes by meanwhile', () => {
+  let life = town();
+  const [price, all] = [costs(village(life)), plain(village(life)).map((p) => p.id)];
+  expect(does({ ...life, ennui: price - 1 }, 'coat', { what: 'coat' }).ennui).toBe(price - 1);
+  expect(does(life, 'beside', { who: `p${all[0]}` })).toBe(life);
+  life = does(life, 'coat', { what: 'coat' });
+  expect([life.ennui, village(life).coat!.is]).toEqual([100 - price, 'on']);
+  const { day } = village(life);
+  for (const id of all.slice(0, HOURS)) {
+    expect(sayings(village(life))).toEqual([]);
+    life = watch(does(life, 'beside', { who: `p${id}` }), 30);
+    expect(does(life, 'beside', { who: `p${id}` })).toBe(life);
+  }
+  expect(village(life).day).toBe(day);
+  expect(does(life, 'beside', { who: `p${all[HOURS]}` })).toBe(life);
+  expect(sayings(village(life)).at(-1)!.what).toBe('hand');
+  life = says(life, 'hand');
+  expect(village(life).coat).toMatchObject({ is: 'gone', n: 1, says: 'hand', beside: [] });
+  expect(does(life, 'murmur', { what: 'hand' })).toBe(life);
+  // It costs more the next time, and never more than what is large here.
+  expect(costs(village(life))).toBeGreaterThan(price);
+  village(life).coat!.n = 40;
+  expect(costs(village(life))).toBeLessThanOrEqual(60);
+});
+
+test('it is there again later, and sooner for whoever has enough for it', () => {
+  const after = (ennui: number): number => {
+    const life = town(undefined, { is: 'gone', n: 1 });
+    life.ennui = ennui;
+    const from = village(life).company;
+    // What comes of days on which nobody does anything is no part of this.
+    let l = life;
+    while (village(l).coat!.is === 'gone' && village(l).company - from < 4000) { l = watch(l, 20); Object.assign(village((l = structuredClone(l))), { waits: '', choice: '', word: { who: 0, given: false, till: 99_999 } }); l.ennui = ennui; }
+    return village(l).company - from;
+  };
+  const [rich, poor] = [after(80), after(3)];
+  expect(rich).toBeLessThan(900);
+  expect(poor).toBeGreaterThan(rich);
+  expect(poor).toBeLessThan(2400);
+});
+
+test('a grudge that somebody in the coat has ended does not come back, and after that others end as well', () => {
+  let life = town((s) => { const [a, b, c] = plain(s) as [Hamlet['people'][0], Hamlet['people'][0], Hamlet['people'][0]]; Object.assign(a, { hate: b.id, love: 0, at: 'field' }); Object.assign(b, { hate: a.id, love: 0, at: 'field' }); Object.assign(c, { love: 0 }); });
+  const [a, b, c] = plain(village(life)).map((p) => p.id) as [number, number, number];
+  life = says(worn(life, [a, b, c]), 'mend');
+  const grudge = (l: Life) => village(l).people.find((p) => p.id === a)?.hate;
+  expect(grudge(life)).toBe(0);
+  for (let i = 0; i < 30; i++) { life = watch(life, 20); expect(grudge(life)).not.toBe(b); }
+  told.length = 0;
+  for (let i = 0; i < 60 && !told.some((t) => t.kind === 'said-mend'); i++) {
+    life = structuredClone(life);
+    const [x, y] = plain(village(life)).slice(-2);
+    Object.assign(x!, { hate: y!.id, love: 0, at: 'wood', hurt: 0 });
+    Object.assign(y!, { hate: x!.id, love: 0, at: 'wood', hurt: 0 });
+    life = watch(life, 20);
+  }
+  expect(told.some((t) => t.kind === 'said-mend')).toBe(true);
+});
+
+test('whoever stands beside somebody who is asked how it is done knows it from then on, and only what there is to pick up is offered', () => {
+  const life = town((s) => { for (const p of s.people) p.knows = 0; plain(s)[1]!.knows = 1; });
+  const [a, b, c, d] = plain(village(life)).map((p) => p.id) as [number, number, number, number];
+  expect(sayings(village(worn(life, [a, c, d]))).some((x) => x.what.startsWith('teach'))).toBe(false);
+  const after = says(worn(life, [a, b, c]), 'teach');
+  expect(village(after).people.filter((p) => p.knows === 1 && [a, b, c].includes(p.id))).toHaveLength(2);
+});
+
+test('whoever is told that nobody does it as they do wants to stay, and nobody asks for another place who has been in one for long', () => {
+  const life = town((s) => { for (const p of plain(s)) Object.assign(p, { at: 'field', wish: 'wood', since: s.day - 20, held: 0 }); });
+  const ids = plain(village(life)).slice(0, 3).map((p) => p.id);
+  const after = says(worn(life, ids), 'stay');
+  expect(village(after).people.filter((p) => ids.includes(p.id) && p.wish === 'field')).toHaveLength(1);
+  told.length = 0;
+  watch(after, 400);
+  expect(told.map((t) => t.kind)).toContain('said-stay');
+  expect(told.map((t) => t.kind)).not.toContain('strike');
+});
+
+test('whoever has sat down gets up, and nobody sits down again', () => {
+  const life = town((s) => { for (const p of plain(s)) Object.assign(p, { at: 'field', wish: 'wood', since: s.day - 20, held: 0, sulks: true, asked: 3 }); });
+  const after = says(worn(life, plain(village(life)).slice(0, 3).map((p) => p.id)), 'hand');
+  expect(village(after).people.some((p) => p.sulks)).toBe(false);
+  for (const p of village(after).people) p.asked = 2;
+  told.length = 0;
+  expect(village(watch(after, 600)).people.some((p) => p.sulks)).toBe(false);
+  expect(told.map((t) => t.kind)).toContain('said-hand');
+});
+
+test('each of them has something to say, whoever they are and however often somebody has been there, and three of a day never say the same', () => {
+  const life = town((s) => { const [a, b, c, d] = plain(s); Object.assign(a!, { hate: b!.id }); Object.assign(b!, { hate: a!.id }); c!.sulks = true; d!.wish = d!.at === 'field' ? 'wood' : 'field'; });
+  const ids = amid(village(life)).map((p) => p.id);
+  for (let n = 0; n < 8; n++) for (let i = 0; i < ids.length; i++) {
+    const of = structuredClone(life);
+    village(of).coat!.n = n;
+    const s = village(worn(of, [0, 1, 2].map((x) => ids[(i + x) % ids.length]!)));
+    const all = [0, 1, 2].flatMap((x) => overheard(s, x, () => 'a rule'));
+    for (const x of all) expect(x).not.toMatch(/undefined|&|NaN/);
+    expect(new Set(all).size).toBe(all.length);
+  }
+});
+
+test('what takes something comes one after the other: the box waits while something else is new, and so does the bench', () => {
+  const life = town((s) => { s.bench = { made: 0, at: '' }; s.story = 80; });
+  const box = life.pastimes.ember!.s as Ember;
+  Object.assign(box.box, { open: -1 });
+  Object.assign(box.said, { company: 2000 });
+  Object.assign(box, { lit: true, wax: 900 });
+  box.met.people = true;
+  const now = watch(life, 100);
+  expect(village(now).bench.made).toBe(0);
+  expect((now.pastimes.ember!.s as Ember).box.open).toBe(-1);
+});
+
+test('whoever has twenty and nothing before them that takes more hears what is still to come, with another page open', () => {
+  const life: Life = { ...game.begin(3, ['ember', 'hamlet']), ennui: 20 };
+  expect(tooDear(life)).toEqual([]);
+  const it = plenty(game, { life, said: { ennui: 1 } })!;
+  expect(it.keys[0]).toMatch(/^soon hamlet/);
+  expect(plenty(game, { life, said: { ennui: 1, [it.keys[0]!]: 1 } })).toBeUndefined();
+  expect(plenty(game, { life: { ...life, ennui: 19 }, said: { ennui: 1 } })).toBeUndefined();
+  expect(plenty(game, { life: { ...game.begin(3, ['ember']), ennui: 30 }, said: { ennui: 1 } })).toBeUndefined();
+  // Whoever has something before them already is not told of another.
+  village(life).coat = { ...NEW };
+  expect(plenty(game, { life, said: { ennui: 1 } })).toBeUndefined();
+});
+
+test('all that is told of it reads as a sentence', () => {
+  const d = { a: 'Oda', b: 'Osk', who: 'Nell', from: 'Zeb', at: 'the Field', what: 'letters' };
+  for (const [kind, { say }] of Object.entries(game.pastimes.get('hamlet')!.tales)) if (/^(coat|said-)/.test(kind)) for (let way = 0; way < say.length; way++)
+    for (const n of [1, 2, 3, 4, 5]) expect(sayTale({ at: 0, p: 'hamlet', kind, d: { ...d, n, nth: 9, sat: 1 }, w: 1, h: 0, card: 0, way }, game.pastimes), kind).toMatch(/^[^@&]{20,}$/);
+});
