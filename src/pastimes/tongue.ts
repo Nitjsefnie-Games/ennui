@@ -117,9 +117,10 @@ export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Ma
     const voice = of(s);
     const heard = (voice.told[kind] ??= [0, -99]);
     while (heard.length < all.length + 2) heard.push(-1);
-    const before = { nth: heard[0]! + 1, since: day(s) - heard[1]!, here };
+    const today = day(s);
+    const before = { nth: heard[0]! + 1, since: today - heard[1]!, here };
     heard[0] = before.nth;
-    heard[1] = day(s);
+    heard[1] = today;
     // Whoever tells it has just put that together, and it is nobody else's.
     if (here && more) Object.assign(d, more());
     const now = voice.company;
@@ -145,12 +146,11 @@ export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Ma
       if (order < rank) [best, rank] = [i, order];
     }
     // Whatever a hand has done has an answer.
-    const answer = answers(s, ctx, w);
-    const quiet = best < 0 ? !answer || aside.includes(kind) : !answer && here && w < GRAVE && last >= 0 && now - last < gap(all.length);
+    const quiet = best < 0 ? !answers(s, ctx, w) || aside.includes(kind) : here && w < GRAVE && last >= 0 && now - last < gap(all.length) && !answers(s, ctx, w);
     const way = best < 0 ? oldest : best;
     if (!quiet) heard[way + 2] = now;
     if (some) (d as Record<string, string | number>).nth = before.nth;
-    ctx.tell(kind, w, d, about, { way, ...(quiet && { quiet: true as const }) });
+    ctx.tell(kind, w, d, about, quiet ? { way, quiet } : { way });
     return { d, way };
   }
   return { told, tell };
