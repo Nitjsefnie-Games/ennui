@@ -157,8 +157,8 @@ test('of a trouble that many had a hand in the one is named without which there 
   // What was changed last evening is named first, with how often it was at it, and beside it whoever was so oftener, or did most.
   expect(say([had(1, 20, { how: 'new' }), had(2, 43), had(3, 8)])).toBe('“1”, new since last evening, took people out of the Field 20 times, and “2” 43 times.');
   expect(say([had(1, 20, { how: 'rewritten' }), had(2, 8)], had(1, 0).x)).toBe('“1”, rewritten last evening, did most towards that: it took people out of the Field 20 times.');
-  expect(say([had(1, 20, { how: 'new' }), had(2, 8)], had(2, 0).x)).toBe('“1”, new since last evening, took people out of the Field 20 times. “2” did most towards that.');
-  expect(say([had(2, 43), had(3, 8)])).toBe('“2”, there for 2 hours, took people out of the Field 43 times, more often than any other.');
+  expect(say([had(1, 20, { how: 'new' }), had(2, 8)], had(2, 0).x)).toBe('“1”, new since last evening, took people out of the Field 20 times. “2”, written 2 hours ago, did most towards that, 8 times.');
+  expect(say([had(2, 43), had(3, 8)])).toBe('“2”, written 2 hours ago, took people out of the Field 43 times, more often than any other.');
   expect(say([])).toBe('None of your habits took people out of the Field.');
   expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
   // Two numbers say what they are of.
@@ -169,7 +169,7 @@ test('of a trouble that many had a hand in what was written last evening comes f
   const session = page('v11-pastime-2');
   session.life.ennui = 500;
   const put = (key: string, who: string, to: string): HabitDraft => ({ name: `Put ${who} at the ${to}`, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
-  for (const habit of [put('died', '@youngest', 'watch'), put('born', '@oldest', 'field')]) expect(session.send({ do: 'write', habit })).toBe(true);
+  for (const habit of [put('died', '@youngest', 'watch'), put('grown', '@it', 'field')]) expect(session.send({ do: 'write', habit })).toBe(true);
   const [takes, brings] = session.life.habits.slice(-2) as [Habit, Habit];
   sleep(session);
   const { doer, did } = first(session, function* (book) { return { doer: (yield* doerOf(game, session, book, { p: 'hamlet', kinds: ['hamlet.ebb'] }))!, did: book.why.did('hamlet', 'field')! }; });

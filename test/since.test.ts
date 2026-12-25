@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
+import { gain } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
-import { withChances } from '../src/core/odds.ts';
+import { withChances, type Brief } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -14,7 +15,7 @@ import type { Session } from '../src/ui/session.ts';
 import { sayOtherwise, whatMoved } from '../src/ui/since.ts';
 import { sayOnOthers } from '../src/ui/again.ts';
 import { subjectsOf } from '../src/ui/purpose.ts';
-import { Nights, sayGone } from '../src/ui/tasks.ts';
+import { elsewhere, Nights, sayGone } from '../src/ui/tasks.ts';
 import { isAskedStill, sayTonight, sayWhyNot, whoUndid, type Tried } from '../src/ui/trial.ts';
 import { ifAwake } from '../src/ui/verdict.ts';
 
@@ -114,6 +115,10 @@ test('what nights are without what was lent begins with the verdict, and says wh
   expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
     .toBe('Without what was lent to you most nights like that one are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
   // Where the night was what they had asked for, only the other places are spoken of.
+  const night = (light: number, people: number, out: number): Brief => ({ fared: { ember: [light], hamlet: [people] }, parts: { ember: { light: [light] }, hamlet: { people: [people] } }, wrongs: { length: 0 }, counts: { 'ember.cut': out, 'hamlet.born': 3 }, signals: {}, unanswered: {}, came: {}, calls: {} });
+  const [lent, own] = [elsewhere(night(400, 300, 13), 'ember'), elsewhere(night(900, 300, 0), 'ember')];
+  expect([gain(lent, own), lent.counts, Object.keys(lent.parts)]).toEqual([0, { 'hamlet.born': 3 }, ['hamlet']]);
+  expect(gain(night(400, 300, 13), night(900, 300, 0))).toBe(500);
   expect(sayGone(game, { better: 1, by: 50, changes: [{ p: 'ember', key: 'light', by: 50, gone: false }] }, [], undefined, ' in the other places')).toBe('Without what was lent to you most nights like that one are better in the other places, by 5: more light in the Ember.');
 });
 
