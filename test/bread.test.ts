@@ -9,7 +9,7 @@ import { against, byHeart, inTime } from '../src/pastimes/hamlet/flow.ts';
 import { hamlet, lasting, settled, wouldPass, STOPS, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { mourned, noSince } from '../src/pastimes/hamlet/since.ts';
 import { remedies, shortAt, winterEats } from '../src/pastimes/hamlet/short.ts';
-import { bowlsAt, laid, table } from '../src/pastimes/hamlet/table.ts';
+import { bowlsAt, laid, starved, table } from '../src/pastimes/hamlet/table.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -252,7 +252,7 @@ test('only those slacken whom the words have sent that they know by heart, and t
   const full = (life: Life) => table(village(life)).full;
   expect(full(worn)).toBeLessThan(full(other));
   expect(full(other)).toBeLessThan(full(young));
-  expect(byHeart(village(worn), worn.habits)).toMatchObject({ h: { id: worn.habits.at(-2)!.id }, say: 'Two of the four who dig do only half of what they could until it says something else.' });
+  expect(byHeart(village(worn), worn.habits)).toMatchObject({ h: { id: worn.habits.at(-2)!.id }, say: expect.stringMatching(/^All four who dig do only half of what they could, and so does everybody else whom it sends\. With all of it \w+ bowls more would be filled\.$/) });
   expect(laid(village(worn)).join(' ')).toContain('All of them know what you are going to say');
   // Nobody is to blame for it whose words they are not, and nobody has heard anything for long enough in a village that is young.
   expect(byHeart(village(other), other.habits)).toBeUndefined();
@@ -262,6 +262,12 @@ test('only those slacken whom the words have sent that they know by heart, and t
   const p = s.people.find((x) => x.at === 'hill')!;
   const now = game.step(worn, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'field' } });
   expect(bowlsAt(s, p, ['field', 'hill']).field).toBe(bowlsAt(village(now), undefined, ['field', 'hill']).field);
+  // Taken back at once it was nothing, also for somebody who had been sent in other words.
+  const mine = village(other).people.find((x) => x.fresh)!;
+  const away = game.step(other, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${mine.id}`, to: 'hill' } });
+  const back = game.step(away, { do: 'deed', p: 'hamlet', key: 'undo', args: { who: `p${mine.id}` } });
+  expect(village(back).people.find((x) => x.id === mine.id)).toMatchObject({ at: 'field', fresh: true });
+  expect(full(back)).toBe(full(other));
 });
 
 test('what the Field offers to write can be written: with less room it calls fewer, and with none it is the habit that takes most of them away', () => {
@@ -280,4 +286,15 @@ test('what the Field offers to write can be written: with less room it calls few
     // With that they have it, and nothing else is offered in its place.
     expect(inTime(now)?.when.key).not.toBe('bowl');
   }
+});
+
+test('after the hands comes the soup, but for a crowd, which is missed in the Field also where the soil tires under it', () => {
+  const calls: HabitDraft = { name: 'hands', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@from-hill', to: 'field' } }] };
+  const having = (dig: number, idle: number): Life => { const life = tended(town([...of('field', dig), ...of('hill', idle)], 14, { grain: 50, soil: 700 }), calls); return { ...life, wonder: 1000, firsts: { ...life.firsts, 'signal:hamlet.bowl': 1, 'signal:hamlet.scant': 1 } }; };
+  const [few, many] = [having(4, 7), having(7, 11)];
+  expect(inTime(few)?.dos.map((x) => x.key)).toEqual(['thin']);
+  expect(inTime(many)).toBeUndefined();
+  expect(starved(village(many))).toBe(true);
+  // For as few as can live on black soil it is better to let it rest.
+  expect(starved(village(having(6, 5)))).toBe(false);
 });

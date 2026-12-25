@@ -1,7 +1,7 @@
 import { cardsHeld, mind, roomFor } from '../../core/habits.ts';
 import type { Habit, HabitDraft, Life } from '../../core/types.ts';
-import { isAble, isTold, lacks, lasting, listed, season, spelt, wise, type Hamlet } from './rules.ts';
-import { empty } from './table.ts';
+import { isAble, lacks, lasting, listed, season, spelt, type Hamlet } from './rules.ts';
+import { empty, halfway, moved, table } from './table.ts';
 import { cap } from './tales.ts';
 import { helps } from './wanes.ts';
 
@@ -20,12 +20,11 @@ export function turnsYear(s: Hamlet): void { s.flow = { now: {}, last: s.flow.no
 
 /** So many are named on either side: a phone has to have room for both. */
 const NAMED = 1;
+/** How many people one has put in the Field or taken from there within a year, as it is written now. */
+const flowed = (s: Hamlet, h: Habit, key: 'put' | 'took'): number => [s.flow.now[h.id], s.flow.last[h.id]].reduce((n, x) => n + (x?.made === h.made ? x[key] : 0), 0);
 /** Which of the habits there are now stand against each other in the Field, where some take people from there: “…” and “…” have taken nine of them out of the Field within a year, and “…” has put four there. */
 export function against(s: Hamlet, habits: readonly Habit[]): string {
-  const all = habits.filter((h) => h.on).map((h) => {
-    const [x, y] = [s.flow.now[h.id], s.flow.last[h.id]].map((of) => (of?.made === h.made ? of : undefined));
-    return { name: `“${h.name}”`, put: (x?.put ?? 0) + (y?.put ?? 0), took: (x?.took ?? 0) + (y?.took ?? 0) };
-  });
+  const all = habits.filter((h) => h.on).map((h) => ({ name: `“${h.name}”`, put: flowed(s, h, 'put'), took: flowed(s, h, 'took') }));
   const side = (key: 'put' | 'took') => {
     const those = all.filter((x) => x[key] > 0).sort((a, b) => b[key] - a[key]);
     const names = [...new Set(those.map((x) => x.name))];
@@ -37,27 +36,24 @@ export function against(s: Hamlet, habits: readonly Habit[]): string {
   return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.one ? `${put.who} has` : 'others have'} put ${spelt(put.n)} there`}.`;
 }
 
-/** The habit whose words they know by heart, where some of those who dig were sent there by it, with what that costs: of several with the same words the one that has sent most of them. Once it says something else nobody has to be told. */
-export function byHeart(s: Hamlet, habits: readonly Habit[]): { h: Habit; say: string } | undefined {
-  if (!wise(s)) return undefined;
-  const dig = s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p));
-  const sent = (h: Habit) => dig.filter((p) => isTold(p) && p.by === h.id).length;
-  const says = habits.filter((h) => h.on && sent(h) > 0 && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put' && `${d.args.who}|${d.args.to}` === s.rule)).sort((a, b) => sent(b) - sent(a) || b.done - a.done);
-  const half = says.reduce((n, h) => n + sent(h), 0);
-  const [h] = says;
-  if (!h) return undefined;
-  const who = half < dig.length ? `${cap(spelt(half))} of the ${spelt(dig.length)} who dig ${half === 1 ? 'does' : 'do'}` : half === 1 ? 'The one who digs does' : half === 2 ? 'Both who dig do' : `All ${spelt(half)} who dig do`;
-  return { h, say: `${who} only half of what they could until it says something else.` };
+/** The habit whose words they know by heart, where some of those who dig do half for it, with what that costs: of several with the same words the one that has sent most of them. */
+export function byHeart(s: Hamlet, habits: readonly Habit[], light = 700): { h: Habit; say: string } | undefined {
+  const half = halfway(s);
+  const sent = (h: Habit) => half.filter((p) => p.by === h.id).length;
+  const [h] = habits.filter((x) => x.on && x.dos.some((d) => d.p === 'hamlet' && d.key === 'put' && `${d.args.who}|${d.args.to}` === s.rule)).sort((a, b) => sent(b) - sent(a) || b.done - a.done);
+  if (!h || half.length === 0) return undefined;
+  const [n, dig] = [half.length, s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p)).length];
+  const who = n < dig ? `${cap(spelt(n))} of the ${spelt(dig)} who dig ${n === 1 ? 'does' : 'do'}` : n === 1 ? 'The one who digs does' : n === 2 ? 'Both who dig do' : `All ${spelt(n)} who dig do`;
+  const less = table(moved(s, half, 'field'), light).full - table(s, light).full;
+  return { h, say: `${who} only half of what they could, and so does everybody else whom it sends.${less > 0 ? ` With all of it ${less === 1 ? 'one bowl more' : `${spelt(less)} bowls more`} would be filled.` : ''}` };
 }
 
-/** How many people one has taken out of the Field within a year, as it is written now. */
-const took = (s: Hamlet, h: Habit): number => [s.flow.now[h.id], s.flow.last[h.id]].reduce((n, x) => n + (x?.made === h.made ? x.took : 0), 0);
 /** The same for whoever has no more room in their head: fewer hands, or in the place of the one that takes most people out of the Field, which has an `id` then. */
 function fitting(life: Life, draft: HabitDraft): HabitDraft | undefined {
   const free = mind(life) - cardsHeld(life);
   const s = life.pastimes.hamlet!.s as Hamlet;
   const fits = (room: number): HabitDraft | undefined => (room < 2 ? undefined : { ...draft, dos: draft.dos.slice(0, room - 1) });
-  const most = life.habits.filter((h) => h.on && !h.nature && took(s, h) > 0).sort((a, b) => took(s, b) - took(s, a))[0];
+  const most = life.habits.filter((h) => h.on && !h.nature && flowed(s, h, 'took') > 0).sort((a, b) => flowed(s, b, 'took') - flowed(s, a, 'took'))[0];
   const there = most && fits(free + roomFor(life, most));
   return fits(free) ?? (there && { ...there, id: most.id });
 }

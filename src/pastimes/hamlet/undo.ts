@@ -8,7 +8,7 @@ export interface Undo {
   was: Partial<Person>;
 }
 /** All that is another one when somebody is put somewhere. */
-const KEYS = ['at', 'since', 'lesson', 'asked', 'sulks', 'moved', 'kept', 'held', 'by', 'dugTill', 'leftBy', 'left', 'sent', 'stone', 'meant', 'beside'] as const satisfies readonly (keyof Person)[];
+const KEYS = ['at', 'since', 'lesson', 'asked', 'sulks', 'moved', 'kept', 'fresh', 'held', 'by', 'dugTill', 'leftBy', 'left', 'sent', 'stone', 'meant', 'beside'] as const satisfies readonly (keyof Person)[];
 /** Until the end of the day after that. Whoever has gone to the Edge is out of sight then. */
 const DAYS = 1;
 

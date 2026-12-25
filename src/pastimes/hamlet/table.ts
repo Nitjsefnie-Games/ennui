@@ -38,6 +38,8 @@ export function table(s: Hamlet, light = 700): Table {
   const inWood = Math.min(full, Math.floor(forage / 10));
   return { full, mouths, field: full - inWood, wood: inWood, barn: winter < year };
 }
+/** Those who dig, and do half of it because they know what they are going to be told. */
+export const halfway = (s: Hamlet): Person[] => (wise(s) ? s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p) && isTold(p)) : []);
 /** The soil of the next year but one, if everybody stays where they are: what it is on average while something grows, and when that year is over. It has worn out by then, or has come back. */
 function soon(s: Hamlet): { soil: number; ends: number } {
   const [plain, holy] = [hands(s, 1).farmers, hands(s, 0).farmers];
@@ -132,7 +134,7 @@ export function laid(s: Hamlet, light?: number, brief = false): [string, string]
   const [up, there] = [at('field'), s.people.filter((p) => p.at === 'field' && p.trait !== 'goat').length];
   const by = [there === 0 ? 'Nobody is in the Field' : up === 0 ? 'Nobody in the Field is well enough to dig' : `${there > up ? `Of the ${n(there)} in the Field ${n(up)} can dig, and` : up === 1 ? 'The one in the Field' : `The ${n(up)} in the Field`} ${up === 1 ? 'fills' : 'fill'} ${field === 0 ? 'none' : n(field)}`, wood > 0 && `the Wood ${n(wood)}`].filter(Boolean).join(', and ');
   // What makes it less than it could be is to be seen as well, and is said where the bowls are.
-  const bored = wise(s) ? s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p) && isTold(p)).length : 0;
+  const bored = halfway(s).length;
   const less = field === 0 || barn ? '' : bored > 0 && over < 0 ? ` ${bored === up ? (up === 1 ? 'They know' : 'All of them know') : `${n(bored).replace(/^./, (x) => x.toUpperCase())} of them ${bored === 1 ? 'knows' : 'know'}`} what you are going to say, and ${bored === 1 && up > 1 ? 'does' : 'do'} half of what they could.` : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and that is half of what it would be.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. If it were black, they would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
   return [first, `${by}.${less}${barn && over < 2 ? ' It would be more, but no more than that fits into the barn, and the winter is eaten out of it.' : ''}`];
 }
