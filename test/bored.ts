@@ -277,7 +277,9 @@ export function alone(game: Game, start: Life, id: string, all = false) {
       waiting = [...waiting, ...field].sort((a, b) => b.at.well - a.at.well);
       found = helps([...new Set([...waiting.filter(({ at }) => at.well > early.well).slice(0, leaders), ...field.slice(0, 1)])]);
     }
-    if (!found) helps(waiting);
+    // What has made no difference by then says nothing of how the night ends, and there is so much of it that whatever is a little behind would never have its turn.
+    const same = ({ at }: Begun): boolean => at.well === early.well;
+    if (!found) helps([...waiting.filter((x) => !same(x)), ...waiting.filter(same)]);
   }
   tried.sort((a, b) => b.well - a.well);
   const best = tried.find((t) => !t.stops);
