@@ -82,9 +82,9 @@ test('what is left out of an offer is as little as can be, and it is not how it 
 });
 
 test('where there is no room for it the shorter way to say it is taken, before anything is left out', () => {
-  const o = { say: 'Leave digging to habit', note: 'for 8 ennui, and you have 4: “Dig, when nobody looks”', brief: 'for 8 ennui: “Dig, when nobody looks”' };
+  const o = { say: 'Leave digging to habit', note: 'for 8 ennui, and you have 4: “Dig, when nobody looks”', brief: ['for 8 ennui: “Dig, when nobody looks”'] };
   expect(fitted(o, (_, note) => note.length < 60)).toEqual({ say: o.say, note: o.note });
-  expect(fitted(o, (_, note) => note.length < 40)).toEqual({ say: o.say, note: o.brief });
+  expect(fitted(o, (_, note) => note.length < 40)).toEqual({ say: o.say, note: o.brief[0] });
   expect(fitted(o, (_, note) => note.length < 32)).toEqual({ say: o.say, note: 'for 8 ennui: “Dig, … looks”' });
 });
 
@@ -93,6 +93,7 @@ test('a habit that is on offer says when it would do it, and with little room th
   const low = { cost: 8, have: 4, cards: ['When the tallow runs low', 'if the wick is under 4 tenths'] };
   expect(says(low, 200)).toBe('for 8 ennui, and you have 4: a habit does it when the tallow runs low, if the wick is under 4 tenths');
   expect(says(low, 45)).toBe('for 8 ennui: when the tallow runs low, if …');
+  expect(says(low, 40)).toBe('for 8 ennui: when the tallow runs low');
   expect(says({ ...low, cards: low.cards.slice(0, 1) }, 45)).toBe('for 8 ennui: when the tallow runs low');
   // Where nothing ever called for it nobody can say, and where there are many ways to do it it is said which.
   expect(says({ cost: 8 }, 200)).toBe('for 8 ennui: a habit does it, once you have said when');
