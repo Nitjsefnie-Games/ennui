@@ -203,7 +203,9 @@ export class Nights {
   #asked(of: Life): Life {
     const place = of.pastimes[TASKS]!;
     const { gifts } = tasksOf(this.#to.session.life)!;
-    return sameEve(of, { ...of, pastimes: { ...of.pastimes, [TASKS]: { ...place, s: { ...tasksOf(of)!, now: this.#task, gifts, slate: { drafts: [], struck: [] }, out: null, tally: null, was: null } } } });
+    const { game } = this.#to;
+    const dusk = needsOf(game.pastimes, this.#task!).map((x) => x.of === 'evening' && soThat(x, of, game.pastimes, (p) => game.look(of, p)));
+    return sameEve(of, { ...of, pastimes: { ...of.pastimes, [TASKS]: { ...place, s: { ...tasksOf(of)!, now: { ...this.#task!, dusk }, gifts, slate: { drafts: [], struck: [] }, out: null, tally: null, was: null } } } });
   }
   /** What has to be so as somebody leaves, as it is in this life: a hand can see to that, and then it is another evening. */
   #begins(life: Life): string {

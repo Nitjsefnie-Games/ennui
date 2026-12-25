@@ -9,8 +9,9 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
-import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
+import { countDeed, MEASURED, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { aboutOf, inTheWay, limitOf, tryNight } from '../src/ui/trial.ts';
+import { leaving, live } from '../src/ui/sleeper.ts';
 import { callTry, sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
@@ -394,8 +395,8 @@ test('what was tried is called by what was done to the slate that is most like i
 });
 
 /** Each form in which a night of that name is asked for. */
-const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
-  .flatMap((n): TaleData[] => [{ n, words: n ? 'water*not' : '' }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])]);
+const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [700, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [160, 80], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
+  .flatMap((n): TaleData[] => [{ n, ...MEASURED, words: n ? 'water*not' : '' }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])]);
 
 test('in the list of all that was tried each is called by one thing that sets it apart, and no two of them by the same', () => {
   const life = evening(everybody);
@@ -669,6 +670,61 @@ test('the answers to earlier nights do not bring the later ones about, and two o
     for (const [i, some] of [fed, ...earlier].entries()) for (const met of comes(life, p, key, n!, some, more)) expect(met, `${key} ${n}, earlier ${i}`).toContain(false);
     for (const [i, way] of ways.entries()) expect(isWay(life, p, key, n!, way, more), `${key} ${n}, way ${i}`).toBe(true);
   }
+});
+
+/** What a slate comes to on the four evenings on which the page tries it: a minute after one another, with the habits of the evening going on until then. */
+function onThePage(life: Life, p: string, key: string, d: TaleData, drafts: readonly HabitDraft[], struck: readonly number[]): boolean[] {
+  const place = life.pastimes[TASKS]!;
+  const evening: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d, at: life.now, nights: 0, taken: true }, gifts: ['chalk', 'egg'], slate: { drafts: [], struck: [] }, tally: null, was: null } } } };
+  const eve = leaving(game, evening, p);
+  return [1, 2, 3, 4].map((i) => {
+    const night = live(game, { what: 'tried', life: eve, i, habits: withSlate(evening.habits, { drafts: [...drafts], struck: [...struck] }, evening.now), seconds: NIGHT });
+    let next = night.next();
+    while (!next.done) next = night.next();
+    return next.value.came.every((x) => x.ok);
+  });
+}
+
+test('the tightest of them are solved in two ways on the evenings on which the page tries them, from the save of a player, and not by what there is', () => {
+  // Marks lie on the door frame from another night, and somebody in the village makes more of them all evening.
+  const life = load('v24-pastime-2');
+  const marks = `${TASKS}.marks`;
+  const put = (who: string, to: string) => `hamlet.put who=${who} to=${to}`;
+  const does = (...deeds: string[]) => life.habits.filter((h) => h.on && h.dos.some((x) => deeds.includes(`${x.p}.${x.key}`) || (x.p === 'hamlet' && deeds.includes(x.args.to ?? '')))).map((h) => h.id);
+  const [fill, off] = [card('ember.draught', ['hamlet.at-watch under 1'], put('@from-field', 'watch')), card('ember.draught', ['hamlet.at-watch atLeast 2'], put('@from-watch', 'field'))];
+  const [snow, no] = ['hamlet.season is winter', 'hamlet.season isNot winter'];
+  const chalk = [card('ember.dark', [`${marks} atLeast 1`], 'ember.light'), card('ember.dark', [`${marks} under 1`, `${TASKS}.egg is still`], `${TASKS}.turn long=10800`), card(`${TASKS}.rings`, [], `${TASKS}.mark`, 'ember.light')];
+  const thrice = [card('ember.dark', [`${marks} atLeast 3`], 'ember.light'), card('ember.dark', [`${marks} under 3`, `${TASKS}.egg is still`], `${TASKS}.turn long=3600`), chalk[2]!];
+  const [moved, lit, counted] = [does('@missed', '@wish', 'watch'), does('ember.light'), does(`${TASKS}.mark`, `${TASKS}.wipe`)];
+  const field = card('hamlet.grown', [], put('@idle', 'field'));
+  const home = card('hamlet.died', ['ember.lit is out'], put('@from-watch', 'field'));
+  const back = card('hamlet.died', ['ember.lit is lit', 'hamlet.at-watch under 1'], put('@youngest', 'watch'));
+  const lamp = [card('ember.dark', ['hamlet.at-edge atLeast 1'], 'ember.light'), card('ember.draught', ['hamlet.at-edge under 1'], 'ember.trim', 'ember.trim')];
+  const nights: readonly [key: string, n: number, plain: readonly HabitDraft[], ...ways: readonly (readonly [readonly HabitDraft[], readonly number[]])[]][] = [
+    ['stool', 700, [], [[fill, off], []], [[fill, off, field], moved]],
+    ['stool', 900, [fill, off], [[fill, card('ember.draught', ['hamlet.at-watch atLeast 2', no], put('@from-watch', 'field')), card('ember.draught', ['hamlet.at-watch under 2', snow], put('@from-field', 'watch'))], []],
+      [[fill, card('ember.draught', ['hamlet.at-watch atLeast 2', no], put('@from-watch', 'field')), card('hamlet.snow', [], put('@from-field', 'watch'), put('@from-wood', 'watch')), card('hamlet.thaw', [], put('@from-watch', 'field'))], []]],
+    ['stars', 0, [], [chalk, [...lit, ...counted]], [thrice, [...lit, ...counted]]],
+    ['shift', 0, [home, back], [[...chalk, home, back, field], [...lit, ...counted, ...moved]], [[...chalk, card('ember.dark', [], put('@from-watch', 'field'), put('@from-watch', 'field')), card('hamlet.dark', [], put('@from-watch', 'field'), put('@from-watch', 'field')), fill], [...lit, ...counted]]],
+    ['lamp', 0, lamp, [[...lamp, ...['frost', 'snow', 'thaw'].map((x) => card(`hamlet.${x}`, [], put('@oldest', 'edge')))], lit], [[...lamp, card('hamlet.post', [], put('@idle', 'edge'), put('@oldest', 'edge'))], lit]],
+  ];
+  for (const [key, n, plain, ...ways] of nights) {
+    expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, plain, key === 'lamp' ? lit : []).filter(Boolean).length, `${key} ${n}, plain`).toBeLessThanOrEqual(2);
+    for (const [i, [drafts, struck]] of ways.entries()) expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, drafts, struck).filter(Boolean).length, `${key} ${n}, way ${i}`).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test('a night that is under way in a save keeps what was asked, and what is asked for from now on has other limits', () => {
+  const life = load('v24-pastime-2');
+  const { now } = tasksOf(life)!;
+  expect(now).toMatchObject({ p: 'hamlet', key: 'stool', d: { n: 800 } });
+  const least = (d: TaleData, key = 'stool') => specOf(game.pastimes, { p: 'hamlet', key })!.needs(d).map((x) => ('least' in x ? x.least : undefined));
+  expect(least(now!.d)).toEqual([800]);
+  expect(least(tasksOf(pass(life, 600))!.now!.d)).toEqual([800]);
+  expect(least(specOf(game.pastimes, now!)!.asks(life.pastimes.hamlet!.s, 0, game.look(life, 'hamlet'))!)).toEqual([700]);
+  // The same of one whose number says only how often it was had.
+  expect(least({ n: 0 }, 'shift')).toEqual([200, 400, undefined]);
+  expect(least({ n: 0, ...MEASURED }, 'shift')).toEqual([120, 350, undefined]);
 });
 
 test('what is of another kind is asked for once some nights have been had, and from one place after the other', () => {

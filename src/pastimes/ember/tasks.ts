@@ -1,4 +1,4 @@
-import { hours, nightsHad, often, share } from '../../core/tasks.ts';
+import { hours, limit, MEASURED, nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import type { Ember } from './rules.ts';
 
@@ -20,10 +20,10 @@ const AWAKE = 820;
 const [HANDS, FED] = [4, 145];
 /** It goes out twice for a short time and then for a long one, over and over: every third time for so much of the night, light for so much, and so many times. Whoever makes all of them long has 140 to 230 and light for 350 to 590, and no more than 16 of them. Whoever goes by the winters has 150 to 170 of the first, or not enough light. */
 const [LONG, BETWEEN, KNOCKS] = [190, 530, 15];
-/** Thieves with a place at the wick, and dogs no larger than a thumb. By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23. */
-const [SUPPERS, THUMBS] = [15, 14];
-/** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 150. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
-const BARE = { '': 150, same: 150, bees: 75 } as const;
+/** Thieves with a place at the wick, and dogs no larger than a thumb. By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23, and by whoever keeps the dish full and the wick short all night 12 to 24 and 12 to 25. */
+const [SUPPERS, THUMBS] = [[12, 15], [12, 14]] as const;
+/** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 157. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
+const BARE = { '': 160, same: 160, bees: 80 } as const;
 const bare = (s: Ember): number | undefined => (BARE as Partial<Record<Ember['kind'], number>>)[s.kind];
 
 /** Nights that those on the wall ask for. */
@@ -104,12 +104,12 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
   },
   /** Whoever comes to the light is somebody to be got rid of, and here they are not. A thief wants more in the dish than there mostly is, and the small dog a lower flame. */
   guests: {
-    asks: (s, _, ctx) => (ctx.folded && nightsHad(ctx) >= 4 && 'thief' in s.guests.ends && 'fox' in s.guests.ends ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (ctx.folded && nightsHad(ctx) >= 4 && 'thief' in s.guests.ends && 'fox' in s.guests.ends ? { n: 0, ...MEASURED } : undefined),
     called: () => 'a night on which you have company',
     say: () => 'It is about those who come to your candle at night. Down there they have made a list of what can become of one here. A thief can be taken out by its ear. A fox can be shown a dog as tall as three houses. They would like you to have them in for once, as other people do: a place at the wick for every thief, and for the fox the small dog. It is so fond of that one.',
-    needs: () => [
-      { say: `thieves at the wick, ${SUPPERS} at least`, of: 'tale', name: 'ember.joined', least: SUPPERS },
-      { say: `small dogs for the fox, ${THUMBS} at least`, of: 'tale', name: 'ember.thumb', least: THUMBS },
+    needs: (d) => [
+      { say: `thieves at the wick, ${limit(d, SUPPERS)} at least`, of: 'tale', name: 'ember.joined', least: limit(d, SUPPERS) },
+      { say: `small dogs for the fox, ${limit(d, THUMBS)} at least`, of: 'tale', name: 'ember.thumb', least: limit(d, THUMBS) },
       { say: 'a light when you are back', of: 'morning', so: lit },
     ],
     well: () => 'They have all been. The thieves have eaten, and have given light for it. The fox has sat before the small dog, and neither of them has said a word all evening. There is a feather on the sill. It is meant kindly.',

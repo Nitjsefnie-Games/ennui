@@ -16,6 +16,8 @@ export interface Asked {
   /** What the first nights that were tried for it came to, and how many of the large steps from there somebody has been told of. */
   began?: readonly (readonly Came[])[];
   step?: number;
+  /** For nights that are only tried: whether what each need asks of the evening was so as it ended. Some of them begin a few minutes later, and a hand would have seen to it that it still is. */
+  dusk?: readonly boolean[];
   /** Hints that were followed and did harm, by what tells them apart: nobody is given one of those again. */
   vain?: readonly string[];
 }
@@ -148,7 +150,10 @@ export function nightsThere(life: Pick<Life, 'pastimes' | 'deal'>, pastimes: Pla
 /** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
 function cameOf(s: Tasks, pastimes: Places, story: Story): Came[] | undefined {
   const tally = [s.tally, s.was].find((x) => x?.from === story.from);
-  return s.now && tally && tally.looks > 0 ? judgeNight(needsOf(pastimes, s.now), story, tally) : undefined;
+  if (!s.now || !tally || tally.looks === 0) return undefined;
+  const needs = needsOf(pastimes, s.now);
+  const { dusk } = s.now;
+  return judgeNight(needs, story, tally).map((x, i) => (dusk && needs[i]!.of === 'evening' ? { n: dusk[i] ? 1 : 0, ok: !!dusk[i] } : x));
 }
 /** What the night that is just being lived has come to so far, for whoever tries one. */
 export function soFar(life: Life, pastimes: Places): Came[] | undefined {
@@ -224,7 +229,8 @@ function wants(s: Tasks, task: Asked) {
   s.dropped = s.dropped.filter((x) => x !== old);
   // Asked for once more it is about something else.
   const { began, step, vain } = old.now;
-  if (JSON.stringify(old.now.d) === JSON.stringify(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }), ...(vain && { vain }) } });
+  const what = ({ eve: _, ...d }: TaleData) => JSON.stringify(d);
+  if (what(old.now.d) === what(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }), ...(vain && { vain }) } });
 }
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
