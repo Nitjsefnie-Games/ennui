@@ -144,6 +144,14 @@ test('where a name leaves out just what is different all of the deed stands in i
   expect(names(give('@it', 'Mine'), give('@any', 'Mine'))).toEqual(['Mine, but give an egg to the one it is about', 'Mine, but give an egg to whoever will take it']);
 });
 
+test('a name that quotes a word loses the marks around it and keeps what belongs to the word', () => {
+  const put = (key: string): HabitDraft => ({ name: 'Feed it tallow', when: { p: key.split('.')[0]!, key: key.split('.')[1]! }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] });
+  const { hamlet } = evening.pastimes;
+  const s = { ...(hamlet!.s as { calendar: object }), calendar: { ...(hamlet!.s as { calendar: object }).calendar, days: [{ who: 'Vesna' }] } };
+  const life = add({ ...evening, habits: [], pastimes: { ...evening.pastimes, hamlet: { ...hamlet!, s } } }, put('ember.low'), put('hamlet.eve'));
+  expect([...titles(game.pastimes, life).values()][1]).toBe('Feed it tallow, when it is the evening before Vesna’s day');
+});
+
 /** What a name can end up with that nobody understands who reads it for the first time. */
 const CLUMSY = /or rather|once more|never mind|something forgotten|undefined|…|(the same [^,]+).*\1/;
 test.each(readdirSync(new URL('./saves/', import.meta.url)))('every habit in %s goes by a name of its own that can be read', (save) => {
