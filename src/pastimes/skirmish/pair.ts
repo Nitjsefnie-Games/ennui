@@ -1,6 +1,6 @@
 import type { Ctx } from '../../core/types.ts';
 import { WIDE } from './fight.ts';
-import { has, isKeep, keepOf } from './keeps.ts';
+import { has, isKeep, keepOf, keptOn } from './keeps.ts';
 import type { Clan, Foe, Skirmish } from './rules.ts';
 import { foes } from './supper.ts';
 import { tell } from './tongue.ts';
@@ -39,12 +39,12 @@ export function merged(a: Clan, b: Clan, many: number): Foe[] {
   return all;
 }
 
-/** Which two could be asked for: they have left nothing yet, and each of them has been here by itself since the last time that two came. */
+/** Which two could be asked for: they have left nothing yet, and what was left last has been on the cloth for a visit since, or it would only be collected. */
 export function askable(s: Skirmish): [Banner, Banner][] {
   const [old, all] = [pairOf(s), foes(s).filter((c) => isBand(c.banner) && c.past)];
-  if (old?.last === 'in' || !s.people.some((p) => isKeep(p.trait))) return [];
-  const since = all.filter((c) => c.past!.id > (old?.past?.id ?? 0));
-  return since.flatMap((a, i) => since.slice(i + 1).map((b): [Banner, Banner] => [a.banner, b.banner])).filter(([a, b]) => !has(s, keepOf(a, b)));
+  const last = s.people.findLast((p) => isKeep(p.trait));
+  if (!last || old?.last === 'in' || !all.some(({ past }) => past!.id > (old?.past?.id ?? 0) && keptOn(past!.people, past!.ours)?.what === last.trait)) return [];
+  return all.flatMap((a, i) => all.slice(i + 1).map((b): [Banner, Banner] => [a.banner, b.banner])).filter(([a, b]) => !has(s, keepOf(a, b)));
 }
 
 /** How many there will be once each two of those who still come have left what they can leave. */

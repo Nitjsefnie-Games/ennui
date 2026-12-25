@@ -147,7 +147,7 @@ export const skirmishView: View = {
     const two = s.phase === 'quiet' && !laid(s) && s.rush.length === 0 && isDone(life, 'skirmish') ? askable(s) : [];
     return [...(two.length === 0 ? [] : [{
       want: 'two', deed: 'two', say: 'Ask two of them at once', note: 'who have left nothing here together yet',
-      lead: 'They come at once, and as one. If they are sent home, something that belongs to neither stays behind. Before they are asked again each of them has to have been here once more by itself.',
+      lead: 'They come at once, and as one. If they are sent home, something that belongs to neither stays behind. Before the next two are asked, that has to have been on the cloth for a visit.',
       choices: two.map(([a, b]) => ({ args: { pair: pairKey(a, b) }, say: `${capital(BANNER_SAY[a])} and ${BANNER_SAY[b]}`, note: 'Nobody knows what those two would leave.' })),
     }]), ...(all.length === 0 ? [] : [{
       want: 'bore', deed: 'bore', say: 'Talk about your life', note: `to one of theirs, until they do not get up any more, for ${telling(s)} ennui`,
