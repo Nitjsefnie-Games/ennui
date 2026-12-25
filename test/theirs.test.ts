@@ -187,6 +187,25 @@ test('it is still theirs when the page has been closed over it, and a save from 
   expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();
 });
 
+test('what has stood there for as long as it takes to read greets nobody after the next night, and what came of it in the night does', () => {
+  const session = sits(roads);
+  session.send({ do: 'deed', p: 'road', key: 'go' });
+  passes(session, 40, 'elsewhere');
+  const { theirs, life: { now } } = session;
+  const [t] = theirs.unread;
+  // A night that nobody has seen it before leaves it to be told.
+  theirs.wakes(now);
+  expect(theirs.unread).toEqual([t]);
+  theirs.stands(t!);
+  theirs.wakes(t!.at - 1);
+  expect(theirs.unread).toEqual([t]);
+  // That it has stood there goes along with the save, and one from before that was kept has only what nobody has read.
+  const [sent] = read(session.text(), roads.pastimes).sent!;
+  expect(sent).toMatchObject({ stood: true, told: { kind: 'back' } });
+  theirs.wakes(now);
+  expect([theirs.unread, theirs.sent]).toEqual([[], []]);
+});
+
 test('what waits on its page waits there still when the game has been closed, and in no other life; a save from before that has nothing waiting', () => {
   const session = sits(roads);
   expect(JSON.parse(session.text()).waits).toBeUndefined();

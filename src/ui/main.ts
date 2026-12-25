@@ -910,6 +910,7 @@ function isPast(t: Tale): boolean {
 }
 /** What came of something that they had set going they hear of in any case, however often the page is closed over it. */
 function tellUnread() {
+  session.theirs.wakes(lastNight(session.life)?.from ?? -1);
   waiting.push(...session.theirs.unread.filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
 }
 /** Somebody has come to this page. What stands there of another place goes back to that, if they have not read it, and what has waited here has its turn at once. */
@@ -919,7 +920,9 @@ function arrives() {
   const gone = lines.takes(({ tale }) => !!tale && belongsElsewhere(tale));
   for (const { tale, el, text, stands } of gone) {
     el.remove();
-    if (stands.read) {
+    // What is from before the last night greets once, and is in the Chronicle for whoever went past it.
+    const isOld = tale!.at <= (lastNight(session.life)?.from ?? -1);
+    if (stands.read || isOld) {
       session.theirs.reads(tale!);
       continue;
     }
@@ -1133,7 +1136,9 @@ function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefi
 }
 /** For how long it could be seen. */
 function inSight() {
-  lines.top?.stands.passes(performance.now(), !sheet.open && !document.hidden && lines.top.el.isConnected && lines.top.el.checkVisibility());
+  const { top } = lines;
+  top?.stands.passes(performance.now(), !sheet.open && !document.hidden && top.el.isConnected && top.el.checkVisibility());
+  if (top?.tale && top.stands.rested) session.theirs.stands(top.tale);
 }
 /** The large line is over. What it had stood over is in its place again, and whatever has been said beside it stays there. */
 function uncovers(el: HTMLElement) {
