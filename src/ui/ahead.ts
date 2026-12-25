@@ -10,7 +10,7 @@ import { brief } from './brief.ts';
 import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { asks, leadFrom, type Lead } from './nobody.ts';
-import { asTold, hasSlept, justNow, knownOdds, liveUndone, moveOn, nightAhead, nightsSoFar, othersLike, purposeSoFar, sayHeldUp, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
+import { asTold, cameUp, hasSlept, justNow, knownOdds, liveUndone, moveOn, nightAhead, nightsSoFar, othersLike, purposeSoFar, sayHeldUp, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
 import { helps, isApart, isCounted, isOfDays, listOf, nameSubject, subjectsOf, timesOf, AS_IT_IS, WITH, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import type { Broken } from './sleeper.ts';
@@ -87,7 +87,8 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
 export function sayAtOnce(game: Game, life: Life, seconds: number, was: Eve, it: Pick<Habit, 'when' | 'dos'>, than: string): string {
   const [[x], known] = [subjectsOf(game, it) as [Subject], nightsSoFar(seconds, was, was).map(([night]) => night)];
   const mean = (all: readonly number[]) => Math.round(all.reduce((sum, n) => sum + n, 0) / all.length);
-  if (!isCounted(x)) return known.length === 0 ? '' : `“${capital(sayWord(game, 'signals', it.when, life) ?? 'something')}”: ${often(mean(known.map(({ signals }) => signals[`${it.when.p}.${it.when.key}`] ?? 0)))} a night.`.replace('none a night', 'not once in a night');
+  const up = isCounted(x) ? [] : cameUp(seconds, was, it.when);
+  if (!isCounted(x)) return up.length === 0 ? '' : `“${capital(sayWord(game, 'signals', it.when, life) ?? 'something')}”: ${often(mean(up))} a night.`.replace('none a night', 'not once in a night');
   const [name, last] = [nameSubject(game, life, x), lastNight(life)];
   if (known.length > 0) return `${name}: ${listOf(x, [[mean(known.map((night) => timesOf(game, x, night))), than]])}${known.length < OTHERS ? ', so far' : ''}.`;
   return last && x.shows ? `${name}: ${often(x.shows.reduce((n, key) => n + (last.counts[`${x.of.p}.${key}`] ?? 0), 0))} last night.` : '';

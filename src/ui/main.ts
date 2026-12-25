@@ -81,8 +81,8 @@ import { asNamed, capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, 
 import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
-import { inFrames, OPENED } from './frames.ts';
-import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { BELOW, inFrames, OPENED } from './frames.ts';
+import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, livesAhead, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { answersPress, EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -2115,12 +2115,21 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     for (const { h: x, card, tell: say } of reasons) say(book.why.mostly(x.id, card) ?? FORGOTTEN);
   };
   const offered = cures;
+  let isAhead = !canLookAhead(session);
+  /** How far the page has got with the habits. Once all numbers are known whoever has nothing to do begins with what is asked last of all, where nothing else helps. */
+  const sayFar = (): void => {
+    const [n, awake] = [judgedSoFar(game, session), session.life.habits.filter((x) => x.on).length];
+    if (settled) return;
+    helpful.waits((n >= awake && sayTrying(game, session)) || `The page looks for something that would make most nights better.${n < awake ? ` It has gone through ${n} of ${awake} habits.` : ''}`);
+    if (isAhead || n < awake) return;
+    isAhead = true;
+    inFrames(anyWeak([], false), () => each.isConnected && !settled, BELOW);
+  };
   // What is to be done about the habits is known last of all but one, and until then the sheet can be read.
   const after = function* (): Generator<void, void> {
     if (asked && asked.work) yield* asked.work;
     yield* mine.others();
-    const awake = session.life.habits.filter((x) => x.on).length;
-    yield* judgeAll(game, session, () => { const n = judgedSoFar(game, session); if (!settled) helpful.waits((n >= awake && sayTrying(game, session)) || `The page looks for something that would make most nights better.${n < awake ? ` It has gone through ${n} of ${awake} habits.` : ''}`); }, session.stayedAt);
+    yield* judgeAll(game, session, sayFar, session.stayedAt);
     praises();
     // What is to be done about a habit stands there at once. To look for a new one takes much longer.
     yield* helpMost();
@@ -2143,11 +2152,15 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       helpful.tell(['With the habits that you have now nothing that the page tried makes most nights better.'], 'Look at your habits', () => showHabits());
     }
   };
+  /** Goes through what nobody sees to up to the first of it that something can be done about, for as long as nothing else has been told. */
+  const anyWeak = function* (found: Weak[], isRead = true): Generator<void, void> {
+    for (const _ of weakSpots(game, session, (all) => { found.push(...all.filter((x) => x.helps)); }, isRead)) { if (settled || found.length > 0) return; yield; }
+  };
   /** Where nothing is to be done about those that there are, one could be written for what nobody sees to. How is not said, as on the page of habits. */
   const tellIdea = function* (): Generator<void, boolean> {
     const { life } = session;
     const found: Weak[] = [];
-    if (canLookAhead(session)) for (const _ of weakSpots(game, session, (all) => { found.push(...all.filter((x) => x.helps)); })) { if (settled) return true; if (found.length > 0) break; yield; }
+    if (canLookAhead(session)) yield* anyWeak(found);
     const [idea] = found;
     if (!idea || settled) return settled;
     writeAbout(idea, [idea, { ...idea, cause: undefined }].map((x) => `${sayWeak(game, life, x)} ${sayHelp(game, life, x)}`));
@@ -2179,6 +2192,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const soonest = (): void => {
     let [help, idea]: [Most | null | undefined, Weak | null | undefined] = [undefined, undefined];
     const alive = () => each.isConnected && !settled;
+    /** What the habits are judged by is lived beside the rest whenever somebody has nothing to do, once both of these are over: nothing is to delay the first piece of advice. */
+    const goesAhead = () => { if (help !== undefined && (idea !== undefined || !canLookAhead(session))) inFrames(livesAhead(game, session), () => each.isConnected, BELOW); };
     const ideaNow = () => { if (help === null && idea && alive()) writeAbout(idea, [`${sayWeak(game, session.life, idea)} Something can be done about it.`]); };
     inFrames((function* (): Generator<void, void> {
       const nights = new Map<Most, LastNight>();
@@ -2190,11 +2205,12 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
         return !last || !speaksAgainst(last);
       };
       help = (yield* firstHelp(game, session, likeliest(session, worst?.h ? [worst.h] : []), bears)) ?? null;
+      goesAhead();
       if (!help) return ideaNow();
       const last = nights.get(help);
       if (!settled) tellMost({ most: help, ...(last && { last }) });
     })(), alive, OPENED);
-    if (canLookAhead(session)) inFrames((function* (): Generator<void, void> { idea = (yield* firstIdea(game, session)) ?? null; ideaNow(); })(), alive, OPENED);
+    if (canLookAhead(session)) inFrames((function* (): Generator<void, void> { idea = (yield* firstIdea(game, session)) ?? null; ideaNow(); goesAhead(); })(), alive, OPENED);
   };
   if (just) helpful.tell([just.say], just.key, just.back);
   const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); wanted?.tell(book); } mine.hear(book); hands?.tell(book); if (answered) kin.tell(book); };

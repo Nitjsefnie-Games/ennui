@@ -5,7 +5,7 @@ import type { Wish } from '../core/save.ts';
 import type { Habit, Life, Story } from '../core/types.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
-import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
+import { liveOthers, liveWhile, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import { countedBy, nameSubject, sayPurpose, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { whole } from './whole.ts';
@@ -67,6 +67,8 @@ const [HEADS, ONE, SHARE] = [0.5, 1, 0.1];
  * some wish by this, or against it, 46 went the same way on eight nights that had not been asked, and two the other way. With eight nights for all of them it was one in ten that did. */
 const [HARDLY, CLEAR, PLAIN] = [2, 3, 5];
 const MOST = 2 * SURE;
+/** So many of all of them may go the other way. */
+const UNLIKE = 3;
 const mean = (all: readonly number[]): number => all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length);
 
 /**
@@ -80,14 +82,23 @@ export function* wishBetween(game: Game, session: Session, was: Eve, now: Eve): 
     yield* liveOthers(game, seconds, [was, now], n);
     if (!weigh(game, x, nightsSoFar(seconds, was, now, n))) return undefined;
   }
+  /** Whether no more of them than may do so go against one way or the other. */
+  const isOpen = (n: number): boolean => { const by = differences(game, x, nightsSoFar(seconds, was, now, n)); return [1, -1].some((way) => by.filter((y) => y * way <= 0).length <= UNLIKE); };
   for (const [n, least] of [[SURE, PLAIN], [MOST, CLEAR]] as const) {
-    yield* liveOthers(game, seconds, [was, now], n);
+    if (!(yield* liveWhile(game, seconds, [was, now], n, isOpen, OTHERS))) return undefined;
     const nights = nightsSoFar(seconds, was, now, n);
     const [wished, plain] = [weigh(game, x, nights), plainness(differences(game, x, nights))];
     if (!wished || plain < HARDLY) return undefined;
     if (plain >= least) return wished;
   }
   return undefined;
+}
+/** Whether these nights leave it open that something clear comes of it for what is wanted: as in `wishBetween`, which stops at the first of the numbers of nights that says otherwise. */
+export function mayWish(game: Game, session: Session, was: Eve, now: Eve, n: number): boolean {
+  if (!session.wish) return false;
+  const [x, nights] = [subjectOf(session.wish), nightsSoFar(nightAhead(session), was, now, n)];
+  for (let k = SOME; k <= Math.min(n, SURE); k++) if (!weigh(game, x, nights.slice(0, k))) return false;
+  return true;
 }
 type Nights = readonly (readonly [was: Parameters<typeof timesOf>[2], now: Parameters<typeof timesOf>[2]])[];
 const differences = (game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights): number[] => nights.map(([a, b]) => timesOf(game, x, b) - timesOf(game, x, a));
@@ -97,7 +108,7 @@ export function weigh(game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights):
   const has = nights.map(([, night]) => timesOf(game, x, night));
   const [n, more] = [by.length, mean(by)];
   const least = x.part === undefined ? Math.max(ONE, mean(has) * SHARE) : hasNumber(game, x) ? HEADS : ONE;
-  if (Math.abs(more) < least || by.filter((y) => y * more <= 0).length > (n > SURE ? 3 : n > OTHERS ? 1 : 0)) return undefined;
+  if (Math.abs(more) < least || by.filter((y) => y * more <= 0).length > (n > SURE ? UNLIKE : n > OTHERS ? 1 : 0)) return undefined;
   // With all habits it is the number that it has beside every one of them, and what is added to that is how far they are apart.
   const now = Math.round(mean(has.slice(0, OTHERS)));
   const without = Math.max(0, now - Math.sign(more) * Math.max(1, Math.round(Math.abs(more))));

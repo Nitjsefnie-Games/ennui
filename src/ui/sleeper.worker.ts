@@ -12,7 +12,7 @@ const game = createGame(pastimes, twists, rooms);
 const evenings = new Map<number, Life>();
 addEventListener('message', ({ data: { eve, comes, goes, asked } }: MessageEvent<Told>) => {
   if (goes !== undefined) evenings.delete(goes);
-  if (comes) evenings.set(eve, leftFrom(comes.life, comes.page));
+  if (comes) evenings.set(eve, leftFrom(JSON.parse(comes.life) as Life, comes.page));
   const nights = live(game, { ...asked, life: evenings.get(eve)! });
   let next = nights.next();
   while (!next.done) next = nights.next();

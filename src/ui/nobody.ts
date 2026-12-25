@@ -10,14 +10,14 @@ import { causeOf, closelyNow, liveClosely, movedAt, nightsNow, sayCause, sayMove
 import { mostTowards, type Doer } from './doer.ts';
 import { h } from './dom.ts';
 import { allFor, answerTo, beginning, blank } from './habits.ts';
-import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
-import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
+import { asTold, eveOf, isMostlyIdle, knownOdds, liveOthers, liveWhile, mayBeBetter, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
+import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, wentOnce, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayHadIt } from './since.ts';
 import { spoilt } from './spoilt.ts';
-import { inFrames } from './frames.ts';
+import { abreast, inFrames } from './frames.ts';
 import { isAdvised, isDenied, lasts } from './verdict.ts';
-import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
+import { keyOfWish, mayWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 
 /** What comes up on nights like this one and is seen to by nobody: the evening says where they are weak, and not only the morning after. */
@@ -128,14 +128,14 @@ const waysThere = (game: Game, life: Life, { when }: HabitDraft, { p, source }: 
  * Where it comes from another place, what can be done there is tried first, and the first that helps will do: nobody is told which it was.
  * Whatever has done nothing for it on the first night is not asked further, and the best is asked of as many nights again, since the best of many is the luckiest as well.
  */
-export function* findHelp(game: Game, session: Session, plain: HabitDraft): Generator<void, Helps | null> {
+export function* findHelp(game: Game, session: Session, plain: HabitDraft, isRead = true): Generator<void, Helps | null> {
   const [found, all] = [knownOf(tonight(game, session)), `${livedWith(session.life.habits)} ${keyOfWish(session.wish)}`];
   const old = found.get(keyOf(plain));
   if (old?.with === all) return old.helps;
   const one = yield* search(game, session, plain, old?.helps?.there ?? old?.helps?.draft);
   const had = one && !one.there && (yield* sayHadIt(game, session, one.draft));
   const helps = had ? { ...one, had } : one;
-  found.set(keyOf(plain), { with: all, helps });
+  if (isRead) found.set(keyOf(plain), { with: all, helps });
   return helps;
 }
 /** With `most` it tries no more ways to write it than that, those first that do most about it on the first night, and the first that is good enough will do. */
@@ -155,6 +155,9 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
     const [wanted, first] = [session.wish && subjectOf(session.wish), nightsSoFar(seconds, was, now, 1)];
     const isLess = !!aim && helps(game, { ...aim, differs: aim.now !== aim.was }) > 0;
     if (aimed ? !isLess : by < MOVED && !(wanted && (weigh(game, wanted, first)?.way ?? 0) > 0) && !isLess) return undefined;
+    // For as long as anything good may still come of it: less of the thing itself on each of the first nights, more of what is wanted, or most nights that are better.
+    const may = (n: number): boolean => nightsSoFar(seconds, was, now, Math.min(n, OTHERS)).every(([a, b]) => wentOnce(game, of, a, b) > 0) || (!aimed && (mayWish(game, session, was, now, n) || mayBeBetter(seconds, was, now, n)));
+    if (!(yield* liveWhile(game, seconds, [was, now], OTHERS, may)) || (!knownOdds(seconds, was, now) && !(yield* liveWhile(game, seconds, [was, now], SURE, may)))) return undefined;
     const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
     const purpose = purposeSoFar(game, seconds, was, now, it);
     const wish = yield* wishBetween(game, session, was, now);
@@ -169,10 +172,8 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
   const goesOn = function* ({ now, purpose, odds, wish }: Helps & { now: Eve }): Generator<void, boolean> {
     // For that as many nights have been asked already, but none of the evening before.
     if (wish) return !(yield* isDenied(game, session, was.habits, now.habits, wish));
-    yield* liveOthers(game, seconds, [was, now], SURE);
-    const more = nightsSoFar(seconds, was, now, SURE).slice(OTHERS);
-    const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
-    if (more.filter(goes).length < more.length - 1) return false;
+    const goes = ([a, b]: ReturnType<typeof nightsSoFar>[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
+    if (!(yield* liveWhile(game, seconds, [was, now], SURE, (n) => nightsSoFar(seconds, was, now, n).slice(OTHERS).filter((x) => !goes(x)).length <= 1))) return false;
     // What does nothing for the thing itself is there for the nights alone, and then it has to be so on the evening before as well.
     return purpose && helps(game, purpose) > 0 ? yield* lasts(game, session, was.habits, now.habits) : yield* isAdvised(game, session, was.habits, now.habits, odds.by);
   };
@@ -185,7 +186,7 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
   // What helped with other habits beside it most likely still does.
   const still = first && (yield* isGood(first, first.dos[0]!.p === cause?.p));
   if (still) return found(still);
-  const glance = (all: readonly HabitDraft[]) => liveOthers(game, seconds, all.map((draft): Eve => ({ life: was.life, habits: withDraft(life, draft) })), 1);
+  const glance = (all: readonly HabitDraft[]) => liveOthers(game, seconds, [was, ...all.map((draft): Eve => ({ life: was.life, habits: withDraft(life, draft) }))], 1);
   const there = cause ? waysThere(game, life, plain, cause).slice(0, most) : [];
   // Whoever tries few of them asks all at once, and else the first that helps saves the others.
   if (most !== undefined) yield* glance(there);
@@ -193,7 +194,7 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
     const one = yield* isGood(draft, true);
     if (one && (yield* goesOn(one))) return found(one);
   }
-  const good: (Helps & { now: Eve; much: number })[] = [];
+  const good: ((Helps & { now: Eve; much: number }) | undefined)[] = [];
   const ways = waysOf(game, life, plain).slice(0, most);
   // The first night of each says whether it is asked further, and all of those can be lived side by side.
   yield* glance(ways);
@@ -202,13 +203,12 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
     // What goes wrong is there to be less of.
     ways.sort((a, b) => left.get(a)! - left.get(b)!);
   }
-  for (const draft of ways) {
+  if (most === undefined) yield* abreast(ways.map(function* (draft, i): Generator<void, void> { good[i] = yield* isGood(draft); }));
+  else for (const draft of ways) {
     const one = yield* isGood(draft);
-    if (!one) continue;
-    if (most === undefined) good.push(one);
-    else if (yield* goesOn(one)) return found(one);
+    if (one && (yield* goesOn(one))) return found(one);
   }
-  for (const x of good.sort((a, b) => (b.wish?.by ?? 0) - (a.wish?.by ?? 0) || b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(x)) return found(x);
+  for (const x of good.filter((x) => x !== undefined).sort((a, b) => (b.wish?.by ?? 0) - (a.wish?.by ?? 0) || b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(x)) return found(x);
   return null;
 }
 
@@ -248,8 +248,8 @@ export function chosen(lots: readonly Weak[]): Weak[] {
   return lots.filter((x) => those.includes(x)).sort((a, b) => (b.helps?.wish?.by ?? 0) - (a.helps?.wish?.by ?? 0));
 }
 
-/** Finds out what nobody sees to and what there is to do about it. `tell` hears of it each time that more is known. */
-export function* weakSpots(game: Game, session: Session, tell: (all: readonly Weak[], over: boolean) => void): Generator<void, void> {
+/** Finds out what nobody sees to and what there is to do about it. `tell` hears of it each time that more is known. Where nobody reads that yet (`isRead`) nothing counts as said, or as found. */
+export function* weakSpots(game: Game, session: Session, tell: (all: readonly Weak[], over: boolean) => void, isRead = true): Generator<void, void> {
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const base: Eve = { life: eve, habits: life.habits };
@@ -272,7 +272,7 @@ export function* weakSpots(game: Game, session: Session, tell: (all: readonly We
     if ([...shown.values()].filter((x) => x.helps).length >= FEW || (!lot[0]!.of && uncounted++ >= FEW)) break;
     let [best, last]: [Weak | undefined, Weak | undefined] = [undefined, undefined];
     for (const it of lot.slice(0, OCCASIONS)) {
-      const help = yield* findHelp(game, session, it.plain);
+      const help = yield* findHelp(game, session, it.plain, isRead);
       last ??= { ...it, helps: help };
       if (help) { best = { ...it, helps: help }; break; }
     }
@@ -287,7 +287,7 @@ export function* weakSpots(game: Game, session: Session, tell: (all: readonly We
     say(false);
   }
   // That nothing helps is said once, and nobody is told of it again.
-  for (const x of chosen([...shown.values()])) if (!x.helps && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
+  if (isRead) for (const x of chosen([...shown.values()])) if (!x.helps && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
   say(true);
 }
 
