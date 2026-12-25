@@ -215,7 +215,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     say: () => 'It is about those who would like to be somewhere else. Somebody asks, and is there before they have got their hat, and in the week after they would like to come back. So they have agreed on something. The first time that somebody asks it was the weather, and nobody need do anything about it. The second time they mean it, and then it had better be done. A third time nobody asks. They sit down.',
     needs: (d) => [
       { say: `one waits, asked once, ${hours(limit(d, ONCE))}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'is', v: 'once' }], least: limit(d, ONCE) },
-      { say: `none waits, asked twice, ${Math.floor(HEARD / 10)} hours of 100 after two`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'isNot', v: 'twice' }], least: HEARD, after: LATER },
+      { say: `none waits, asked twice, ${Math.floor(HEARD / 10)} hours of 100, two hours in`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'isNot', v: 'twice' }], least: HEARD, after: LATER },
     ],
     well: () => 'They have all asked twice, or have asked once and then looked out of the window, and it had stopped raining. One of them has practised at home. The second time it came out quite differently, and now they are at the School, and rather pleased.',
     amiss: [

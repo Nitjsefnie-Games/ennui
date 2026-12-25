@@ -222,15 +222,15 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };
 }
 /** Somebody asks for that, and whatever had been put together for it before is there again. */
-function wants(s: Tasks, task: Asked) {
+function wants(s: Tasks, task: Asked, ctx: Ctx) {
   Object.assign(s, { now: task, wait: NEXT });
   const old = s.dropped.find((x) => isSameNight(x.now, task));
   if (!old) return;
   s.dropped = s.dropped.filter((x) => x !== old);
-  // Asked for once more it is about something else.
+  // Asked for once more it is about something else, and is called by that. With another limit it is still the same.
   const { began, step, vain } = old.now;
-  const what = ({ eve: _, ...d }: TaleData) => JSON.stringify(d);
-  if (what(old.now.d) === what(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }), ...(vain && { vain }) } });
+  const { called } = specOf(ctx.mind!.pastimes, task)!;
+  if (called(old.now.d) === called(task.d)) Object.assign(s, { slate: old.slate, tries: old.tries, now: { ...task, ...(began && { began }), ...(step !== undefined && { step }), ...(vain && { vain }) } });
 }
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
@@ -243,7 +243,7 @@ function asks(s: Tasks, ctx: Ctx) {
   if (task) asksFor(s, ctx, task);
 }
 function asksFor(s: Tasks, ctx: Ctx, task: Asked) {
-  wants(s, task);
+  wants(s, task, ctx);
   ctx.first('rule', `${task.p}.${task.key}`);
   ctx.tell('asks', 9, { what: specOf(ctx.mind!.pastimes, task)!.called(task.d) });
 }
@@ -669,7 +669,7 @@ export const tasks: Room<Tasks> = {
       act(s, _, ctx) {
         Object.assign(s, { shut: false, wait: 0 });
         const task = next(s, ctx);
-        if (task) wants(s, task);
+        if (task) wants(s, task, ctx);
         return true;
       },
     },
