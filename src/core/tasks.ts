@@ -1,5 +1,5 @@
 import { passes } from './habits.ts';
-import type { Ctx, IfCard, Life, Need, Pastime, Story, Tick, Told } from './types.ts';
+import type { Ctx, IfCard, Life, Need, Pastime, Story, TaleData, Tick, Told } from './types.ts';
 
 /** What is counted of a night while it goes on. What was told in it stands in its story. */
 export interface Tally {
@@ -22,6 +22,10 @@ export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, 
 export const placesOf = (need: Need): string[] => ('name' in need ? [need.name.slice(0, need.name.indexOf('.'))] : need.of === 'time' ? need.so.map((c) => c.p) : [need.of === 'hands' ? need.p : need.so.p]);
 export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.flatMap(placesOf))];
 
+/** What a night has with it since its limits were found on evenings a minute after one another, as the page begins those that it tries. One that somebody had asked for before that has none, and keeps the limit that it was asked for with. */
+export const MEASURED = { eve: 1 } as const;
+/** What a limit is for a night, by what it is `now` and what it was `before` that. */
+export const limit = (d: TaleData, [now, before]: readonly [now: number, before: number]): number => (d.eve === MEASURED.eve ? now : before);
 /** So many times, for whoever tells of a night. */
 export const often = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 /** How long something is to be so, of as many hours in a hundred as there can be of it: “18 hours at least of 25”. */

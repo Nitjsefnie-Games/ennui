@@ -1,4 +1,4 @@
-import { hours, share } from '../../core/tasks.ts';
+import { hours, limit, MEASURED, share } from '../../core/tasks.ts';
 import type { TaskSpec } from '../../core/types.ts';
 import { GOODS, type Kind } from './goods.ts';
 import type { Bazaar } from './rules.ts';
@@ -6,15 +6,15 @@ import type { Bazaar } from './rules.ts';
 /** What a wedding takes, all of it on the table at the same time, the first time that somebody asks and the next. Each comes by now and then, and whatever gives away the one gives away the others as well. */
 const WEDDING: readonly (readonly Kind[])[] = [['ring', 'flowers'], ['ring', 'flowers', 'cake']];
 /** For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come. With whatever they will take for everybody it is 200 to 400 and 20 of them, and by calling on it only for those who are about to give up 200 to 600 and 70. */
-const [ONCE, LET_DOWN] = [700, 90];
+const [ONCE, LET_DOWN] = [700, [110, 90]] as const;
 const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${kind}`, op, v: 1 }) as const;
 
 /** Nights that somebody on the road asks for. */
 export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
-  /** Whoever gives nothing away gets nothing, and there are five places. What lies there and is not wanted has to go, so each thing on the table has to be known by its name. */
+  /** Whoever gives nothing away gets nothing, and there are five places. What lies there and is not wanted has to go, so each thing on the table has to be known by its name. With twenty kinds met there is always one that is not, and it takes the voice to have flowers come all the same: 13 nights of 32 without, and 47 of 56 with it. */
   wedding: {
     times: 2,
-    asks: (s, done, ctx) => (WEDDING[done]?.every((x) => s.met.includes(x)) && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
+    asks: (s, done, ctx) => (WEDDING[done]?.every((x) => s.met.includes(x)) && s.past.voice !== undefined && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a wedding with a cake by the morning' : 'a wedding on the table by the morning'),
     say: ({ n }) => (n
       ? 'It is the sister. She was at the wedding, and she has seen the ring and the flowers, and that there was nothing to eat. Hers is in the morning. She would like what they had, and a cake, and that everybody sees the cake.'
@@ -36,12 +36,12 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   },
   /** Whoever swaps with everybody has five hens, and whoever swaps nothing has five things and nobody who is glad. Each has its number, and one falls as the other rises. */
   drawn: {
-    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 0, ...MEASURED } : undefined),
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
-    needs: () => [
+    needs: (d) => [
       { say: `nothing there twice, ${hours(ONCE)}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: ONCE },
-      { say: `people let down, ${LET_DOWN} at most`, of: 'tale', name: 'bazaar.left', most: LET_DOWN },
+      { say: `people let down, ${limit(d, LET_DOWN)} at most`, of: 'tale', name: 'bazaar.left', most: limit(d, LET_DOWN) },
     ],
     well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',
     amiss: [
