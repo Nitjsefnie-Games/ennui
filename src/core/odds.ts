@@ -157,8 +157,10 @@ type Pairs = readonly (readonly [was: Fare, now: Fare])[];
 const signOf = (by: number): number => (Math.abs(by) < MOVED ? 0 : Math.sign(by));
 /** By how much each of them goes better or worse in one place alone. */
 const gainsAt = (nights: Pairs, p: string): number[] => nights.map(([was, now]) => gains(was, now).find((x) => x.p === p)?.by ?? 0);
-/** Whether these can still come to say anything, however those after them go: one of them alone may say something else. `own` is as in `oddsOf`. */
-export const isHopeless = (nights: Pairs, own?: string): boolean => [nights.map(([was, now]) => gain(was, now)), ...(own === undefined ? [] : [gainsAt(nights, own)])].every((all) => [1, -1].every((way) => all.filter((by) => signOf(by) !== way).length > 1));
+/** Whether they can still come to go this `way`, however those after them go: one of them alone may say something else. `own` is as in `oddsOf`. */
+export const mayGo = (nights: Pairs, way: 1 | -1, own?: string): boolean => [nights.map(([was, now]) => gain(was, now)), ...(own === undefined ? [] : [gainsAt(nights, own)])].some((all) => all.filter((by) => signOf(by) !== way).length <= 1);
+/** Whether they cannot come to say anything any more. */
+export const isHopeless = (nights: Pairs, own?: string): boolean => !mayGo(nights, 1, own) && !mayGo(nights, -1, own);
 /** The place whose nights go further apart, from the best to the worst for the change, than those of all others together. */
 function whoVaries(nights: Pairs): string | undefined {
   const by = new Map<string, number[]>();

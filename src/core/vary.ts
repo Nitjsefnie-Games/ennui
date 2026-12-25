@@ -1,6 +1,6 @@
 import { canLeave, isLeave, isOutdated, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
 import { sayDo, sayWord } from './say.ts';
-import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime, WhenCard } from './types.ts';
 
 export interface Variant {
   /** What is different, for whoever reads the boredom test. */
@@ -10,15 +10,31 @@ export interface Variant {
   draft: HabitDraft;
 }
 
+type Words = Record<'signal' | 'sense', WhenCard[]>;
+/** What each name in `firsts` is a word of, if it is one. */
+const words = new Map<string, readonly [kind: keyof Words, word: WhenCard] | undefined>();
+/** The words among all that has been met, by how much that was (`wonder`): it is a list of a thousand things that hardly ever gets longer, and is asked for with every child that a habit thinks of. */
+const listed = new WeakMap<Life['firsts'], Words & { wonder: number }>();
+function wordsOf({ firsts, wonder }: Life): Words {
+  const known = listed.get(firsts);
+  if (known?.wonder === wonder) return known;
+  const all: Words & { wonder: number } = { wonder, signal: [], sense: [] };
+  for (const name of Object.keys(firsts)) {
+    if (!words.has(name)) {
+      const [, kind, p, key] = /^(signal|sense):([^.]*)\.(.*)$/s.exec(name) ?? [];
+      words.set(name, kind ? [kind as keyof Words, { p: p!, key: key! }] : undefined);
+    }
+    const word = words.get(name);
+    if (word) all[word[0]].push(word[1]);
+  }
+  listed.set(firsts, all);
+  return all;
+}
 /** The words of a kind that have been met, but for those that there is no such thing for at present. */
-const met = (pastimes: ReadonlyMap<string, Pastime>, life: Life, kind: 'signal' | 'sense') => Object.keys(life.firsts).flatMap((k) => {
-  if (!k.startsWith(`${kind}:`)) return [];
-  const dot = k.indexOf('.');
-  const p = k.slice(kind.length + 1, dot);
-  const key = k.slice(dot + 1);
-  if (dot < 0 || !life.pastimes[p]) return [];
+const met = (pastimes: ReadonlyMap<string, Pastime>, life: Life, kind: 'signal' | 'sense') => wordsOf(life)[kind].filter(({ p, key }) => {
+  if (!life.pastimes[p]) return false;
   const now = pastimes.get(p)?.[`${kind}s`][key]?.now;
-  return now && now(life.pastimes[p].s) === undefined ? [] : [{ p, key }];
+  return !now || now(life.pastimes[p].s) !== undefined;
 });
 
 /** Whether two conditions can be true at once, as far as their cards say. */
@@ -87,20 +103,24 @@ const told = (name: string, title: string, x: Difference): string => ('whole' in
 const AGAIN = ['', '', 'the same again', 'the same a third time', 'the same a fourth time'];
 
 /** What one of the `variants` of a habit is called, to be kept: what the habit is called, and what is different. */
-export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { draft }: Pick<Variant, 'draft'>): string {
-  const plain = nameOf(pastimes, draft);
+export const nameVariant = (pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, v: Pick<Variant, 'draft'>): string => namesVariants(pastimes, life, old)(v);
+/** The same for whoever asks about many of them: what the habit itself is called is put together once. */
+function namesVariants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft): (v: Pick<Variant, 'draft'>) => string {
   const title = titleOf(pastimes, old);
   const isPlain = title === nameOf(pastimes, old);
-  if (isPlain && plain !== title) return plain;
-  const [first] = differences(pastimes, life, old, draft, isPlain);
-  return first ? told(unquoted(title), unquoted(title), first) : unquoted(title);
+  return ({ draft }) => {
+    const plain = isPlain && nameOf(pastimes, draft);
+    if (plain !== false && plain !== title) return plain;
+    const [first] = differences(pastimes, life, old, draft, isPlain);
+    return first ? told(unquoted(title), unquoted(title), first) : unquoted(title);
+  };
 }
 
 /** Tells of each of the `variants` of a habit whether what it is called is taken. Most have one more card, and are called like the habit and then something else: where nothing is, none of those needs to be named. */
 export function takenBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, taken: ReadonlySet<string>): (v: Pick<Variant, 'card' | 'draft'>) => boolean {
   const begins = `${unquoted(titleOf(pastimes, old))}, `;
-  const near = [...taken].some((name) => name.startsWith(begins));
-  return (v) => (near || v.card !== -1) && taken.has(nameVariant(pastimes, life, old, v));
+  const [near, name] = [[...taken].some((x) => x.startsWith(begins)), namesVariants(pastimes, life, old)];
+  return (v) => (near || v.card !== -1) && taken.has(name(v));
 }
 
 /** What each habit is called among the others. Those that would go by the same name say what is different about them, the first of them as well: whoever reads only that one's has to see that there is another. */

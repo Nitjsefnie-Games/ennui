@@ -297,15 +297,25 @@ export function fits(s: Bazaar, kind: Kind, want: Want): boolean {
 }
 
 /** How many of these wants the table can answer at once, one thing for each. `without` leaves one place out. */
-export function covered(s: Bazaar, wants: readonly Want[], without = -1, extra: Kind | '' = '', used = 0, from = 0): number {
-  if (from >= wants.length) return 0;
-  let best = covered(s, wants, without, extra, used, from + 1);
-  for (let i = 0; i <= PLACES; i++) {
-    const kind = i === PLACES ? extra : s.table[i]?.kind;
-    if (!kind || i === without || used & (1 << i) || !fits(s, kind, wants[from]!)) continue;
-    best = Math.max(best, 1 + covered(s, wants, without, extra, used | (1 << i), from + 1));
-    if (best === wants.length - from) break;
+export const covered = (s: Bazaar, wants: readonly Want[], without = -1, extra: Kind | '' = ''): number => most(answersTo(s, wants, extra), without < 0 ? 0 : 1 << without);
+/** For each want the places that answer it, as bits, with the `extra` thing in a place of its own after the last. Whatever is asked of a table goes through all of them again and again. */
+function answersTo(s: Bazaar, wants: readonly Want[], extra: Kind | '' = ''): number[] {
+  const all: number[] = [];
+  for (const want of wants) {
+    let mine = 0;
+    for (let i = 0; i <= PLACES; i++) {
+      const kind = i === PLACES ? extra : s.table[i]?.kind;
+      if (kind && fits(s, kind, want)) mine |= 1 << i;
+    }
+    all.push(mine);
   }
+  return all;
+}
+/** How many of these can have a place of their own at once, but for those that are `used`. */
+function most(all: readonly number[], used: number, from = 0): number {
+  if (from >= all.length) return 0;
+  let best = most(all, used, from + 1);
+  for (let left = all[from]! & ~used; left !== 0 && best < all.length - from; left &= left - 1) best = Math.max(best, 1 + most(all, used | (left & -left), from + 1));
   return best;
 }
 /** The places that would answer all of it, in the order of the wants. */
@@ -339,8 +349,10 @@ export const awaited = (s: Bazaar, place: number): boolean => s.sitters.some((x)
 export const kept = (s: Bazaar, place: number): boolean => awaited(s, place) || leansOn(s, place);
 function needs(s: Bazaar, wants: readonly Want[], place: number): boolean {
   const kind = s.table[place]?.kind;
+  if (kind === undefined) return false;
+  const [all, here] = [answersTo(s, wants), 1 << place];
   // Most of what lies there is nothing to them, and need not be weighed.
-  return kind !== undefined && wants.some((w) => fits(s, kind, w)) && covered(s, wants, place) < covered(s, wants);
+  return all.some((x) => x & here) && most(all, here) < most(all, 0);
 }
 /** All that would bring somebody nearer to having it all. */
 const missing = (s: Bazaar, { wants }: Sitter): Kind[] => { const now = covered(s, wants); return KINDS.filter((k) => covered(s, wants, -1, k) > now); };
