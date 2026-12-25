@@ -1,8 +1,8 @@
 import { h } from '../../ui/dom.ts';
 import { INK } from './strip.ts';
 
-/** What is drawn on the page and what it means, for whoever asks. `on` is where there is any of it: on every picture, with a card open, on the lines of one that is being written, and where somebody has to be found out. */
-type On = 'strip' | 'card' | 'lines' | 'odd' | 'passes';
+/** What is drawn on the page and what it means, for whoever asks. `on` is where there is any of it: on every picture, with a card open, on the lines of one that is being written, also where some of them are grey, and where somebody has to be found out. */
+type On = 'strip' | 'card' | 'lines' | 'odd' | 'passes' | 'pale';
 const ring = (fill: string, r = 4) => `<circle cx="17" cy="9" r="${r}" fill="${fill}" stroke="${fill === INK.no ? INK.no : INK.wick}" stroke-width="1.6"/>`;
 const stroke = (x: number, n: number) => Array.from({ length: n }, (_, i) => `<path d="M${x + i * 3} 0v9" stroke="${INK.draught}" stroke-width="2"/>`).join('');
 const MARKS: readonly (readonly [on: On, drawn: string, say: string])[] = [
@@ -22,6 +22,7 @@ const MARKS: readonly (readonly [on: On, drawn: string, say: string])[] = [
   ['strip', `<path d="M7 2h20v14H7z" fill="none" stroke="${INK.no}" stroke-width="3"/>`, 'What would show a card up.'],
   ['lines', `<path d="M2 4h30M2 14h30" stroke="rgb(42 28 54 / 0.3)"/><circle cx="21" cy="4" r="3" fill="${INK.paper}" stroke="${INK.wick}"/><circle cx="9" cy="14" r="2.4" fill="${INK.paper}" stroke="${INK.wick}"/>`, 'The same marks by number, small to large. The top row is the first picture, and each row below it another evening.'],
   ['lines', `<path d="M0 0h16v18H0z" fill="rgb(75 58 156 / 0.4)"/><path d="M15 0h3v18h-3z" fill="${INK.passer}"/>`, 'A curtain: the card says no to what is under it.'],
+  ['pale', `<path d="M0 0h34v18H0z" fill="rgb(219 227 207)" stroke="rgb(42 28 54 / 0.35)" stroke-dasharray="3 2"/><circle cx="17" cy="9" r="3" fill="none" stroke="rgb(42 28 54 / 0.35)"/>`, 'Grey: whatever is done there, it does nothing tonight.'],
 ];
 export const legend = (on: readonly On[]): HTMLElement => h('dl', {}, ...MARKS.filter(([x]) => on.includes(x)).map(([, drawn, say]) => {
   const swatch = h('dt', { 'aria-hidden': 'true' });

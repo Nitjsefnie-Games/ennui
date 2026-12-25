@@ -263,6 +263,9 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
   found: { say: [(d) => wentBy(String(d.temper), String(d.who), 'plain' in d)] },
   asked: { many: 'evenings for somebody else', say: [({ who }) => `Next door it is ${who} who sits with the candle now. Nobody has warned them about you.`, ({ who }) => `Next door they have asked ${who} over, and have gone to bed. It is the first time in years that they do it before you.`] },
   'asked-you': { many: 'evenings by your own cards', say: [() => 'Tonight your own cards hang next door, and you may slip something in. They watch how you do it, with a pencil.'] },
+  weary: { many: 'times that somebody next door would have liked to be relieved', so: (s) => s.folk.weary === true, say: [({ who, you }) => (who
+    ? `${String(who).replace(/^./, (x) => x.toUpperCase())} asks through the wall whether anybody else could be asked over for a while. ${you ? 'You, for one, by your own cards: there is said to be something wrong with them.' : 'There is supper at home.'}`
+    : you ? 'They would like to have an evening off, they say through the wall, and to see how you do it. Your own cards could hang there for once.' : 'They would like to have an evening off, they say through the wall. Anybody who has sat there before could be asked over.')] },
   back: { many: 'evenings with nobody over', say: [() => 'They have their candle back, and straighten it.'] },
   met: { say: [() => 'You go over. A match is struck before you have found the chair. They are bored, too. They have been ever since it stopped going out by itself.'] },
 };

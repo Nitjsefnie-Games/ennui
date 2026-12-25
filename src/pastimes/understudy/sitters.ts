@@ -57,6 +57,9 @@ export interface Folk {
   /** Who sits there at present: '' is whoever lives there. */
   by: string;
   desks: Record<string, Desk>;
+  /** On which evening they sat down, and whether they have asked to be relieved since. An older save knows neither. */
+  since?: number;
+  weary?: true;
 }
 export const noFolk = (): Folk => ({ begun: false, sat: null, found: [], free: 0, by: '', desks: {} });
 
@@ -221,6 +224,17 @@ export function turnUp(s: Understudy, ctx: Ctx, mine: () => Card[]) {
   sat.asked = -1;
   ctx.tell(folk.found.length === 0 ? 'sat' : 'sat-next', folk.found.length === 0 ? 12 : 8);
   ctx.first('rule', 'pages');
+}
+
+/** After so many evenings whoever sits there would like to go home. */
+const WEARY = 3;
+/** An evening is over. That somebody can be asked over is said by whoever would be glad of it, once each time. */
+export function wearies(s: Understudy, ctx: Ctx) {
+  const { folk } = s;
+  if (folk.weary || folk.found.length === 0 || folk.by === YOU || s.evenings - (folk.since ?? 0) < WEARY || ctx.now > ctx.here) return;
+  folk.weary = true;
+  const sits = folk.found.find((f) => f.who === folk.by);
+  ctx.tell('weary', 10, { ...(sits && { who: nameOf(sits) }), ...(folk.found.some((f) => f.who === YOU) && { you: 1 }) });
 }
 
 /** What it takes to turn a page that does not go by the player's cards, and to loosen the last ones. */

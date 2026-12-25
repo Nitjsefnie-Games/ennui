@@ -37,6 +37,19 @@
 .nextdoor:is([data-is^='pages'], [data-is='before']) .eve { max-height: 150px; }
 .nextdoor .noted { flex: none; display: flex; gap: 6px; justify-content: center; align-items: stretch; }
 /* The pages of others lie beside it, and the player's own wall for as long as there is something to be found on it. */
+/* What whoever watches is doing with their pencil: it is off the paper until it is on it. */
+/* Nothing below it moves for what it says. */
+.nextdoor .noted:has(.pencil:not([hidden])) { height: 56px; }
+.nextdoor .pencil { flex: 0 0 100px; margin: 0; display: flex; align-items: center; gap: 3px; padding: 2px 5px; background: var(--cream); color: var(--theirs); font-size: 0.7rem; line-height: 1.1; box-shadow: 0 1px 3px rgb(42 28 54 / 0.4); }
+.nextdoor .pencil[hidden] { display: none; }
+.nextdoor .pencil svg { flex: none; }
+.nextdoor .pencil g { transform: translate(3px, -3px); }
+.nextdoor .pencil[data-is='writes'] g { transform: none; }
+.nextdoor .pencil[data-is='writes'] { box-shadow: 0 0 0 2px var(--theirs); }
+@media (prefers-reduced-motion: no-preference) {
+  .nextdoor .pencil[data-is='draws'] g { animation: scribbles 1.4s ease-in-out infinite; }
+}
+@keyframes scribbles { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(5px, -1px); } }
 .nextdoor .sheaf { flex: none; min-width: 58px; font-size: 0.82rem; line-height: 1.1; color: var(--theirs); box-shadow: 2px 2px 0 var(--bare), 3px 3px 0 var(--edge); }
 .nextdoor .sheaf small, .nextdoor .acts small { display: block; font-size: 0.7rem; font-weight: 400; }
 .nextdoor .sheaf.own { flex: 0 0 84px; padding: 0 4px; }
