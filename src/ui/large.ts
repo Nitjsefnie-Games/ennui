@@ -46,28 +46,28 @@ export class Standing {
   get rested(): boolean { return this.#seen >= this.#long; }
 }
 
-/** The large line that stands there, and one that it has taken the place of, which stands there again after it. */
+/** The large line that stands there, and those that it has taken the place of, which stand there again after it, the last one first. */
 export class Stack<T extends { readonly stands: Standing }> {
-  top: T | undefined;
-  under: T | undefined;
+  #all: T[] = [];
+  get top(): T | undefined { return this.#all.at(-1); }
+  get under(): T | undefined { return this.#all.at(-2); }
+  /** All of them, the one that came first before the others. */
+  get all(): readonly T[] { return this.#all; }
 
-  puts(line: T): void {
-    if (this.top) this.under = this.top;
-    this.top = line;
-  }
+  puts(line: T): void { this.#all.push(line); }
   /** It is over. Gives back what stands there now, which nobody could see meanwhile. */
   goes(now: number): T | undefined {
-    [this.top, this.under] = [this.under, undefined];
+    this.#all.pop();
     this.top?.stands.passes(now, false);
     return this.top;
   }
-  /** Those of the two that belong somewhere else now are taken off, and given back, the one that came first before the other. */
+  /** Those that belong somewhere else now, or are over, are taken off, and given back, the one that came first before the others. */
   takes(which: (line: T) => boolean): T[] {
-    const all = [this.under, this.top].flatMap((x) => x ?? []);
-    [this.top, this.under] = all.filter((x) => !which(x)).reverse();
+    const all = this.#all;
+    this.#all = all.filter((x) => !which(x));
     return all.filter(which);
   }
-  forget(): void { this.top = this.under = undefined; }
+  forget(): void { this.#all = []; }
 }
 
 /** So many small things wait to be said at once. */
@@ -116,14 +116,16 @@ const isAbout = (a: Pick<Tale, 'd'>, b: Pick<Tale, 'd'>): boolean => { const nam
 const PART = 8;
 /**
  * Which of these is said next, by `turn`, the least first, and what is not said any more after it: of those that have the same turn the one that is worth most, and of several like that the first. What befell somebody first is told first,
- * if it is `due`, which is said in any case; the rest of the same place is left out once something later has been told. Only what is to be said `AT_ONCE` waits for nothing that came before it, and that is said afterwards.
+ * if it is `due`, which is said in any case; the rest of the same place is left out once something later has been told. Only what is to be said `AT_ONCE` waits for nothing that came before it, and that is said afterwards:
+ * of several like that a `STORY` goes first, and else they are told in the order in which they happened.
  */
 export function nextOf<T extends Pick<Tale, 'at' | 'p' | 'w' | 'd'>>(waiting: readonly T[], turn: (t: T) => number, due: (t: T) => boolean): { next: T; rest: T[] } | undefined {
   const turns = waiting.map(turn);
   const least = Math.min(...turns);
   if (least === Infinity) return undefined;
   const once = least <= AT_ONCE;
-  let at = waiting.reduce((best, t, i) => (turns[i] === least && (best < 0 || (!once && t.w > waiting[best]!.w)) ? i : best), -1);
+  const worth = ({ w }: T) => (once ? Number(w >= STORY) : w);
+  let at = waiting.reduce((best, t, i) => (turns[i] === least && (best < 0 || worth(t) > worth(waiting[best]!)) ? i : best), -1);
   const { p } = waiting[at]!;
   const goesFirst = (a: T, b: T) => (a.at === b.at && a.w >= PART) || (due(a) && isAbout(a, b));
   if (!once) for (let i = at - 1; i >= 0; i--) if (waiting[i]!.p === p && turns[i]! < Infinity && goesFirst(waiting[i]!, waiting[at]!)) at = i;

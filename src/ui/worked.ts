@@ -71,9 +71,9 @@ const [GOOD, GRAVE] = [5, 12];
 /** Milliseconds for which a line is left standing. What somebody has worked for they read to its end, and have to look up first. */
 export const readingTime = (letters: number, earned: boolean, w = 0): number => (earned ? 5000 + letters * 60 : (w >= GRAVE ? 5000 : w >= GOOD ? 3000 : 1200) + letters * 35);
 
-/** What is said next, by how much it matters to whoever is there: 0 is first, and what is not said yet has none. */
+/** What is said next, by how much it matters to whoever is there: what they have worked for is first, and what is not said yet has none. */
 export function turnOf({ large, earned, help, here, grave, silent }: Record<'large' | 'earned' | 'help' | 'here' | 'grave' | 'silent', boolean>): number {
-  return large ? -1 : earned ? 0 : help ? 1 : here ? 2 : grave ? 3 : silent ? 4 : Infinity;
+  return earned ? -1 : large ? 0 : help ? 1 : here ? 2 : grave ? 3 : silent ? 4 : Infinity;
 }
 
 /** The one thing that is said to somebody who has not looked for a while: what they had worked for before anything else, and of that what matters most. */

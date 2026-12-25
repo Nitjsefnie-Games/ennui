@@ -288,7 +288,8 @@ function written(s: Understudy, { card, way }: Args, ctx: Ctx): { id: number; ca
   return JSON.stringify(read ?? undefined) === JSON.stringify(sat.mine.find((c) => c.id === nail.id)) ? undefined : { id: nail.id, card: read };
 }
 
-export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void): Readonly<Record<string, DeedSpec<Understudy>>> => ({
+/** `asked` is whether they want to hear something from the player first: a question is not lost because something else was pressed as it came. */
+export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void, asked: (s: Understudy) => boolean): Readonly<Record<string, DeedSpec<Understudy>>> => ({
   guess: {
     say: 'write {way} on {card} of whoever sat there', chore: 'making out what somebody went by', answers: 'page', tires: 6,
     slots: [
@@ -356,8 +357,8 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
     slots: [{ name: 'who', options: (s, forHabit) => [{ value: THEM, say: THEY }, ...(forHabit ? [{ value: '@next', say: 'the next of those who have sat there' }] : []), ...s.folk.found.map((f) => ({ value: f.who, say: nameOf(f) }))] }],
     called: ({ who }) => (who === THEM ? 'let them have their own candle back' : 'ask somebody over'),
     needs: (s) => s.folk.found.length > 0,
-    can: (s, { who }, ctx) => s.folk.found.length > 0 && !!ctx.beside && nextBy(s, who!) !== undefined && nextBy(s, who!) !== s.folk.by,
-    because: (s, { who }) => (nextBy(s, who!) === undefined ? 'nobody knew yet who had sat there' : 'they were sitting there already'),
+    can: (s, { who }, ctx) => s.folk.found.length > 0 && !asked(s) && !!ctx.beside && nextBy(s, who!) !== undefined && nextBy(s, who!) !== s.folk.by,
+    because: (s, { who }) => (nextBy(s, who!) === undefined ? 'nobody knew yet who had sat there' : asked(s) ? 'they wanted to hear from you first which card somebody had been at' : 'they were sitting there already'),
     act(s, { who }, ctx) {
       const by = nextBy(s, who!)!;
       sits(s, ctx, by);
