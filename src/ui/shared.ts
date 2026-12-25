@@ -32,11 +32,13 @@ export function fromElsewhere(game: Pick<Game, 'pastimes'>, tried: readonly Pick
     return all.length > 0 ? [{ p, say: source.say, all }] : [];
   });
 }
+/** What a card goes by, by itself. */
+export const sayThing = (game: Game, what: Word, life: Life): string => game.pastimes.get(what.p)?.senses[what.key]?.thing ?? sayWord(game, 'senses', what, life) ?? 'that';
 /** Of those things it is worth knowing as well that the slate has them to itself. What another habit does something about is none of them, although it may have made no difference on these few nights. */
 export function sayUnmoved(game: Game, life: Life, all: readonly Word[]): string {
   const others = life.habits.filter((x) => x.on && x.id < SLATE).flatMap((x) => x.dos);
   const none = all.filter(({ p, key }) => !others.some((d) => d.p === p && (game.pastimes.get(p)?.deeds[d.key]?.about ?? []).includes(key)));
-  return none.length === 0 ? '' : `No other habit changes ${listed(none.map((x) => sayWord(game, 'senses', x, life) ?? 'that')).replace(/ and ([^ ]+(?: [^ ]+)*)$/, ' or $1')}.`;
+  return none.length === 0 ? '' : `No other habit changes ${listed(none.map((x) => sayThing(game, x, life))).replace(/ and ([^ ]+(?: [^ ]+)*)$/, ' or $1')}.`;
 }
 /** The same over the cards of one habit, about what stands on those, in one line. */
 export function sayAsWell(game: Game, life: Life, it: Habit | undefined, tried: readonly Pick<Tried, 'watched'>[], habits: readonly Habit[]): string {
@@ -49,6 +51,6 @@ export function sayOthers(game: Game, life: Life, some: readonly Other[]): strin
   const [first] = some;
   if (!first) return '';
   const those = some.filter((x) => x.what.key === first.what.key && x.what.p === first.what.p);
-  return `${capital(sayWord(game, 'senses', first.what, life) ?? 'that')}: ${listed(those.slice(0, NAMED).map(({ x, n }) => `“${nameIn(game, life, x)}” (${n} a night)`))}${those.length > NAMED ? ` and ${those.length - NAMED} more` : ''} ${those.length > 1 ? 'change' : 'changes'} that as well.`;
+  return `${capital(sayThing(game, first.what, life))}: ${listed(those.slice(0, NAMED).map(({ x, n }) => `“${nameIn(game, life, x)}” (${n} a night)`))}${those.length > NAMED ? ` and ${those.length - NAMED} more` : ''} ${those.length > 1 ? 'change' : 'changes'} that as well.`;
 }
 const NAMED = 2;

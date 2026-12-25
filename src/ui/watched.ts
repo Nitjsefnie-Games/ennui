@@ -93,10 +93,10 @@ export function goesBy(game: Pick<Game, 'pastimes'>, habits: readonly Habit[]): 
   return [...new Map(all.map(({ p, key }) => [`${p}.${key}`, { p, key }])).values()];
 }
 
-/** Which plain fields of a state a sense reads: one that sets a timer anew changes what it goes by, although that says “running” before and after. */
+/** Which plain fields and lists of a state a sense reads: one that sets a timer anew changes what it goes by, although that says “running” before and after. */
 function fieldsOf(read: (s: unknown) => unknown, s: unknown): string[] {
   const seen = new Set<string>();
-  read(new Proxy(s as object, { get(of, key) { const v = Reflect.get(of, key) as unknown; if (typeof key === 'string' && typeof v !== 'object') seen.add(key); return v; } }));
+  read(new Proxy(s as object, { get(of, key) { const v = Reflect.get(of, key) as unknown; if (typeof key === 'string' && (typeof v !== 'object' || Array.isArray(v))) seen.add(key); return v; } }));
   return [...seen];
 }
 

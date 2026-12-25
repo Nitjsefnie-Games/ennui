@@ -22,9 +22,9 @@ import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import { aboutOf, goodOf, inTheWay, isAskedStill, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
-import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
+import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
 import { nameOfTry, sayNearer, sayTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
-import { capital, listed, nameIn, sayWord, sentencesOf } from './words.ts';
+import { capital, listed, nameIn, sentencesOf } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
 
@@ -778,7 +778,7 @@ export class Nights {
     const shared = h('div', {});
     const share = (tried: readonly Tried[]) => {
       const { some, none } = othersOn(tried, life.habits, drafts.map(placeOf));
-      const row = ({ x, what, n }: (typeof some)[number]) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(placeOf(x))!.name}. Changes ${sayWord(game, 'senses', what, life)}, ${times(n)} a night`)), without(x));
+      const row = ({ x, what, n }: (typeof some)[number]) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(placeOf(x))!.name}. Changes ${sayThing(game, what, life)}, ${times(n)} a night`)), without(x));
       shared.replaceChildren(...(some.length > 0 ? [h('h3', {}, 'Who else changes what these go by'), ...some.slice(0, FEW).map(row), some.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${some.length - FEW} more`), ...some.slice(FEW).map(row)) : ''] : []), h('p', { class: 'note' }, sayUnmoved(game, life, none)));
     };
     const answer = (say: string, key: string, then: () => void) => h('button', { class: key === 'take' && 'main', onclick: () => { deed(key); then(); } }, say);

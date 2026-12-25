@@ -178,14 +178,18 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   const firstDeal = list.filter((p) => !p.later).map((p) => p.id);
   /** Rooms that nobody has to find. */
   const always = rooms.filter((x) => x.always).map((x) => x.id);
+  /** What is asked about whatever nobody has done anything about, by its place and its name there. */
+  const [lastResort] = rooms.flatMap((x) => Object.entries(x.signals).flatMap(([key, { otherwise }]) => (otherwise ? [{ p: x.id, key }] : [])));
   /** Whatever can be open in a life. */
   const placesOf = (life: Life) => [...life.deal, ...life.twists, ...rooms.map((x) => x.id)];
 
   /** `ahead` is a life that is only looked at: nobody asks what else could be done in it. */
   function run(life: Life, witness?: Witness, ahead = false) {
-    /** What has been signalled and not answered yet: so many of these. What is over is written over, since there are a hundred thousand in a month. */
-    const queue: { what: Signalled; subject: string }[] = [];
+    /** What has been signalled and not answered yet, and whether that came of what somebody did who waits for all that nobody else sees to: so many of these. What is over is written over, since there are a hundred thousand in a month. */
+    const queue: { what: Signalled; subject: string; ofRest: boolean }[] = [];
     let queued = 0;
+    /** Whoever sees to all that nobody else does is at it. What comes of that at once is nothing that they are asked about, or they would be after themselves all night. */
+    let resting = false;
     /** The pastimes in which something has just happened, as many as that. */
     const touched: Home[] = [];
     let marked = 0;
@@ -314,7 +318,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (over) {
             over.what = what;
             over.subject = about;
-          } else queue.push({ what, subject: about });
+            over.ofRest = resting;
+          } else queue.push({ what, subject: about, ofRest: resting });
           queued += 1;
         },
         ...(no < 0 && { mind: mindOf(id) }),
@@ -791,10 +796,35 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       return did;
     }
 
+    /** Who sees to that, once it has been asked. */
+    let others: Signalled | undefined;
+    /** Whether whoever sees to all that nobody else does has done anything about this. */
+    function byRest(about: string): boolean {
+      const { p, key } = lastResort!;
+      if (!others) {
+        const home = homeOf(p);
+        if (!home) return false;
+        others = { p, key, name: `${p}.${key}`, home, met: false, quiet: true, waiting: [], of: undefined, among: 0 };
+      }
+      let any = false;
+      for (const h of waitingFor(others)) {
+        if (!h.on) continue;
+        doing.subject = about;
+        resting = true;
+        const did = answer(h);
+        resting = false;
+        any ||= did.length > 0;
+        for (const { home } of meaning(h).dos) touch(home);
+        if (did.length > 0 && leaves({ dos: did })) break;
+      }
+      doing.subject = '';
+      return any;
+    }
+
     /** Lets the habits answer everything that has happened, in order. */
     function settle() {
       for (let at = 0; at < queued; at++) {
-        const { what, subject: about } = queue[at]!;
+        const { what, subject: about, ofRest } = queue[at]!;
         const { p, key, name, home } = what;
         touch(what.home);
         if (!what.met) first('signal', name);
@@ -829,7 +859,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (answers) continue;
         let seen = false;
         for (const x of rules.unanswered) if (x.ask(mine(x.home), what, about, x.ctx) === true) seen = true;
-        if (seen || what.quiet) continue;
+        if (seen || what.quiet || (!ofRest && lastResort && byRest(about))) continue;
         const { unanswered } = mineStory();
         unanswered[name] = (unanswered[name] ?? 0) + 1;
       }

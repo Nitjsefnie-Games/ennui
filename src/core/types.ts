@@ -25,6 +25,8 @@ export interface SignalSpec<S = unknown> {
   now?(s: S): string | undefined;
   /** Nothing is wrong when nobody does anything about it, and the Chronicle does not bring it up. */
   quiet?: true;
+  /** It never comes by itself, and nothing signals it: whoever waits for it is asked, about the same, whenever something that is not quiet has come and no habit did anything about it. There is one at the most. */
+  otherwise?: true;
   /**
    * The tales of this pastime that tell how it went with that, by their keys: whoever has a habit wait for it wants to know of these before anything else. They are counted together,
    * by what a lot of the first is called (`many`), which has to be true of the others as well. Without them nothing is said of how it went: how often the signal came is no answer.
@@ -39,6 +41,8 @@ export interface SenseSpec<S> {
   say: string;
   /** What it measures, and whose doing counts, in a sentence or two, for whoever has only its name before them: where the name does not say so by itself, or counts in something of its own. It says what is so, and never what to do about it. */
   means?: string;
+  /** What it goes by, in a word, where `say` is about something else: “who is on the list”. It is for whoever asks who changes that. */
+  thing?: string;
   /** As in `SignalSpec`. */
   now?(s: S): string | undefined;
   read(s: S, ctx: Ctx): Value;
