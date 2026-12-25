@@ -354,10 +354,11 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         for (const [key, deed] of Object.entries(spec.deeds)) {
           if (deed.handOnly || !deed.touches) continue;
           const ways = (deed.slots ?? []).reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, true).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
-          for (const args of ways) for (const { what, say } of deed.touches(s, args, ctx)) {
+          for (const args of ways) for (const { what, say, breaks } of deed.touches(s, args, ctx)) {
             expect(what, `${key} ${JSON.stringify(args)}`).toMatch(/^[^@]+$/);
             expect(say, `${key} ${JSON.stringify(args)}`).toMatch(/^[a-z].*[^.]$/);
             expect(say, `${key} ${JSON.stringify(args)}`).not.toMatch(/undefined|@/);
+            for (const x of breaks ? [breaks.say, breaks.ever] : []) expect(x, `${key} ${JSON.stringify(args)}`).toMatch(/^(?!.*(?:undefined|@))[a-z].*[^.]$/);
           }
         }
       }
