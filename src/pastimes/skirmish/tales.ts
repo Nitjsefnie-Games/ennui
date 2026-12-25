@@ -28,6 +28,9 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   'join-3': { say: [(d) => `${d.who} would like to help. ${d.who} ${d.trait}. You will be the judge of that.`] },
   'join-4': { say: [(d) => `Now ${d.who}, who ${d.trait}. Nobody asked. Nobody ever does.`] },
   'join-5': { say: [(d) => `${d.who} makes five. ${d.who} ${d.trait}, and there is nobody left to look after the soup.`] },
+  // Whoever has guests from a supper standing with them gets this far.
+  'join-6': { say: [(d) => `${d.who} as well, who ${d.trait}. That is six of you round one candle. Those at the back have asked what it looks like.`] },
+  'join-7': { say: [(d) => `${d.who}, who ${d.trait}, makes seven. If any more come up here, there will be nobody left down there to be woken by all this.`] },
   goat: { say: [() => 'The goat has come up too. It has put itself in the line. There is no order you can give it that it would call an order.'] },
   offer: { say: [(d) => `${d.who} would like to stand as well, and ${d.trait}. There is no room. Somebody would have to go home.`] },
   stays: { say: [() => 'One of them has not gone home. It stands by the wall, very straight, and hopes to be taken for one of yours. You can give it a hat, or tell it that you are enough. Not both.'] },
