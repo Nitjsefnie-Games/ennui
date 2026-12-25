@@ -258,7 +258,7 @@ test('a day with a name says what that day has changed, and is over with it', ()
     s.people.forEach((p, i) => Object.assign(p, { at: still ? 'field' : ['field', 'wood'][i % 2], wish: still ? 'field' : 'hill', knows: still ? 0 : i, hate: 0, love: 0, hurt: 0, ill: 0, sulks: false, held: 0, till: s.day + 40, born: s.day - 20 }));
     const [a, b] = s.people.filter((p) => p.trait !== 'goat') as [Person, Person];
     if (!still) [a.hate, b.hate] = [b.id, a.id];
-    s.calendar.days = [{ who: 'Isolde', trait, on: (s.day + 1) % 24, n: 0 }];
+    s.calendar.days = [{ who: 'Isolde', trait, on: (s.day + 1) % 24, n: 2, seen: 1 }];
     life = passes(life);
     const t = life.lately.findLast((x) => x.kind === `day-${trait}`)!;
     expect(sayTale(t, game.pastimes), trait).toMatch(still ? idle : busy);

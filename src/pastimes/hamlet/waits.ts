@@ -1,5 +1,6 @@
 import type { Ctx, Waiting } from '../../core/types.ts';
 import { asked } from './bucket.ts';
+import { unseen } from './named.ts';
 import { DAY, hamlet, HASTE, patient, putBy, SLOW, starves, type Hamlet } from './rules.ts';
 
 /** What the odd days are called by whoever is asked to decide about them. `who` is the one it is about. */
@@ -23,5 +24,7 @@ export function waits(s: Hamlet, ctx: Ctx): Waiting[] {
   // Nobody is told of a word that they cannot keep yet, before it is nearly too late.
   const of = s.word.given && s.word.till > s.day ? s.dead.find((d) => d.id === s.word.who) : undefined;
   const owed = of && (ctx.ennui >= putBy(s) || s.word.till - s.day <= HASTE);
-  return [...[asks() ?? []].flat(), ...(owed ? [{ key: `owed ${of.id}`, say: `${of.name} has your word`, want: 'word', ...until(s.word.till) }] : [])];
+  // They would like to be looked at, and would wait for that for as long as it takes.
+  const day = unseen(s);
+  return [...[asks() ?? []].flat(), ...(day ? [{ key: `day ${day.on}`, say: `${day.who}’s day waits for you` }] : []), ...(owed ? [{ key: `owed ${of.id}`, say: `${of.name} has your word`, want: 'word', ...until(s.word.till) }] : [])];
 }

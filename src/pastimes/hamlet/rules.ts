@@ -127,6 +127,8 @@ export interface Dead {
   hate?: number;
   /** The last day on which they were told about. */
   told?: number;
+  /** The last day on which somebody asked about them. */
+  asked?: number;
   /** What they knew, of somebody who had your word. */
   knows?: number;
   /** The day on which they died. */
@@ -727,6 +729,9 @@ const STONES = 6;
 /** And where they are washed. */
 const WASHED = 9;
 const REMEMBERED = 3;
+/** Whom somebody has asked about has a stone of their own for a year, so that whoever waits for a winter finds them there. It is no more than two of them, the last ones. */
+const ASKED = 2;
+const awaited = (s: Hamlet) => s.dead.filter((d) => d.asked !== undefined && d.told === undefined && s.day - d.asked < YEAR).sort((a, b) => b.asked! - a.asked!).slice(0, ASKED);
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
 /** From so many days on they call it a long life. */
 const LONG = 26;
@@ -778,8 +783,9 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const promised = p.id === s.word.who && s.word.given;
   s.dead.unshift({ id: p.id, name: p.name, day: s.day, at: p.at, trait: p.trait, days: lived(s, p), ...(age(s, p) > lived(s, p) && { waited: age(s, p) - lived(s, p) }), love: p.love, hate: p.hate, ...(p.after && { after: p.after }), ...(promised && { knows: p.knows }) });
   if (promised) s.word.till = s.day + YEAR;
-  const kept = remembered(s);
-  while (s.dead.length > (s.bucket.at === 'hill' ? WASHED : STONES)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
+  const waits = awaited(s);
+  const kept = [...remembered(s), ...waits];
+  while (s.dead.length > Math.min(WASHED, (s.bucket.at === 'hill' ? WASHED : STONES) + waits.length)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
   today(s).died.push({ who: p.name, at: how === 'strayed' ? 'into the dark' : how === 'taken' ? '' : diedAt(s, p) });
   for (const other of s.people) {
     if (other.love === p.id) other.love = 0;
@@ -2537,7 +2543,7 @@ function evening(s: Hamlet, ctx: Ctx) {
     if (x.id !== asks.who && news(x, d) && listens(s, x)) p = x;
   }
   if (!p) return;
-  [asks.who, asks.of, asks.day] = [p.id, d.id, s.day];
+  [asks.who, asks.of, asks.day, d.asked] = [p.id, d.id, s.day, s.day];
   if (!asks.ever) {
     asks.ever = true;
     ctx.first('rule', 'evenings');
