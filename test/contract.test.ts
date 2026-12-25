@@ -143,6 +143,11 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
           expect(what).toMatch(/^[^@]+$/);
           expect(still('nothing that anybody ever took')).toBe(false);
           if (when !== undefined) expect(Object.keys(spec.signals)).toContain(when);
+          for (const { key, args, say: does, guess, done } of fares.eases?.(life.pastimes[spec.id]!.s, what, game.look(life, spec.id)) ?? []) {
+            expect(game.step(life, { do: 'deed', p: spec.id, key, args }), does).not.toBe(life);
+            expect(does).toMatch(/^[a-z].*[^.]$/);
+            for (const said of [guess, done]) expect(said).toMatch(/^[A-Z].*\.$/);
+          }
         }
       }
     }
