@@ -162,7 +162,9 @@ const TRIED = [
 /** What came of looking for the other light, up to now. */
 function tried(s: Hamlet): string {
   const out = s.people.filter((p) => p.at === 'edge').map((p) => p.name);
-  return `${TRIED[s.way]!}${out.length > 0 ? ` ${some(out)} ${out.length === 1 ? 'has' : 'have'} gone to look.` : s.way === 0 ? ' Nobody has gone to look.' : ''}`;
+  const tells = /^(way-|road$)/.test(s.waits) && s.people.find((p) => p.id === s.holder);
+  const been = Object.keys(s.told).some((kind) => kind === 'met' || kind.startsWith('way-'));
+  return `${TRIED[s.way]!}${out.length > 0 ? ` ${some(out)} ${out.length === 1 ? 'has' : 'have'} gone to look.` : tells ? ` ${tells.name} has been out there, and has something to show you.` : s.way === 0 && !been ? ' Nobody has gone to look.' : ''}`;
 }
 /** Who can deal with it: one of them, several, nobody, and nobody yet, where somebody is there who would come up with it. Their own card says what they are like, and this must not say that nobody is. */
 const HAS = [

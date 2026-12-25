@@ -394,6 +394,11 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `${d.who} has been out into the dark and back, and reports that it is still there.`,
     (d) => `${d.who} got as far as everybody gets, and was going to scratch their name there. There was no room.`,
   ] },
+  'way-later': { many: 'walks that are to be told another time', say: [
+    (d) => `${d.who} is back from the dark, and has been further than anybody has told of. ${d.who} does not tell of it either: something else waits to be shown first.`,
+    (d) => `${d.who} has seen something out there, and will not say what. One thing at a time, says ${d.who}, and whoever goes next may have it.`,
+    (d) => `${d.who} came back out of the dark quite full of something, looked round, saw that it was not the moment, and went to wash.`,
+  ] },
   'way-idle': { many: 'evenings at the post', say: [
     (d) => `${d.who} sat by the post for some days. Nobody came. It is a good post, they say.`,
     (d) => `${d.who} sat by the post until it was embarrassing for both of them.`,

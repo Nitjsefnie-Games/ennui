@@ -4,10 +4,10 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, WALK, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { goes } from '../src/pastimes/hamlet/bucket.ts';
 import { whose } from '../src/pastimes/hamlet/whose.ts';
-import { hamletView } from '../src/pastimes/hamlet/view.ts';
+import { hamletView, purpose } from '../src/pastimes/hamlet/view.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -521,7 +521,7 @@ test('in a small village whoever goes to the Edge comes back with somebody', () 
   expect(village(after).people.find((p) => p.id === a.id)!.at).toBe('field');
 });
 
-test('whoever has got further than anybody waits at the Edge, alive, until there is somebody to tell', () => {
+test('whoever has got further than anybody is home again, alive, and keeps it until there is somebody to tell', () => {
   const life = settled();
   const s = plain(life);
   // Nothing else that is new is due before they are back.
@@ -530,8 +530,66 @@ test('whoever has got further than anybody waits at the Edge, alive, until there
   const out = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } });
   const back = pass(out, 60_000);
   expect(village(back)).toMatchObject({ way: 0, waits: 'way-1', holder: a.id });
-  expect(village(back).people.find((p) => p.id === a.id)!.at).toBe('edge');
-  expect(village(game.step(back, { do: 'deed', p: 'hamlet', key: 'see' })).way).toBe(1);
+  expect(village(back).people.find((p) => p.id === a.id)!.at).not.toBe('edge');
+  // The Edge says who has been there, and does not say that nobody has.
+  expect(purpose(life, 'edge')).toContain('Nobody has gone to look.');
+  expect(purpose(back, 'edge')).toContain(`${a.name} has been out there, and has something to show you.`);
+  const seen = game.step(back, { do: 'deed', p: 'hamlet', key: 'see' });
+  expect(village(seen).way).toBe(1);
+  expect(village(seen).yours.map((x) => [x.kind, x.errand])).toContainEqual(['way-1', true]);
+});
+
+test('whoever is at the Edge comes home, whatever waits to be seen and whoever has it', () => {
+  for (const waits of ['letters', 'way-1', 'flood']) for (const post of [false, true]) {
+    const life = settled();
+    const s = plain(life);
+    const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+    Object.assign(s, { waits, holder: waits === 'flood' ? 0 : a.id, ...(post && { way: POST, left: 4 }) });
+    for (const p of [a, b]) Object.assign(p, { at: 'edge', left: 'wood', since: s.day - (p === a ? 9 : 2) });
+    // Nobody is there to see anything, and has not been for a while.
+    const now = village(pass({ ...life, here: life.now - 600 }, 60));
+    expect(now.people.filter((p) => p.at === 'edge'), `${waits} ${post}`).toEqual([]);
+    expect(now).toMatchObject({ waits, holder: s.holder, way: s.way });
+    if (s.holder) expect(now.people.some((p) => p.id === a.id)).toBe(true);
+  }
+});
+
+test('those who set out after somebody who has something to tell are not brought home by its being told', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  Object.assign(s, { waits: 'way-1', holder: a.id });
+  Object.assign(b, { at: 'edge', left: 'wood', since: s.day - 1 });
+  const seen = village(game.step(life, { do: 'deed', p: 'hamlet', key: 'see' }));
+  expect(seen).toMatchObject({ way: 1, waits: '' });
+  expect(seen.people.find((p) => p.id === b.id)!.at).toBe('edge');
+});
+
+test('over a night nobody is out for longer than two walks, though something waits to be shown and habits go on sending', () => {
+  let life = settled();
+  const s = plain(life);
+  const [a] = s.people as [Hamlet['people'][number]];
+  Object.assign(s, { waits: 'letters', holder: a.id });
+  for (const p of s.people) p.trait = 'counts';
+  Object.assign(life, { habits: [], ennui: 1e4 });
+  for (const key of ['frost', 'snow', 'thaw']) life = game.step(life, { do: 'write', habit: { name: key, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@oldest', to: 'edge' } }] } });
+  life = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } });
+  let sent = 0;
+  for (let night = 0; night < 3; night++) {
+    for (let i = 0; i < 240; i++) {
+      life = pass(life, 120);
+      const now = village(life);
+      const out = now.people.filter((p) => p.at === 'edge');
+      sent += Number(out.length > 0);
+      for (const p of out) expect(now.day - p.since, `${p.name} on day ${now.day}`).toBeLessThanOrEqual(2 * WALK);
+    }
+    expect(village(life).waits).not.toBe('');
+    const { holder } = village(life);
+    if (holder) expect(village(life).people.some((p) => p.id === holder)).toBe(true);
+    // In the morning it can still be seen, and the next evening goes as the last one did.
+    life = watch(game.step(life, { do: 'deed', p: 'hamlet', key: 'see' }), 20);
+  }
+  expect(sent).toBeGreaterThan(40);
 });
 
 test('no habit sends anybody after somebody who has gone to the Edge', () => {
