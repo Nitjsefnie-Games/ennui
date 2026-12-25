@@ -142,7 +142,7 @@ export function sayProven(name: string, { by, how, all, was, without, once }: Pr
   if (by && how) return `${DONE[how](name, often(without))}, and not ${was}.`;
   if (by) return `${by.c ? `That comes of ${name}` : `${name} did that`}: ${often(without)} without it, and not ${was}.`;
   if (once) return `That night there would have been ${without === 0 ? 'none' : without}, and not ${was}, without ${name}. On other nights that is not so.`;
-  return without > was && isDoing(without, was) ? `${times(without).replace(/^./, (x) => x.toUpperCase())}, and not ${was}, without ${name}.` : `Much the same without ${name}.`;
+  return without > was && isDoing(without, was) ? `That night it would have been ${times(without)}, and not ${was}, without ${name}.` : `Much the same without ${name}.`;
 }
 /** Of one night, for whoever has read in the morning what a habit did in it, and goes from there to what most nights say of the same: how much there was with it and without it, and whether that was only that night. Nothing of one that has been written anew since. */
 export function sayThatNight(game: Pick<Game, 'pastimes'>, session: Asked, { id, made }: Pick<Habit, 'id' | 'made'>): string {

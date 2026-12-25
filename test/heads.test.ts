@@ -145,9 +145,9 @@ test('an answer says its number first, and whether the thing itself would have h
   const worth = { odds: { better: 1 as const, by: 90, changes: [] }, gains: [], minded: [], idle: false };
   const say = (more: Partial<Answer>, vain = false) => sayAnswer(game, life, h, { worth, word: 'rest', by: 52, was: 28, then: 28, ...more }, vain);
   expect(say({})).toBe('Better by about 5 most nights without it.');
-  expect(say({ then: 0 })).toBe('Better by about 5 most nights without it, and none of this.');
-  expect(say({ then: 15 })).toBe('Better by about 5 most nights without it, and this 15 times, not 28.');
-  expect(say({ then: 30 })).toBe('Better by about 5 most nights without it, but this 30 times, not 28.');
+  expect(say({ then: 0 })).toBe('Better by about 5 most nights without it, and last night none of this.');
+  expect(say({ then: 15 })).toBe('Better by about 5 most nights without it, and last night this 15 times, not 28.');
+  expect(say({ then: 30 })).toBe('Better by about 5 most nights without it, but last night this 30 times, not 28.');
   // What is done for a wish says what it costs, where that is worth a word.
   const people = { of: { p: 'hamlet', key: 'x' }, part: 'people', was: 9, now: 11, differs: true, steady: true, never: false, way: 1 as const, by: 2 };
   expect(say({ wish: people, costs: 150 })).toBe('On most nights 2 more people, without it, but all in all worse by 15.');
@@ -155,6 +155,9 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
   expect(say({ word: 'leave' })).toBe('Keep it as it is: most nights are better with “Cup a hand round it”, by about 9. Nothing that came to mind helps against this.');
   expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('Leave it as it is. “The one it is about” would have done something, and most nights are no better for it.');
+  // What the page of habits would have rest is not said to be best left as it is.
+  expect(say({ word: 'leave', own: { word: 'rest', by: 52 } })).toBe('Nothing that the page tried helps against this. All the same most nights are better without “Cup a hand round it”, by about 5: let it rest.');
+  expect(say({ word: 'leave', own: { word: 'change', gains: people } })).toBe('Nothing that the page tried helps against this. All the same on most nights 2 more people with something else on “Cup a hand round it”: the page of habits says with what.');
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('It can rest, or be rewritten. Nothing that came to mind helps against this.');
 });
 
