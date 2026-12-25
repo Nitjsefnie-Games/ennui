@@ -5,8 +5,9 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Odds } from '../src/core/odds.ts';
-import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
+import type { Ctx, Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -204,6 +205,19 @@ test('a habit says why it did no good: in the words of what happened, or by what
   const other = new Reasons(game);
   live(alone, alone.habits, other);
   expect(other.mostly(alone.habits[0]!.id, 1)).toBe('It could not be done, because it was burning already.');
+});
+
+test('what was missing when a habit could not do its work is named, with what would have done in its place', () => {
+  const sends = (args: Record<string, string>): HabitDraft => ({ name: 'x', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args }] });
+  const life = structuredClone(add({ ...evening, habits: [] }, sends({ who: '@it', to: 'watch' }), sends({ who: 'p999', to: 'field' })));
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  s.open = ['field', 'wood'];
+  const p = Object.assign(s.people.find((x) => x.trait !== 'goat')!, { born: s.day - 9, at: 'field', wish: 'wood', hurt: 0, ill: 0, held: 0 });
+  const [far, gone] = life.habits as [Habit, Habit];
+  const why = new Reasons(game);
+  for (const h of [far, gone]) why.stuck(h, 1, false, s, Object.create(game.look(life, 'hamlet'), { habit: { value: h.id }, subject: { value: `p${p.id}` } }) as Ctx);
+  expect(why.mostly(far.id, 1)).toBe('“At the Watch” would not do just then, because there was no Watch yet. “Where they want to be” would have.');
+  expect(why.mostly(gone.id, 1)).toMatch(/because they were not there any more\./);
 });
 
 test('a card that goes on about something that is gone says so, and one that cannot work is not sold without a word', () => {
