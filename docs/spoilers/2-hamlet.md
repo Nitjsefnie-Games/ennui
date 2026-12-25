@@ -161,6 +161,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   - After that they fall out over a ladder.
 - **A day as one of them** (`coat.ts`, `among.ts`). A coat that is nobody's hangs on the hook by the doors, far too large for any of them, with one sleeve singed: from day 14 of the story on for whoever has twenty ennui, which is about minute ten, and from day 30 for anybody. It is the first large thing to save for.
   - *Whoever puts it on* pays 36, and 8 more each time up to 60, and is one of them for a day, on which time stands still. They stand beside three, one after the other, and hear what nobody says to a hand: what each thinks of whoever moves them about, going by what the hand or a habit has done with them, and then what each has on their mind. The goat knows who it is, and so does the one who comes back.
+  - *Nobody says what anybody has said there on that day or on the last one* (`whispers.ts`). Of each kind it is what was heard longest ago, and it is written down with the day. Whoever has nothing left to say of themselves says only what they think of the hand.
   - *In the evening they can say one thing,* and that depends on whom they have stood beside. It does something at once, and from then on everybody says it to each other and lives by it, until somebody comes in the coat and says another:
 
     | said | to | at once | from then on |

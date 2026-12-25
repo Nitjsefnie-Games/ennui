@@ -4,6 +4,7 @@ import { asked, matters, setBy } from './bucket.ts';
 import { setAside } from './named.ts';
 import { age, crafts, elsewhere, find, FINDINGS, grown, midway, NUMBER, PLACE_SAY, putBy, type Craft, type Hamlet, type Person } from './rules.ts';
 import { ALONE, has, tell, when } from './tongue.ts';
+import { chooses, type Odd } from './whispers.ts';
 
 /**
  * A coat that is nobody's hangs by the doors. Whoever pays for it and puts it on is one of them for a day: stands beside three of them, hears what nobody says to a hand, and can say one thing in the evening that a
@@ -23,10 +24,13 @@ export interface Coat {
   says?: Saying;
   /** Those who have made it up for good, by twos. */
   peace: (readonly [number, number])[];
+  /** On which day in it each of the things that they say was last heard. */
+  heard?: Record<string, number>;
 }
 export type Saying = 'mend' | 'teach' | 'stay' | 'hand';
 export type Told = 'goat' | 'soul' | 'small' | 'cross' | 'sulks' | 'wish' | 'knows' | 'temper';
-export interface Beside { who: number; told: Told; of?: number; what?: Craft }
+/** Which of the things that one can say so was said: about the hand, whether it was something that only they could say, and about themselves. Not to be known of a day in the coat from an older save. */
+export interface Beside { who: number; told: Told; of?: number; what?: Craft; about?: number; mine?: number | 'last'; odd?: Odd }
 
 /** What it takes, how much more each time, and at most. */
 export const FIRST = 36;
@@ -84,6 +88,11 @@ function confides(s: Hamlet, p: Person): Beside {
   if (p.at !== '' && p.wish !== p.at && p.wish !== 'edge' && s.open.includes(p.wish) && (!what || (s.coat!.n + s.coat!.beside.length) % 2 === 0)) return { who, told: 'wish' };
   return what ? { who, told: 'knows', what } : { who, told: 'temper' };
 }
+/** What only this one can say of the hand, by the hour. */
+function onlyThey(s: Hamlet, p: Person): Odd | undefined {
+  const hour = s.coat!.beside.length;
+  return hour === 0 ? (p.kept && p.at !== '' ? 'hand' : undefined) : hour === 1 ? (p.by !== 0 ? 'rule' : undefined) : p.paid ? 'paid' : s.bucket.whose === 'yours' ? 'bucket' : undefined;
+}
 export const knowers = (s: Hamlet, craft: Craft): number => { const { bit } = FINDINGS.find((f) => f.craft === craft)!; return s.people.reduce((n, p) => n + Number((p.knows & bit) !== 0), 0); };
 
 /** Something that can be said in the evening, and what will come of it. */
@@ -134,7 +143,9 @@ export const coatDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     can: (s, { who }) => isOn(s) && !isSpent(s) && amid(s).some((p) => `p${p.id}` === who && !s.coat!.beside.some((x) => x.who === p.id)),
     act(s, { who }, ctx) {
       s.hand = s.coat!.when = ctx.now;
-      s.coat!.beside.push(confides(s, s.people.find((p) => `p${p.id}` === who)!));
+      const p = s.people.find((x) => `p${x.id}` === who)!;
+      const says = confides(s, p);
+      s.coat!.beside.push({ ...says, ...chooses(s.coat!, says.told, p.trait, onlyThey(s, p), !!says.what && knowers(s, says.what) === 1) });
       return true;
     },
   },
