@@ -404,7 +404,8 @@ test('where the four nights still do and tonight has become another matter, it i
   const frames: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
   const good = as(everybody.with(3, candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })));
-  const life = evening(good);
+  // An evening on which that is so of some of the eight: on others it is all or none.
+  const life = withChances(evening(good), 1);
   const page = pageOf({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, slate: { drafts: [good[3]!], struck: [903], lent: true } } } } });
   const page_ = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
   const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); };
