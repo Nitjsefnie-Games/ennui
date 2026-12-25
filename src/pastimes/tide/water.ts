@@ -52,36 +52,43 @@ export function flow(l: Land, i: number, j: number): number {
 /** Water runs down, by the same sum as `flow`, written out because it is done millions of times in a month. From the sea upwards, so that a river finds its way one cell at a time and the tide does not. */
 export function run(l: Land, sea: number): void {
   const { ground, water, door } = l;
-  for (let i = N - 1; i >= 0; i--) {
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x;
     const gi = ground[i]!;
     let wi = water[i]!;
     const was = wi;
-    if (i % W !== W - 1) {
+    if (x !== W - 1) {
       const wj = water[i + 1]!;
-      if (wi !== 0 || wj !== 0) {
-        const drop = gi + wi - ground[i + 1]! - wj;
-        const w = drop > 0 ? wi : wj;
-        if (w !== 0) {
-          let q = ((drop > 0 ? drop : -drop) * (w < DEEP ? w : DEEP)) >> 8;
-          if (q > w) q = w;
-          if (drop < 0) q = -q;
-          wi -= q;
-          water[i + 1] = wj + q;
+      const drop = gi + wi - ground[i + 1]! - wj;
+      if (drop > 0) {
+        if (wi !== 0) {
+          const q = (drop * (wi < DEEP ? wi : DEEP)) >> 8;
+          const m = q < wi ? q : wi;
+          wi -= m;
+          water[i + 1] = wj + m;
         }
+      } else if (wj !== 0) {
+        const q = ((0 - drop) * (wj < DEEP ? wj : DEEP)) >> 8;
+        const m = q < wj ? q : wj;
+        wi += m;
+        water[i + 1] = wj - m;
       }
     }
-    if (i < SEA) {
+    if (y < H - 1) {
       const wj = water[i + W]!;
-      if (wi !== 0 || wj !== 0) {
-        const drop = gi + wi - ground[i + W]! - wj;
-        const w = drop > 0 ? wi : wj;
-        if (w !== 0 && (drop > 0 || i !== door)) {
-          let q = ((drop > 0 ? drop : -drop) * (w < DEEP ? w : DEEP)) >> 8;
-          if (q > w) q = w;
-          if (drop < 0) q = -q;
-          wi -= q;
-          water[i + W] = wj + q;
+      const drop = gi + wi - ground[i + W]! - wj;
+      if (drop > 0) {
+        if (wi !== 0) {
+          const q = (drop * (wi < DEEP ? wi : DEEP)) >> 8;
+          const m = q < wi ? q : wi;
+          wi -= m;
+          water[i + W] = wj + m;
         }
+      } else if (wj !== 0 && i !== door) {
+        const q = ((0 - drop) * (wj < DEEP ? wj : DEEP)) >> 8;
+        const m = q < wj ? q : wj;
+        wi += m;
+        water[i + W] = wj - m;
       }
     }
     if (wi !== was) water[i] = wi;
@@ -110,7 +117,8 @@ export function carve(l: Land, kept = -1): void {
           if (q > 1) {
             m = (q * q * (fall < 96 ? fall : 96)) >> (reeds[drop > 0 ? i : j] === 0 ? 9 : 12);
             if (m > 12) m = 12;
-            if (drop < 0) m = -m;
+            // Not `-m`: of nothing that is a zero that the engine keeps as a fraction, and the sums after it as well.
+            if (drop < 0) m = 0 - m;
             lean -= 2 * m;
           }
         }

@@ -9,7 +9,7 @@ import { floods, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, use
 import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
 import { carried, LETTERS, type Post } from '../src/pastimes/tide/post.ts';
-import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
+import { base, carve, flow, N, run, SEA, W, type Land } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -71,6 +71,23 @@ test('what is in the bucket goes into the sea in one go, and as much comes out o
 
 describe('water', () => {
   const flat = (): Land => ({ ground: Array<number>(N).fill(200), water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: -1, stone: -1 });
+
+  test('runs as much from one cell to the next as is said of it', () => {
+    const l = flat();
+    for (let i = 0; i < N; i++) [l.ground[i], l.water[i]] = [(i * 7919) % 700, i % 5 === 0 ? 0 : (i * 104_729) % 300];
+    l.door = 8 * W + 5;
+    const same: Land = { ...l, water: [...l.water] };
+    for (let k = 0; k < 6; k++) {
+      run(l, 150);
+      for (let i = N - 1; i >= 0; i--) for (const j of [...(i % W < W - 1 ? [i + 1] : []), ...(i < SEA ? [i + W] : [])]) {
+        const q = flow(same, i, j);
+        same.water[i]! -= q;
+        same.water[j]! += q;
+      }
+      for (let i = SEA; i < N; i++) same.water[i] = Math.max(0, 150 - same.ground[i]!);
+      expect(l.water).toEqual(same.water);
+    }
+  });
 
   test('goes through a door towards the sea and not back', () => {
     const wall = (door: number, sea: number, wet = 11) => {
