@@ -11,6 +11,7 @@ import { isVain, judgeWords, sayAtOnce, sayWarmer, warmer } from '../src/ui/ahea
 import { blank } from '../src/ui/habits.ts';
 import { liveOthers, nightAhead, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
+import { sayFirst } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { soonOf } from '../src/ui/soon.ts';
 import { tellsOf } from '../src/ui/tells.ts';
@@ -67,13 +68,20 @@ test('each wording is told to be warmer or colder than the one before it, and th
   expect([warmer(game, session, eve, field, wood), warmer(game, session, eve, wood, field)]).toEqual([1, -1]);
   expect(sayWarmer(game, session.life, field.draft, wood.draft, 1)).toBe('Warmer. At the Wood, and not at the Field.');
   expect(sayWarmer(game, session.life, field.draft, wood.draft, 0)).toBe('Neither warmer nor colder than before.');
+  // Where nights do not agree on two numbers, whoever has read them is not told that they are the same.
+  const days = (was: number, now: number) => ({ of: on('grown'), shows: ['undone'], was, now, differs: false, steady: false, never: false });
+  const say = (way: 0 | 1, x: ReturnType<typeof days>) => sayWarmer(game, session.life, field.draft, wood.draft, way, x);
+  expect([say(0, days(21, 27)), say(0, days(87, 88))]).toEqual(['27 a night like this, and 21 before. That may be chance.', 'Neither warmer nor colder than before.']);
+  expect(say(1, days(21, 27))).toBe('Warmer, all in all. At the Wood, and not at the Field.');
+  expect([sayFirst(game, session.life, days(29, 26)), sayFirst(game, session.life, days(29, 30))])
+    .toEqual(['Days on which work was left undone: 26 a night with it, and 29 without it. That may be chance.', 'Days on which work was left undone: 30 a night, with it or without it.']);
 });
 
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
 const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
 
 test('what comes of a habit of which most nights come to the same is told in the words of its place, what it was written for before all else', () => {
-  expect(told(write(on('grown'), [], does('cradle', { who: '@knows' })))).toMatch(/^Days on which work was left undone: \d+ a night, with it or without it\. Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same without it\./);
+  expect(told(write(on('grown'), [], does('cradle', { who: '@knows' })))).toMatch(/^Days on which work was left undone: \d+ a night(, with it or without it| with it, and \d+ without it\. That may be chance)\. Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same without it\./);
   // Somebody has two that take turns: one of them has something to do only because of the other.
   session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
   expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and nothing without it\. All in all/);

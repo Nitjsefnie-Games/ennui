@@ -11,7 +11,7 @@ import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { asks, leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, knownOdds, moveOn, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
-import { countedBy, helps, isCounted, isOfDays, listOf, nameSubject, sayPurpose, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
+import { countedBy, helps, isApart, isCounted, isOfDays, listOf, nameSubject, sayPurpose, subjectsOf, timesOf, type Counted, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { inFrames, OPENED } from './frames.ts';
@@ -162,10 +162,11 @@ export function warmer(game: Game, session: Session, eve: Life, was: Tried, now:
   const odds = knownOdds(seconds, a, b);
   return (purpose && helps(game, purpose)) || (odds ? asTold(session.life, odds).better : 0);
 }
-/** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. */
-export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1): string {
-  if (way === 0) return 'Neither warmer nor colder than before.';
-  return `${way > 0 ? 'Warmer' : 'Colder'}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.`;
+/** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. `x` is what the second is written for, with it and with the first: where nights do not agree on two numbers that are apart, those are told, and nobody who has read them is told that they are the same. Where only the rest of the night says which way it goes, that is said. */
+export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1, x?: Purpose): string {
+  const unsure = !!x && isCounted(x) && !x.differs && isApart(x);
+  if (way === 0) return unsure ? `${capital(listOf(x, [[x.now, 'like this'], [x.was, 'before']]))}. That may be chance.` : 'Neither warmer nor colder than before.';
+  return `${way > 0 ? 'Warmer' : 'Colder'}${unsure ? ', all in all' : ''}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.`;
 }
 
 /** What else there is to be had of a wording of which little comes: another one that has been tried, or nothing to be said of it. */
@@ -257,7 +258,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     const goes = (was: Tried) => (isSame(was, now) ? 0 : warmer(game, session, eve, was, now));
     const isBest = goes(best) > 0;
     tried = { eve, last: now, best: isBest ? now : best };
-    warmth.replaceChildren(...(isSame(last, now) ? [] : [h('span', {}, quoted(sayWarmer(game, life, last.draft, it, goes(last))))]),
+    warmth.replaceChildren(...(isSame(last, now) ? [] : [h('span', {}, quoted(sayWarmer(game, life, last.draft, it, goes(last), purposeSoFar(game, nightAhead(session), { life: eve, habits: last.habits }, { life: eve, habits }, it))))]),
       ...(!isBest && goes(best) < 0 && put ? [h('button', { class: 'who-did', onclick: () => put(best.draft) }, 'Back to the warmest')] : []));
   }
   /** What stands here is asked again by itself once it is another evening. */
