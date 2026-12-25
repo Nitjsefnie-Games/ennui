@@ -191,6 +191,11 @@
 [data-pastime='hamlet'] .answers:has(> :nth-child(4)) button { flex-basis: 40%; }
 [data-pastime='hamlet'] .answers b { display: block; font-weight: normal; font-size: 0.95rem; }
 [data-pastime='hamlet'] .answers small { display: block; margin-top: 1px; color: var(--dim); font-size: 0.78rem; font-style: italic; line-height: 1.14; }
+/* What anybody could guess about each is behind this, and folds up again. */
+#game[data-pastime='hamlet'] .comes { position: relative; flex: none; align-self: center; min-height: 26px; margin: 0; padding: 0 0.8em; border: 0; background: none; color: var(--dim); font-size: 0.82rem; font-style: italic; line-height: 26px; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+#game[data-pastime='hamlet'] .comes[hidden] { display: none; }
+[data-pastime='hamlet'] .comes::after { content: '' / ''; position: absolute; inset: -4px -30px -2px; }
+[data-pastime='hamlet'] .answers small:empty { display: none; }
 [data-pastime='hamlet'] .answers [aria-pressed='true'] { color: var(--light); box-shadow: inset 0 0 0 1px var(--light); }
 [data-pastime='hamlet'] .answers [aria-pressed='true'] b { font-weight: bold; }
 /* They stand up there with what they are about, and not among everything else that there is to do. */
@@ -246,7 +251,9 @@
 
 /* The night on which they tell about the bucket: one side here, one side there, and the bucket in the light between them. */
 [data-pastime='hamlet'] .nights { flex: none; display: flex; justify-content: center; gap: 8px; padding: 0 8px; }
-[data-pastime='hamlet'] .nights:not(:has(> :not([hidden]))) { display: none; }
+[data-pastime='hamlet'] .nights:is([hidden], :not(:has(> :not([hidden])))) { display: none; }
+/* One of them at a time, where there is little room. */
+[data-pastime='hamlet'].folded:not([data-one='way']) .nights, [data-pastime='hamlet'].folded :not(.whole) > .nights > .situp:not(.first) { display: none; }
 [data-pastime='hamlet'] .pail svg { animation: none; transform: scale(0.9); }
 [data-pastime='hamlet'] .matter { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 4px; padding: 0 12px calc(4px + env(safe-area-inset-bottom)); overflow: hidden auto; }
 [data-pastime='hamlet'] .matter[hidden] { display: none; }
@@ -335,7 +342,7 @@
   [data-pastime='hamlet'] .answers button:only-child { padding-inline: 3px; }
   [data-pastime='hamlet'] .answers button:only-child small { font-size: 0.68rem; }
   /* Whoever is asked something is asked for nothing else meanwhile. */
-  [data-pastime='hamlet'] :is(.answers:not([hidden]) + .nights, .reads .nights) { display: none; }
+  [data-pastime='hamlet']:not(.folded) .answers:not([hidden]) ~ .nights { padding-block: 0 2px; }
   [data-pastime='hamlet'] .situp { position: relative; min-height: 32px; margin: 0; font-size: 0.84rem; }
   [data-pastime='hamlet'] .situp::after { content: ''; position: absolute; inset: -2px 0 -7px; }
   [data-pastime='hamlet'] .evening { gap: 0; }

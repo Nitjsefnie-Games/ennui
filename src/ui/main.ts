@@ -546,6 +546,7 @@ function leadTo(p: string, want: string) {
   const it = pages[p]!.decides?.(asNamed(game, session.life)).find((x) => x.want === want);
   if (it) return decide(p, it);
   // Where it lies behind something else that is opened first.
+  fold.opens();
   let on: HTMLElement | undefined;
   for (let i = 0; i < 2; i++) {
     const next = [...stage.querySelectorAll<HTMLElement>(`[data-want~="${want}"]`)].findLast((x) => x !== on && x.checkVisibility());
@@ -2412,7 +2413,7 @@ function frame(ms: number) {
     refresh();
   }
   // The story of an absence is told before anything that is on offer, and what is folded up is told of when it is back.
-  if (!sheet.open && session.away === 0 && !fold.is) offers.tell();
+  if (!sheet.open && session.away === 0 && fold.shows) offers.tell();
   requestAnimationFrame(frame);
 }
 if (session.trouble) open('Something is wrong with your past', h('p', {}, `${session.trouble} It has been set aside untouched, and this is a new life.`));

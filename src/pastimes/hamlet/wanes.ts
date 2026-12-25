@@ -136,7 +136,7 @@ export function sends(s: Hamlet, light: number, ennui = 0): Remedy[] {
     // There is room for three.
     ...helps(s, light).slice(0, two ? 1 : 2).map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
       guess: to === 'edge' ? `It takes ${spelt(WALK)} days, and nobody can be called back. ${kinOut(s) ? 'Whoever comes along comes hungry.' : comesBack(s)}`
-        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}` }))].slice(0, 3);
+        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}`, ...(to === 'edge' && { cost: `${big(WALK)} days, and nobody can be called back.` }) }))].slice(0, 3);
 }
 
 /** Said of whoever has just been sent somewhere. */

@@ -93,6 +93,8 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
   expect(village(watch(life, 30)).day).toBe(s.day + 30);
 });
 
+/** What it takes, what is lost by it or how long that lasts. */
+const LOSES = /ennui|good part of|give half|None of them would sleep|in bed with it|Nothing to eat|It takes grain|would be cross|look up for a while|Nobody would|as can be spared|each time the grain/;
 test('under every answer stands what could be guessed about it, all answers to a question together and before everything else', () => {
   const { life } = snowed();
   const s = village(life);
@@ -106,8 +108,10 @@ test('under every answer stands what could be guessed about it, all answers to a
     const these = pairs.filter((key) => key.startsWith(`${odd}-`));
     expect(all.slice(0, these.length).map((x) => x.key).sort()).toEqual(these.sort());
     expect(new Set(all.map((x) => x.guess)).size).toBe(all.length);
-    for (const { key, args, guess } of all) {
+    for (const { key, args, guess, cost } of all) {
       expect(guess, key).toMatch(/^[A-Z].{20,}\.$/);
+      // A phone has room for that alone.
+      if (LOSES.test(guess)) expect(cost, key).toMatch(LOSES);
       expect(game.step(life, { do: 'deed', p: 'hamlet', key, args }), key).not.toBe(life);
     }
   }

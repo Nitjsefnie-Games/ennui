@@ -114,8 +114,8 @@ export function ways(s: Hamlet, a: Person, b: Person, light: number, ennui: numb
   const [n, go] = [sitting(s), mover(s, a, b)];
   const all: Remedy[] = [
     { key: 'candle', args: { who: `p${a.id}`, with: `p${b.id}` }, say: `hold the candle for ${a.name} and ${b.name} (${n} ennui${ennui < n ? `, and you have ${ennui}` : ''})`, guess: `You would be the third one, all evening. They go home together tonight. ${childAt(s, light)}` },
-    ...(go ? [{ key: 'put', args: { who: `p${go[0].id}`, to: `@by-p${go[1].id}` }, say: `put ${go[0].name} beside ${go[1].name}`, guess: `It costs nothing, and takes them ${spelt(NEAR)} days. ${go[0].at === '' ? '' : `${go[0].name} leaves ${PLACE_SAY[go[0].at]} for it.`}`.trim() }] : []),
-    ...((a.hate !== 0 || b.hate !== 0) && hamlet.deeds.feast!.can(s, {}, {} as Ctx) ? [{ key: 'feast', args: {}, say: 'call a feast', guess: 'It takes 20 sacks, and ends every grudge. The rest is up to them.' }] : []),
+    ...(go ? [{ key: 'put', args: { who: `p${go[0].id}`, to: `@by-p${go[1].id}` }, say: `put ${go[0].name} beside ${go[1].name}`, guess: `It costs nothing, and takes them ${spelt(NEAR)} days. ${go[0].at === '' ? '' : `${go[0].name} leaves ${PLACE_SAY[go[0].at]} for it.`}`.trim(), cost: `${spelt(NEAR).replace(/^./, (x) => x.toUpperCase())} days.${go[0].at === '' ? '' : ` ${go[0].name} leaves ${PLACE_SAY[go[0].at]} for it.`}` }] : []),
+    ...((a.hate !== 0 || b.hate !== 0) && hamlet.deeds.feast!.can(s, {}, {} as Ctx) ? [{ key: 'feast', args: {}, say: 'call a feast', guess: 'It takes 20 sacks, and ends every grudge. The rest is up to them.', cost: '20 sacks.' }] : []),
   ];
   const else_ = all.length < 2 ? others(s, a, b) : undefined;
   return else_ ? [...all, { key: 'two', args: { who: `p${else_[0].id}`, with: `p${else_[1].id}` }, say: `look at ${else_[0].name} and ${else_[1].name}`, guess: 'Those two could be put beside each other, and it would cost nothing.' }] : all;
