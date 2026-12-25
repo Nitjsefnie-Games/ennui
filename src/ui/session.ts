@@ -2,7 +2,7 @@ import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts'
 import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said, type Told } from '../core/evening.ts';
 import { read, write, type Begun, type Beside, type Ended, type Judged, type Kept, type Lacked, type Save, type Sheet, type Went, type Wish } from '../core/save.ts';
-import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
+import type { DoCard, Habit, Input, Keepsake, Lack, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { canPromise, promisedBy, type Vow } from './inname.ts';
 import { rightOf } from '../twists/right.ts';
 import { asNow, isBare } from '../twists/tasks.ts';
@@ -23,6 +23,12 @@ const LONGEST = 60 * 86_400;
 
 /** Of so many absences it is remembered how each place went: the night before is still among them after a few short breaks. */
 const WENT = 6;
+/** All that a place lacks, in a sentence for each of them (`say`) and one by one. */
+export interface Lacks {
+  p: string;
+  say: string;
+  all: readonly Lack[];
+}
 /** After so long somebody is told once more of what a place still lacks. */
 const DAYS = 3 * 86_400;
 /** More often than anything is said. */
@@ -506,12 +512,12 @@ export class Session {
     return cured;
   }
   /** What places lack that somebody who comes back now is told of: what is new, or worse than it was, or has gone on for days. */
-  lacks(): { p: string; say: string }[] {
+  lacks(): Lacks[] {
     const { now, pastimes } = this.life;
     const was = this.#lacked;
     const all = Object.entries(pastimes).flatMap(([p, { s }]) => {
       const lacks = this.#game.pastimes.get(p)?.fares?.lacks?.(s) ?? [];
-      return lacks.length > 0 ? [{ p, keys: lacks.map((x) => x.key), say: lacks.map((x) => x.say).join(' ') }] : [];
+      return lacks.length > 0 ? [{ p, keys: lacks.map((x) => x.key), say: lacks.map((x) => x.say).join(' '), all: lacks }] : [];
     });
     const told = all.filter(({ p, keys }) => !was[p] || now - was[p].at >= DAYS || keys.some((x) => !was[p]!.keys.includes(x)));
     // What it does not lack any more is news when it does again.

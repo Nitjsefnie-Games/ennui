@@ -159,6 +159,10 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
   did(p: string, what: string): ReadonlyMap<number, Did> | undefined {
     return this.#things.get(`${p} ${what}`);
   }
+  /** What one of them did oftenest to anything there. */
+  mostAt(id: number, p: string): Did | undefined {
+    return [...this.#things].flatMap(([key, all]) => (key.startsWith(`${p} `) && all.get(id)) || []).sort((a, b) => b.n - a.n)[0];
+  }
   /** What each would have done to it, but for what a hand had decided. */
   yielded(p: string, what: string): ReadonlyMap<number, { at: Tick; say: string }> | undefined {
     return this.#yielded.get(`${p} ${what}`);

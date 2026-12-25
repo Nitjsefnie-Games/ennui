@@ -427,6 +427,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .late-door.two > summary > .cut { overflow-wrap: anywhere; line-height: 1.35; }
 .late-door.two:not(.whole) > summary > .cut { white-space: normal; height: 2.7em; }
 .late-door.two:is(.more, .three):not(.whole) > summary > .cut { height: 4.05em; }
+.late-door.two.four:not(.whole) > summary > .cut { height: 5.4em; }
 .late-door.opens > summary { cursor: pointer; }
 .late-door.opens > summary::after { content: '+'; flex: none; margin-left: 0.6em; color: var(--dim); }
 .late-door.opens[open] > summary::after { content: '−'; }

@@ -1,7 +1,7 @@
 import { changed, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { isLeave } from '../core/habits.ts';
-import type { Habit, Life, Story, Tale } from '../core/types.ts';
+import type { Habit, Lack, Life, Story, Tale } from '../core/types.ts';
 import { askedIn, before, happenedIn, toldBefore, type Line, type Row } from '../twists/telling.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { points } from './again.ts';
@@ -40,6 +40,8 @@ export interface Outcome {
   less?: true;
   /** The kinds of tale that are told by it. */
   kinds: readonly string[];
+  /** It is what its place lacks at this moment, and that is missing here, by its name on the page. */
+  lack?: string;
 }
 export interface Foremost {
   /** What went most wrong first. */
@@ -211,6 +213,28 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     .map((t) => ({ t, told: Number([worst[0]?.p, best[0]?.p, ...but.map((x) => x.p)].includes(t.p)) })).sort((a, b) => a.told - b.told || b.t.w - a.t.w || b.t.at - a.t.at).map(({ t }) => t);
   const sentences = others.filter((t, i) => others.findIndex((x) => x.p === t.p) === i).slice(0, SENTENCES);
   return { worst, best, lost, sentences };
+}
+
+/** What is told of a trouble that a habit can wait for, by its names: what the occasion shows, or what goes by its name. */
+export const toldBy = ({ pastimes }: Pick<Game, 'pastimes'>, p: string, key: string): string[] => { const { signals, tales } = pastimes.get(p)!; return (signals[key]?.shows ?? [key]).filter((x) => tales[x]?.bad && tales[x].many).map((x) => `${p}.${x}`); };
+/** The occasions at which a habit can do something about it, as `toldBy` has them. */
+export const occasionsOf = (game: Pick<Game, 'pastimes'>, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>): string[] => Object.keys(game.pastimes.get(p)!.signals).filter((key) => toldBy(game, p, key).some((x) => kinds.includes(x)));
+
+/**
+ * What a place lacks at this moment, as what went most wrong: how often there was none of it that night, and the first of `worst` that tells of just that, if any does. Whoever read that there is no wood, and right under it whose doing something else was, took the one for the cause of the other. Nothing where the night has
+ * no word for it: then they are two things.
+ */
+export function ofLack(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'life' | 'night'>, worst: readonly Outcome[], p: string, all: readonly Lack[]): Outcome | undefined {
+  const night = session.night()!;
+  const last = lastLike(session.life, night);
+  for (const { what, when } of all) {
+    const kinds = when === undefined ? [] : toldBy(game, p, when).filter((x) => (night.counts[x] ?? 0) > 0);
+    const [first] = kinds;
+    if (!first) continue;
+    const told = worst.find((x) => x.vain === undefined && x.kinds.some((y) => kinds.includes(y)));
+    return told ? { ...told, lack: what } : { p, say: `${capital(game.pastimes.get(p)!.tales[first.slice(p.length + 1)]!.many!)}: ${night.counts[first]}${last ? `, and ${plural(last.counts[first] ?? 0)} the night before` : ''}.`, kinds, with: [], lack: what };
+  }
+  return undefined;
 }
 
 /** Of so many of what is there for good (`news`) and what somebody would tell a friend (`sentences`) as have room in front. Where somebody has waited for the player that is one: something that is so for the first time in this life goes before all that can happen on any night, the weightiest of it first. */
