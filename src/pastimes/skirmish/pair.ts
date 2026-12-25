@@ -47,6 +47,13 @@ export function askable(s: Skirmish): [Banner, Banner][] {
   return since.flatMap((a, i) => since.slice(i + 1).map((b): [Banner, Banner] => [a.banner, b.banner])).filter(([a, b]) => !has(s, keepOf(a, b)));
 }
 
+/** How many there will be once each two of those who still come have left what they can leave. */
+export function inAll(s: Skirmish): number {
+  const all = foes(s).filter((c) => isBand(c.banner));
+  const yet = all.flatMap((a, i) => all.slice(i + 1).filter((b) => !has(s, keepOf(a.banner, b.banner))));
+  return yet.length + s.people.filter((p) => isKeep(p.trait)).length;
+}
+
 /** Changes that are tried so that two are a question who would be none. */
 const CHANGES = 40;
 /**

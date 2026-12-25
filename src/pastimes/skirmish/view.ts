@@ -9,7 +9,7 @@ import { listeners, telling } from './bore.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Keep, type Order, type Post, type Turn } from './fight.ts';
 import { didKept, isKeep, KEEP_NAME, KEEP_RULE, keptOn, pairKey } from './keeps.ts';
-import { askable } from './pair.ts';
+import { askable, inAll } from './pair.ts';
 import { against, ahead, arranged, BUSY, cards, clanOf, lastOf, midway, nightArg, onceMore, recalled, sayNight, seatsOf, SKETCH, tellAgain, unread, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { asked, unless, would } from './reckon.ts';
 import { comesTrue, granted, sayWish, wishOf } from './wishes.ts';
@@ -161,7 +161,7 @@ export const skirmishView: View = {
     if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
     if (s.supper.hints > 0 && s.supper.friend === '' && !isDone(life, 'skirmish')) return 'One of them has counted your chairs.';
     if (s.wishes) return `Yours would like something: ${granted(s)} of ${s.wishes.all.length} have it so far.`;
-    if (isDone(life, 'skirmish')) return s.wished === undefined ? OVER : 'Nobody here waits for you. But yours would like something, if somebody asked them.';
+    if (isDone(life, 'skirmish')) return s.wished === null ? OVER : 'Nobody here waits for you. But yours would like something, if somebody asked them.';
     return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
 
@@ -200,6 +200,9 @@ export const skirmishView: View = {
     let atTable = laid(state(host.life()));
     /** Whether they have said already what they would like. */
     let heard = !!state(host.life()).wishes;
+    /** How many things have been left here by two bands, and the one that was looked at last. */
+    const left = (s: Skirmish): number[] => s.people.flatMap((p, i) => (isKeep(p.trait) ? [i] : []));
+    let found = left(state(host.life())).length;
     const dinner = table(host, () => { atTable = false; update(host.life()); });
     stage.append(dinner.el);
 
@@ -568,7 +571,13 @@ export const skirmishView: View = {
           h('button', { 'data-key': `w-${v}`, 'aria-pressed': String(cur[asking as 'do'] === v), onclick: () => (cur[asking as 'do'] === v ? ((asking = ''), drawCard()) : tell(`${asking}:${v}`)) }, say))) : '');
       const mine = parts;
       parts = [];
+      const it = 'seat' in chosen ? chosen.seat : -1;
+      if (isKeep(s.people[it]?.trait ?? '')) card.append(h('div', { class: 'have-left', role: 'group', 'aria-label': 'What has been left here' }, ...left(s).map((i) => h('button', { 'data-key': `left-${i}`, 'aria-label': `${s.people[i]!.name}${s.line[i]!.on ? ', on the cloth' : ''}`, 'aria-pressed': String(i === it), class: s.line[i]!.on ? 'is-out' : '', onclick: () => look(i) }, keepsake(s.people[i]!.trait as Keep, true)))));
       facing.hidden = !first(s) || !('seat' in chosen);
+      // The one that is looked at is whole, however many there are.
+      const row = card.querySelector<HTMLElement>('.have-left');
+      const at = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (row && at) row.scrollLeft = at.offsetLeft - row.offsetLeft - (row.clientWidth - at.offsetWidth) / 2;
       const f = scene.foes[scene.cause?.foe ?? 0];
       if (!facing.hidden && f) {
         const turn = turnOf(scene.seats.length + (scene.cause?.foe ?? 0));
@@ -604,6 +613,12 @@ export const skirmishView: View = {
       update(host.life());
     }
 
+    /** What has been left here, for whoever wants to put another one of them on the cloth. */
+    function look(seat: number) {
+      [chosen, asking, copying, t, running] = [{ seat }, '', false, 0, 0];
+      side.scrollTop = 0;
+      update(host.life());
+    }
     /** Every band is a question about how they stand now. */
     function drawFlags(s: Skirmish, life: Life) {
       // There is room for so many beside the cloth. What two bands ask of yours takes the place of the light over there, which asks nothing any more.
@@ -615,7 +630,9 @@ export const skirmishView: View = {
       const ends = new Map(all.map((c) => [c, wishes && s.plan && !c.past!.far ? { ...would(life, c.past!), holds: against(s, c.past!), by: '' as const } : would(life, c.past!)]));
       const next = ahead(s);
       const soon = next && !s.plan ? (next.result.held ? 'holds' : 'fails') : '';
-      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, ends.get(c)]), pinned, soon, s.phase, s.banner, s.plan, wishes && [granted(s), wishes.all.length], thought(s) && [laid(s), whole(s), Math.min(whole(s), last?.ennui ?? 0)]]);
+      const things = left(s);
+      const out = things.find((i) => s.line[i]!.on) ?? things.at(-1);
+      const say = JSON.stringify([all.map((c) => { const { who: _, ...end } = ends.get(c)!; return [c.banner, c.past!.id, end]; }), things, out, pinned, soon, s.phase, s.banner, s.plan, wishes && [granted(s), wishes.all.length], thought(s) && [laid(s), whole(s), Math.min(whole(s), last?.ennui ?? 0)]]);
       if (flags.dataset.say === say) return;
       flags.dataset.say = say;
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -633,7 +650,8 @@ export const skirmishView: View = {
           const end = c.past!.far ? `that visit would ${ok ? 'come to nothing' : 'go badly'}` : c.banner === 'match' ? `their last visit would ${ok ? 'come to nothing' : 'go badly'}. The next time they stand as you did, some other way round` : sure ? `they come the same way again, and that would ${ok ? 'come to nothing' : 'go badly'}` : `their last visit would ${ok ? 'come to nothing. They will have thought of something since' : 'go badly'}`;
           return by === 'unsure' ? flag(c.banner, 'unsure by-habit', `${capital(BANNER_SAY[c.banner])}: a habit of yours has its say first, and nobody can know yet how that visit would go`, emblem(c.banner))
             : flag(c.banner, `${ok ? `holds${sure || c.past!.far ? '' : ' so-far'}` : 'fails'}${by === 'habit' ? ' by-habit' : ''}`, `${capital(BANNER_SAY[c.banner])}: ${{ habit: 'the way your habits will have you stand', hand: 'the way you worked it out', '': 'as you stand now' }[by]}, ${end}`, emblem(c.banner));
-        }), ...(wishes ? [((n) => h('button', { class: `wishes ${n === wishes.all.length ? 'holds' : 'open'}`, 'data-key': 'flag-wishes', 'aria-label': `What yours would like: ${n} of ${wishes.all.length} have it. When all of them do, and nobody would get in, it is done`, onclick: fit }, cloud(), `${n}/${wishes.all.length}`))(granted(s))] : []), ...(thought(s) ? [h('button', { class: 'ask-in', 'data-key': 'flag-table', 'data-want': 'table', 'aria-label': `They could all be asked in, to sit down: ${Math.min(whole(s), last?.ennui ?? 0)} of ${whole(s)} ennui`, onclick: () => { atTable = true; update(host.life()); } }, svg('svg', { viewBox: '0 0 24 18', class: 'flag' }, svg('path', { d: 'M1 6h22M4 6v11M20 6v11M12 6V1M8 6V3M16 6V3', class: 'legs' })), laid(s) ? '' : `${Math.min(whole(s), last?.ennui ?? 0)}/${whole(s)}`)] : []));
+        }), ...(out === undefined ? [] : [h('button', { class: 'has-left', 'data-key': 'flag-left', 'aria-label': `What has been left here: ${things.length} of ${inAll(s)}`, onclick: () => look(out) }, keepsake(s.people[out]!.trait as Keep, true), `${things.length}/${inAll(s)}`)]),
+        ...(wishes ? [((n) => h('button', { class: `wishes ${n === wishes.all.length ? 'holds' : 'open'}`, 'data-key': 'flag-wishes', 'aria-label': `What yours would like: ${n} of ${wishes.all.length} have it. When all of them do, and nobody would get in, it is done`, onclick: fit }, cloud(), `${n}/${wishes.all.length}`))(granted(s))] : []), ...(thought(s) ? [h('button', { class: 'ask-in', 'data-key': 'flag-table', 'data-want': 'table', 'aria-label': `They could all be asked in, to sit down: ${Math.min(whole(s), last?.ennui ?? 0)} of ${whole(s)} ennui`, onclick: () => { atTable = true; update(host.life()); } }, svg('svg', { viewBox: '0 0 24 18', class: 'flag' }, svg('path', { d: 'M1 6h22M4 6v11M20 6v11M12 6V1M8 6V3M16 6V3', class: 'legs' })), laid(s) ? '' : `${Math.min(whole(s), last?.ennui ?? 0)}/${whole(s)}`)] : []));
       if (focus?.startsWith('flag-')) flags.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
     }
 
@@ -671,6 +689,10 @@ export const skirmishView: View = {
         if (!pinned && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
         else if (!pinned && !('seat' in chosen)) chosen = { seat: 0 };
       } else if (fresh && !pastOf(s) && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
+      // Whatever has just been left is what to look at.
+      const things = left(s);
+      if (things.length > found && !live(s)) chosen = { seat: things.at(-1)! };
+      if (!live(s)) found = things.length;
       t = Math.min(t, len);
       put(slide, 'max', String(Math.max(1, len)));
       stage.classList.toggle('edge', scene.turns.length === 0);
@@ -705,7 +727,7 @@ export const skirmishView: View = {
       // Until there is a second band, the other card is what to look at, and there is room for one of the two.
       const show = s.nights.length > 1 && !first(s);
       const draft = s.draft && s.draft.length === s.line.length && !standing(s.draft, s.line) && s.phase !== 'fight' ? s.draft : undefined;
-      const sitting = s.line.flatMap((p, i) => (p.on || (s.taken.goat && s.people[i]!.trait === 'goat') ? [] : [i]));
+      const sitting = s.line.flatMap((p, i) => (p.on || isKeep(s.people[i]!.trait) || (s.taken.goat && s.people[i]!.trait === 'goat') ? [] : [i]));
       nights.hidden = !show && !draft && !offer && sitting.length === 0;
       const say = JSON.stringify([show, s.nights.map((n) => n.id), s.line, offer, seat, sitting, draft, s.wishes?.all]);
       if (nights.dataset.say !== say) {
@@ -713,7 +735,7 @@ export const skirmishView: View = {
         const away = sitting.map((i) => {
           const w = wishOf(s, i);
           const el = h('button', { class: 'sits', 'data-wish': w ? (comesTrue(s.line, w) ? 'has' : 'wants') : '', 'aria-pressed': String('seat' in chosen && seat === i), onclick: () => { [chosen, asking, copying] = [{ seat: i }, '', false]; t = 0; update(host.life()); } });
-          el.append(figureOf(s, s.people[i]!.trait, i), cloud(), h('span', {}, isKeep(s.people[i]!.trait) ? s.people[i]!.name.replace(/^The /, '') : `${s.people[i]!.name}, by the wall`));
+          el.append(figureOf(s, s.people[i]!.trait, i), cloud(), h('span', {}, `${s.people[i]!.name}, by the wall`));
           return el;
         });
         nights.replaceChildren(...away, offer && h('button', { class: 'offer', onclick: () => { host.deed('relieve', { new: offer, who: `s${seat}` }); update(host.life()); } },

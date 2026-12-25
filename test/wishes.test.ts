@@ -48,7 +48,7 @@ const stood = (life: Life, way: readonly Spot[]): Life => {
 };
 const asked = (seed: number): Life => {
   let life = content(seed);
-  expect(of(life)).not.toHaveProperty('wished');
+  expect(of(life).wished).toBeNull();
   for (let i = 0; i < 10 && of(life).wished === null; i++) life = pass(life, 1);
   expect(of(life).wished).toBe(0);
   return deed(life, 'wishes');
@@ -74,7 +74,7 @@ test('once all of them have it and nobody gets in it is over, that is remembered
     const life = asked(seed);
     const done = stood(life, of(life).wishes!.way);
     const s = of(done);
-    expect(s).not.toHaveProperty('wishes');
+    expect(s.wishes).toBeNull();
     expect(s.wished).toBe(1);
     expect(s.held).toEqual(s.line);
     // Where whoever has a card of their own stands is no part of a night, and nor is what is told to somebody in bed.
@@ -85,7 +85,7 @@ test('once all of them have it and nobody gets in it is over, that is remembered
     const again = deed(done, 'wishes');
     expect(of(again).wishes!.all.length).toBeGreaterThan(1);
     // It can be left at that at any time.
-    expect(of(deed(again, 'enough'))).not.toHaveProperty('wishes');
+    expect(of(deed(again, 'enough')).wishes).toBeNull();
     expect(of(deed(again, 'enough')).wished).toBe(1);
   }
 });
@@ -96,9 +96,9 @@ test('it is over also where somebody who sleeps in, or a visit, is what makes th
   const seat = of(life).people.findIndex((p) => !willful(p));
   // All of it is so but for a visit that would get in: nobody has looked since that has changed.
   const there = but(life, (s) => { s.line = structuredClone(way); s.wished = 1; });
-  expect(of(there)).toHaveProperty('wishes');
+  expect(of(there).wishes).not.toBeNull();
   const rested = deed(there, 'rest', { who: `s${seat}` });
-  if (holds(of(rested))) expect(of(rested)).not.toHaveProperty('wishes');
+  if (holds(of(rested))) expect(of(rested).wishes).toBeNull();
   let later = there;
   for (let i = 0; i < 6 && of(later).wishes; i++) {
     const { raids } = of(later);

@@ -411,7 +411,7 @@ function free(line: readonly Spot[]): [number, number] {
 export const open = (line: readonly Spot[]): [number, number][] => [3, 4, 5].flatMap((y) => [2, 1, 3, 0, 4].map((x): [number, number] => [x, y]))
   .filter(([x, y]) => !(x === MIDDLE && y === DEEP - 1) && !line.some((p) => p.on && p.x === x && p.y === y));
 
-const TEMPERS = Object.keys(BENT_SAY).filter((t) => t !== 'goat' && t !== 'stranger' && !own(t));
+const tempers = (): string[] => Object.keys(BENT_SAY).filter((t) => t !== 'goat' && t !== 'stranger' && !own(t));
 /** Somebody of the hamlet who is not here yet, of the best temper there is. */
 function choose(s: Skirmish, ctx: Ctx, best: readonly string[]): Person {
   const taken = (name: string) => s.people.some((q) => q.name === name) || s.offer?.name === name;
@@ -421,7 +421,7 @@ function choose(s: Skirmish, ctx: Ctx, best: readonly string[]): Person {
   if (fresh.length > 0) folk = fresh;
   const wanted = best.map((t) => folk.find((p) => p.trait === t)).find(Boolean) ?? folk[ctx.roll(1, Math.max(1, folk.length))];
   const spare = NAMES.filter((n) => !taken(n));
-  return { ...(wanted ? { name: wanted.name, trait: wanted.trait } : { name: spare[ctx.roll(2, spare.length)]!, trait: best[0] ?? TEMPERS[ctx.roll(6, TEMPERS.length)]! }), rested: false };
+  return { ...(wanted ? { name: wanted.name, trait: wanted.trait } : { name: spare[ctx.roll(2, spare.length)]!, trait: best[0] ?? tempers()[ctx.roll(6, tempers().length)]! }), rested: false };
 }
 function join(s: Skirmish, who: Person) {
   s.people.push(who);
@@ -1187,8 +1187,8 @@ const again = (s: Skirmish) => {
 };
 /** Whether a hand has just been at it. What it did is not undone behind its back. */
 const busy = (s: Skirmish, ctx: Ctx) => ctx.habit !== 0 && ctx.now < s.hand + BUSY;
-/** The same for whatever has them stand otherwise, and also for as long as those are there for whom a hand has just worked it out. */
-const fixed = (s: Skirmish, ctx: Ctx) => busy(s, ctx) || (ctx.habit !== 0 && s.phase === 'edge' && !!worked(s, s.banner));
+/** The same for whatever has them stand otherwise, and also for as long as those are there for whom a hand has just worked it out, or who have asked the player something. */
+const fixed = (s: Skirmish, ctx: Ctx) => busy(s, ctx) || (ctx.habit !== 0 && (s.asks || (s.phase === 'edge' && !!worked(s, s.banner))));
 /** Nobody goes through an old visit any more. What was changed on the way is still not undone at once. */
 function close(s: Skirmish, ctx: Ctx) {
   if (s.plan) s.hand = Math.min(s.hand, ctx.now - BUSY / 2);
@@ -1256,7 +1256,8 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
 /** Whoever has never been told anything, and will not be. */
 export const willful = (p: Person): boolean => p.trait === 'goat' || own(p.trait);
 const BUSY_SAY = 'your own hand was still at it';
-const fixedSay = (s: Skirmish, ctx: Ctx) => (busy(s, ctx) ? BUSY_SAY : 'they stood as you had just worked it out for these');
+const ASKS_SAY = 'these had a question for you, and not for a habit';
+const fixedSay = (s: Skirmish, ctx: Ctx) => (busy(s, ctx) ? BUSY_SAY : s.asks ? ASKS_SAY : 'they stood as you had just worked it out for these');
 /** Why nobody can be told, or put anywhere. */
 const noOne = (s: Skirmish, who = ''): string => (who === '@fell' ? (again(s) ? 'nobody had fallen the last time' : 'there had been no fight yet') : who === '@idle' ? 'there had been no fight yet' : who === '@middle' ? 'nobody stood before the candle' : 'nobody had that place any more');
 const nameOf = (s: Skirmish, who = ''): string => midway(s.people[seatOf(s, who)]!.name);
@@ -1418,6 +1419,10 @@ export const skirmish: Pastime<Skirmish> = {
         // Of several who have been asked, the others come with the first.
         if (s.rush.length === 0) idles(s, !ctx.counts(RARE));
         arrive(s, ctx);
+      } else if (s.phase === 'edge' && s.asks) {
+        // Nobody has had an answer to it, so it is left to the habits.
+        [s.asks, s.until] = [false, ctx.now + READY];
+        ring(s, ctx);
       } else if (s.phase === 'edge') come(s, ctx);
       else after(s, ctx);
     }
@@ -1578,7 +1583,9 @@ export const skirmish: Pastime<Skirmish> = {
         return moved.length > 0 && other >= 0 ? [...moved, ...one(s, `s${other}`, `gave their place to ${nameOf(s, who)}`)] : moved;
       },
       act(s, args, ctx) {
-        const spot = s.line[seatOf(s, args.who ?? '')]!;
+        // Whoever is meant by what they did or where they stand is somebody else once they have been put elsewhere.
+        const seat = seatOf(s, args.who ?? '');
+        const spot = s.line[seat]!;
         if (ctx.habit !== 0) wear(s, `+place ${args.who} ${args.to}`);
         if (args.to === 'wall') {
           spot.on = false;
@@ -1591,7 +1598,7 @@ export const skirmish: Pastime<Skirmish> = {
         // Whoever stood there takes the place that is left.
         if (other) spot.on ? ([other.x, other.y] = [spot.x, spot.y]) : (other.on = false);
         [spot.x, spot.y, spot.on] = [x, y, true];
-        makeRoom(s.people, s.line, seatOf(s, args.who ?? ''));
+        makeRoom(s.people, s.line, seat);
         think(s, ctx);
         sound(s, ctx);
         return true;
@@ -1634,7 +1641,7 @@ export const skirmish: Pastime<Skirmish> = {
         if (s.phase !== 'edge') return true;
         // They can see that somebody has got ready, and do not wait to be asked.
         if (ctx.habit !== 0) {
-          if (!s.asks) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
+          [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
           const card = args.as ?? '';
           wear(s, card);
           clanOf(s, s.banner)!.card = card;
@@ -1655,7 +1662,7 @@ export const skirmish: Pastime<Skirmish> = {
         sound(s, ctx);
         if (ctx.first('rule', 'flip')) ctx.tell('flip', 8);
         if (s.phase !== 'edge') return true;
-        if (ctx.habit !== 0 && !s.asks) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
+        if (ctx.habit !== 0) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
         return trial(s).held !== isFar(s);
       },
     },
@@ -1666,7 +1673,7 @@ export const skirmish: Pastime<Skirmish> = {
     come: {
       say: 'let them come', answers: 'edge', light: true,
       can: (s, _, ctx) => s.phase === 'edge' && !busy(s, ctx) && !(s.asks && ctx.habit !== 0),
-      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.asks ? 'these had a question for you, and not for a habit' : s.phase === 'fight' ? 'they had come already' : 'nobody stood at the edge of the light'),
+      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.asks ? ASKS_SAY : s.phase === 'fight' ? 'they had come already' : 'nobody stood at the edge of the light'),
       act(s, _, ctx) {
         // Whoever else waits for them has a say first, or no habit after this one would ever be asked.
         if (ctx.habit !== 0) {

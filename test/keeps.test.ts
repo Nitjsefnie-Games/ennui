@@ -183,6 +183,7 @@ const does = (key: string, args: Args = {}) => ({ p: 'skirmish', key, args });
 test('what they ask waits for a hand, and no habit answers it before that has been there', () => {
   const life = but(both(), (_, l) => { l.habits = [habit(1, 'edge', [does('stand', { as: '@last' }), does('come')])]; });
   expect(of(life).asks).toBe(true);
+  expect(of(at(life, 60)).line).toEqual(of(life).line);
   expect(of(at(life, 240))).toMatchObject({ phase: 'edge', banner: 'both', asks: true });
   // Whoever turns to another page has not said that it is to wait for ever.
   const away = game.step(life, { do: 'pass', to: life.now + 700, here: true, at: 'elsewhere' });

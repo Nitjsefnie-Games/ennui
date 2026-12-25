@@ -332,7 +332,7 @@ test('whoever comes back is told how often they came, and how often they got in'
   const n = (x: unknown) => ({ never: 0, once: 1, twice: 2 })[String(x)] ?? Number.parseInt(String(x), 10);
   expect(n(d.all)).toBeGreaterThan(5);
   expect(n(d.held) + n(d.lost)).toBe(n(d.all));
-  expect(of(back)).not.toHaveProperty('lost');
+  expect(of(back).lost).toBe(0);
 });
 
 test('once it has folded they come every few hours, and nobody new among them', () => {
@@ -898,11 +898,11 @@ test('what a hand has worked out is not lost because somebody comes up to help',
 
 test('of a night without anybody it is the habits that tell, and a save that knows nothing of a hand goes on', () => {
   const start = its(LONG);
-  expect(of(start)).not.toHaveProperty('mine');
+  expect(of(start)).toMatchObject({ mine: null });
   const [banner] = bands().filter((b) => workOut(before(start, b), b));
   const life = workOut(before(start, banner!), banner!)!;
   const alone = pass(life, 7200, false);
-  expect(of(alone)).not.toHaveProperty('mine');
+  expect(of(alone)).toMatchObject({ mine: null });
   expect(of(alone).raids).toBeGreaterThan(of(life).raids);
 });
 
