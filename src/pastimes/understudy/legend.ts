@@ -22,7 +22,7 @@ const MARKS: readonly (readonly [on: On, drawn: string, say: string])[] = [
   ['strip', `<path d="M7 2h20v14H7z" fill="none" stroke="${INK.no}" stroke-width="3"/>`, 'What would show a card up.'],
   ['lines', `<path d="M2 4h30M2 14h30" stroke="rgb(42 28 54 / 0.3)"/><circle cx="21" cy="4" r="3" fill="${INK.paper}" stroke="${INK.wick}"/><circle cx="9" cy="14" r="2.4" fill="${INK.paper}" stroke="${INK.wick}"/>`, 'The same marks by number, small to large. The top row is the first picture, and each row below it another evening.'],
   ['lines', `<path d="M0 0h16v18H0z" fill="rgb(75 58 156 / 0.4)"/><path d="M15 0h3v18h-3z" fill="${INK.passer}"/>`, 'A curtain: the card says no to what is under it.'],
-  ['pale', `<path d="M0 0h34v18H0z" fill="rgb(219 227 207)" stroke="rgb(42 28 54 / 0.35)" stroke-dasharray="3 2"/><circle cx="17" cy="9" r="3" fill="none" stroke="rgb(42 28 54 / 0.35)"/>`, 'Grey: it does nothing tonight, or they know it.'],
+  ['pale', `<path d="M0 0h34v18H0z" fill="rgb(219 227 207)" stroke="rgb(42 28 54 / 0.35)" stroke-dasharray="3 2"/><circle cx="17" cy="9" r="3" fill="none" stroke="rgb(42 28 54 / 0.35)"/>`, 'Grey: it is of no use tonight, or they know it.'],
 ];
 export const legend = (on: readonly On[]): HTMLElement => h('dl', {}, ...MARKS.filter(([x]) => on.includes(x)).map(([, drawn, say]) => {
   const swatch = h('dt', { 'aria-hidden': 'true' });

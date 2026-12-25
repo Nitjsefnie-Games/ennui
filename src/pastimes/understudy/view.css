@@ -36,7 +36,6 @@
 
 .nextdoor:is([data-is^='pages'], [data-is='before']) .eve { max-height: 150px; }
 .nextdoor .noted { flex: none; display: flex; gap: 6px; justify-content: center; align-items: stretch; }
-/* The pages of others lie beside it, and the player's own wall for as long as there is something to be found on it. */
 /* What whoever watches is doing with their pencil: it is off the paper until it is on it. */
 /* Nothing below it moves for what it says. */
 .nextdoor .noted:has(.pencil:not([hidden])) { height: 56px; }
@@ -50,6 +49,7 @@
   .nextdoor .pencil[data-is='draws'] g { animation: scribbles 1.4s ease-in-out infinite; }
 }
 @keyframes scribbles { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(5px, -1px); } }
+/* The pages of others lie beside it, and the player's own wall for as long as there is something to be found on it. */
 .nextdoor .sheaf { flex: none; min-width: 58px; font-size: 0.82rem; line-height: 1.1; color: var(--theirs); box-shadow: 2px 2px 0 var(--bare), 3px 3px 0 var(--edge); }
 .nextdoor .sheaf small, .nextdoor .acts small { display: block; font-size: 0.7rem; font-weight: 400; }
 .nextdoor .sheaf.own { flex: 0 0 84px; padding: 0 4px; }

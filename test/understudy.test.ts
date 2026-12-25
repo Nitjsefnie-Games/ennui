@@ -16,7 +16,7 @@ import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
 import { backsOf, doorOf, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
-import { fooledWith } from '../src/pastimes/understudy/words.ts';
+import { fooledWith, sayGrey } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { forGood } from '../src/twists/telling.ts';
@@ -782,6 +782,13 @@ describe('whoever has sat there', () => {
       }
     }
     expect([...seen].sort()).toEqual(['draws', 'stops', 'writes']);
+  });
+
+  test('what is grey says why: for tonight, to put it out at all, or beside the other card, and that they may know it', () => {
+    expect(sayGrey('A ring.', { pale: 0, where: 'tonight', known: true })).toBe('A ring.');
+    expect(sayGrey('A ring.', { pale: 1, where: 'out', known: false })).toBe('A ring. What is grey does not put it out at all.');
+    expect(sayGrey('A ring.', { pale: 3, where: 'beside', known: true })).toBe('A ring. What is grey is of no use beside your other card, or they know it.');
+    expect(sayGrey('A ring.', { pale: READ.length, where: 'tonight', known: false })).toMatch(/^The lines are grey: .* no use tonight\. It could wait/);
   });
 
   test('a card that gave way is called by what it does, and whether it is the one that was changed', () => {
