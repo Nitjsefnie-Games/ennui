@@ -14,7 +14,7 @@ import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from '
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { borrowed, DAYS, lendDeeds, lendTales, repaid, thinksOfDays, type Loan } from './lend.ts';
-import { digging, fallowDeeds, fallows, fallowTales, lies, noFallow, type Fallow } from './fallow.ts';
+import { fallowDeeds, fallows, fallowTales, lies, noFallow, seenTo, type Fallow } from './fallow.ts';
 import { empty, isFewer, missed as missedAt, starved, table, wears } from './table.ts';
 import { lifeOf, lifeTales, seen, type Seen } from './lives.ts';
 import { cap, tales } from './tales.ts';
@@ -970,10 +970,12 @@ function thins(s: Hamlet, ctx: Ctx) {
   if (s.soil >= THIN || soilGoes(s).six >= 0 || lies(s)) return;
   if (s.short.soil) {
     // Whoever had no bread for it the first time is asked again, and whoever has done something about it is not.
-    if (s.day % 6 === 0 && digging(s) >= s.fallow.told) ctx.signal('thins');
+    if (s.day % 6 !== 0 || seenTo(s, ctx)) return;
+    s.fallow.told = s.day;
+    ctx.signal('thins');
     return;
   }
-  s.fallow.told = digging(s);
+  s.fallow.told = s.day;
   s.short.soil = true;
   ctx.first('sense', 'soil');
   const there = s.people.filter((p) => p.at === 'field' && able(s, p));

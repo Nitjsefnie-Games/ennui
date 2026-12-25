@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { helpsToLie, kept, lasts, lies, lingers, withRests } from './fallow.ts';
+import { helpsToLie, kept, lasts, lies, lingers, restLeft, withRests } from './fallow.ts';
 import { BARN, BREAD, custom, folk, goatAt, hands, isAble, isTold, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, wise, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
@@ -65,8 +65,10 @@ export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => (
 /** What comes first about a soil that goes, with how many bowls that would fill by next year: a day to itself whenever it begins to give less, or so many more hands, and there is enough of it all the same, with no more moved than it takes. */
 export function wayOut(s: Hamlet, light?: number): { to: 'rest' | 'field'; n: number; full: number } | undefined {
   const { full, mouths } = later(s, light);
+  // Whoever is sent there while it lies only sits down with the others.
+  if (lies(s)) return undefined;
   const rested = withRests(s, light);
-  if (helpsToLie(s, light) && rested > full) return { to: 'rest', n: 1, full: rested };
+  if (helpsToLie(s, light)) return rested > full ? { to: 'rest', n: 1, full: rested } : undefined;
   const more = s.people.filter((p) => p.at !== 'field' && isAble(s, p) && !rooted(p) && mayStand(s, p, 'field'));
   let [n, most] = [0, full];
   for (let i = 1; i <= more.length && most < mouths; i++) {
@@ -132,7 +134,7 @@ export function laid(s: Hamlet, light?: number, brief = false): [string, string]
   if (next < full) {
     const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
     const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
-    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out${kept(s) ? ' between its days off' : lies(s) || s.holy === 'field' ? '' : ', and there is never a day on which nobody digs'}.`,
+    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}${lies(s) ? ` again in ${restLeft(s)}` : ''}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out${kept(s) ? ' between its days off' : lies(s) || s.holy === 'field' ? '' : ', and there is never a day on which nobody digs'}.`,
       next < mouths ? sayWay(brief && !helpsToLie(s, light) ? undefined : wayOut(s, light)) : ''];
   }
   const first = bare ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`

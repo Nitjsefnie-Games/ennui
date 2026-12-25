@@ -23,7 +23,7 @@ export interface Fallow {
   bare: boolean;
   /** For how many days it was to lie the last time. */
   long: number;
-  /** How many dug when the habits were last told that the soil goes: as long as nobody has done anything about it they are told again. */
+  /** The day on which the habits were last told that the soil goes: as long as none of them has done anything about it they are told again. */
   told: number;
   /** Since which day the habit has said it in the words that it has now, when those were written, and how many days longer than it takes they sat the last time. */
   since: number;
@@ -45,36 +45,37 @@ export const lies = (s: Hamlet, day = s.day + 1): boolean => day < s.fallow.till
 /** Whether a habit sees to it, and the soil is not going to wear out. */
 export const kept = (s: Hamlet): boolean => s.fallow.by > 0;
 
-export const digging = (s: Hamlet): number => s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
+const digging = (s: Hamlet): number => s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
 /** Whether they could be told so today: there is something to be had by it, somebody to stop, and no snow to do it for them. */
 const could = (s: Hamlet): boolean => s.soil < BLACK && s.bucket.at !== 'field' && !lies(s) && digging(s) > 0 && season(s.day) !== 3 && season(s.day + 1) !== 3;
-const resting = (s: Hamlet): Hamlet => ({ ...s, fallow: { ...s.fallow, till: s.day + lasts(s.soil, s.day) + 1 } });
 /** How long it is to be: until it is black, or for a day, whatever it is like by then. */
 type Long = 'black' | 'day';
-const daysFor = (s: Hamlet, long: string | undefined, over = 0): number => (long === 'day' ? Math.min(1 + over, lasts(s.soil, s.day, over)) : lasts(s.soil, s.day, over));
 const LONG: Readonly<Record<Long, string>> = { black: 'until it is black', day: 'for a day' };
+const daysFor = (s: Hamlet, long: string | undefined, over = 0): number => (long === 'day' ? Math.min(1 + over, lasts(s.soil, s.day, over)) : lasts(s.soil, s.day, over));
+const resting = (s: Hamlet, how: Long): Hamlet => ({ ...s, fallow: { ...s.fallow, till: s.day + daysFor(s, how) + 1 } });
 /** What they would have brought in meanwhile, in sacks. */
 const harvest = (s: Hamlet, long?: string): number => Math.round((daysFor(s, long) * hands(s, s.day + 1).farmers * 40 * s.soil) / 100_000);
 /** Whether the page has it to be pressed: also where it is not what helps most, since that is for a hand to try. */
 export const offers = (s: Hamlet): boolean => could(s) && soilGoes(s).six < 0;
 /** What is against it today: somebody would go without over it, or it would cost more than it brings in over a year. */
-function against(s: Hamlet, light: number): 'bread' | 'late' | undefined {
-  const [as, so, till] = [ahead(s, light), ahead(resting(s), light), s.day + lasts(s.soil, s.day) + 1];
+function against(s: Hamlet, light: number, how: Long): 'bread' | 'late' | undefined {
+  const [as, so, till] = [ahead(s, light), ahead(resting(s, how), light), s.day + daysFor(s, how) + 1];
   // What there is in a month fills no bowl in these days.
   const soon = (all: readonly number[]) => all.filter((day) => day <= till).length;
   return so.bare.length > as.bare.length || soon(so.bare) > soon(as.bare) ? 'bread' : so.crop <= as.crop ? 'late' : undefined;
 }
-/** Whether it is what helps most today: the soil goes, and nothing is against it. */
-export const helpsToLie = (s: Hamlet, light = 700): boolean => s.soil < THIN && offers(s) && against(s, light) === undefined;
-/** How many bowls are filled if it has its day whenever it begins to give less. */
-export const withRests = (s: Hamlet, light?: number): number => later({ ...s, fallow: { ...s.fallow, by: 1 } }, light).full;
+/** How long is best where it is what helps most today: until it is black, or for a day where there is bread for no more than that. Nothing where the soil does not go, or there is something against both. */
+const advised = (s: Hamlet, light: number): Long | undefined => (s.soil >= THIN || !offers(s) ? undefined : (['black', 'day'] as const).slice(0, lasts(s.soil, s.day) > 1 ? 2 : 1).find((how) => against(s, light, how) === undefined));
+export const helpsToLie = (s: Hamlet, light = 700): boolean => advised(s, light) !== undefined;
+/** How many bowls are filled if it has its day whenever it begins to give less, by words that nobody has got used to. */
+export const withRests = (s: Hamlet, light?: number): number => later({ ...s, fallow: { ...s.fallow, by: 1, since: s.day } }, light).full;
 
 const sacks = (n: number): string => (n === 1 ? 'one sack' : `${n} sacks`);
 const inDays = (n: number): string => (n === 1 ? 'a day' : `${spelt(n)} days`);
 /** The one thing to press for it. */
-export function lieDown(s: Hamlet, light = 700, how: Long = 'black'): Remedy {
+export function lieDown(s: Hamlet, light = 700, how: Long = advised(s, light) ?? 'black'): Remedy {
   const [long, less, there] = [inDays(daysFor(s, how)), sacks(harvest(s, how)), Math.floor(s.grain / 10)];
-  const bare = against(s, light) === 'bread' ? ' Somebody would go without over it.' : '';
+  const bare = against(s, light, how) === 'bread' ? ' Somebody would go without over it.' : '';
   return { key: 'lie', args: { long: how }, say: `let the Field lie ${LONG[how]}`, guess: `Nobody digs for ${long}${how === 'day' ? ', and it is not black by then' : ''}. That is ${less} less, and there ${there === 1 ? 'is' : 'are'} ${there}.${bare}`, cost: `${long.replace(/^./, (x) => x.toUpperCase())}, and ${less} less.${bare}` };
 }
 /** Both of them, where it takes longer than a day: all at once, or a little now. */
@@ -105,8 +106,9 @@ export function sayField(s: Hamlet, light = 700): string {
   const run = `${worse}${s.fallow.run > 1 ? ` Somebody has been digging for ${spelt(s.fallow.run)} days running.` : ''}`;
   const none = holy ? 'a day with none besides the holy one' : 'a day with none';
   // Of the two it is one that comes first today, and where it is hands nobody is told that it is not.
-  switch (offers(s) ? against(s, light) : 'late') {
-    case undefined: return `${run} It is not more hands that it wants, but ${none}.`;
+  const how = advised(s, light);
+  if (how) return `${run} It is not more hands that it wants, but ${none}${how === 'day' ? ', and there is bread for one now' : ''}.`;
+  switch (offers(s) ? against(s, light, 'black') : 'late') {
     case 'bread': return `${run} It wants ${none}, and that has to wait: ${season(s.day) === 2 ? 'the winter wants every sack' : 'today there is no bread for one'}.`;
     default: return `${run} It wants ${none}, and ${season(s.day) === 2 ? 'the snow will see to that' : 'today that would cost more than it brings'}.`;
   }
@@ -119,6 +121,8 @@ export function goesOnLying(life: Life): HabitDraft | undefined {
   return { name: 'A new habit', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: Math.min(800, Math.ceil((s.people.length * 2) / 10) * 100) }], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] };
 }
 
+/** Whether a habit that waits for that has taken somebody out of there since it was last told. */
+export const seenTo = (s: Hamlet, ctx: Ctx): boolean => s.people.some((p) => p.leftBy > 0 && p.at !== 'field' && p.dugTill >= s.fallow.told && ctx.habits.some((h) => h.id === p.leftBy && h.when.p === 'hamlet' && h.when.key === 'thins'));
 /** One more day of it, or one more day without. */
 export function fallows(s: Hamlet, ctx: Ctx, dug: boolean, starving: boolean): void {
   const { fallow } = s;

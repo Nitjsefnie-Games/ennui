@@ -11,7 +11,7 @@ import { pleaChoices } from '../src/pastimes/hamlet/pleas.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { dearer, span, THIN, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { nears } from '../src/pastimes/hamlet/signs.ts';
-import { later, table } from '../src/pastimes/hamlet/table.ts';
+import { later, table, wayOut } from '../src/pastimes/hamlet/table.ts';
 import { broke } from '../src/pastimes/hamlet/vow.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -125,6 +125,35 @@ test('of more hands and a day with none one is said, wherever somebody looks', (
   expect(sayField(poor)).toMatch(/that has to wait: today there is no bread for one\.$/);
   expect(sayField(poor)).not.toMatch(/not more hands/);
   expect(plight(poor)!.why).toMatch(/more should dig, and the soil will want a rest the sooner\.$/);
+});
+
+test('a day off is advised also where there is no bread for more, in an old village, and beside a habit that has missed its turn', () => {
+  const s = village(town([...of('field', 8), ...of('hill', 8)], 3, { soil: 480, grain: 160 }));
+  expect(helpsToLie(s)).toBe(true);
+  expect(sayField(s)).toMatch(/but a day with none, and there is bread for one now\.$/);
+  // What can be pressed is for as long as there is bread.
+  expect(questions({ ...s, grain: 330 }, 'field', 700, 0)[0]).toMatchObject({ key: 'lie', args: { long: 'day' } });
+  // A forecast is of new words, however long nobody has said any.
+  const worn = village(town([...of('field', 8), ...of('hill', 11)], 3));
+  const late = { ...worn, day: worn.day + 90 * YEAR, people: worn.people.map((p) => ({ ...p, born: p.born + 90 * YEAR, till: p.till + 90 * YEAR })) };
+  expect(wayOut(late)).toEqual(wayOut(worn));
+  expect(wayOut(worn)?.to).toBe('rest');
+  // Whatever a habit sees to by and by, nobody is told to send more hands where it is a day off that comes first.
+  expect(wayOut({ ...worn, fallow: { ...worn.fallow, by: 7, since: worn.day } })?.to).not.toBe('field');
+  expect(wayOut({ ...worn, fallow: { ...worn.fallow, till: worn.day + 3 } })).toBeUndefined();
+});
+
+test('a habit that had no bread for it is told again, also when fewer of them dig by then', () => {
+  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: 400 }], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] } as const;
+  let life: Life = { ...town([...of('field', 8), ...of('wood', 6)], 1, { soil: 810, grain: 200 }), habits: [fresh({ ...rest, ifs: [...rest.ifs], dos: [...rest.dos] }, 900, 0)] };
+  life = day(day(life));
+  expect(village(life)).toMatchObject({ short: { soil: true }, fallow: { till: 0 } });
+  village(life).people.splice(0, 1);
+  for (let i = 0; i < 6 && village(life).fallow.till === 0; i++) {
+    Object.assign(village(life), { grain: 600, choice: '', waits: '' });
+    life = day(life);
+  }
+  expect(village(life).fallow.by).toBe(900);
 });
 
 test('whoever has let it lie by hand can go on with a habit, once the soil goes again', () => {
