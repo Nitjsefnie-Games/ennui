@@ -16,9 +16,11 @@ export function sayWord({ pastimes }: Known, kind: 'signals' | 'senses', c: When
 export const sayWhen = (game: Known, c: WhenCard, life?: Life): string =>
   `When ${sayWord(game, 'signals', c, life) ?? 'something forgotten happens'}`;
 
+/** What stands for something that nobody has chosen yet. */
+const GAP = '…';
 export function sayValue(game: Known, c: IfCard): string {
   const sense = game.pastimes.get(c.p)?.senses[c.key];
-  return sense?.show?.(c.v) ?? String(c.v);
+  return (sense?.show?.(c.v) ?? String(c.v)) || GAP;
 }
 
 /** What a card saw, which may lie between the values it can be held against, where the words are only for those. */
@@ -54,7 +56,7 @@ function calledAlone(game: Known, c: DoCard, name: string, state: unknown): stri
 /** One choice on a card, in words, also when it is not among those there are. `state` is undefined where the pastime has not opened. */
 export function sayChoice(game: Known, c: DoCard, name: string, state: unknown, forHabit = true): string {
   const slot = state === undefined ? undefined : game.pastimes.get(c.p)?.deeds[c.key]?.slots?.find((s) => s.name === name);
-  return slot?.options(state, forHabit).find((o) => o.value === c.args[name])?.say ?? calledAlone(game, c, name, state) ?? (name.startsWith('who') ? 'somebody who is not here' : 'something that is not here');
+  return slot?.options(state, forHabit).find((o) => o.value === c.args[name])?.say ?? (c.args[name] === '' ? GAP : calledAlone(game, c, name, state)) ?? (name.startsWith('who') ? 'somebody who is not here' : 'something that is not here');
 }
 
 export function sayDo(game: Known, c: DoCard, state: unknown, forHabit = true): string {
