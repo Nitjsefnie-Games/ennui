@@ -34,7 +34,7 @@ function village(given: boolean): { life: Life; s: Hamlet; name: string } {
   const s = life.pastimes.hamlet!.s as Hamlet;
   const p = s.people.find((x) => x.trait !== 'goat' && x.name !== s.soul && x.at !== 'edge')!;
   Object.assign(p, { till: s.day + 1, kept: 0 });
-  delete p.paid;
+  p.paid = null;
   s.word = { who: given ? p.id : 0, given, till: given ? 0 : s.day + 999 };
   return { life, s, name: p.name };
 }

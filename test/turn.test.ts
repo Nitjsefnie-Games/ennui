@@ -85,7 +85,7 @@ test('that somebody can have some of somebody’s days is said by itself, after 
 });
 
 test('whoever has sat up with somebody before any of this was written down can still give somebody days, and offer their word', () => {
-  const life = town((s) => { s.asks.ever = true; delete s.turn; s.people[0]!.till = s.day + 5; });
+  const life = town((s) => { s.asks.ever = true; s.turn = null; s.people[0]!.till = s.day + 5; });
   const back = read(write({ wall: 0, life }), game.pastimes).life;
   const can = (l: Life) => ['lend', 'offer'].map((key) => game.pastimes.get('hamlet')!.deeds[key]!.can({ ...village(l), word: { who: 0, given: false, till: 0 } }, { who: `p${village(l).people[0]!.id}`, of: `p${village(life).people.at(-1)!.id}` }, game.look(l, 'hamlet')));
   expect(can(back)).toEqual([true, true]);

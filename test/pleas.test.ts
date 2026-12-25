@@ -61,7 +61,7 @@ test('in the evening it is known that two will want something in the morning, an
 
 test('whoever was away before anybody could tell them has two at the doors all the same, and a coat that was worn hangs there again', () => {
   const worn = town(0, (s) => { s.coat = { at: s.company, is: 'gone', n: 1, beside: [], when: 0, peace: [] }; });
-  expect(village(worn).pleas).toBeUndefined();
+  expect(village(worn).pleas).toBeNull();
   const { pleas, coat } = village(watch(night(worn), 400, (s) => s.pleas?.is === 'open' && s.coat!.is === 'hangs'));
   expect([pleas!.is, coat!.is]).toEqual(['open', 'hangs']);
 });

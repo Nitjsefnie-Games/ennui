@@ -30,7 +30,7 @@ const left = (s: Hamlet, p: Person): number => p.till - s.day;
 /** Whether they have been put beside each other for it, and it is only a matter of days. */
 const meant = (a: Person, b: Person): boolean => a.at === b.at && a.hate === 0 && b.hate === 0 && (a.beside === b.id || b.beside === a.id);
 /** Two who have been put beside each other, and it is only a matter of days. */
-export const courting = (s: Hamlet): readonly [Person, Person] | undefined => { for (const p of s.people) { const other = p.beside === undefined ? undefined : find(s, p.beside); if (other && p.love === 0 && meant(p, other)) return [p, other]; } return undefined; };
+export const courting = (s: Hamlet): readonly [Person, Person] | undefined => { for (const p of s.people) { const other = p.beside === null ? undefined : find(s, p.beside); if (other && p.love === 0 && meant(p, other)) return [p, other]; } return undefined; };
 const underway = (s: Hamlet, p: Person): boolean => s.people.some((x) => x !== p && meant(p, x));
 /** How much time two of them have for it. A grudge weighs as much as some days. */
 const worth = (s: Hamlet, a: Person, b: Person): number => Math.min(left(s, a), left(s, b)) - 4 * Number(a.hate !== 0 || b.hate !== 0);
@@ -133,7 +133,7 @@ export function couple(s: Hamlet, a: Person, b: Person): void {
     const foe = find(s, p.hate);
     if (foe?.hate === p.id) foe.hate = 0;
     p.hate = 0;
-    delete p.beside;
+    p.beside = null;
   }
   [a.love, b.love] = [b.id, a.id];
 }
@@ -150,9 +150,9 @@ export function meets(s: Hamlet, ctx: Ctx, a: Person, b: Person): boolean {
 /** Those who have been put beside each other for it come to it, and those who had a candle have their child. `birth` is asked for one at a time. */
 export function courts(s: Hamlet, ctx: Ctx, fed: () => boolean, birth: (a: Person, b: Person) => void): void {
   for (const p of s.people) {
-    if (p.beside === undefined) continue;
+    if (p.beside === null) continue;
     const other = find(s, p.beside);
-    if (!other || other.at !== p.at || !would(s, p, other)) delete p.beside;
+    if (!other || other.at !== p.at || !would(s, p, other)) p.beside = null;
     else if (s.day - p.since >= NEAR && p.hate === 0 && other.hate === 0) comeTo(s, ctx, p, other);
   }
   if (!s.courts || s.courts.wait.length === 0) return;

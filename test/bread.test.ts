@@ -233,7 +233,7 @@ test('a village from before the winter could be seen to goes on as it was', () =
   expect(life.pastimes.hamlet!.v).toBe(hamlet.v);
   // One of them had waited for four hundred days, which were counted as lived: see `lived.test.ts`.
   const apart = ({ people }: Hamlet) => people.map(({ due: _, ...p }) => p);
-  expect(apart(s)).toEqual(apart(was));
+  expect(apart(s)).toMatchObject(apart(was));
   expect([s.grain, s.day, s.hunger.why]).toEqual([was.grain, was.day, was.hunger.why]);
   expect(s.hunger.bare).toBe(s.day);
   expect(hamletView.describe(life)).toBeTruthy();
@@ -245,7 +245,7 @@ test('only those slacken whom the words have sent that they know by heart, and t
   const sent = (draft: HabitDraft, years = 30) => {
     const life = tended(town([...of('field', 2), ...of('hill', 6)], 23, { rule: '@from-hill|field', years }), draft, { ...draft, name: 'again' });
     // Nobody has noted in an old save in what words anybody was sent.
-    for (const p of village(life).people) expect(p.fresh).toBeUndefined();
+    for (const p of village(life).people) expect(p.fresh).toBe(false);
     const spring = day(life);
     expect(village(spring).people.filter((p) => p.at === 'field')).toHaveLength(4);
     return spring;

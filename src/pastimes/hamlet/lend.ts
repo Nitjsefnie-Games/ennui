@@ -33,7 +33,7 @@ const FEW = 6;
 /** Whether somebody still has half of the days that they were given: nobody is given any twice running. */
 const supplied = (s: Hamlet, p: Person): boolean => s.loans.some((x) => x.who === p.id && s.day < x.due + DAYS / 2);
 /** Whether somebody has not long left, or only waits by now, and can be talked to about it. */
-export const waning = (s: Hamlet, p: Person): boolean => s.asks.ever && grown(s, p) && listens(s, p) && p.till - s.day <= (p.due === undefined ? SOON : WAITS);
+export const waning = (s: Hamlet, p: Person): boolean => s.asks.ever && grown(s, p) && listens(s, p) && p.till - s.day <= (p.due === null ? SOON : WAITS);
 /** Whether they go home together, or are of one family. */
 const own = (p: Person, q: Person): boolean => p.love === q.id || kin(p, q);
 export const asksFor = (p: Person, q: Person): number => (own(p, q) ? KIN : OTHER);
@@ -44,7 +44,7 @@ function keeps(s: Hamlet, p: Person, q: Person): string | undefined {
   if (q.trait === 'goat') return 'the goat keeps its days to itself';
   if (!listens(s, q) || !grown(s, q)) return q.name === s.soul ? `${name} has none that they could say for certain were theirs` : `${name} was ${grown(s, q) ? 'not there' : 'too small to be asked for that'}`;
   if (q.hate === p.id || p.hate === q.id) return `${name} and ${midway(p)} could not stand each other`;
-  return q.due !== undefined || q.till - s.day < DAYS + KEEPS ? `${name} had none to spare` : undefined;
+  return q.due !== null || q.till - s.day < DAYS + KEEPS ? `${name} had none to spare` : undefined;
 }
 /** Those who would, up to three of them: first one of their own, then somebody who knows nothing, then whoever has most left. */
 export const givers = (s: Hamlet, p: Person): Person[] => (!canLend(s) || supplied(s, p) ? [] : would(s, p));

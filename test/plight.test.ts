@@ -75,7 +75,7 @@ test('whoever does it is told so at once, for some days, and then what came of i
 test('that they are going to be fewer is said before they are, and nothing is said of it with nobody there', () => {
   const life = saved();
   const s = village(life);
-  delete s.plight;
+  s.plight = null;
   const all = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul);
   while (folk(s) < 12) s.people.push({ ...structuredClone(all[0]!), id: s.next++, name: `N${s.next}`, love: 0 });
   Object.assign(s.most, { n: folk(s), day: s.day, low: { n: folk(s), day: s.day } });
@@ -84,6 +84,6 @@ test('that they are going to be fewer is said before they are, and nothing is sa
   weighsPlight(s, 700, true);
   expect(sayPlight(s)).toMatch(/^\w+ of them, and \w+ are old\. .*more should dig\.$/);
   weighsPlight(s, 700, false);
-  expect(s.plight).toBeUndefined();
+  expect(s.plight).toBeNull();
   expect(sayPlight(s)).toBe('');
 });

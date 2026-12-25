@@ -1,4 +1,4 @@
-import type { Hamlet, Person, Place } from './rules.ts';
+import { newcomer, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** What a finger has done by mistake can be taken back while it can still be seen: whoever a hand has put somewhere is as they were before, and has lost nothing by it. */
 export interface Undo {
@@ -12,7 +12,7 @@ const KEYS = ['at', 'since', 'lesson', 'asked', 'sulks', 'moved', 'kept', 'fresh
 /** Until the end of the day after that. Whoever has gone to the Edge is out of sight then. */
 const DAYS = 1;
 
-export const takesNote = (s: Hamlet, p: Person, to: Place): Undo => ({ who: p.id, day: s.day, to, was: Object.fromEntries(KEYS.filter((key) => p[key] !== undefined).map((key) => [key, p[key]])) });
+export const takesNote = (s: Hamlet, p: Person, to: Place): Undo => ({ who: p.id, day: s.day, to, was: Object.fromEntries(KEYS.map((key) => [key, p[key]])) });
 /** Who can still be put back: somebody whom nothing has moved since. */
 export function undoing({ day, undo, people }: Hamlet): Person | undefined {
   if (!undo || day - undo.day > DAYS) return undefined;
@@ -20,7 +20,8 @@ export function undoing({ day, undo, people }: Hamlet): Person | undefined {
 }
 export function takesBack(s: Hamlet): void {
   const p = undoing(s)!;
-  for (const key of KEYS) if (!(key in s.undo!.was)) delete p[key];
-  Object.assign(p, s.undo!.was);
+  // One from an older save has only what there was of them.
+  const [plain, { was }] = [newcomer(), s.undo!];
+  Object.assign(p, Object.fromEntries(KEYS.map((key) => [key, key in was ? was[key] : plain[key]])));
   s.undo = null;
 }
