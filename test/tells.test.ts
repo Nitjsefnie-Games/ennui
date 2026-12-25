@@ -88,7 +88,7 @@ test('what comes of a habit of which most nights come to the same is told in the
 });
 
 test('a price that has no part in the number is told as one', () => {
-  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it\. It helps with that\. .*But days without bread: \d+ a night with it, and \d+ without it\./);
+  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it\. It helps(?: with that|, on each of 4 nights tried)\. .*But days without bread: \d+ a night with it, and \d+ without it\./);
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
   expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);

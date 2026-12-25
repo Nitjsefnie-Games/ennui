@@ -8,7 +8,7 @@ import { hamlet, whyNot, YEAR, type Hamlet, type Person, type Place, type Trait 
 import { between, lonely, sitting, ways } from '../src/pastimes/hamlet/between.ts';
 import { noSince } from '../src/pastimes/hamlet/since.ts';
 import { plight, weighsPlight } from '../src/pastimes/hamlet/plight.ts';
-import { sends } from '../src/pastimes/hamlet/wanes.ts';
+import { sayBowls, sends } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -55,6 +55,9 @@ test('where there is bread for a child the page names two who go home alone, and
   expect(said).toMatch(/N0.*N1/);
   expect(said).toContain('N0 is at the Wood all day, and N1 at the Field.');
   expect(sends(s, 700, 60).map((x) => x.key)).toEqual(expect.arrayContaining(['candle', 'put']));
+  // While that is what they lack most, nothing else is advised beside it.
+  expect(sends(s, 700, 60).some((x) => x.args.to === 'field')).toBe(false);
+  expect(sayBowls(s, 700)).toMatch(/^Now /);
   // Without bread for one it is the bread that they lack.
   expect(lonely({ ...s, grain: 0 })).toBeUndefined();
   // Nothing is offered for two who would fall out.

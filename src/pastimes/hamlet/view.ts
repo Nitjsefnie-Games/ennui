@@ -1215,8 +1215,8 @@ export const hamletView: View = {
       const spoken = (s: Hamlet) => {
         const [why, now] = [because(s), light * 1000];
         if (!isFewer(s)) return [[why, bowlsSay(s, now)[0]].filter(Boolean).join(' '), [bowlsSay(s, now)[1], livedWith(s), mourned(s)].filter(Boolean).join(' ')] as const;
-        // Whoever has seen that they are fewer reads why, and the bowls. What else there is to it waits behind what became of the others.
-        return [`${why} ${sayBowls(s, now)}`.trim(), ''] as const;
+        // Whoever has pressed the line goes on from what it says, then why there are fewer, and the bowls. What else there is to it waits behind what became of the others.
+        return [[plight(s, now)?.why, why, sayBowls(s, now)].filter(Boolean).join(' '), ''] as const;
       };
       const livedWith = (s: Hamlet) => (s.hunger.why === '' ? '' : `You had said that ${saidWhy(s.hunger.why)}. ${weigh(s, light * 1000)}`);
       // Where the Field is short, what habits do against each other there is what has to be known to get out of it, unless it is said already which of them had a hand in it.
