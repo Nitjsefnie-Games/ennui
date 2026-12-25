@@ -130,6 +130,24 @@ test('what stands above is asked for first, and what nobody waits for any more i
   expect(waiting).toHaveLength(0);
 });
 
+test('whoever has begun a night has the others that begin like it, and somebody else begins another', async () => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 3 });
+  const { inFrames, liveAll } = await import('../src/ui/frames.ts');
+  const life = evening();
+  const night = (i: number, seconds: number) => ({ key: `${i} ${seconds}`, asked: { what: 'brief' as const, life, i, habits: [], seconds }, then() {} });
+  let over = false;
+  inFrames((function* (): Generator<void, void> { yield* liveAll(game, [night(1, 1), night(1, 2), night(2, 1), night(2, 2)]); over = true; })(), () => true);
+  // One of them is told of the evening in each frame.
+  frame();
+  frame();
+  for (const x of sleepers) x.answer();
+  frame();
+  for (const x of sleepers) x.answer();
+  frame();
+  expect(sleepers.map(({ told }) => told.map(({ asked }) => [asked.i, asked.seconds]))).toEqual([[[1, 1], [1, 2]], [[2, 1], [2, 2]]]);
+  expect(over).toBe(true);
+});
+
 test('ten things that are found out at once have one frame together, and all of them are found out', async () => {
   const { BUDGET, inFrames } = await import('../src/ui/frames.ts');
   let ms = 0;

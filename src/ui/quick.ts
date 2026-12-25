@@ -10,14 +10,14 @@ import { changedAt } from './moment.ts';
 import { gainsOf, isMostlyIdle, liveOthers, nightAhead, tonight, type Eve, type OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
 import { sayHadIt } from './since.ts';
-import { advises, isSure, keyOf, onLastEve, type Verdict } from './verdict.ts';
+import { advises, isSameCards, isSure, keyOf, onLastEve, type Verdict } from './verdict.ts';
 
 /**
  * Something that would make most nights better, for whoever has just come back and will not wait until each of forty habits has been gone through. The likeliest are asked first, a little of each and all of them at once, and the first that is good enough is told. What may be better still stands on the page
  * of habits.
  */
 
-/** So many are thought of, on so many nights, and so many of those that did good there are asked as thoroughly as the page of habits asks. */
+/** So many are thought of, on so many nights, and so many of those that did good there are asked on as many nights and evenings as on the page of habits. */
 const [THOUGHT, GLANCE, TRIED] = [10, 2, 3];
 
 /** What could be done, and the habits that there would be then. */
@@ -49,8 +49,10 @@ export function likeliest(session: Session, behind: readonly Habit[]): Likely[] 
   const all = [...told, ...back, ...others];
   return all.filter((x, i) => livedWith(x.now) !== livedWith(habits) && all.findIndex((y) => livedWith(y.now) === livedWith(x.now)) === i).slice(0, THOUGHT);
 }
-/** The best of these by a glance that bears out, or nothing. The page of habits says the same of it from then on. */
-export function* firstHelp(game: Game, session: Session, all: readonly Likely[]): Generator<void, Most | undefined> {
+/**
+ * The best of these by a glance that bears out, or nothing. The page of habits says the same of it from then on. Whoever has something against one of them (`bears`), such as last night, hears of the next one, and of the first all the same where that is so of each.
+ */
+export function* firstHelp(game: Game, session: Session, all: readonly Likely[], bears: (most: Most) => Generator<void, boolean> = function* () { return true; }): Generator<void, Most | undefined> {
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const was: Eve = { life: eve, habits: life.habits };
@@ -62,6 +64,7 @@ export function* firstHelp(game: Game, session: Session, all: readonly Likely[])
     left = left.filter((it) => gainsOf(seconds, was, as(it), n).every((by) => by >= MOVED));
   }
   const good = left.map((it) => ({ it, gains: gainsOf(seconds, was, as(it), GLANCE) })).sort((a, b) => b.gains.reduce((n, by) => n + by, 0) - a.gains.reduce((n, by) => n + by, 0));
+  let first: { most: Most; says(): void } | undefined;
   for (const { it } of good.slice(0, TRIED)) {
     yield* liveOthers(game, seconds, [was, as(it)], OTHERS);
     if (gainsOf(seconds, was, as(it)).filter((by) => by < MOVED).length > 1) continue;
@@ -69,13 +72,17 @@ export function* firstHelp(game: Game, session: Session, all: readonly Likely[])
     const odds = yield* isSure(game, session, life.habits, it.now);
     if (!odds || (it.way && isMostlyIdle(seconds, as(it), it.x.id, SURE))) continue;
     const { x, way } = it;
-    if (!x.on) return { draft: { id: x.id, name: x.name, when: x.when, ifs: x.ifs, dos: x.dos }, wakes: true, by: odds.by, had: yield* sayHadIt(game, session, x) };
     const had = session.tried?.[x.id]?.was;
-    const then = way && had && JSON.stringify([had.when, had.ifs, had.dos]) === JSON.stringify([way.draft.when, way.draft.ifs, way.draft.dos]) ? yield* onLastEve(game, session, life.habits, it.now) : undefined;
+    const then = way && had && isSameCards(had, way.draft) ? yield* onLastEve(game, session, life.habits, it.now) : undefined;
     const found = { word: way ? 'change' as const : 'rest' as const, by: odds.by, ...(way && { way }), ...(then !== undefined && { turned: { then, now: odds.by } }) };
-    advises(game, session, x, found);
-    const v: Verdict = { odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false, ...found };
-    return { x, v };
+    const most: Most = x.on ? { x, v: { odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false, ...found } }
+      : { draft: { id: x.id, name: x.name, when: x.when, ifs: x.ifs, dos: x.dos }, wakes: true, by: odds.by, had: yield* sayHadIt(game, session, x) };
+    const told = { most, says: () => { if (x.on) advises(game, session, x, found); } };
+    first ??= told;
+    if (!(yield* bears(most))) continue;
+    first = told;
+    break;
   }
-  return undefined;
+  first?.says();
+  return first?.most;
 }
