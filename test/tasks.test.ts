@@ -745,6 +745,10 @@ test('a wedding and a list of who has asked are had on those evenings as well', 
   const wedding = [card('bazaar.comes', [], 'bazaar.hand who=@any'), swap('@any', ['bazaar.n-ring under 1'], '@fit'), ...[0, 6, 12, 18].map((n) => swap('@any', [], ...names.slice(n, n + 6))), swap('@any', ['bazaar.n-ring atLeast 2'], 'ring'), card('bazaar.comes', ['bazaar.n-flowers under 1'], 'bazaar.cry how=bring what=sweet')];
   expect(onThePage(eve, 'bazaar', 'wedding', { n: 0 }, [swap('@any', [], '@fit')], own, [1, 4])).toEqual([false, false]);
   expect(onThePage(eve, 'bazaar', 'wedding', { n: 0 }, wedding, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+  // Or without a single name: whoever brings flowers for anything, the second of everything, and anything where nothing goes any more.
+  const none = ['bazaar.n-ring under 1', 'bazaar.n-flowers under 1'] as const;
+  const unnamed = [card('bazaar.comes', [none[0]], 'bazaar.hand who=@any'), swap('@any', [none[0]], '@fit'), swap('@any', [], '@two'), swap('@has-flowers', [none[1]], '@fit'), card('bazaar.comes', [none[1]], 'bazaar.cry how=bring what=sweet'), card('bazaar.still', [none[1]], 'bazaar.swap give=@fit who=@any')];
+  expect(onThePage(eve, 'bazaar', 'wedding', { n: 0 }, unnamed, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
   const town = load('v24-pastime-2');
   const wishes = town.habits.filter((h) => h.on && h.when.key === 'wish').map((h) => h.id);
   const there = 'hamlet.put who=@it to=@wish';
@@ -767,6 +771,13 @@ test('what an evening has to be is read as somebody leaves, and not once their h
   expect((soon.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] }).table.some((x) => x?.kind === 'ring')).toBe(true);
   expect(tasksOf(sleep(as('cake')))!.last!.came[0]).toMatchObject({ ok: true });
   expect(tasksOf(sleep(as('ring')))!.last!.came[0]).toMatchObject({ ok: false });
+  // The evenings that the page tries begin a little later, and all of them go by the one that they are tried on.
+  const eve = withAsked(game, leaving(game, as('cake'), 'bazaar'), tasksOf(as('cake'))!.now!, GIFTS);
+  const begins = eveOf(game, eve, 4);
+  let later = begins.next();
+  while (!later.done) later = begins.next();
+  expect((later.value.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] }).table.some((x) => x?.kind === 'ring')).toBe(true);
+  expect(tasksOf(later.value)!.now!.dusk![0]).toBe(true);
 });
 
 test('a wedding with a cake and a table with one of each are had in two ways each on those evenings, and not by a plain card', () => {

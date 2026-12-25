@@ -211,13 +211,13 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     from(6, (d) => `${d.who} has gone. They had asked for ${d.what} once, quite softly, and then not again.`),
   ] },
   still: { many: 'hours in which nothing went at the table', bad: true, say: [
-    (d) => `For an hour nothing has gone at your table. People came, and looked at ${d.what}, and at each other, and none of your habits had anything to say to that.`,
-    (d) => `An hour has gone by at your table, and nothing else has. ${cap(d.what)}: that was all there was, and it was all still there afterwards.`,
+    (d) => `For an hour nobody has gone away from your table with anything. People came, and looked at ${d.what}, and at each other, and none of your habits had anything to say to that.`,
+    (d) => `An hour has gone by at your table, and nobody has taken anything along. ${cap(d.what)}: that is what there is.`,
     has('alone', (d) => `Nobody has been given anything at your table for an hour. There is no habit of yours that would. They have begun to say good evening to ${d.what}.`),
-    has('mine', (d) => `Your hand was on ${d.mine}, and nobody had a use for the rest. So it has gone on for an hour: they came, they looked at your hand, and they left.`),
-    has('goat', () => 'The goat has stood on your table for an hour, and nothing has gone. Some of them had only come to see whether it would move.'),
+    has('mine', (d) => `Your hand was on ${d.mine}, and nobody has been given any of the rest. So it has gone on for an hour: they came, they looked at your hand, and they left.`),
+    has('goat', () => 'The goat has stood on your table for an hour, and nobody has been given anything. Some of them had only come to see whether it would move.'),
     has('sitter', (d) => `${d.sitter} has sat there for an hour, and has watched people look at ${d.what}. Nobody has been given any of it.`),
-    (d) => `There was ${d.what} on your table, and for an hour nobody has had a use for it who could have had it. Somebody has asked whether it is a painting.`,
+    (d) => `There was ${d.what} on your table, and for an hour nobody has got any of it. Somebody has asked whether it is a painting.`,
     from(2, (d) => `Another hour, and ${d.what}, and nobody the richer. One of them has brought a folding chair.`),
   ] },
   pressed: { many: 'people who paid because they were asked', say: [
