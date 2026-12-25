@@ -833,8 +833,8 @@ seen('a habit for what a hand can only do at times is on offer at any time, and 
   expect(await press(page, 'So be it')).toBe(true);
   await press(page, 'Habits');
   await until(page, () => [...document.querySelectorAll('dialog[open] .habit')].some((x) => x.textContent!.includes('Strike a match')));
-  // It is had, and not on offer any more.
-  expect(await on(page, () => document.querySelector('.offers')!.textContent)).not.toContain('Never strike');
+  // It is had, and not on offer any more. What has been read aloud of it stands there unseen for a few seconds, whatever has become of it.
+  expect(await on(page, () => [...document.querySelectorAll('.offers button')].map((x) => x.textContent).join(' / '))).not.toContain('Never strike');
   await page.close();
 });
 
