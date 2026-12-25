@@ -38,6 +38,8 @@ const [BETWEEN, AWAKE, WAIT] = [1500, 1200, 600];
 const NIGHT = 3600;
 
 const isWaiting = (s: Hamlet): boolean => s.pleas?.is === 'open';
+/** Whether anybody stands at the doors or has a story. It is one question for both deeds, since it is asked after everything that happens here for as long as there has been none of either. */
+export const anybody = (s: Hamlet): boolean => isWaiting(s) || (s.ears !== undefined && s.ears.who > 0);
 export const priceOf = ({ kind }: Plea): number => PRICE[kind];
 /** Whether it can still be had. */
 function holds(s: Hamlet, { kind, who, of, craft }: Plea): boolean {
@@ -151,7 +153,7 @@ export function pleaChoices(s: Hamlet): { args: { who: string }; say: string; no
 
 export const pleaDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   plea: {
-    say: 'do what {who} would like', handOnly: true, light: true, needs: isWaiting,
+    say: 'do what {who} would like', handOnly: true, light: true, needs: anybody,
     costs: (s, { who }) => { const x = standing(s).find((y) => `p${y.who}` === who); return x ? `${priceOf(x)} ennui` : `${CHEAPEST} ennui or more`; },
     slots: [{ name: 'who', options: (s) => standing(s).map(({ who }) => ({ value: `p${who}`, say: find(s, who)!.name })) }],
     can: (s, { who }, ctx) => standing(s).some((x) => `p${x.who}` === who && ctx.ennui >= priceOf(x)),

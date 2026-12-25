@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { lacking } from '../gifts.ts';
-import { standing } from './pleas.ts';
+import { anybody, standing } from './pleas.ts';
 import { find, grown, listens, nobody, who as pick, whoCan, type Hamlet, type Person, type Trait } from './rules.ts';
 import { HOUR, tell } from './tongue.ts';
 import { isFresh, isThere } from './turn.ts';
@@ -25,7 +25,6 @@ const kindOf = (trait: Trait): string => `ear-${trait}`;
 const hasOne = (s: Hamlet, { trait }: Person): boolean => { const all = STORIES[trait]; const heard = s.told[kindOf(trait)]; return !!all && all.some((_, i) => { const at = heard?.[i + 2] ?? -1; return at < 0 || s.company - at > HOUR; }); };
 /** Whoever is about to begin. */
 export const teller = (s: Hamlet): Person | undefined => { const p = s.ears && find(s, s.ears.who); return p && listens(s, p) ? p : undefined; };
-const isTelling = (s: Hamlet): boolean => teller(s) !== undefined;
 
 /** One more day. */
 export function gathers(s: Hamlet, ctx: Ctx): void {
@@ -46,7 +45,7 @@ export const earSignals: Readonly<Record<string, SignalSpec<Hamlet>>> = {
 };
 export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   heed: {
-    say: 'let {who} tell you all of it', chore: 'listening to people', answers: 'tells', needs: isTelling,
+    say: 'let {who} tell you all of it', chore: 'listening to people', answers: 'tells', needs: anybody,
     called: () => 'let somebody tell all of it', starts: () => ({ who: '@it' }),
     slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : [teller(s) ?? []].flat().map((p) => ({ value: `p${p.id}`, say: p.name }))) }],
     fits: (s, { who = '' }, ctx) => (who === ctx.subject ? ['who=@it'] : [`who=@is-${pick(s, who, ctx)?.trait ?? ''}`]),
