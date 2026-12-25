@@ -113,6 +113,15 @@ const stools = (life: Life) => {
   s.sale = { lot: 'barrow', rivals: [rival(9001, 'Runa'), rival(9002, 'Ma Thistle')], round: 0, paid: 0, skips: 0, at: s.voice.company, asked: true };
   s.nail = { ...s.nail!, lot: 'hat', till: s.voice.company + 9000 };
 };
+/** They are out while two sit beside the table who wait for as much as anybody does, something has been left there that is particular about two things, and three stand before it. */
+const stoolsBeside = (key: string, also: string) => (life: Life) => {
+  stools(life);
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  const sits = (id: number, name: string, key: string, wants: Bazaar['sitters'][number]['wants']) => ({ id, key, name, road: 'hills' as const, since: s.n - 5, seen: true, wants, till: 0, ready: false });
+  s.sitters = [sits(9100, 'Mother Kelp', 'king', ['ring', 'coat', 'goose', 'sweet']), sits(9101, 'Ulf’s eldest', 'birth', ['blanket', 'sweet', 'loud'])];
+  s.parcels.now = { key, from: 'Brock', also, well: 0, calm: false };
+  s.guests = [{ ...s.guests[0]!, id: 9200, till: s.n + 90 }, { ...s.guests[0]!, id: 9201, name: 'Captain Lull', because: '', yours: 'holds', want: 'any', till: s.n + 90 }];
+};
 /** They are out while somebody has brought more than there is room for, and the page is full. */
 const stoolsToo = (life: Life) => {
   stools(life);
@@ -280,6 +289,8 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
   ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),
   { name: 'three stools', save: 'v21-pastimes-1-3-4-and-5', change: stools, press: ['Bazaar', 'Three stools'], all: '.say' },
+  ...([['temper', 'uncle'], ['yours', '']] as const).map(([key, also]) => ({ name: `three stools, and beside the table what is called ${key}`, save: 'v21-pastimes-1-3-4-and-5', change: stoolsBeside(key, also), press: ['Bazaar', 'Three stools'], all: '.say' })),
+  { name: 'three stools that nobody has gone to, and a stone beside the table', save: 'v21-pastimes-1-3-4-and-5', change: stoolsBeside('stone', 'temper'), press: ['Bazaar'], shows: '.parcel' },
   { name: 'three stools, and somebody holding a letter', save: 'v21-pastimes-1-3-4-and-5', change: stoolsToo, press: ['Bazaar'], shows: '.stools' },
   { name: 'somebody who has read what is painted', save: 'v21-pastimes-1-3-4-and-5', change: literal, press: ['Bazaar', 'Ma Thistle'], all: '.say' },
   { name: 'what yours would like', save: 'v21-pastimes-1-3-4-and-5', change: wishes, press: ['Skirmish', 'What yours would like'] },
@@ -699,7 +710,8 @@ seen('whose doing something is can be asked where there are many habits, and no 
   const page = await opens({ save: 'v6-last-night' }, SIZES[0], server!.resolvedUrls!.local[0]!);
   await on(page, () => {
     const wrong: string[] = Object.assign(globalThis, { wrong: [] }).wrong;
-    addEventListener('error', (e) => wrong.push(e.message));
+    // That something is measured a frame later is told as an error too, and none has come of it.
+    addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) wrong.push(e.message); });
   });
   // Whoever has looked for one before that has it still.
   await press(page, 'Habits');

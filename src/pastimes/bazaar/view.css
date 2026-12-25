@@ -323,6 +323,12 @@
   [data-pastime='bazaar'] .crammed .sitter .who { width: 32px; }
   [data-pastime='bazaar'] .crammed .list { gap: 2px; }
   [data-pastime='bazaar'] .crammed .list span { padding: 0 4px; font-size: 0.74rem; white-space: nowrap; }
+  /* What it wants stands in one line, whatever it is called. */
+  [data-pastime='bazaar'] .crammed .sitter.parcel, [data-pastime='bazaar'] .crammed .sitter.parcel .list { min-width: min-content; }
+  /* Beside something that is read to its end, what was left here is its picture and how far it is, so that whoever sits there has two lines for what they wait for and not four. */
+  [data-pastime='bazaar'] .crammed:has(> .say.over) .sitter.parcel { flex: none; flex-direction: column; align-items: center; gap: 0; padding: 0 2px; }
+  [data-pastime='bazaar'] .crammed:has(> .say.over) .sitter.parcel .who { width: 40px; height: 36px; }
+  [data-pastime='bazaar'] .crammed:has(> .say.over) .sitter.parcel .list > :not(.marks) { display: none; }
   [data-pastime='bazaar'] .crammed .say.over .chip { min-height: 38px; }
   [data-pastime='bazaar'] .crammed .say.over .chips { gap: 4px; }
 }
