@@ -15,7 +15,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Tide>>> = {
   /** Whatever lights it has to know which way the sea goes, and that is said only twice in a tide. In between somebody has to remember it. */
   boats: {
     times: 2,
-    asks: (s, done, ctx) => (!ctx.folded && (!done || ctx.world<unknown>('winter', undefined) !== undefined) && ['', 'same'].includes(s.off.how) && (ctx.world<Readonly<Record<string, number>>>('had', {})['ember.box'] ?? 0) > 0 && ctx.world<readonly string[]>('left', []).includes('chalk') ? { n: done } : undefined),
+    untilFolded: true,
+    asks: (s, done, ctx) => ((!done || ctx.world<unknown>('winter', undefined) !== undefined) && ['', 'same'].includes(s.off.how) && (ctx.world<Readonly<Record<string, number>>>('had', {})['ember.box'] ?? 0) > 0 && ctx.world<readonly string[]>('left', []).includes('chalk') ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a night with a light for the boats, and none for them in winter' : 'a night with a light for the boats'),
     say: ({ n }) => (n
       ? 'It was a good night for the boats. It was so good that they have come in winter as well, when there is nothing to be had out there but ice, only because there was a light. They have stood on the shore and stamped their feet, and have asked what there was. So they would like it as before, a light as the sea comes in, and none as it goes out. But when there is snow they would like it dark, whatever the sea does. Then they can stay in bed and be sorry.'

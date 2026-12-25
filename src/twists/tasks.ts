@@ -139,12 +139,20 @@ export const staysIn = (life: Pick<Life, 'pastimes'>, pastimes: Places, place: s
     return stay?.p === place ? [stay.say] : [];
   });
 
-/** How many nights there are to be asked for in the places of this life, and those from elsewhere that were had, and how many were had. */
+/** Whether somebody of this life can ask for it still, now or later, as far as its page goes. */
+const isOpen = (life: Pick<Life, 'pastimes' | 'deal'>, p: string, spec: TaskSpec | undefined): boolean => !!spec && life.deal.includes(p) && !(spec.untilFolded && life.pastimes[p]?.folded);
+
+/** How many nights there are: those that were had, wherever that was, and those that can still be had in this life, with the one that somebody has asked for. And how many were had. */
 export function nightsThere(life: Pick<Life, 'pastimes' | 'deal'>, pastimes: Places): { all: number; had: number } {
-  const done = tasksOf(life)?.done ?? {};
+  const { done = {}, now = null } = tasksOf(life) ?? {};
   const names = new Set([...Object.keys(done), ...life.deal.flatMap((p) => Object.keys(pastimes.get(p)?.tasks ?? {}).map((key) => `${p}.${key}`))]);
-  const count = (name: string) => { const [p = '', key = ''] = name.split('.'); return specOf(pastimes, { p, key })?.times ?? 1; };
-  return { all: [...names].reduce((n, x) => n + Math.max(count(x), done[x] ?? 0), 0), had: hadIn({ done }) };
+  const count = (name: string) => {
+    const [p = '', key = ''] = name.split('.');
+    const spec = specOf(pastimes, { p, key });
+    const had = done[name] ?? 0;
+    return Math.max(had, isOpen(life, p, spec) ? spec!.times ?? 1 : now?.p === p && now.key === key ? had + 1 : 0);
+  };
+  return { all: [...names].reduce((n, x) => n + count(x), 0), had: hadIn({ done }) };
 }
 
 /** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
@@ -213,7 +221,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
   const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
     const done = s.done[`${p}.${key}`] ?? 0;
-    const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
+    const d = done < (spec.times ?? 1) && isOpen(life, p, spec) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
     return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 2 : 0) - (d.by !== undefined ? 3 : 0) - (fresh ? 2 : 0) - (life.at === p ? 1 : 0) }] : [];

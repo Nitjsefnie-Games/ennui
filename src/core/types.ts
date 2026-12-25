@@ -359,6 +359,8 @@ export type Need = { say: string } & (
 export interface TaskSpec<S = unknown> {
   /** How often it can be had, once if it does not say: each time it asks for something else. */
   times?: number;
+  /** Nobody asks for it once this page has folded, and it is none of those that are still to be had. One that was asked for before stays. */
+  untilFolded?: true;
   /** Who asks and what else it is about, where somebody could ask just now, with every word there that it takes. `done` is how often they have had it, which is less than there are `times`. */
   asks(s: S, done: number, ctx: Ctx): TaleData | undefined;
   /** What it is called: “a night on twelve matches”. */
