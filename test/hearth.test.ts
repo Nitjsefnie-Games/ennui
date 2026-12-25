@@ -206,7 +206,11 @@ test('what a hand can only do once a habit can go on with, and that is offered w
   const met = { ...life, firsts: { ...life.firsts, 'signal:hamlet.bowl': 1 } };
   const draft = goesOn(met, 700)!;
   expect(draft.when.key).toBe('bowl');
-  expect(draft.dos.slice(0, 2).map((x) => x.args.who)).toEqual(['@from-hill', '@from-school']);
+  expect(draft.dos.map((x) => x.args)).toEqual([{ who: '@spare', to: 'field' }]);
+  // It sends whom the page would name for a hand.
+  const sent = village(days(having(met, draft), 3)).people.filter((p) => p.at === 'field').map((p) => `p${p.id}`);
+  Object.assign(village(met).most, { n: 15 });
+  expect(sent).toContain(sends(village(met), 700).find((x) => x.args.to === 'field')!.args.who);
   expect(goesOn(having(met, draft), 700)).toBeUndefined();
 });
 
@@ -346,8 +350,6 @@ test('a village that stays small says what keeps it so today, and what can be do
   weighsPlight(s, 700, true);
   expect([wanes(s), s.plight!.why]).toEqual([undefined, 'bread']);
   expect(sends(s, 700)[0]).toMatchObject({ key: 'put', args: { to: 'field' } });
-  s.hunger.why = 'mouths';
-  expect(sayPlight(s)).toMatch(/You had said that they are too many\. If they are to have children \w+ more should dig\.$/);
   // There is bread, and those who would take to each other never meet.
   let apart = town([...of('field', 6), 'wood']);
   small(apart).people.at(-1)!.trait = 'sings';

@@ -57,8 +57,8 @@ test('that they are going to be fewer is said before they are, and nothing is sa
   const all = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul);
   while (folk(s) < 12) s.people.push({ ...structuredClone(all[0]!), id: s.next++, name: `N${s.next}`, love: 0 });
   Object.assign(s.most, { n: folk(s), day: s.day, low: { n: folk(s), day: s.day } });
-  Object.assign(s, { grain: 0 });
-  for (const p of s.people) { p.till = s.day + 9; p.at = 'wood'; p.born = s.day - 22; }
+  Object.assign(s, { grain: 200, soil: 900 });
+  s.people.forEach((p, i) => Object.assign(p, { till: s.day + 9, at: i < 2 ? 'field' : 'wood', born: s.day - 22, wish: 'field', trait: p.trait === 'goat' ? 'goat' : 'gentle', hurt: 0, ill: 0, sulks: false }));
   weighsPlight(s, 700, true);
   expect(sayPlight(s)).toMatch(/^\w+ of them, and \w+ are old\. .*more should dig\.$/);
   weighsPlight(s, 700, false);
