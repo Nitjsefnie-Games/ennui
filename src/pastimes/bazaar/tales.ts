@@ -210,6 +210,16 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('dud', (d) => `${d.who} brought ${d.has}, which nobody wants any more, and has taken ${it(d.has)} away again under their coat.`),
     from(6, (d) => `${d.who} has gone. They had asked for ${d.what} once, quite softly, and then not again.`),
   ] },
+  still: { many: 'hours in which nothing went at the table', bad: true, say: [
+    (d) => `For an hour nothing has gone at your table. People came, and looked at ${d.what}, and at each other, and none of your habits had anything to say to that.`,
+    (d) => `An hour has gone by at your table, and nothing else has. ${cap(d.what)}: that was all there was, and it was all still there afterwards.`,
+    has('alone', (d) => `Nobody has been given anything at your table for an hour. There is no habit of yours that would. They have begun to say good evening to ${d.what}.`),
+    has('mine', (d) => `Nothing has gone at your table for an hour. Your hand was on ${d.mine}, and nobody had a use for the rest.`),
+    has('goat', () => 'The goat has stood on your table for an hour, and nothing has gone. Some of them had only come to see whether it would move.'),
+    has('sitter', (d) => `Nothing has gone at your table for an hour. ${d.sitter} has sat there the whole time, and has watched people look at ${d.what}.`),
+    (d) => `There was ${d.what} on your table, and for an hour nobody has had a use for it who could have had it. Somebody has asked whether it is a painting.`,
+    from(2, (d) => `Another hour, and ${d.what}, and nobody the richer. One of them has brought a folding chair.`),
+  ] },
   pressed: { many: 'people who paid because they were asked', say: [
     (d) => `${d.who} had not forgotten ${d.what}. They say so twice. They have brought one thing for it, and not the other thing that they were going to bring.`,
     (d) => `${d.who} pays for ${d.what}, and counts out loud while doing it, although it is only one thing.`,

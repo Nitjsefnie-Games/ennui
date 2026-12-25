@@ -29,6 +29,12 @@ export function bare(s: Bazaar): TaleData {
 export const falls = (s: Bazaar, kind: Kind): TaleData => yes({
   sitter: missing(s, kind)?.name, alive: alive(kind), loud: !alive(kind) && GOODS[kind].is.includes('loud'), dud: s.dud === kind, button: has(s, 'button'),
 });
+/** Nothing has gone there for an hour. */
+export function still(s: Bazaar, tended: boolean): TaleData {
+  const all = [...new Set(s.table.flatMap((t) => (t ? [GOODS[t.kind].say] : [])))];
+  const mine = s.table.find((t) => t?.mine);
+  return { what: [all.slice(0, -1).join(', '), all.at(-1)].filter(Boolean).join(' and '), ...yes({ alone: !tended, mine: mine && GOODS[mine.kind].say, goat: has(s, 'goat'), sitter: s.sitters[0]?.name }) };
+}
 /** Somebody goes, and has got nothing. */
 export function goes(s: Bazaar, g: Guest): TaleData {
   const there = s.table.flatMap((t, i) => (t && fits(s, t.kind, g.want) ? [{ kind: t.kind, kept: awaited(s, i) }] : []));
