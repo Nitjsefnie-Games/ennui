@@ -1,14 +1,16 @@
 import type { Ctx } from '../../core/types.ts';
 import { asked } from './bucket.ts';
 import { asksFor, givers, minds, waning } from './lend.ts';
-import { age, answers, CRAFT_SAY, crafts, faster, hamlet, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet, type Person } from './rules.ts';
-import { FASTING, remedies, type Remedy } from './short.ts';
+import { age, answers, CRAFT_SAY, crafts, faster, hamlet, HUNGERED, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet, type Person } from './rules.ts';
+import { remedies, type Remedy } from './short.ts';
 
 /** Something to say to what is asked, and what anybody there could guess would come of it. Without a deed it is the page that goes on asking. */
 export type Answer = Remedy;
 
 /** No word runs out while nobody is there to keep it. */
 export const WAITS = ', not counting those when you are away.';
+/** What is to be guessed about whoever is told to go without. */
+const FASTING = `After ${NUMBER[HUNGERED]} days of it nobody is ever quite full again.`;
 /** What comes of a word that is not kept. */
 export const BROKEN = `If you break it, nobody asks again for ${NUMBER[SORRY / YEAR]} years.`;
 
