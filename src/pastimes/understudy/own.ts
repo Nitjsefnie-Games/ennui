@@ -122,6 +122,9 @@ export function isFine(beside: Beside, e: Evening, wall: readonly Card[], tried 
 }
 /** So many of the last ones they do not try again. */
 const LATELY = 4;
+/** On the first of them a curtain was drawn, since that is what every card next door will ask for. After so many evenings, those that burn badly among them, something else will do. */
+const CURTAINS = 40;
+const isCurtain = (key: string): boolean => /^\d/.test(key);
 /** What the card is that one of those was on, by what it waits for. */
 const cardOf = (tried: string | undefined): string => tried?.split(' ')[0] ?? '';
 /** What it is worth less to be at the same card as the last time: nothing but that is found on walls where one card alone gives anything away. Twice running is the most in any case, since by the third time somebody looks there first. */
@@ -167,10 +170,9 @@ export function seek(beside: Beside, l: Seeking, { from, learnt, lately, easy }:
     const book = l.leaves.filter((x) => x.n !== e.n).slice(0, LEAVES - 1).sort((a, b) => b.n - a.n);
     for (const t of tricks(beside, { wall, e, book }, h)) {
       const name = asTried({ wall, id: t.id, key: t.key });
-      if (lately.slice(0, LATELY).includes(name)) continue;
+      if (lately.slice(0, LATELY).includes(name) || (easy && !isCurtain(t.key) && l.tried < CURTAINS)) continue;
       const yours = learnt.includes(t.kind);
-      // On the first of them there is a curtain to be drawn, since that is what every card next door will ask for.
-      const worth = ((t.like === 1) === easy ? 3 : 0) + ((easy ? /^\d/.test(t.key) : yours) ? 1 : 0) + (easy && t.clear ? 1 : 0) - (last === h.when.key ? SAME : 0) + (t.long >= DARK * STEP ? 1 : 0);
+      const worth = ((t.like === 1) === easy ? 3 : 0) + ((easy ? isCurtain(t.key) : yours) ? 1 : 0) + (easy && t.clear ? 1 : 0) - (last === h.when.key ? SAME : 0) + (t.long >= DARK * STEP ? 1 : 0);
       if (worth > (l.spare?.worth ?? -Infinity)) l.spare = { wall, hands, e, book, id: t.id, key: t.key, yours, worth };
     }
     l.at += 1;

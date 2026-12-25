@@ -79,7 +79,7 @@
 .nextdoor .by-name .found:not([aria-pressed='true']) { color: var(--red); border-color: var(--red); }
 .nextdoor.folded-eves .eves { flex: 1 0 64px; }
 /* Whoever has two cards changed is about to slip them in, and what else there is on the wall can wait. */
-.nextdoor.folded-eves[data-is='before']:has(.go:not([hidden])) :is(.sheaf, .none) { display: none; }
+.nextdoor.folded-eves[data-is='before']:has(.go:not([hidden], .easier)) :is(.sheaf, .none) { display: none; }
 .nextdoor > .goes-on { flex: none; --ground: var(--cream); }
 .nextdoor.scant > .goes-on { flex: 0 1 auto; min-height: 96px; }
 .nextdoor.scant .eves:not(:empty) { flex: 1 0 64px; }
