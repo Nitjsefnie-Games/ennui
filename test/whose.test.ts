@@ -68,7 +68,7 @@ test('the habit without which there would be more of them is named, with what it
 test('where it goes on like that without any of them, nobody is named, and that is said', () => {
   const life = having(['sweep', 'sweep']);
   expect(whose(life)).toEqual({ who: [], more: 0 });
-  expect([sayNobody(life.habits), sayNobody([{ on: false }])]).toEqual(['Your habits are not to blame.', 'No habit is behind it.']);
+  expect([sayNobody(life.habits), sayNobody([{ on: false }])]).toEqual(['It would be no different without your habits.', 'No habit is behind it.']);
 });
 
 test('what was won or chosen is named like a habit, with what it does', () => {

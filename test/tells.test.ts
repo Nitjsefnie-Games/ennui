@@ -103,8 +103,8 @@ test('what is said of a habit before it is paid for is said after that as well',
 
 test('in the line about an evening what is clear is not lost behind what is wanted', () => {
   const same = { better: 0, by: 0 } as const;
-  expect(sayPromiseShort(1, same, [{ say: 'more births', way: 1 }], { say: 'more light', way: 0 })).toBe('Your change: more births, and no difference to what you want most.');
-  expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: nights are much the same, and so is what you want most.');
+  expect(sayPromiseShort(1, same, [{ say: 'more births', way: 1 }], { say: 'more light', way: 0 })).toBe('Your change: more births, and no clear difference to what you want most.');
+  expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: much the same, and no clear difference to what you want most.');
 });
 
 test('one that is written from nothing has no card on it that the page has chosen, and cannot be kept like that', () => {
