@@ -42,6 +42,20 @@ const word = (life: Life) => {
 };
 /** Somebody wants another word than those that are near. */
 const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
+/** The coat by the doors, or a day in it: beside so many of them already, in a village with as many as there can be, some of whom have fallen out and would like to be elsewhere. */
+const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
+  const s = village(life);
+  Object.assign(s, { waits: '', choice: '', thing: false, word: { who: 0, given: false, till: 99_999 }, coat: { at: s.company, is, n: 3, beside: [], when: life.now, peace: [], says: 'teach' } });
+  s.memory.granted = 0;
+  life.ennui = 60;
+  const all = s.people.filter((p) => p.trait !== 'goat' && s.day - p.born > 5);
+  for (let i = 0; s.people.length < 20; i++) s.people.push({ ...all[i % all.length]!, id: 900 + i, name: ['Sunniva', 'Tamsin', 'Yarrow', 'Greta', 'Quill', 'Agnes'][i % 6]! });
+  const [a, b, c] = all as [Hamlet['people'][0], Hamlet['people'][0], Hamlet['people'][0]];
+  Object.assign(a, { hate: b.id, knows: 7 });
+  Object.assign(b, { hate: a.id, knows: 0, sulks: true });
+  Object.assign(c, { at: 'field', wish: 'wood', knows: 0 });
+  s.coat!.beside = [{ who: a.id, told: 'cross' as const, of: b.id }, { who: b.id, told: 'cross' as const, of: a.id }, { who: c.id, told: 'wish' as const }].slice(0, beside);
+};
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -51,6 +65,10 @@ const SIGHTS: readonly Sight[] = [
   { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
   { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'Sit up'] },
+  { name: 'a coat that is nobody’s', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'The coat'] },
+  ...[0, 1, 2, 3].map((n) => ({ name: `a day in the coat, beside ${n} of twenty`, save: VILLAGE, change: coat('on', n), press: ['Hamlet', 'the coat'] })),
+  { name: 'the evening after it', save: VILLAGE, change: coat('on', 3), press: ['Hamlet', 'the coat', 'Walk back'] },
+  { name: 'what can be said on it', save: VILLAGE, change: coat('on', 3), press: ['Hamlet', 'the coat', 'Walk back', 'Say something'] },
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
   ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', down] })),
   { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },

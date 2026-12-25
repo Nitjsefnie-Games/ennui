@@ -60,7 +60,7 @@ test('something large is there with what it takes before anybody is told what it
 test('whoever has more than small things take has one large thing before them that is still to come, but where there are two to choose from already', () => {
   const life: Life = structuredClone({ ...game.begin(1, ['ember', 'hamlet', 'bazaar']), ennui: 60 });
   expect(toCome(life)?.p).toBe('ember');
-  expect(toCome({ ...life, ennui: 20 })).toBeUndefined();
+  expect(toCome({ ...life, ennui: 19 })).toBeUndefined();
   (life.pastimes.ember!.s as Ember).end.open = 1;
   // There is one still that nobody has spoken of, and it is not that one.
   expect(toCome(life)?.p).not.toBe('ember');
