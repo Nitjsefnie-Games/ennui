@@ -1,6 +1,6 @@
 import type { Beside, Lived, Tick } from '../../core/types.ts';
-import { changesOf, readingOf, wallWith } from './deal.ts';
-import { asked, effect, holds, live, STEP, type Card, type Evening } from './hour.ts';
+import { changesOf, readingOf, wallWith, waysOf, type Way } from './deal.ts';
+import { asked, does, effect, glance, holds, live, STEP, withWay, type Card, type Evening } from './hour.ts';
 import { refuses } from './own.ts';
 
 /**
@@ -15,13 +15,30 @@ export interface Spot {
   page?: number;
 }
 
-/** So many things that led nowhere, and it comes. After so many it looks at something. */
+/** So many things that led nowhere, and it comes. After so many what has been tried for nothing is grey, whatever its number, and after so many it looks at something. */
 export const COMES = 3;
+export const GREYS = 4;
 export const LOOKS = 6;
+/** After so many it turns over a page of their book, and another one after so many more: whatever comes of a card is seen on that before they see it. */
+const TURNS = 7;
+const MORE = 2;
+export const turnedBy = (tried: number): number => Math.max(0, Math.ceil((tried - TURNS) / MORE));
 /** What it does once so many things have been tried. The last of them may still be it. */
 export const foxAt = (tried: number): 'away' | 'sits' | 'looks' => (tried > LOOKS ? 'looks' : tried > COMES ? 'sits' : 'away');
 /** What a change to a card is about: another number is no other thing. */
 export const aboutOf = (id: number, key: string): string => `${id} ${key.startsWith('>') ? key : key.replace(/\.[^.]*$/, '')}`;
+
+/** Which of the things that have been tried on a card do nothing for tonight with any number, or are shown up by one of these evenings with each that does. */
+export function hopeless(beside: Beside, e: Evening, book: readonly Evening[], wall: readonly Card[], h: Card, tried: ReadonlySet<string>): ReadonlySet<string> {
+  const good = (w: Way) => {
+    const on = withWay(wall, h.id, w.draft);
+    const gets = (x: Evening) => { const was = live(beside, x, wall); return { was, night: glance(beside, x, wall, on, was) }; };
+    const tonight = gets(e);
+    return does(e.goal, effect(tonight.was, tonight.night)) && book.every((x) => { const { was, night } = gets(x); return holds(was, night); });
+  };
+  const ways = waysOf(beside, e, wall, h);
+  return new Set([...tried].filter((what) => { const these = ways.filter((w) => aboutOf(h.id, w.key) === what); return these.length > 0 && !these.some(good); }));
+}
 
 /** The last of these before it goes dark, or the first of them. */
 const lastBefore = (all: readonly Tick[], dark: Tick): Tick | undefined => all.findLast((t) => t <= dark + STEP) ?? all[0];

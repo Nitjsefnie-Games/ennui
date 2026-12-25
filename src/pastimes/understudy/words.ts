@@ -12,10 +12,10 @@ export function sayKind(kind: string): string {
 /** With what a card has fooled them, all of it. What was taken off a card has its own word for that. */
 export const fooledWith = (kinds: readonly string[]): string => kinds.map(sayKind).map((x) => (x.startsWith('without') ? x : `with ${x}`)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-/** Of how many lines of a card nothing is of use, by what it would have to be good for: for tonight, to put it out at all where that takes two cards, or beside the other one once that has been changed. A line is grey as well where they know the trick. */
-export interface Use { pale: number; where: 'tonight' | 'out' | 'beside'; known: boolean }
+/** Of how many lines of a card nothing is of use, by what it would have to be good for: for tonight, to put it out at all where that takes two cards, or beside the other one once that has been changed. A line is grey as well where they know the trick, and in the end where it has been tried for nothing. */
+export interface Use { pale: number; where: 'tonight' | 'out' | 'beside'; known: boolean; tried?: boolean }
 const NO_USE: Readonly<Record<Use['where'], string>> = { tonight: 'is of no use tonight', out: 'does not put it out at all', beside: 'is of no use beside your other card' };
-export const sayNoUse = (what: string, { where, known }: Use): string => `${what} ${NO_USE[where]}${known ? ', or they know it' : ''}.`;
+export const sayNoUse = (what: string, { where, known, tried }: Use): string => `${what} ${NO_USE[where]}${known ? ', or they know it' : ''}${tried ? ', or you have tried it' : ''}.`;
 /** What cannot be chosen says why, before anybody has touched it. */
 export const sayGrey = (say: string, use: Use): string => (use.pale === 0 ? say : use.pale === READ.length ? `${sayNoUse('The lines are grey: whatever this card asks, it', use)} It could wait for something else.` : `${say} ${sayNoUse('What is grey', use)}`);
 
