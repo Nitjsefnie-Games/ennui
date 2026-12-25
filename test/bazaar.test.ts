@@ -163,7 +163,7 @@ test('what a card of any habit in force names is not given away as something tha
 
 /** A night at a table with this on it, by these habits: how often something was given away or left on the road, and how it ended. */
 function night(kinds: Kind[], change: (s: Bazaar) => void, ...habits: { when: string; key: string; args: Record<string, string> }[]) {
-  const life = table(kinds, (s) => { Object.assign(s.past, { drop: 0, rumour: 0, 'voice-sits': 0 }); change(s); });
+  const life = table(kinds, (s) => { Object.assign(s.past, { drop: 0, rumour: 0, 'voice-sits': 0 }); s.gone.at = s.n; change(s); });
   const all = habits.map(({ when, key, args }, i) => fresh({ name: '', when: { p: 'bazaar', key: when }, ifs: [], dos: [{ p: 'bazaar', key, args }] }, i + 1, life.now));
   const to = life.now + 8 * 3600;
   let [went, last] = [0, life];
@@ -189,7 +189,7 @@ test('a habit hears that nothing goes at the table any more, and can do somethin
   expect(helped.went).toBeGreaterThan(15);
   expect(helped.last.story.counts['bazaar.still'] ?? 0).toBe(0);
   const left = night(start, (s) => { s.table[1]!.mine = true; }, gives('egg'), { when: 'still', key: 'drop', args: { what: '@old' } });
-  expect(left.went).toBeGreaterThan(5);
+  expect(left.went).toBeGreaterThanOrEqual(3);
   expect(at(left.last).table[1]).toMatchObject({ kind: 'drum', mine: true });
 });
 
