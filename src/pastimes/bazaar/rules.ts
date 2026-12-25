@@ -1585,10 +1585,11 @@ export const bazaar: Pastime<Bazaar> = {
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
-    if (s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
+    // Where no habit gives anything away there is nobody to say it to.
+    if (isTended(ctx) && s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
       ctx.signal('still');
       // In the first hour that nobody is there beats are still short.
-      if (stood(s) % AN_HOUR === 0 && ctx.now - ctx.here >= 2 * HOUR) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx), s.n - AN_HOUR), 'still');
+      if (stood(s) % AN_HOUR === 0 && ctx.now - ctx.here >= 2 * HOUR) tell(s, ctx, 'still', 3, so.still(s, s.n - AN_HOUR), 'still');
     }
     if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {
