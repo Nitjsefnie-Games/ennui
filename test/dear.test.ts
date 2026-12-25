@@ -7,7 +7,7 @@ import { foreseen, mumble, TOPICS } from '../src/pastimes/bazaar/nap.ts';
 import { type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { bazaarView } from '../src/pastimes/bazaar/view.ts';
 import { MOST, noBucket, PARTS, quarrelled, setBy, whole, type Whose } from '../src/pastimes/hamlet/bucket.ts';
-import { hamlet, outlook, soilGoes, type Hamlet, type Person, type Place, type Trait } from '../src/pastimes/hamlet/rules.ts';
+import { hamlet, newcomer, outlook, soilGoes, type Hamlet, type Person, type Place, type Trait } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -25,7 +25,7 @@ const watch = (life: Life, seconds: number, at = 'hamlet') => {
   return life;
 };
 const person = (id: number, trait: Trait, at: Place | '', more: Partial<Person> = {}): Person => ({
-  id, name: `P${id}`, trait, at, born: 90, till: 160, since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false, ...more,
+  ...newcomer(), id, name: `P${id}`, trait, at, born: 90, till: 160, since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false, ...more,
 });
 
 /** A village of which the whole matter can be heard, by somebody without a habit. */

@@ -138,7 +138,7 @@ test('two who are put beside each other come to it within three days, and it cos
   expect(told(life, 'beside-love').length + told(life, 'love').length).toBeGreaterThan(0);
   // Put back as they were nothing is left of it.
   const back = deed(deed(apart(), put!.key, put!.args), 'undo', { who: 'p1000' });
-  expect('beside' in one(back, 1000)).toBe(false);
+  expect(one(back, 1000).beside).toBeNull();
 });
 
 test('a habit does both by the same rules', () => {
@@ -174,7 +174,7 @@ test('a habit does both by the same rules', () => {
 
 test('a save from before there were such evenings goes on', () => {
   const old = saved('v25-first-morning');
-  expect('courts' in village(old)).toBe(false);
+  expect(village(old).courts).toBeNull();
   expect(() => day(day(old))).not.toThrow();
 });
 

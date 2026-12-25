@@ -37,7 +37,7 @@ export interface Ember {
   /** Matches struck by hand. */
   struck: number;
   /** Beats for which somebody has borrowed the matches. Only ever so in a house next door, and so never in a save. */
-  lent?: number;
+  lent: number;
   kind: Kind;
   two: Second | null;
   /** How much of a thick candle is molten, as high up its wick. */
@@ -298,10 +298,17 @@ function waiting(s: Ember, ctx: Ctx) {
 const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
+/** A candle of which nothing has been seen yet, with every field that any has. All of them are to be of one shape, whether they are new or were saved: once there are more than four the engine looks up each field by its name, and the same night takes longer. Each field is written out: what is spread into it makes another shape. */
+export const candle = (): Ember => ({
+  lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
+  steady: 0, looking: false, seen: 0, struck: 0, lent: 0, kind: '', two: null, pool: 0, wet: false, calm: 0, flat: 0, end: noEnd(0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(),
+  met: { draught: false, smoke: false, low: false, dark: false, shadow: false, people: false },
+});
+
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 9,
+  v: 10,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -319,12 +326,13 @@ export const ember: Pastime<Ember> = {
     6: (old) => ({ ...(old as Ember), hall: { ...noHall(), ...(old as Ember).hall } }),
     7: (old) => ({ ...(old as Ember), box: noBox() }),
     8: (old) => ({ ...(old as Ember), post: noPost() }),
+    // Each save had its own order of them.
+    9: (old) => ({ ...candle(), ...(old as Ember) }),
   },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
-    lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(),
+    ...candle(), lit: ctx.again === 0, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, end: noEnd(ctx.again > 0 ? AHEAD : 0),
     // Whoever has done this before knows what everything is for.
     met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0, people: ctx.again > 0 },
   }),

@@ -44,10 +44,10 @@ const says = (life: Life, kind: Saying): Life => does(life, 'murmur', { what: sa
 
 test('a save from before there was any of it is read, and has it within some minutes of somebody being there, and not of an absence', () => {
   const life = town(undefined, false);
-  expect(village(life).coat).toBeUndefined();
+  expect(village(life).coat).toBeNull();
   expect(wantsOf('hamlet', village(life)).soon!.n).toBeLessThanOrEqual(40);
   const away = game.step(game.step(structuredClone(life), { do: 'leave' }), { do: 'pass', to: life.now + 20_000 });
-  expect(village(away).coat).toBeUndefined();
+  expect(village(away).coat).toBeNull();
   let there = life;
   // Whatever else waits for an answer has one.
   for (let i = 0; i < 90 && !village(there).coat; i++) Object.assign(village((there = structuredClone(watch(there, 10)))), { waits: '', choice: '' });

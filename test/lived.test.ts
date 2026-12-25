@@ -28,7 +28,7 @@ function late(change: (p: Person, s: Hamlet) => void = () => {}): { life: Life; 
   Object.assign(life, { habits: [], ennui: 200 });
   const p = s.people.find((x) => x.trait !== 'goat' && x.name !== s.soul)!;
   Object.assign(s, { grain: 1500, fuel: 1500, cough: 99999, waits: '', choice: '', holder: 0, loans: [], word: { who: 0, given: false, till: 1e6 }, asks: { ...s.asks, ever: true } });
-  delete p.due;
+  p.due = null;
   Object.assign(p, { born: s.day - WAITED - 30, till: s.day - WAITED, knows: 0, love: 0, hate: 0, at: '', ill: 0, hurt: 0, sulks: false });
   change(p, s);
   return { life, id: p.id };
@@ -58,7 +58,7 @@ test('whoever is given days after they had waited has those and their own, and n
     for (const x of s.people) if (x !== p && x.trait !== 'goat') Object.assign(x, { born: s.day - 10, till: s.day + 24, hate: 0 });
   });
   const giver = village(life).people.find((x) => x.till - village(life).day === 24 && x.name !== village(life).soul && x.at !== 'edge')!;
-  delete giver.due;
+  giver.due = null;
   const next = deed(life, 'lend', { who: `p${id}`, of: `p${giver.id}` });
   expect(village(next).loans).toHaveLength(1);
   expect([span(one(next, id)), one(next, id).till - village(next).day]).toEqual([30 + DAYS, DAYS + 1]);
@@ -66,7 +66,7 @@ test('whoever is given days after they had waited has those and their own, and n
 
 test('what adds to the days of those who are there adds to what whoever is waiting has lived, and no more', () => {
   const { life, id } = late((p, s) => Object.assign(s, { choice: 'choir', until: s.day + 9, holder: p.id }));
-  const young = village(life).people.find((x) => x.id !== id && x.due === undefined && x.trait !== 'goat')!;
+  const young = village(life).people.find((x) => x.id !== id && x.due === null && x.trait !== 'goat')!;
   const next = deed(life, 'choir-hush');
   expect(one(next, young.id).till - young.till).toBe(2);
   expect(span(one(next, id))).toBe(32);
@@ -78,7 +78,7 @@ test('in a save in which days of waiting were taken for days lived they are not 
   expect(place.v).toBe(23);
   const s = place.s as Hamlet;
   const [a, b, c, e] = s.people.filter((p) => p.trait !== 'goat') as [Person, Person, Person, Person];
-  for (const p of [a, b, c, e]) delete p.due;
+  for (const p of [a, b, c, e]) delete (p as Partial<Person>).due;
   Object.assign(a, { born: s.day - 420, till: s.day + 3 });
   // Somebody had noted it, and only after it had gone wrong.
   Object.assign(b, { born: s.day - 420, till: s.day + 9, due: s.day - 16 });

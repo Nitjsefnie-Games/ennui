@@ -30,7 +30,7 @@ function five(change: (all: Person[], s: Hamlet) => void = () => {}): Life {
   Object.assign(s, { grain: 1000, fuel: 1000, cough: 99999, waits: '', choice: '', holder: 0, customs: [], losses: [], word: { who: 0, given: false, till: 0 }, asks: { ...s.asks, ever: true, who: 0, of: 0 }, day: 24 * 200 + 7 });
   const temper = ['gentle', 'thrifty', 'counts', 'sings', 'why'] as const;
   s.people = temper.map((trait, i): Person => ({ ...structuredClone(one), id: 5000 + i, name: ['Ada', 'Ben', 'Cid', 'Dot', 'Eve'][i]!, trait, wish: 'field', at: 'field', born: s.day - 10, till: s.day + 24, since: s.day - 3, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, hurt: 0, ill: 0, had: s.day, sulks: false, kept: false, held: 0, asked: 0 }));
-  delete s.people[0]!.due;
+  s.people[0]!.due = null;
   Object.assign(s.people[0]!, { born: s.day - 25, till: s.day + 4 });
   s.people[1]!.parents = [5000];
   [s.people[1]!.love, s.people[2]!.love] = [5002, 5001];

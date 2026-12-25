@@ -900,7 +900,7 @@ test('the morning says who has waited for the player all night, and who has died
   expect(became(was, now)).toBe(`${waits} You kept your word to Wen. ${a.name} has not forgotten any of it.`);
   // Whoever had waited as long already has been told of, and nobody is told of somebody they had nothing to do with.
   expect(became(later, later)).toBeUndefined();
-  delete one(left, a.id).paid;
+  one(left, a.id).paid = null;
   one(left, a.id).kept = false;
   expect(became(left, later)).toBeUndefined();
   // Once they are gone, whom a hand had put there is named with the place.

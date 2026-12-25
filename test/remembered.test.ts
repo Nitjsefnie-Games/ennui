@@ -86,7 +86,7 @@ test('nobody hears a kept word told twice in the same words before all that are 
     const [old, young] = [plain(s()).at(-1)!, plain(s())[0]!];
     s().dead.unshift({ id: 5000 + n, name: 'Yarrow', at: 'field', trait: old.trait === 'why' ? 'sings' : 'why', days: 24, day: s().day, knows: 2, seen: { stood: 12, put: true, knew: 1, left: { id: 1, name: 'Quill' } } });
     Object.assign(young, { trait: 'gentle', knows: 0 });
-    delete young.stories;
+    young.stories = null;
     s().word = { who: 5000 + n, given: true, till: s().day + 9 };
     const { life: after, said } = tells(life, young.id, 5000 + n);
     const kept = said.find((t) => t.kind === 'word-kept')!;

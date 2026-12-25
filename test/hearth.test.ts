@@ -149,7 +149,7 @@ test('whoever goes to the Edge from a village that was larger comes back with al
   const small = (over: Partial<Hamlet> = {}) => { const life = town([...of('field', 3), ...of('hill', 4)], 3, { way: POST, ...over }); const s = village(life); Object.assign(s.most, { n: 12, day: s.day - 12, low: { n: 7, day: s.day - 1 } }); return life; };
   const sent = (life: Life) => { const { key, args } = sends(village(life), 700).find((x) => x.args.to === 'edge')!; return deed(life, key, args); };
   // A save from before this has no day on which that was last so.
-  expect('kin' in village(saved('v22-pastime-2'))).toBe(false);
+  expect(village(saved('v22-pastime-2')).kin).toBeNull();
   let life = sent(small());
   Object.assign(village(life), { plight: { why: 'out', day: village(life).day, pairs: [], next: village(life).next } });
   expect(sayPlight(village(life))).toMatch(/N\d has gone to ask, and is back in four days\.$/);
@@ -260,7 +260,7 @@ test('whom a hand has put somewhere can be put back as they were, also from the 
     expect(undoing(village(sent))?.id).toBe(1001);
     const back = deed(day(sent), 'undo', { who: 'p1001' });
     expect(one(back, 1001)).toMatchObject({ at: 'field', since: was.since, moved: 0, kept: was.kept, held: was.held });
-    expect('sent' in one(back, 1001)).toBe(false);
+    expect(one(back, 1001).sent).toBeNull();
     expect(one(deed(sent, 'undo', { who: 'p1001' }), 1001)).toEqual(was);
     expect(undoing(village(days(sent, 2)))).toBeUndefined();
   }
@@ -345,7 +345,7 @@ test('a village that stays small says what keeps it so today, and what can be do
   // Nobody has gone for a while, and there is no bread for anybody to come.
   const hungry = town([...of('field', 1), ...of('hill', 8)], 3, { grain: 60 });
   weighsPlight(village(hungry), 700, true);
-  expect(village(hungry).plight).toBeUndefined();
+  expect(village(hungry).plight).toBeNull();
   const s = small(hungry);
   weighsPlight(s, 700, true);
   expect([wanes(s), s.plight!.why]).toEqual([undefined, 'bread']);

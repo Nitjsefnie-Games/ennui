@@ -9,7 +9,7 @@ import { flame, type Kind } from '../src/pastimes/ember/kinds.ts';
 import { ember, type Ember } from '../src/pastimes/ember/rules.ts';
 import { emberView } from '../src/pastimes/ember/view.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
-import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { newcomer, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { wallHere } from '../src/pastimes/understudy/rules.ts';
 import { rooms } from '../src/rooms.ts';
@@ -98,7 +98,7 @@ function asked(): Life {
   const s = life.pastimes.hamlet!.s as Hamlet;
   Object.assign(s, { waits: '', choice: '', holder: 0, day: 100, story: 100, grain: 900, fuel: 900, asks: { who: 0, of: 0, day: 0, ever: true }, dead: [{ id: 1, name: 'Ulf', at: 'field', trait: 'why', days: 20 }], word: { who: 0, given: false, till: 0 } });
   s.people = (['hungry', 'gentle', 'sings', 'counts'] as const).map((trait, i) => ({
-    id: 901 + i, name: `P${i}`, trait, at: 'field', born: 70, till: 106 + 30 * Number(i > 0), since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false,
+    ...newcomer(), id: 901 + i, name: `P${i}`, trait, at: 'field', born: 70, till: 106 + 30 * Number(i > 0), since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false,
   }));
   Object.assign(s.bucket, { open: 0, whose: '', told: 0, put: false, n: 5, sides: [{ name: 'P0', trait: 'hungry' }, { name: 'P1', trait: 'gentle' }] });
   return life;

@@ -65,6 +65,7 @@ export type Craft = 'candles' | 'watching' | 'calendar' | 'feasts' | 'graves' | 
 /** What comes of two crafts in one place. Unlike a craft it is never lost: everybody does it and nobody knows why. */
 export type Custom = 'lantern' | 'wake' | 'reckoning' | 'verses' | 'procession' | 'post';
 
+/** Everybody has all of these from the first day, in the order of `newcomer`, and `null` where there is nothing: once the people are of more than four shapes the engine looks up every field of each by its name, and a night takes half as long again. */
 export interface Person {
   id: number;
   name: string;
@@ -72,7 +73,7 @@ export interface Person {
   born: number;
   till: number;
   /** The day on which they would have died if they had not put it off. */
-  due?: number;
+  due: number | null;
   trait: Trait;
   at: Place | '';
   since: number;
@@ -96,7 +97,7 @@ export interface Person {
   /** Put where they are by a hand, and moved by nothing since. A habit that wants just anybody takes somebody else first. */
   kept: boolean;
   /** Put where they are by a habit, in other words than those that have moved most of them for years: these they do not know by heart. */
-  fresh?: true;
+  fresh: boolean;
   /** The day until which habits leave them where a hand has put them, or 0. */
   held: number;
   /** The habit that has put them where they are, or 0. */
@@ -107,22 +108,22 @@ export interface Person {
   /** Whether it has been said that they are the last to know something, and are old. */
   warned: boolean;
   /** Where they stood before they went to the Edge. */
-  left?: Place | '';
+  left: Place | '' | null;
   /** It was a hand that sent them there, and is waiting to hear what came of it. */
-  sent?: true;
+  sent: true | null;
   /** They have set out to ask others who are getting fewer, and those will come, whatever becomes of the village meanwhile. */
-  seeks?: true;
+  seeks: true | null;
   /** Of how many of the dead they have been told, all of it, and of which of those who have a name left. */
-  heard?: number;
+  heard: number | null;
   /** Whom they were told about last, and have taken after since, and of whom a hand has paid to tell them. */
-  after?: string;
-  paid?: string;
-  stories?: number[];
+  after: string | null;
+  paid: string | null;
+  stories: number[] | null;
   /** Whom they have been put beside, so that the two of them come to it. */
-  beside?: number;
+  beside: number | null;
   /** On the Hill: what is on the stone that they read, and whether somebody has said so (`meant`), who does not want them to learn anything else meanwhile. */
-  stone?: Craft | '';
-  meant?: boolean;
+  stone: Craft | '' | null;
+  meant: boolean | null;
 }
 
 /** What is left of somebody. Of those who died before anybody asked about them there is only the name. */
@@ -215,12 +216,12 @@ export interface Hamlet {
   bucket: Bucket;
   bench: Bench;
   /** Not there before it has hung by the doors for the first time. */
-  coat?: Coat;
+  coat: Coat | null;
   /** Two who want something in the morning, and whoever has a long story for somebody who is saving. Not there before the first of them have come. */
-  pleas?: Pleas;
-  ears?: Ears;
+  pleas: Pleas | null;
+  ears: Ears | null;
   /** What came last of all that wants something of a hand. Not there in a save from before anything waited for that. */
-  turn?: Turn;
+  turn: Turn | null;
   /** The days of the year that are called after somebody. */
   calendar: Calendar;
   /** Days that somebody has given somebody else, the last few times. */
@@ -271,11 +272,11 @@ export interface Hamlet {
   flow: Flow;
   cradle: Cradle;
   /** Evenings on which somebody has held a candle for two of them. */
-  courts?: Courts;
+  courts: Courts | null;
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
-  kin?: number;
+  kin: number | null;
   /** What they lack most, while they get fewer or are about to with somebody there. */
-  plight?: Plight | undefined;
+  plight: Plight | null;
   /** For how many days running somebody has had this page before them. */
   looked: number;
   /** Whom a hand has put somewhere last, and how they were before that. */
@@ -432,7 +433,7 @@ export function putsOff(p: Person, till: number) {
 /** So many days more to live, also for whoever only waits by now. */
 export function gives(p: Person, days: number) {
   p.till += days;
-  if (p.due !== undefined) p.due += days;
+  if (p.due !== null) p.due += days;
 }
 /** From so many days on it is said that somebody has waited: a few are only the time that it takes to get up. */
 export const WAITED = 12;
@@ -472,7 +473,7 @@ function staffed(s: Hamlet, at: Place): boolean {
   for (const p of s.people) if (p.at === at && able(s, p)) return true;
   return false;
 }
-const BIT = Object.fromEntries(FINDINGS.map((f) => [f.craft, f.bit])) as Record<Craft, number>;
+export const BIT = Object.fromEntries(FINDINGS.map((f) => [f.craft, f.bit])) as Record<Craft, number>;
 /** How many crafts that is. */
 function many(knows: number): number {
   let n = 0;
@@ -755,16 +756,18 @@ export function late(s: Hamlet, { name, trait = s.dead.find((d) => d.name === na
   return !s.people.some((p) => p.name === name) ? name : trait ? `the ${name} who ${WAS[trait]}` : `an earlier ${name}`;
 }
 
+/** Somebody of whom there is nothing to say yet, with every field that anybody has. */
+export const newcomer = (): Person => ({
+  id: 0, name: '', born: 0, till: 0, due: null, trait: 'gentle', at: '', since: 0, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, fresh: false, held: 0, by: 0,
+  dugTill: -1, leftBy: 0, warned: false, left: null, sent: null, seeks: null, heard: null, after: null, paid: null, stories: null, beside: null, stone: null, meant: null,
+});
 function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Person[], salt: number, name?: string): Person {
   let n = ctx.roll(salt, NAMES.length);
   // Names are handed on, and not before whoever had this one is out of everybody's mouth: or two of them are talked about, and nobody can say which is dead.
   const taken = (x: string) => x === s.soul || s.people.some((p) => p.name === x) || s.dead.some((d) => d.name === x && s.day - (d.day ?? -99) < SPOKEN_OF) || s.losses.some((d) => d.who === x);
   // When every name is taken, two of them share one.
   for (let i = 0; i < NAMES.length && taken(NAMES[n]!); i++) n = (n + 1) % NAMES.length;
-  const person: Person = {
-    id: s.next++, name: name ?? NAMES[n]!, born: bornDay, till: bornDay + 26 + ctx.roll(salt + 1, 10), trait, at: '',
-    since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false,
-  };
+  const person: Person = { ...newcomer(), id: s.next++, name: name ?? NAMES[n]!, born: bornDay, till: bornDay + 26 + ctx.roll(salt + 1, 10), trait, since: s.day, parents: parents.map((p) => p.id), wish: WISH[trait] };
   s.people.push(person);
   if (trait !== 'goat') s.most.since[bornDay === s.day ? 'born' : 'came'] += 1;
   ctx.first('sense', `is-${trait}`);
@@ -1308,7 +1311,7 @@ function goWithout(s: Hamlet, ctx: Ctx) {
     const was = WAS[p.trait];
     Object.assign(p, { trait: 'hungry', wish: WISH.hungry });
     // Nobody had told them that.
-    delete p.after;
+    p.after = null;
     ctx.first('sense', 'is-hungry');
     ctx.first('rule', 'fasting');
     tell(s, ctx, 'fasting', 12, { who: p.name, was });
@@ -2235,9 +2238,7 @@ function home(s: Hamlet, ctx: Ctx) {
     if (p.at !== 'edge') continue;
     p.at = p.left && s.open.includes(p.left) ? p.left : '';
     p.since = s.day;
-    delete p.left;
-    delete p.sent;
-    delete p.seeks;
+    [p.left, p.sent, p.seeks] = [null, null, null];
     if (p.at === '') ctx.signal('grown', `p${p.id}`);
   }
 }
@@ -2998,9 +2999,13 @@ export function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
 }
 /** Whether they stand where a hand has put them only some days ago. */
 export const isHeld = (s: Hamlet, p: Person): boolean => p.held > s.day;
+function anyHeld(s: Hamlet): boolean {
+  for (const p of s.people) if (isHeld(s, p)) return true;
+  return false;
+}
 /** Whom a card means that says where to stand. For whoever is not told by a hand, those whom one has just put somewhere are not there, unless it is about them. */
 function whom(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
-  const free = ctx.habit === 0 || arg === '@it' || arg.startsWith('p') || !s.people.some((p) => isHeld(s, p));
+  const free = ctx.habit === 0 || arg === '@it' || arg.startsWith('p') || !anyHeld(s);
   return who(free ? s : { ...s, people: s.people.filter((p) => !isHeld(s, p)) }, arg, ctx);
 }
 /** Whether something is wrong with them there that the hand can hardly have meant: a cough, or somebody beside them whom they cannot stand. */
@@ -3013,6 +3018,10 @@ function where(s: Hamlet, to: string, ctx: Ctx, person: Person): Place | '' {
   const arg = placeIn(to);
   return WHERE[arg]?.pick(s, ctx, person) ?? (s.open.includes(arg as Place) ? (arg as Place) : '');
 }
+
+/** What somebody is told by whom, in one word. Put together once for each: a string that is new every time is looked up far more slowly, and this is told eight hundred times in a night. */
+const RULES: Record<string, Record<string, string>> = {};
+const ruleOf = ({ who: whom = '', to = '' }: Args): string => ((RULES[whom] ??= {})[to] ??= `${whom}|${to}`);
 
 /** Who can be put where, as `can` has just found it. What a deed touches is asked right after that, and then it is done: to look for them each time is dear. */
 let meant: { s: Hamlet; args: Args; subject: string; p: Person; to: Place } | undefined;
@@ -3106,7 +3115,11 @@ function goatBack(s: Hamlet) {
   if (!isHeld(s, p)) Object.assign(p, { at: '', kept: false });
 }
 /** When the habit that is doing something was written as it is now, or 0. */
-const madeOf = (ctx: Ctx): number => (ctx.habit > 0 ? (ctx.habits.find((h) => h.id === ctx.habit)?.made ?? 0) : 0);
+function madeOf(ctx: Ctx): number {
+  const { habit, habits } = ctx;
+  if (habit > 0) for (const h of habits) if (h.id === habit) return h.made;
+  return 0;
+}
 /** Something of theirs for the thing on the post. What comes of it depends on what it was, and nobody wants the same twice. */
 const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
@@ -3168,11 +3181,20 @@ function waiting(s: Hamlet, ctx: Ctx) {
   if (s.word.who !== 0 && !s.word.given) ctx.signal('word', `p${s.word.who}`);
 }
 
+/** A village in which there is nobody yet, with every field that any has: like people, villages are to be of one shape, whether they are new or were saved. */
+export const village = (): Hamlet => ({
+  day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: 0, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, bucket: noBucket(), bench: noBench(), calendar: noCalendar(), loans: [], deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
+  found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, winter: false, fuel: false, heads: false, soil: false }, without: { ...NOBODY }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
+  memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false, nod: 0, nods: 0 },
+  uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: 0, just: { day: 0, moved: [], died: [] }, yours: [], company: 0, told: {}, gone: {}, near: {}, most: { ...mostOf(0, 0), left: 0 }, losses: [], laid: 0, looked: 0, undo: null, eyes: [], hunger: noHunger(), vow: noVow(), flow: noFlow(), cradle: noCradle(),
+  coat: null, pleas: null, ears: null, turn: null, courts: null, kin: null, plight: null,
+});
+
 export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 24,
+  v: 25,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
       people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
@@ -3260,15 +3282,12 @@ export const hamlet: Pastime<Hamlet> = {
         dead: s.dead.map((d) => (d.trait !== 'goat' && (d.days ?? 0) > had(d.id) + ADDED ? { ...d, days: had(d.id), waited: d.days! - had(d.id) + (d.waited ?? 0) } : d)),
       };
     },
+    // A field that nobody had anything in was not there, and each save had its own order of them.
+    24: (old) => ({ ...village(), ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...newcomer(), ...p })) }),
   },
 
   begin(ctx) {
-    const s: Hamlet = {
-      day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: ctx.now, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, bucket: noBucket(), bench: noBench(), calendar: noCalendar(), loans: [], deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
-      found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, winter: false, fuel: false, heads: false, soil: false }, without: { ...NOBODY }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
-      memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false, nod: 0, nods: 0 },
-      uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: ctx.now, just: { day: 0, moved: [], died: [] }, yours: [], company: 0, told: {}, gone: {}, near: {}, most: { ...mostOf(0, 0), left: 0 }, losses: [], laid: 0, looked: 0, undo: null, eyes: [], hunger: noHunger(), vow: noVow(), flow: noFlow(), cradle: noCradle(),
-    };
+    const s: Hamlet = { ...village(), hand: ctx.now, dawn: ctx.now };
     const p = join(s, ctx, 'looks', -8, [], 1);
     s.soul = p.name;
     if (ctx.again === 0) {
@@ -3335,7 +3354,7 @@ export const hamlet: Pastime<Hamlet> = {
       } else if (s.day >= p.till && isSeen(s, p)) holdsOut(s, p);
       else if (s.day >= p.till && faster(s) === p && s.without.days > 0) die(s, ctx, p, fastedBy(s), 'hungry');
       else if (s.day >= p.till && p !== turn && p.name !== s.soul) {
-        if (p.due === undefined && heard(ctx)) waitsTurn(s, ctx, p, turn);
+        if (p.due === null && heard(ctx)) waitsTurn(s, ctx, p, turn);
         putsOff(p, s.day + 1);
       }
       else if (s.day >= p.till) die(s, ctx, p, 'died');
@@ -3558,14 +3577,16 @@ export const hamlet: Pastime<Hamlet> = {
         const p = just?.p ?? whom(s, args.who ?? '', ctx)!;
         const to = just?.to ?? (where(s, args.to ?? '', ctx, p) as Place);
         const stone = stoneIn(args.to ?? '');
-        if (ctx.habit === 0) s.hand = ctx.now;
+        const { habit } = ctx;
+        const made = madeOf(ctx);
+        if (habit === 0) s.hand = ctx.now;
         if (stone && p.at === to) {
-          Object.assign(p, { stone, meant: true, lesson: p.stone === stone && !learning(s, p) ? p.lesson : 0, ...(ctx.habit === 0 && { kept: true, held: s.day + HELD }) });
+          Object.assign(p, { stone, meant: true, lesson: p.stone === stone && !learning(s, p) ? p.lesson : 0, ...(habit === 0 && { kept: true, held: s.day + HELD }) });
           return true;
         }
         if (rooted(p)) {
           ctx.first('failure', 'refused');
-          tell(s, ctx, 'refused', 5, { who: p.name, at: PLACE_SAY[to], ...(ctx.habit > 0 && { habit: 1 }) });
+          tell(s, ctx, 'refused', 5, { who: p.name, at: PLACE_SAY[to], ...(habit > 0 && { habit: 1 }) });
           return false;
         }
         // What they ask for is what was done with the last of them, whatever is done with this one meanwhile.
@@ -3576,65 +3597,64 @@ export const hamlet: Pastime<Hamlet> = {
           s.memory.moves += p.at === '' ? 0 : 1;
         }
         ctx.first('sense', `at-${to}`);
-        if (ctx.habit === 0) {
+        if (habit === 0) {
           s.undo = p.name === s.soul ? null : takesNote(s, p, to);
           s.eyes = [...s.eyes.filter((x) => x.who !== p.id), { who: p.id, till: s.day + ARRIVES }];
         }
         // It is in the way of what a hand has said, and only so because something is wrong there that the hand can hardly have meant: that is said with it.
-        const torn = ctx.habit > 0 && isHeld(s, p) && p.at !== 'edge';
+        const torn = habit > 0 && isHeld(s, p) && p.at !== 'edge';
         if (torn) tell(s, ctx, 'torn', 12, { who: p.name, from: PLACE_SAY[p.at as Place], to: PLACE_SAY[to], ...(p.ill > s.day ? { ill: 1 } : { foe: find(s, p.hate)!.name }) });
-        delete p.beside;
+        p.beside = null;
         const by = args.to === '@match' ? match(s, p) : besideWhom(s, args.to ?? '');
-        breaksOff(s, p, to, 'put', Math.max(0, ctx.habit), madeOf(ctx));
+        breaksOff(s, p, to, 'put', Math.max(0, habit), made);
         if (to === 'edge') {
           p.left = p.at;
-          if (ctx.habit === 0) p.sent = true;
+          if (habit === 0) p.sent = true;
           if (kinOut(s)) p.seeks = true;
         }
-        if (to === 'field' && p.trait !== 'goat') pushes(s, ctx.habit, madeOf(ctx), 'put');
+        if (to === 'field' && p.trait !== 'goat') pushes(s, habit, made, 'put');
         // Whoever a hand has put beside them stays behind, and that is what is undone by it. Only somebody who is there is told of that, and a night has other things to do.
-        const alone = p.at === '' || ctx.habit === 0 || !heard(ctx) ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
-        if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...((alone || (p.kept && p.at !== '')) && { from: p.at as Place }), ...(alone && !p.kept && { beside: alone.name }) });
+        const alone = p.at === '' || habit === 0 || !heard(ctx) ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
+        if (habit !== 0) today(s).moved.push({ who: p.name, to, ...((alone || (p.kept && p.at !== '')) && { from: p.at as Place }), ...(alone && !p.kept && { beside: alone.name }) });
         if (p.at === 'field') {
-          [p.dugTill, p.leftBy] = [s.day, ctx.habit];
+          [p.dugTill, p.leftBy] = [s.day, habit];
           if (season(s.day) !== 3 && able(s, p)) {
-            blames(s, ctx.habit, madeOf(ctx), 'hands');
-            pushes(s, ctx.habit, madeOf(ctx), 'took');
+            blames(s, habit, made, 'hands');
+            pushes(s, habit, made, 'took');
           }
         }
         p.at = to;
-        p.by = ctx.habit;
+        p.by = habit;
         unread(p);
         // What they were said to read there is what they read, whatever is forgotten meanwhile.
         if (to === 'hill' && s.lost.length > 0 && p.trait !== 'goat') Object.assign(p, stone ? { stone, meant: true } : { stone: stoneOf(s, p) });
         p.since = s.day;
         if (by) {
           p.beside = by.id;
-          tell(s, ctx, 'beside', ctx.habit === 0 ? 9 : 3, { who: p.name, with: by.name, at: `at ${PLACE_SAY[to]}` });
+          tell(s, ctx, 'beside', habit === 0 ? 9 : 3, { who: p.name, with: by.name, at: `at ${PLACE_SAY[to]}` });
         }
         p.lesson = 0;
         p.asked = 0;
         p.sulks = false;
         p.moved += 1;
         // Where they are at home is still where they were put before.
-        if (to !== 'edge') [p.kept, p.held] = [ctx.habit === 0, ctx.habit === 0 ? s.day + HELD : 0];
+        if (to !== 'edge') [p.kept, p.held] = [habit === 0, habit === 0 ? s.day + HELD : 0];
         // It was the emptiest place, and they are missed where the bread is made: that card was written for fewer places.
-        const spread = ctx.habit > 0 && args.to === '@bare' && to !== 'field' && s.open.length > SPREAD && p.trait !== 'goat' && starved(s, ctx.world('light', 700));
+        const spread = habit > 0 && args.to === '@bare' && to !== 'field' && s.open.length > SPREAD && p.trait !== 'goat' && starved(s, ctx.world('light', 700));
         if (spread) {
           tell(s, ctx, 'thinly', s.told.thinly ? 5 : 12, { who: p.name, at: PLACE_SAY[to], places: spelt(s.open.length - Number(s.open.includes('edge'))) });
         }
-        const rule = `${args.who}|${args.to}`;
-        if (ctx.habit !== 0 && s.rule !== rule) p.fresh = true;
-        else delete p.fresh;
-        if (ctx.habit !== 0 && p.trait !== 'goat') s.uses[rule] = (s.uses[rule] ?? 0) + 1;
-        const stale = ctx.habit !== 0 && p.trait !== 'goat' && wise(s) && s.rule === rule;
+        const rule = habit === 0 ? '' : ruleOf(args);
+        p.fresh = habit !== 0 && s.rule !== rule;
+        if (habit !== 0 && p.trait !== 'goat') s.uses[rule] = (s.uses[rule] ?? 0) + 1;
+        const stale = habit !== 0 && p.trait !== 'goat' && wise(s) && s.rule === rule;
         if (stale) {
           ctx.first('failure', 'wise');
           tell(s, ctx, 'wise', 6, { who: p.name, at: PLACE_SAY[to], ...(s.people.some((x) => x !== p && x.at === to && able(s, x)) && { others: 1 }) });
         }
         // A habit is not thanked at once: that would be over before anybody had read who came.
-        if (p.name === s.soul && ctx.habit === 0) stands(s, ctx);
-        if (ctx.habit === 0) seesTo(s, ctx.world('light', 700));
+        if (p.name === s.soul && habit === 0) stands(s, ctx);
+        if (habit === 0) seesTo(s, ctx.world('light', 700));
         return !stale && !spread;
       },
     },
@@ -4022,7 +4042,7 @@ export const hamlet: Pastime<Hamlet> = {
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
-    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || (s.plight !== undefined && !s.plight.done && isFewer(s)) } },
+    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || (s.plight !== null && !s.plight.done && isFewer(s)) } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],

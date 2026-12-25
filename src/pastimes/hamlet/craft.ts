@@ -1,10 +1,10 @@
 import type { Habit } from '../../core/types.ts';
-import { crafts, FINDINGS, isTold, learning, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
+import { BIT, crafts, FINDINGS, isTold, learning, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
 import { inDays } from './since.ts';
 
 /** What each day beside somebody who knows something comes to, of the `TEACH` that it takes: at the School, where it is taught best or on the bench, and anywhere else. */
 const [SCHOOL, HOME, HEDGE] = [4, 2, 1];
-export const lettered = (s: Hamlet): boolean => s.people.some((p) => p.knows & FINDINGS.find((f) => f.craft === 'letters')!.bit);
+export const lettered = (s: Hamlet): boolean => s.people.some((p) => p.knows & BIT.letters);
 export const pace = (s: Hamlet, p: Person, taught: Place, letters: boolean): number => (p.at === 'school' && letters ? SCHOOL : taught === p.at || (s.bench.at !== '' && p.at === s.bench.at) ? HOME : HEDGE);
 /** Whoever has seen through the card that has put them there only listens every other day. */
 const slow = (s: Hamlet, p: Person): number => (wise(s) && isTold(p) ? 2 : 1);
@@ -50,7 +50,7 @@ function onlyOne(s: Hamlet, bit: number, but?: Person): Person | undefined {
 function takes(s: Hamlet, p: Person, why: Pick<Near, 'how' | 'whom' | 'to' | 'by' | 'made'>): void {
   const lesson = learning(s, p);
   if (!lesson) return;
-  const teacher = onlyOne(s, FINDINGS.find((f) => f.craft === lesson.what)!.bit);
+  const teacher = onlyOne(s, BIT[lesson.what]);
   if (!teacher || teacher.name !== lesson.from) return;
   const old = s.near[lesson.what];
   // What somebody has learnt of something else counts for the next thing, and was not learnt here.

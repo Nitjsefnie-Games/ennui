@@ -89,7 +89,7 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
     expect(d.days! + (d.waited ?? 0)).toBe(old.s.dead[i].days);
   });
   // Whoever had lived as long as others is as old as before.
-  expect(s.people.filter((p) => p.due === undefined).length).toBeGreaterThan(0);
+  expect(s.people.filter((p) => p.due === null).length).toBeGreaterThan(0);
   expect(village(watch(life, 30)).day).toBe(s.day + 30);
 });
 

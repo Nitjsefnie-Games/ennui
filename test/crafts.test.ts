@@ -160,7 +160,7 @@ test('a village from before that goes on as it was', () => {
   const old = JSON.parse(text) as { life: Life };
   const [was, life] = [village(old.life), saved()];
   expect([old.life.pastimes.hamlet!.v, life.pastimes.hamlet!.v]).toEqual([22, hamlet.v]);
-  expect(village(life)).toEqual({ ...was, near: {} });
+  expect(village(life)).toMatchObject({ ...was, near: {} });
   let now = life;
   for (let i = 0; i < 30; i++) now = day(now);
   expect(village(now).day).toBe(was.day + 30);

@@ -39,7 +39,7 @@ const NIGHT = 3600;
 
 const isWaiting = (s: Hamlet): boolean => s.pleas?.is === 'open';
 /** Whether anybody stands at the doors or has a story. It is one question for both deeds, since it is asked after everything that happens here for as long as there has been none of either. */
-export const anybody = (s: Hamlet): boolean => isWaiting(s) || (s.ears !== undefined && s.ears.who > 0);
+export const anybody = (s: Hamlet): boolean => isWaiting(s) || (s.ears !== null && s.ears.who > 0);
 export const priceOf = ({ kind }: Plea): number => PRICE[kind];
 /** Whether it can still be had. */
 function holds(s: Hamlet, { kind, who, of, craft }: Plea): boolean {

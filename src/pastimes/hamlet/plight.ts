@@ -63,9 +63,8 @@ const isDone = (s: Hamlet, it: Plight, by: Record<Cause, number>): boolean => (i
 /** On every day on which somebody is there. */
 export function weighsPlight(s: Hamlet, light: number, here: boolean): void {
   const was = s.plight;
-  // A field that is taken off a village makes all that is asked of it afterwards slower, and a night asks a great deal.
   if (!here) {
-    if (was) s.plight = undefined;
+    s.plight = null;
     return;
   }
   if (was?.done && s.day - was.day < SEASON) return;
@@ -76,13 +75,13 @@ export function weighsPlight(s: Hamlet, light: number, here: boolean): void {
     return;
   }
   if (!by || !goesDown(s, light)) {
-    if (was) s.plight = undefined;
+    s.plight = null;
     return;
   }
   const best = (['bread', 'apart', 'out'] as const).reduce((a, b) => (by[b] > by[a] ? b : a));
   if (open && by[open.why] >= LEAST / 2 && by[best] < by[open.why] * CLEARLY) s.plight = { ...open, next: s.next };
   else if (by[best] >= LEAST) s.plight = { why: best, day: s.day, pairs: s.people.filter((p) => p.love !== 0).map((p) => p.id), next: s.next };
-  else if (open) s.plight = undefined;
+  else if (open) s.plight = null;
 }
 /** Once a hand has done all that was to be pressed for it, that stands for some days, whatever tomorrow brings. */
 export function seesTo(s: Hamlet, light: number): void {
