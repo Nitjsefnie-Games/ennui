@@ -33,8 +33,8 @@ const FEW = 3;
 const AIMS = [10, 4, 2, 0] as const;
 const NEAR = 0.02;
 /** Line-ups that are looked for, changes that are tried until one of them is enough, changes after that, and ways that are tried to see how hard it is. */
-const WAYS = 8;
-const CLIMBS = 260;
+const WAYS = 6;
+const CLIMBS = 180;
 const STEPS = 60;
 const NAIVE = 80;
 /** Changes that are tried where the others have thought of something and the answer is none any more. */
