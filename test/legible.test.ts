@@ -10,6 +10,7 @@ import { KEEPS } from '../src/pastimes/skirmish/fight.ts';
 import { KEEP_NAME } from '../src/pastimes/skirmish/keeps.ts';
 import { twin } from '../src/pastimes/skirmish/twin.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -237,6 +238,8 @@ const SIGHTS: readonly Sight[] = [
   { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, low: true, change: dark, press: ['Hamlet'] },
   { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', low: true, change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
+  { name: 'what somebody in pastime 1 would like to know', save: 'v10-pastime-1', low: true, change: (life) => { (life.pastimes.ember!.s as Ember).whys.asks = 'shield'; }, press: ['Ember', 'asks about your hand'] },
+  { name: 'what is put up in pastime 1', save: 'v21-pastimes-1-3-4-and-5', low: true, change: (life) => { const s = life.pastimes.ember!.s as Ember; Object.assign(s, { kind: '', end: { ...s.end, open: 0, sat: 1600 } }); }, press: ['Ember', 'What they are putting up'] },
   { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
   { name: 'a visit that can be seen beforehand', save: 'v21-pastimes-1-3-4-and-5', change: readBefore, press: ['Skirmish'] },

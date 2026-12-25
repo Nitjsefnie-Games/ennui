@@ -37,6 +37,20 @@ export function stage(s: Ember): number {
 /** How tall it is, of a thousand. */
 export const height = (s: Ember): number => (stage(s) >= 6 ? 1000 : Math.max(0, Math.min(1000, Math.floor(((nearing(s) - STAGES[1]) * 1000) / (STAGES[5] - STAGES[1])))));
 
+/** What somebody hears who asks them what it is going to be, by how far they are. Nobody down there lies, and nobody says it. */
+const ASKED: readonly string[] = [
+  '“A stake,” they say. That is what it is, too.',
+  '“It is going to be round,” somebody says, and is trodden on by somebody else.',
+  '“It is for later,” says whoever is on the ladder. “For when you are not there,” says whoever holds the ladder. They have both been told to be quiet.',
+  '“It is to be as tall as yours,” they say, “only so that we can reach it.” That is what the ladder is for.',
+  'They ask back how tall you are, just roughly. Somebody writes it down, and calls it up the ladder.',
+  '“How does one light something like that?” they ask. “In general,” they say.',
+  'They say that it is finished, and that there is no hurry at all. All of them have said that, one after the other.',
+  '“You will see,” they say, and move their chairs so that you have room to look.',
+  '“It is a candle,” they say. They would have told you, if you had asked them who would light it.',
+];
+export const askedOf = (s: Ember): string => ASKED[stage(s) - 1] ?? '';
+
 /** What is said of it, once it has been there to be seen for a while: from what stage on, and what it is worth. */
 const LINES = [['works-stake', 2], ['works-ladder', 4], ['works-tall', 5], ['works-done', 7]] as const;
 /** Seconds of company after the pouring before theirs is spoken of. */

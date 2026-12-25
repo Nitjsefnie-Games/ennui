@@ -5,10 +5,12 @@ import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, late
 import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
+import { idleDeeds, idleTales, type Idle, sitsIdle } from './idle.ts';
 import { answerable, delivers, letters, muffled, noPost, type Post, postDeeds, postSignals, postTales, pushes, sent, stamped, takeLetters, waitsHere } from './post.ts';
 import { everyday, occasion } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
+import { believed, brings, eats, minds, noWhys, whyDeeds, whyTales, wonders, wondersHere, type Whys } from './whys.ts';
 import { speaks, workTales } from './works.ts';
 
 /** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded and with nobody looking. */
@@ -57,6 +59,10 @@ export interface Ember {
   /** How much has been said of what they put up on the wall. */
   works: number;
   said: Said;
+  /** What there is on the wall for whoever has nothing to do, before anything else has been seen there. */
+  idle: Idle | null;
+  /** What those on the wall have asked, and believe. */
+  whys: Whys;
   met: { draught: boolean; smoke: boolean; low: boolean; dark: boolean; shadow: boolean; people: boolean };
 }
 
@@ -73,6 +79,8 @@ const HAND = 5;
 const LENT = 36;
 /** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
 const STEADY = 12;
+/** The same for whoever has something else to look at there. It knocks no later for that. */
+const BUSY = 34;
 /** Beats of a steady flame, the shadow left alone, before it does something about that. */
 const UNSEEN = 40;
 /** The same for whoever has looked at it before. */
@@ -172,7 +180,7 @@ function pour(s: Ember, n: number, ctx: Ctx) {
     tell(s, ctx, 'brim', 5);
     ctx.signal('brim');
   }
-  if (s.wax <= FULL) return;
+  if (s.wax <= FULL || eats(s, ctx)) return;
   s.wax = 700;
   if (s.lit) out(s, ctx, 'drowned', 'brim');
 }
@@ -218,7 +226,7 @@ function burn(s: Ember, ctx: Ctx) {
   s.wick = Math.min(1000, s.wick + way.grows);
   s.steady += 1;
   if (s.wax < DIM) lentTallow(s, ctx);
-  if (s.wax <= 0) {
+  if (s.wax <= 0 && !brings(s, ctx)) {
     s.wax = 0;
     out(s, ctx, 'starved', 'low');
     return;
@@ -248,11 +256,16 @@ function burn(s: Ember, ctx: Ctx) {
 }
 
 function wall(s: Ember, ctx: Ctx) {
+  if (sitsIdle(s, ctx)) {
+    s.met.shadow = true;
+    ctx.first('rule', 'knocking');
+    ctx.tell('knocking', 8);
+  }
   // Whoever has seen it all, or sits in the dark without looking, has nothing to see.
   if (!s.looking && (!s.lit || (s.met.shadow && s.seen >= WATCHED))) return;
   // Of whoever does not look, all that follows goes by how long it has burnt, and most beats are none of those.
   if (!s.looking && s.met.shadow && s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== AGAIN && s.steady % UNLOOKED !== 0) return;
-  if (!s.met.shadow && s.lit && s.steady >= STEADY && s.met.draught && s.met.smoke) {
+  if (!s.met.shadow && s.lit && s.steady >= (s.idle ? BUSY : STEADY) && s.met.draught && s.met.smoke) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);
   }
@@ -303,14 +316,14 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 /** A candle of which nothing has been seen yet, with every field that any has. All of them are to be of one shape, whether they are new or were saved: once there are more than four the engine looks up each field by its name, and the same night takes longer. Each field is written out: what is spread into it makes another shape. */
 export const candle = (): Ember => ({
   lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-  steady: 0, looking: false, seen: 0, struck: 0, lent: 0, kind: '', two: null, pool: 0, wet: false, calm: 0, flat: 0, end: noEnd(0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(),
+  steady: 0, looking: false, seen: 0, struck: 0, lent: 0, kind: '', two: null, pool: 0, wet: false, calm: 0, flat: 0, end: noEnd(0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(), idle: null, whys: noWhys(),
   met: { draught: false, smoke: false, low: false, dark: false, shadow: false, people: false },
 });
 
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 10,
+  v: 11,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -330,6 +343,7 @@ export const ember: Pastime<Ember> = {
     8: (old) => ({ ...(old as Ember), post: noPost() }),
     // Each save had its own order of them.
     9: (old) => ({ ...candle(), ...(old as Ember) }),
+    10: (old) => ({ ...candle(), ...(old as Ember) }),
   },
   name: 'Ember',
 
@@ -353,7 +367,9 @@ export const ember: Pastime<Ember> = {
       sits(s, ctx);
       thinksOfIt(s, ctx);
       delivers(s, ctx, pace);
+      wonders(s, ctx);
     } else if (s.hall.open) evening(s, ctx);
+    if (s.whys.moves > 0) s.whys.moves -= 1;
     if (watching(s, ctx) || (s.hall.theirs !== null && sitting(s, ctx))) return pace;
     // It gets winter no sooner for being looked at.
     if (pace === 10 || !folded || now % 10 < 2) season(s, ctx);
@@ -435,6 +451,7 @@ export const ember: Pastime<Ember> = {
       act: (s, _, ctx) => {
         byThis(s, ctx);
         s.shield = HAND;
+        minds(s, ctx, 'shield');
         startle(s, ctx);
         stirs(s, ctx, 'hand');
         return true;
@@ -448,6 +465,7 @@ export const ember: Pastime<Ember> = {
         byThis(s, ctx);
         disturbed(s);
         stirs(s, ctx, 'jump');
+        minds(s, ctx, 'trim');
         // Whoever cuts one of two cuts the other as well.
         if (s.two?.lit && Math.min(s.wick, s.two.wick) < SHORT && longest(s) >= SHORT) {
           const first = s.wick < SHORT;
@@ -472,7 +490,9 @@ export const ember: Pastime<Ember> = {
         s.wax += TALLOW;
         sets(s, TALLOW);
         disturbed(s);
+        minds(s, ctx, 'feed');
         if (s.wax <= FULL) return true;
+        if (eats(s, ctx)) return false;
         s.wax = 700;
         if (s.lit) out(s, ctx, 'drowned');
         return false;
@@ -495,6 +515,7 @@ export const ember: Pastime<Ember> = {
         s.steady = 0;
         // The burnt end comes off with the first flame.
         s.wick = 160;
+        minds(s, ctx, 'light');
         if (ctx.habit === 0 && ++s.struck === 3) ctx.tell('matches', 8);
         else tell(s, ctx, s.kind === 'thick' ? 'catches' : 'lit', 2, undefined, occasion(s, ctx));
         return true;
@@ -531,19 +552,24 @@ export const ember: Pastime<Ember> = {
     ...hallDeeds,
     ...boxDeeds,
     ...postDeeds,
+    ...idleDeeds,
+    ...whyDeeds,
   },
 
   /** What a night would have been with the candle there is now. */
   settled(then, now) {
-    if (then.kind === now.kind) return then.box.burnt.length === now.box.burnt.length ? undefined : { ...then, box: { ...now.box } };
-    const s = { ...then, ...freshly(now.kind), end: { ...now.end }, box: { ...now.box } };
+    const whys = then.whys.n === now.whys.n ? then.whys : { ...now.whys };
+    if (then.kind === now.kind && whys === then.whys && then.box.burnt.length === now.box.burnt.length) return undefined;
+    if (then.kind === now.kind) return { ...then, whys, box: then.box.burnt.length === now.box.burnt.length ? then.box : { ...now.box } };
+    const s = { ...then, ...freshly(now.kind), end: { ...now.end }, box: { ...now.box }, whys };
     if (s.two) s.two.lit = s.lit;
     return s;
   },
 
   gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: (s) => asks(s) || pushes(s), opened: justOpened, boxed: (s) => (keeps(s).length > 0 ? [burning(s.box)] : []), kept: (s) => kept(s) + stamped(s) },
 
-  waits: waitsHere,
+  waits: (s) => [...waitsHere(s), ...wondersHere(s)],
+  chosen: believed,
   memories: { offer: () => [], along: letters, take: (s, { data }) => takeLetters(s, data) },
 
   tasks,
@@ -568,6 +594,8 @@ export const ember: Pastime<Ember> = {
     ...hallTales,
     ...boxTales,
     ...postTales,
+    ...idleTales,
+    ...whyTales,
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     ...endTales,

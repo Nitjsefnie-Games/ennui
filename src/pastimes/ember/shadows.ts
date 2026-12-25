@@ -172,3 +172,27 @@ export const flutter = (t: number): { x: number; y: number } => ({ x: Math.sin(t
 
 /** What a hand shows the wall just now, or has shown it a few beats ago. */
 export const shows = ({ was, since, ends }: Guests): '' | 'dog' | 'small' => (was !== 'fox' || since > 2 ? '' : ends.fox === 'dog' ? 'dog' : ends.fox === 'small' ? 'small' : '');
+
+/** What throws a shadow beside whoever has nothing to do: the chair, with two legs more than it has, and the jug. The coat is one of the houses, on a hook. */
+export const SHADES = { chair: [70, 130], jug: [300, 105], coat: [722, 90] } as const;
+export function shades(w: Wall, much: number) {
+  const { g } = w;
+  g.save();
+  g.globalAlpha = much;
+  [g.fillStyle, g.strokeStyle, g.lineCap] = [w.ink, w.ink, 'round'];
+  const [c, j] = [SHADES.chair[0], SHADES.jug[0] + 44];
+  quad(w, c + 12, c + 116, 66, 80);
+  for (const x of [17, 34, 54, 74, 94, 111]) line(w, x === 54 || x === 74 ? 12 : 7, [c + x, 3], [c + x, 68]);
+  for (const x of [17, 40]) line(w, 7, [c + x, 78], [c + x - 7, 178]);
+  for (const y of [112, 142, 172]) line(w, 7, [c + 13, y], [c + 36, y]);
+  dot(w, j, 42, 42);
+  quad(w, j - 19, j + 19, 60, 122);
+  dot(w, j, 121, 25, 0.35);
+  line(w, 8, [j + 17, 112], [j + 55, 92], [j + 40, 44]);
+  // The hook, and the one button.
+  const x = SHADES.coat[0] + SHADES.coat[1] / 2;
+  line(w, 5, [x, 136], [x, 160], [x + 12, 168]);
+  g.fillStyle = w.light(1);
+  dot(w, x, 62, 7);
+  g.restore();
+}
