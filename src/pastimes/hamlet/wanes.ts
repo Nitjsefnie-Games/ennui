@@ -1,8 +1,7 @@
 import { lonely, sitting, ways } from './between.ts';
-import { breadIn, custom, folk, HANDFUL, isAble, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, WALK, type Hamlet, type Person, type Place } from './rules.ts';
+import { custom, folk, HANDFUL, isAble, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, WALK, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Ease } from '../../core/types.ts';
 import { remedies, type Remedy } from './short.ts';
-import { because } from './since.ts';
 import { empty, isFewer, later, moved, table } from './table.ts';
 
 /** From so few on somebody comes by every day, and there are hardly ever fewer. */
@@ -52,50 +51,8 @@ export function helps(s: Hamlet, light: number): Help[] {
   return [...(walker ? [{ to: 'edge' as const, who: [walker] }] : []), ...field];
 }
 
-/**
- * Why there are still so many fewer of them, where nobody has gone for a while: they have been told that there are too many of them (`mouths`), nobody goes home with anybody (`apart`), there is not bread enough for a child (`bread`), or it only
- * takes its time (`soon`). It is what is so today, and not what they were lost to.
- */
-export function few(s: Hamlet, light = 700): 'mouths' | 'bread' | 'apart' | 'soon' | undefined {
-  if (!isFewer(s) || wanes(s) !== undefined) return undefined;
-  const none = table(s, light).full <= s.people.length;
-  if (none && s.hunger.why === 'mouths') return 'mouths';
-  if (breadIn(s, light) !== 0) return 'bread';
-  return !s.people.some((p) => p.love !== 0) ? 'apart' : none && wantsHands(s, light) ? 'bread' : 'soon';
-}
-/** That it is couples that they lack, by the names of two of them. */
-const sayLonely = ([a, b]: readonly [Person, Person]): string => `There is bread for a child, and ${a.name} and ${b.name} go home alone.`;
-/** The same in a sentence, and what would help. */
-export function sayFew(s: Hamlet, light: number): string {
-  const help = sayHelp(s, light);
-  switch (few(s, light)) {
-    case 'mouths': return `Nobody has a child until a bowl is over, since you had said that there are too many of them. ${help}`.trim();
-    case 'bread': return isBowls(help) ? help : `${sayBread(s, light)} ${help}`.trim();
-    case 'apart': return lonely(s, light) ? `No two of them go home together. ${help}` : `There is bread for a child, and no two of them go home together. ${help}`.trim();
-    case 'soon': return help || 'It takes its time.';
-    default: return '';
-  }
-}
-/** Until when it takes, where nothing more can be done about the bread. */
-function sayBread(s: Hamlet, light: number): string {
-  const days = breadIn(s, light);
-  return days === 0 ? '' : days === undefined ? 'There is not bread enough for a child.' : `There will be bread for a child in ${inDays(days)} or so.`;
-}
-
 /** Whether more bowls would be filled with more of them in the Field, also where the soil gets worse under those who are there: whoever hears of the one has to hear of the other. */
 export const wantsHands = (s: Hamlet, light = 700): boolean => empty(s, light) > 0 && helps(s, light).some((x) => x.to === 'field');
-/** What helps most, in a sentence, or who is seeing to it, and until when. */
-export function sayHelp(s: Hamlet, light: number): string {
-  const out = s.people.find((p) => p.at === 'edge' && p.seeks);
-  if (out) return `${out.name} has gone to the Edge, and is back in ${inDays(Math.max(1, WALK - (s.day - out.since)))}.`;
-  // Where there is bread for a child it is two for it that are wanting, and that can be seen to today: over 18 villages with four chances each three evenings with a candle came to 1.1 more of them after six days, and more hands in the Field to 0.5.
-  const two = lonely(s, light);
-  if (two) return sayLonely(two);
-  const [help] = helps(s, light);
-  return !help ? '' : help.to === 'field' ? sayDig(s, light, help) : kinOut(s) ? 'Others out there are getting fewer as well. Somebody could go to the Edge and ask.' : 'Somebody who goes to the Edge and brings somebody back would help most.';
-}
-/** Whether that says how many bowls are filled, which nobody has to read twice. */
-export const isBowls = (help: string): boolean => /bowls? (is|are) filled|no bowl is over/.test(help);
 /** How many bowls are filled, and next year as well where the soil wears out over it. */
 function filled(s: Hamlet, light: number): string {
   const [mouths, now, next] = [s.people.length, table(s, light).full, later(s, light).full];
@@ -105,8 +62,10 @@ function filled(s: Hamlet, light: number): string {
   if (now >= mouths) return `every bowl is filled, and next year ${spelt(next)} ${of}, since the soil wears out`;
   return `${now === 0 ? 'none' : spelt(now)} ${of} ${now <= 1 ? 'is' : 'are'} filled${wears ? `, and next year ${spelt(next)}, since the soil wears out` : now > 0 ? goat : ''}`;
 }
-/** The same by itself, beside what was so in all the days before. */
-export const sayFilled = (s: Hamlet, light: number): string => `Now ${filled(s, light)}.`;
+/** The same by itself. */
+const sayFilled = (s: Hamlet, light: number): string => `Now ${filled(s, light)}.`;
+/** How it stands with the bread, for whoever has pressed that they are fewer: how many dig, how many bowls that fills, and what more of them there would come to. */
+export const sayBowls = (s: Hamlet, light: number): string => { const field = helps(s, light).find((x) => x.to === 'field'); return field ? sayDig(s, light, field) : sayFilled(s, light); };
 /** The same with how many dig, and how many it would be by next year with more of them. */
 function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
   const [dig, over] = [s.people.filter((p) => p.at === 'field' && isAble(s, p)).length, full! - s.people.length];
@@ -116,27 +75,19 @@ function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
 /** What comes of going to the Edge once the post is found, and for as long as there are few of them: by the time that somebody is back there may be more. */
 export const comesBack = (s: Hamlet): string => (custom(s, 'post') ? 'Whoever goes out there comes back with somebody.' : `Whoever goes out there comes back with somebody, if there are still fewer than ${spelt(HANDFUL)} of them by then.`);
 const big = (n: number): string => spelt(n).replace(/^./, (x) => x.toUpperCase());
-const heads = (s: Hamlet): string => `${big(folk(s))} of them`;
-const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);
+export const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);
 /** What becomes of them if it goes on like that, for whoever has pressed what the page says. */
 export const sayRate = (days: number): string => `At this rate it is ${spelt(LEAST)} in ${inDays(days)}.`;
-/**
- * On the page, for as long as it goes on: what they are fewer for, and what helps, since a phone has room for three lines or four. The bowls say what they are fewer for as well, and where a habit is `named` for it that does: what they died of stands
- * behind the press then.
- */
-export const sayWanes = (s: Hamlet, light: number, named = false): string => `${sayFewer(s, named || isBowls(sayHelp(s, light)))} ${sayHelp(s, light) || sayBread(s, light)}`.trim();
-/** The same where something else is lacking as well and leads to what can be done about it. */
-export const sayFewer = (s: Hamlet, named = false): string => `${heads(s)}, and there were ${spelt(s.most.n)}.${named ? '' : ` ${because(s) || 'Why?'}`}`;
-
 /** What can be pressed for it, one of them at a time, and which of it is up to whoever presses. */
 export function sends(s: Hamlet, light: number, ennui = 0): Remedy[] {
-  if (few(s, light) === undefined && wanes(s) === undefined) return [];
+  if (!isFewer(s) && !s.plight) return [];
   const two = lonely(s, light);
-  return [...(two ? ways(s, ...two, light, ennui) : []),
-    // There is room for three.
-    ...helps(s, light).slice(0, two ? 1 : 2).map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
+  const pairs = two ? ways(s, ...two, light, ennui) : [];
+  const hands = helps(s, light).sort((a, b) => (s.plight?.why === 'bread' ? Number(b.to === 'field') - Number(a.to === 'field') : 0)).map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
       guess: to === 'edge' ? `It takes ${spelt(WALK)} days, and nobody can be called back. ${kinOut(s) ? 'Whoever comes along comes hungry.' : comesBack(s)}`
-        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}`, ...(to === 'edge' && { cost: `${big(WALK)} days, and nobody can be called back.` }) }))].slice(0, 3);
+        : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}`, ...(to === 'edge' && { cost: `${big(WALK)} days, and nobody can be called back.` }) }));
+  // There is room for three, and what they lack most comes first.
+  return (s.plight?.why === 'apart' ? [...pairs, ...hands] : [...hands, ...pairs]).slice(0, 3);
 }
 
 /** Said of whoever has just been sent somewhere. */

@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { withChances } from '../src/core/odds.ts';
+import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Life } from '../src/core/types.ts';
+import { folk, YEAR, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { plight, sayPlight, weighsPlight } from '../src/pastimes/hamlet/plight.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+
+/** What the page of pastime 2 says while they get fewer, and what comes of doing it. */
+
+const game = createGame(pastimes, twists, rooms);
+const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
+const saved = (): Life => read(readFileSync(new URL('./saves/v24-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life;
+const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
+/** So many days with somebody there, who does what the page says or does not. */
+function lives(life: Life, n: number, does: boolean, seen: (s: Hamlet, was: Hamlet) => void): Life {
+  for (let i = 0; i < n; i++) {
+    const was = village(life);
+    life = day(life);
+    for (let k = 0; does && k < 4; k++) {
+      const way = plight(village(life), 700, life.ennui)?.way;
+      if (!way) break;
+      life = game.step(life, { do: 'deed', p: 'hamlet', key: way.key, args: way.args });
+    }
+    seen(village(life), was);
+  }
+  return life;
+}
+
+test('of old age no two of them die on one day, and whoever does what the page says keeps more of them than whoever does not', () => {
+  const sum = { left: 0, done: 0 };
+  for (let i = 1; i <= 4; i++) for (const does of [false, true]) {
+    lives(withChances(saved(), i), 3 * YEAR, does, (s, was) => {
+      const gone = was.people.filter((p) => !s.people.some((x) => x.id === p.id) && p.name !== s.soul && s.day >= p.till && p.at !== 'edge');
+      expect(gone.length, `day ${s.day}`).toBeLessThanOrEqual(1);
+      sum[does ? 'done' : 'left'] += folk(s) / (4 * 3 * YEAR);
+    });
+  }
+  expect(sum.done).toBeGreaterThan(sum.left + 1);
+});
+
+test('one thing is said to be lacking, and it stays the same until it is done', () => {
+  let changes = 0;
+  let last = '';
+  lives(withChances(saved(), 1), YEAR, false, (s) => { const why = s.plight?.why ?? ''; if (why !== '' && why !== last) changes += 1; if (why !== '') last = why; });
+  expect(changes).toBeLessThanOrEqual(3);
+});
+
+test('that they are going to be fewer is said before they are, and nothing is said of it with nobody there', () => {
+  const life = saved();
+  const s = village(life);
+  delete s.plight;
+  const all = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul);
+  while (folk(s) < 12) s.people.push({ ...structuredClone(all[0]!), id: s.next++, name: `N${s.next}`, love: 0 });
+  Object.assign(s.most, { n: folk(s), day: s.day, low: { n: folk(s), day: s.day } });
+  Object.assign(s, { grain: 0 });
+  for (const p of s.people) { p.till = s.day + 9; p.at = 'wood'; p.born = s.day - 22; }
+  weighsPlight(s, 700, true);
+  expect(sayPlight(s)).toMatch(/^\w+ of them, and \w+ are old\. .*more should dig\.$/);
+  weighsPlight(s, 700, false);
+  expect(s.plight).toBeUndefined();
+  expect(sayPlight(s)).toBe('');
+});

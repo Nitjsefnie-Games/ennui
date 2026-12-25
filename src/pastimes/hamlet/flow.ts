@@ -84,7 +84,7 @@ const CALLS = 3;
 /** What a habit begins with that goes on with what a hand can only do once, where more of them are wanted in the Field and no habit sees to it. */
 export function goesOn(life: Life, light: number): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('signal:hamlet.bowl' in life.firsts) || calls(life) || empty(s, light) === 0 || !helps(s, light).some((x) => x.to === 'field')) return undefined;
+  if (!('signal:hamlet.bowl' in life.firsts) || calls(life) || table(s, light).full > s.people.length || !helps(s, light).some((x) => x.to === 'field')) return undefined;
   const at = (x: string) => s.people.filter((p) => p.at === x && isAble(s, p)).length;
   const from = s.open.filter((x) => x !== 'edge' && x !== 'field').sort((a, b) => at(b) - at(a)).slice(0, CALLS);
   return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: from.map((x) => ({ p: 'hamlet', key: 'put', args: { who: `@from-${x}`, to: 'field' } })) });
