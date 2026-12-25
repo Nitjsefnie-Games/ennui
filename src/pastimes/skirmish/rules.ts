@@ -760,7 +760,11 @@ function arrive(s: Skirmish, ctx: Ctx, two?: readonly [Banner, Banner]) {
       // They have no use for what they took, either.
       const left = giveBack(s, clan.banner);
       if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length === were - 1 && { fewer: 1 }), ...(still.length > 0 && { still: 1 }) });
-      else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
+      else {
+        tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
+        // With that back it is another question who would get in, and what yours would like has to have an answer all the same.
+        if (company) stillThere(s, ctx);
+      }
     } else learn(s, ctx, clan);
   }
   backAgain(s, ctx, clan.banner, strength(s));

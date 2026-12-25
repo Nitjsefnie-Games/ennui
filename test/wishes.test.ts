@@ -24,8 +24,9 @@ const pass = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: 
 const holds = (s: Skirmish, line: readonly Spot[] = s.line) => s.clans.every((c) => !c.past || c.banner === s.supper.friend || c.past.far || against(s, c.past, line));
 
 /** A save that knows of no wishes, in which nobody would get in. */
+const saved = (): Life => read(readFileSync(new URL('./saves/v23-pastime-5.json', import.meta.url), 'utf8'), game.pastimes).life;
 const content = (seed: number): Life => {
-  const { life } = read(readFileSync(new URL('./saves/v23-pastime-5.json', import.meta.url), 'utf8'), game.pastimes);
+  const life = saved();
   const start = { ...life, seed, at: 'skirmish', habits: [] };
   return but(start, (s) => {
     s.clans = s.clans.filter((c) => c.past && !c.past.far && c.banner !== 'both' && c.banner !== 'match' && c.banner !== s.supper.friend);
@@ -124,6 +125,30 @@ test('the answer holds nothing that a player could not do, and is looked for aga
     expect(holds(s, s.wishes.way)).toBe(true);
   }
   expect(s.alone).toBe(0);
+});
+
+test('there is still an answer when a band that comes has left what it took', () => {
+  let other = 0;
+  for (const { banner } of of(content(1)).clans) {
+    const life = but(content(1), (s) => {
+      s.taken = { shoes: banner, soup: banner, door: banner, goat: banner };
+      // It has got in too often to try any more, and is the only one that can be next.
+      Object.assign(clanOf(s, banner)!, { wins: 3, past: clanOf(of(saved()), banner)!.past });
+      s.clans = [{ ...s.clans.find((c) => c.banner !== banner)!, past: null }, clanOf(s, banner)!];
+      Object.assign(s, { banner: s.clans[0]!.banner, wished: 0 });
+    });
+    const s = of(life);
+    // An answer for as long as they have it, and none once it is back.
+    const way = [...onestep(s, s.line, (i) => !willful(s.people[i]!))].find((line) => holds(s, line) && !holds({ ...s, taken: {} }, line));
+    if (!way) continue;
+    const wish = s.people.flatMap((p, seat) => (willful(p) ? [] : (['bed', 'back', 'front', 'peace', 'busy'] as const).map((kind) => ({ seat, who: p.name, kind })))).find((w) => comesTrue(way, w));
+    if (!wish) continue;
+    const there = of(deed(but(life, (x) => { x.wishes = { all: [wish], way }; }), 'call'));
+    if (Object.keys(there.taken).length > 0) continue;
+    other += 1;
+    if (there.wishes) expect(holds(there, there.wishes.way), banner).toBe(true);
+  }
+  expect(other).toBeGreaterThan(0);
 });
 
 test('the first time they are asked nobody says that it is again', () => {
