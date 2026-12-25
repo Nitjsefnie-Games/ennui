@@ -85,12 +85,12 @@ test('the matter that everybody has heard about says what it waits for, and come
   const [a, b] = village(life).people.filter((p) => p.trait !== 'goat' && p.trait !== 'looks').filter((p, i, all) => all.findIndex((x) => x.trait === p.trait) === i) as [Person, Person];
   Object.assign(village(life), { story: 90, waits: '', choice: '', word: { who: 0, given: false, till: 99_999 }, coat: { at: village(life).company, is: 'gone', n: 1, beside: [], when: 0, peace: [] } });
   Object.assign(village(life).bucket, { n: 0, sides: [] });
-  expect(waitsFor(village(life))).toContain('not at all alike');
+  expect(waitsFor(village(life), 20)).toContain('not at all alike');
   Object.assign(village(life).bucket, { n: 2, sides: [{ name: a.name, trait: a.trait }, { name: b.name, trait: b.trait }] });
-  expect(waitsFor(village(life))).toBeLessThanOrEqual(0);
+  expect(waitsFor(village(life), 20)).toBeLessThanOrEqual(0);
   // Something that has no answer yet holds it up, and it comes next.
   Object.assign(village(life), { choice: 'statue', until: village(life).day + 9 });
-  expect(waitsFor(village(life))).toContain('an answer');
+  expect(waitsFor(village(life), 20)).toContain('an answer');
   const pass = (seconds: number) => { for (let i = 0; i < seconds && village(life).bucket.open === 0; i += 10) life = game.step(life, { do: 'pass', to: life.now + 10, here: true, at: 'hamlet' }); };
   pass(120);
   expect(village(life).bucket.open).toBe(0);

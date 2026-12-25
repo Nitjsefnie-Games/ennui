@@ -2,7 +2,7 @@ import type { Game } from '../core/game.ts';
 import { backFor, boredom, bores, fedUp, felt, givesBack, HEART, idle, isAsked } from '../core/habits.ts';
 import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.ts';
 import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
-import { putByElsewhere } from '../pastimes/gifts.ts';
+import { lacking, putByElsewhere } from '../pastimes/gifts.ts';
 import { LARGE, nearest, wantsOf, type Soon, type Want } from '../pastimes/wants.ts';
 import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
@@ -109,8 +109,10 @@ export const isGoal = (life: Life, p: string, key: string): boolean => wanted(li
 
 /** How much somebody has put by, wherever that is. */
 const putByIn = (game: Pick<Game, 'look'>, life: Life): number => putByElsewhere({ world: game.look(life, life.deal[0]!).world });
-/** Whether whoever has put something by has not enough for it, and something new would count just now. */
-export const isEager = (game: Pick<Game, 'look'>, life: Life): boolean => putByIn(game, life) > life.ennui && counts(rightOf(life), life.now);
+/** How much is missing for what somebody has put by for, or for what they are nearest to. */
+const lacks = (game: Pick<Game, 'look'>, life: Life): number => lacking({ world: game.look(life, life.deal[0]!).world }, life.ennui);
+/** Whether something is missing, and something new would count just now. */
+export const isEager = (game: Pick<Game, 'look'>, life: Life): boolean => lacks(game, life) > 0 && counts(rightOf(life), life.now);
 /** What is large that could be had, or put by for, and that nobody has spoken of yet. Whoever has put something by knows what they want, and hears of no other thing meanwhile. */
 const newlyWanted = (game: Pick<Game, 'look'>, { life, said }: Pick<Session, 'life' | 'said'>): Wanted[] => (putByIn(game, life) > 0 ? [] : wanted(life).filter((x) => !x.small && x.at === undefined && !x.by && !said[keyOf(x)]));
 const keyOf = ({ p, key }: Wanted): string => `want ${p}.${key}`;
@@ -317,13 +319,13 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const large = all.filter((x) => !x.small).sort((a, b) => Number(!!b.put) - Number(!!a.put) || b.n - a.n);
     const due = large.filter((x) => x.at === undefined);
     const sum = due.reduce((n, x) => n + x.n, 0);
-    const putBy = putByIn(game, life);
+    const [putBy, missing] = [putByIn(game, life), lacks(game, life)];
     const soon = toCome(life);
     if (all.length === 0 && !soon) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
       ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
       soon && h('button', { class: 'wide', onclick: () => goTo(soon.p) }, h('span', {}, `${name(soon.p)}: ${soon.say}`), h('small', {}, `still to come, for ${soon.sure ? '' : 'about '}${soon.n} ennui${soon.sure ? ' or more' : ''}. It comes ${soon.when}`)),
-      putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something for the first time that a habit could do as well, up to ${NUMBERS[ROW]!} times in a row and then once in a minute. While that counts there is a ring before the word Ennui.`),
+      missing > 0 && h('p', { class: 'note' }, `${putBy > life.ennui ? 'You have put by for something, and' : 'For what you are nearest to'} ${missing} ${missing === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something for the first time that a habit could do as well, up to ${NUMBERS[ROW]!} times in a row and then once in a minute. While that counts there is a ring before the word Ennui.`),
       ...all.filter((x) => x.small).map(sayWant));
   }
 

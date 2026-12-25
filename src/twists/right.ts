@@ -1,5 +1,5 @@
 import { isSpoiling, titleOf, wordsOn } from '../core/habits.ts';
-import { putByElsewhere } from '../pastimes/gifts.ts';
+import { lacking } from '../pastimes/gifts.ts';
 import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../core/types.ts';
 
 /** There is ennui in having been right: a habit that somebody has thought of themselves does what it was written for, and there is nothing left to wonder about. Each is had once, and what goes on running makes none. */
@@ -7,7 +7,7 @@ import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../co
 export const RIGHT = 'right';
 /** So much of it is in that. A habit from a blank page takes twice as much, so nobody lives on writing them. */
 export const PAYS = 5;
-/** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
+/** And in whatever is new to somebody who has put something by, or has half of what something takes that they could have, and not enough for it yet: they would rather be there already. */
 export const EAGER = 3;
 /** That is so for so many new things in a row, wherever they are, and after that once in so many seconds: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
 export const [ROW, SOON] = [5, 60] as const;
@@ -96,8 +96,8 @@ function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; ta
 /** A hand has just done something. If that was for the first time in any life, or it met something that was, it was in the way of what is wanted. */
 function hurries(s: Right, ctx: Ctx, cards: readonly DoCard[]) {
   const { life } = ctx.mind!;
-  const lacks = putByElsewhere(ctx) - life.ennui;
-  if (lacks <= 0 || !counts(s, ctx.now)) return;
+  const lacks = lacking(ctx, life.ennui);
+  if (lacks === 0 || !counts(s, ctx.now)) return;
   // That it has been done is written down only after this.
   let news = cards.some(({ p, key }) => { const id = `deed:${p}.${key}`; return !(id in life.firsts || id in life.known); });
   if (!news) for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
@@ -188,7 +188,7 @@ export const right: Room<Right> = {
       () => 'You know what comes now, and so does the habit. It has done it with its eyes shut. Nobody is bored by what they do only to be bored.',
       () => 'That was on purpose. It has been noticed, by the habit, and by you. There is no ennui in it.',
     ] },
-    eager: { say: [() => 'That was new. It would have been a pleasure on any other day. But there is something that you have put by for, and there is not enough yet, and until then even what is new only stands in the way.'] },
+    eager: { say: [() => 'That was new. It would have been a pleasure on any other day. But there is something that you want, and there is not enough for it yet, and until then even what is new only stands in the way.'] },
     right: { say: [
       ({ what, did }) => `“${what}” has done what you wrote it for.${did ? ` It ${did}.` : ''} There is nothing so dull as having been right.`,
       ({ what, did }) => `You had thought of that, and so it was: “${what}”.${did ? ` It ${did}.` : ''} That is one thing fewer to wonder about.`,

@@ -1,12 +1,10 @@
 import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
-import { putByElsewhere } from '../gifts.ts';
-import { asked, setBy } from './bucket.ts';
-import { costs, hangs } from './coat.ts';
-import { setAside } from './named.ts';
-import { priceOf, standing } from './pleas.ts';
-import { find, grown, listens, nobody, putBy, who as pick, whoCan, type Hamlet, type Person, type Trait } from './rules.ts';
+import { lacking } from '../gifts.ts';
+import { asked } from './bucket.ts';
+import { standing } from './pleas.ts';
+import { find, grown, listens, nobody, who as pick, whoCan, type Hamlet, type Person, type Trait } from './rules.ts';
 import { tell } from './tongue.ts';
-import { isThere } from './turn.ts';
+import { isFresh, isThere } from './turn.ts';
 
 /**
  * Whoever saves for something is short of boredom, and down there that gets about: two of them have a great deal of it, and begin to tell at the same time. One is listened to. Every temper has its own story, so that whoever is short has something to do that is
@@ -25,11 +23,6 @@ const FORGOTTEN = 3900;
 /** What they eat while they tell it: a sack. */
 const EATEN = 10;
 
-/** What there is not enough for: what is put by anywhere, or whatever can be had here just now. */
-function short(s: Hamlet, ctx: Ctx): boolean {
-  const put = putBy(s) + setBy(s) + setAside(s) + putByElsewhere(ctx, 'owed');
-  return Math.max(put, hangs(s) ? costs(s) : 0, ...standing(s).map(priceOf)) > ctx.ennui;
-}
 const kindOf = (trait: Trait): string => `ear-${trait}`;
 /** Whether they have a story that has not been heard for an hour. */
 const hasOne = (s: Hamlet, { trait }: Person): boolean => { const all = STORIES[trait]; const heard = s.told[kindOf(trait)]; return !!all && all.some((_, i) => { const at = heard?.[i + 2] ?? -1; return at < 0 || s.company - at > FORGOTTEN; }); };
@@ -41,10 +34,10 @@ export const isTelling = (s: Hamlet): boolean => tellers(s).length > 0;
 export function gathers(s: Hamlet, ctx: Ctx): void {
   const { ears } = s;
   if (ears && ears.all.length > 0 && (!isThere(ctx) || s.company - ears.at >= WAIT)) ears.all = [];
-  if (!isThere(ctx) || s.choice !== '' || s.waits !== '' || asked(s) || (ears && s.company - ears.at < BETWEEN) || !short(s, ctx)) return;
+  if (!isThere(ctx) || s.choice !== '' || s.waits !== '' || asked(s) || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui) === 0) return;
   // First those whose like has been listened to least often, and no two who would tell the same.
   const often = (p: Person) => s.told[kindOf(p.trait)]?.[0] ?? 0;
-  const all = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p)).sort((a, b) => often(a) - often(b) || a.id - b.id);
+  const all = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p) && !standing(s).some((x) => x.who === p.id)).sort((a, b) => often(a) - often(b) || a.id - b.id);
   const two = all.filter((p, i) => all.findIndex((q) => q.trait === p.trait) === i).slice(0, 2);
   if (two.length === 0) return;
   s.ears = { at: s.company, all: two.map((p) => p.id) };
@@ -78,11 +71,11 @@ export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
 };
 /** Who they are and what it is going to be about, for whoever chooses. */
 export function earChoices(s: Hamlet): { args: { who: string }; say: string; note: string }[] {
-  return tellers(s).map((p) => ({ args: { who: `p${p.id}` }, say: `${p.name}, about ${ABOUT[p.trait]!}`, note: (s.told[kindOf(p.trait)]?.[0] ?? 0) === 0 ? 'You have not heard that one.' : 'You have heard one like it. This is another one, says ' + `${p.name}.` }));
+  return tellers(s).map((p) => ({ args: { who: `p${p.id}` }, say: `${p.name}, about ${ABOUT[p.trait]!}`, note: (s.told[kindOf(p.trait)]?.[0] ?? 0) === 0 ? 'You have not heard that one.' : `You have heard one like it. This is another one, says ${p.name}.` }));
 }
 
 const ABOUT: Partial<Record<Trait, string>> = {
-  thrifty: 'a piece of string', counts: 'the steps to the Wood', afraid: 'a noise', hungry: 'a soup', gentle: 'a beetle', sings: 'a song without the tune', why: 'why', tells: 'everybody else', restless: 'a walk', stubborn: 'who was right',
+  thrifty: 'something that could still be used', counts: 'a number', afraid: 'the dark', hungry: 'supper', gentle: 'how careful one has to be', sings: 'a song', why: 'why', tells: 'everybody else', restless: 'something a little further on', stubborn: 'how it really was',
 };
 type Story = (d: { who?: string | number }) => string;
 const STORIES: Partial<Record<Trait, readonly Story[]>> = {

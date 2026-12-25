@@ -483,12 +483,12 @@ export const hamletView: View = {
     const counts = isCounting(s);
     const [two, ears] = [pleaChoices(s), earChoices(s)];
     return [...(two.length > 0 ? [{
-      want: 'pleas', deed: 'plea', say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
+      want: 'pleas', deed: 'plea', first: true as const, say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
       lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more, not counting those when you are away.`,
       choices: two,
     }] : []), ...(ears.length > 0 ? [{
       want: 'ears', deed: 'heed', say: 'Listen to somebody', note: `there is ennui in it: ${ears.map((x) => x.say).join(', or ')}`,
-      lead: `They have heard that you are short of boredom, and mean well. It takes a while, and a sack of grain, since somebody always brings something to eat. A story that you have not heard yet is worth the most to whoever has put something by, since it is only in the way.`,
+      lead: `They have heard that you are short of boredom, and mean well. It takes a while, and a sack of grain, since somebody always brings something to eat. There is more ennui in it each time that you listen to somebody, and three more in what you have not heard the like of, since that is only in the way of what you want.`,
       choices: ears,
     }] : []), ...(unsat(s) ? [{
       want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,

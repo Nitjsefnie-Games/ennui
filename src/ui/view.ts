@@ -43,6 +43,8 @@ export interface Decision {
   /** What is read before the choices, and what each of them is called and does. */
   lead: string;
   choices: readonly { args: Args; say: string; note: string }[];
+  /** Somebody waits there for an answer, and not for long: it stands before everything else that is on offer. */
+  first?: true;
   /** For whoever has not enough yet: the deed that puts by what it takes, or takes that back, and what its key says. */
   put?: { deed: string; args: Args; say: string };
 }

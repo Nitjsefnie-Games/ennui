@@ -37,6 +37,10 @@ export interface Gifts {
   offered: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   owed: number;
+  /** What each large thing takes that can be had there just now, and that nobody can put by for. */
+  priced: readonly number[];
+  /** The same of pastime 1. */
+  boxed: readonly number[];
   /** What pastime 3 is asked for most just now: a quality from its `goods.ts`. */
   wanted: string;
   /** Whether somebody there cannot sleep. */
@@ -86,3 +90,10 @@ export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[numbe
 export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
 /** All that a habit may not spend here, beside what is put by for something in this pastime itself. */
 export const keptElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => putByElsewhere(ctx, mine) + ctx.world('reserved', 0);
+/** How much is missing for what somebody wants: for what they have put by for, or else for the nearest thing that can be had just now, once they have half of what that takes. */
+export function lacking(ctx: Pick<Ctx, 'world'>, ennui: number): number {
+  const put = putByElsewhere(ctx);
+  if (put > ennui) return put - ennui;
+  const near = [...ctx.world<readonly number[]>('priced', []), ...ctx.world<readonly number[]>('boxed', [])].filter((n) => n > ennui && n <= 2 * ennui);
+  return near.length > 0 ? Math.min(...near) - ennui : 0;
+}
