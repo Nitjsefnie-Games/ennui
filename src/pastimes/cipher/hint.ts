@@ -152,6 +152,7 @@ export const hint: Hint<Cipher> = {
     if (now) return now;
     if (call && call.key !== 'stone') {
       if (call.key === 'cutout') return asks(s, ctx);
+      if (call.key === 'frayed') return s.broken ? { key: 'mend' } : undefined;
       if (call.key === 'odd') return s.odd === '' ? undefined : speak(s, ANSWER[s.odd]!, ctx);
       if (call.key in ANSWER) return speak(s, ANSWER[call.key]!, ctx);
       if (isThing(call.subject as Word)) return speak(s, call.key === 'gone' ? [clause(call.subject as Thing, 'come')] : [clause(call.subject as Thing), clause(call.subject as Thing, 'come')], ctx);

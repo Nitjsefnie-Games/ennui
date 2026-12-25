@@ -43,6 +43,8 @@ export const noLonging = (): Longing => ({ on: null, habit: null, made: null, ov
 const [READS, RESTS] = [9, 45];
 /** And after which whoever has got nothing has found something themselves. */
 const LAPSES = 360;
+/** And for which what a habit is wanted for is read before any riddle, once it has been said or a hand has tried it. */
+const FRESH = 60;
 /** Seconds between two times that a habit is heard. */
 const APART = 30;
 /** How often whoever has something stays awake for it, or leaves somebody alone. */
@@ -113,7 +115,7 @@ export function gets(s: Cipher, ctx: Ctx, w: Idea, alone: boolean) {
     if (!it || !ask) continue;
     const fits = isKind(w, ask.kind) && !it.got.includes(w);
     if (!fits || (ask.times && !alone)) {
-      if (!alone && (it === on || fits)) Object.assign(it, { no: w, tries: it.tries + 1, own: fits });
+      if (!alone && (it === on || fits)) Object.assign(it, { no: w, tries: it.tries + 1, own: fits, ...(ask.times && { at: s.time }) });
       if (!fits) continue;
       return;
     }
@@ -149,7 +151,7 @@ export function busy(s: Cipher, ctx: Ctx, who: Body): boolean {
 /** Whom it is about, at the beginning of a sentence. */
 export const sayWho = ({ plot }: Going): string => cap(the(PLOTS[plot]!.who));
 /** Who wants what, for the page: who it is, what will do, and what came of the last word. */
-export function sayLonging(s: Cipher, slot: 'on' | 'habit'): { who: string; what: string; more: string } | undefined {
+export function sayLonging(s: Cipher, slot: 'on' | 'habit'): { who: string; what: string; more: string; fresh?: boolean } | undefined {
   const it = s.longing[slot];
   if (!it) return undefined;
   const { who } = PLOTS[it.plot]!;
@@ -159,8 +161,8 @@ export function sayLonging(s: Cipher, slot: 'on' | 'habit'): { who: string; what
   const no = it.no && `“${sayIt(it.no)}”`;
   const more = it.own ? `${no} would do, but it was you who said it.` : no ? sayRefuses(who, no, it.tries) : '';
   return ask.times
-    ? { who: the(who), what: `${sayKind(ask.kind)}, said by a habit, ${['', 'once', 'twice', 'three times'][ask.times - it.n]}${it.n > 0 ? ' more' : ''}`, more }
-    : { who: the(who), what: sayKind(ask.kind), more: more || 'Any word will do that is good for that.' };
+    ? { who: the(who), what: `${sayKind(ask.kind)}, said by a habit, ${['', 'once', 'twice', 'three times'][ask.times - it.n]}${it.n > 0 ? ' more' : ''}`, more, fresh: s.time - it.at < FRESH }
+    : { who: the(who), what: sayKind(ask.kind), more: more || 'Any word that is good for that will do.' };
 }
 /** What each of them has in hand. */
 export const sayHas = ({ longing: { has }, yard }: Cipher): string[] => (Object.keys(has) as Body[]).filter((x) => present(yard, x)).map((x) => (has[x]!.left > 0 ? `${cap(the(x))} has “${sayIt(has[x]!.w)}”, and is busy with it.` : `${cap(the(x))} has had enough of “${sayIt(has[x]!.w)}”, and would take anything else.`));
