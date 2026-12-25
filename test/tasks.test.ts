@@ -8,7 +8,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byWorth, isFor, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
+import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
 import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
 import { sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
@@ -62,21 +62,6 @@ test('what a night has left can be met in its place, also in the life after it, 
   expect(staysIn(back, game.pastimes, 'hamlet')).toEqual([]);
   const next = { pastimes: { [TASKS]: { ...back.pastimes[TASKS]!, s: tasks.goesOn!(tasksOf(back)!) } } };
   expect(staysIn(next, game.pastimes, 'ember')).toHaveLength(1);
-});
-
-test('a habit has to do with what is asked for where it does something in one of the places that it is about, or with what they have left', () => {
-  const does = (when: string, ...dos: string[]): HabitDraft => { const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; }; return { name: '', when: at(when), ifs: [], dos: dos.map((x) => ({ ...at(x), args: {} })) }; };
-  const matches = specOf(game.pastimes, { p: 'ember', key: 'box' })!.needs({ n: 12 });
-  expect(isFor(matches, does('ember.dark', 'ember.light'))).toBe(true);
-  expect(isFor(matches, does('hamlet.grown', 'hamlet.put', 'ember.trim'))).toBe(true);
-  expect(isFor(matches, does('hamlet.grown', `${TASKS}.mark`))).toBe(true);
-  expect(isFor(matches, does('ember.dark', 'mind.leave'))).toBe(true);
-  expect(isFor(matches, does('hamlet.grown', 'hamlet.put'))).toBe(false);
-  expect(isFor(matches, does('ember.dark', 'hamlet.put'))).toBe(false);
-  // What the one place asks for can be about another.
-  const stars = specOf(game.pastimes, { p: 'hamlet', key: 'stars' })!.needs({ n: 0 });
-  expect(isFor(stars, does('ember.dark', 'ember.light'))).toBe(true);
-  expect(isFor(stars, does('hamlet.grown', 'hamlet.put'))).toBe(false);
 });
 
 test('a night that is none takes nothing away, and it can be tried again on the next', () => {

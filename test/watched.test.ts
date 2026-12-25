@@ -7,7 +7,7 @@ import { shortBy } from '../src/core/tasks.ts';
 import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { needsOf, SLATE, specOf, TASKS, tasksOf, withSlate, type Tasks } from '../src/twists/tasks.ts';
+import { byWorth, needsOf, SLATE, specOf, TASKS, tasksOf, withSlate, type Tasks } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
@@ -174,7 +174,10 @@ class Part {
   root = false;
   constructor(tag: string) { this.tag = tag; }
   setAttribute() {}
-  addEventListener() {}
+  readonly hears: Record<string, () => void> = {};
+  addEventListener(what: string, hears: () => void) { this.hears[what] = hears; }
+  /** Everything of this kind that is in it. */
+  all(tag: string): Part[] { return this.kids.flatMap((x) => (typeof x === 'string' ? [] : [...(x.tag === tag ? [x] : []), ...x.all(tag)])); }
   append(...all: (Part | string)[]) { for (const x of all) { if (x instanceof Part) { x.remove(); x.up = this; } this.kids.push(x); } }
   after(x: Part) { x.up = this.up; this.up?.kids.splice(this.up.kids.indexOf(this) + 1, 0, x); }
   remove() { if (this.up) this.up.kids = this.up.kids.filter((x) => x !== this); this.up = undefined; }
@@ -218,6 +221,30 @@ test('the sheet is drawn to its end with the habit on the slate that trouble got
   expect(tasksOf(page.life)!.now!.vain).toEqual(['ember ember.draught']);
   page.life = withTasks(page.life, { tries: tasksOf(page.life)!.tries.toSpliced(10, 1) });
   expect(look()).not.toContain('is there for that');
+});
+
+test('whoever works at those nights of tonight that were none has just those before them', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  vi.stubGlobal('document', { createElement: (tag: string) => new Part(tag) });
+  const root = new Part('main');
+  root.root = true;
+  // It is lent, and would do on none of the nights of tonight by now.
+  const life = withTasks(evening(as(everybody)), { slate: { drafts: [candle('draught', 'shield')], struck: [903], lent: true } });
+  const page = pageOf(life);
+  const sheet = new Nights({ game, session: page, shown: () => 'ember', open: (_: string, body: unknown) => root.replaceChildren(body as Part), where: () => ({ at: 0 }), putBack() {}, close() {}, describe: () => '', deed: () => true, edit() {}, done() {} } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const draw = () => { while (frames.length > 0) frames.shift()!(); };
+  const matches = () => root.all('td').slice(0, 4).map((x) => Number.parseInt(x.textContent, 10));
+  sheet.show();
+  draw();
+  const before = matches();
+  root.all('button').find((x) => x.textContent.startsWith('Work at those'))!.hears.click!();
+  draw();
+  const eve = leaving(game, life, 'ember');
+  const tonight = [5, 6, 7, 8].map((i) => whole(tryNight(game, withChances(eve, i), withSlate(life.habits, tasksOf(life)!.slate, life.now), NIGHT)).came[0]!);
+  expect(tonight.every((x) => !x.ok)).toBe(true);
+  expect(matches()).toEqual(tonight.map((x) => x.n));
+  expect(matches()).not.toEqual(before);
 });
 
 test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
@@ -351,4 +378,46 @@ test('what is told as often while it goes on being light has not put it out, and
   };
   expect(cause(false)).toBe('blown');
   expect(cause(true, true, false)).toBeUndefined();
+});
+test('an attempt of long ago that would do it tonight is named in the evening, once, and never one that would not', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const life = evening(as(everybody));
+  // Both did it on some nights of another evening, and the one that did it on more of them does not any more.
+  const does = { drafts: [candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })], struck: [903], say: 'With the better hand', no: 3, came: [night(9), night(14), night(14), night(14)] };
+  const fails = { drafts: [candle('draught', 'shield')], struck: [903], say: 'With the same hand', no: 7, came: [night(9), night(9), night(9), night(9)] };
+  const told = (tries: Tasks['tries'], ago: number) => {
+    const page = pageOf(withTasks(life, { tries }));
+    const deed = (key: string, args: Record<string, string> = {}) => { const { life } = page; page.life = game.step(life, { do: 'deed', p: TASKS, key, args }); return page.life !== life; };
+    const page_ = new Nights({ game, session: page, deed } as unknown as ConstructorParameters<typeof Nights>[0]);
+    page.life = game.step(page.life, { do: 'pass', to: page.life.now + 300, here: true, at: 'ember' });
+    page.life = { ...page.life, past: [{ ...page.life.story, from: 0, to: page.life.now - ago }] as unknown as Life['past'] };
+    const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); return page_.news; };
+    const [first] = [look(), page_.told()];
+    // Whoever goes there finds it as the one that did it.
+    if (first) expect(byWorth(tasksOf(page.life)!.tries, needs)[0]).toMatchObject({ no: 3, ok: true });
+    return [first, look()];
+  };
+  expect(told([does, fails], 300)).toEqual(['A night on twelve matches: number 3 of those that you have tried, with the better hand, would do it tonight, on each of eight nights.', '']);
+  expect(told([fails], 300)).toEqual(['', '']);
+  // In the first minutes there is a morning to be read, and what did it this evening they know.
+  expect(told([does], 60)).toEqual(['', '']);
+  expect(told([{ ...does, ok: true }], 300)).toEqual(['', '']);
+});
+
+test('where the slate that is lent would not do on every one of eight nights, an attempt that would is named beside that', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const does = { drafts: [candle('draught', 'shield', { p: 'ember', key: 'stale', op: 'under', v: 2 })], struck: [903], say: 'With the better hand', no: 3, came: [night(9), night(14), night(14), night(14)] };
+  const lent = (slate: Tasks['slate']) => {
+    const page = pageOf(withTasks(evening(as(everybody)), { tries: [does], slate }));
+    const page_ = new Nights({ game, session: page, deed: () => true } as unknown as ConstructorParameters<typeof Nights>[0]);
+    const look = () => { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); return page_.news; };
+    look();
+    page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1300, here: true, at: 'ember' });
+    look();
+    return look();
+  };
+  expect(lent({ drafts: [candle('draught', 'shield')], struck: [903], lent: true })).toMatch(/and tonight\? .+ Number 3 of those that you have tried, with the better hand, would do it tonight, on (each|seven) of eight nights\.$/);
+  expect(lent({ drafts: does.drafts, struck: does.struck, lent: true })).not.toContain('Number 3');
 });

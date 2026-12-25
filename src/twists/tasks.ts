@@ -1,6 +1,6 @@
 import { lastNight, LONG } from '../core/evening.ts';
-import { countDeed, howFar, isMet, judgeNight, lookAt, newTally, placesIn, type Came, type Tally } from '../core/tasks.ts';
-import { cardsIn, fresh, placeOf, refusal, written } from '../core/habits.ts';
+import { countDeed, howFar, isMet, judgeNight, lookAt, newTally, type Came, type Tally } from '../core/tasks.ts';
+import { cardsIn, fresh, refusal, written } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
 
 /** A night that somebody has asked for, by the pastime it belongs to and its name there. */
@@ -113,12 +113,6 @@ export const tasksOf = (life: Pick<Life, 'pastimes'>): Tasks | undefined => life
 type Places = ReadonlyMap<string, Pick<Pastime, 'tasks'>>;
 export const specOf = (pastimes: Places, { p, key }: Pick<Asked, 'p' | 'key'>): TaskSpec | undefined => pastimes.get(p)?.tasks?.[key];
 export const needsOf = (pastimes: Places, x: Asked): readonly Need[] => specOf(pastimes, x)?.needs(x.d) ?? [];
-/** Whether a habit has plainly to do with that: it does something in one of the places that it is about, or with what they have left. What is made elsewhere can matter for it as well, and nobody can tell. */
-export const isFor = (needs: readonly Need[], x: Pick<Habit, 'when' | 'dos'>): boolean => {
-  const places = [TASKS, ...placesIn(needs)];
-  return [placeOf(x), ...x.dos.map((d) => d.p)].some((p) => places.includes(p));
-};
-
 /** What there is in a place of the nights that have been had. */
 export const staysIn = (life: Pick<Life, 'pastimes'>, pastimes: Places, place: string): string[] =>
   Object.entries(tasksOf(life)?.done ?? {}).flatMap(([name, times]) => {
