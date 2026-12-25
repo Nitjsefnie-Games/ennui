@@ -163,7 +163,7 @@ test('that a solved night is not one any more is news once, and none any more to
   page.life = game.step({ ...page.life, habits }, { do: 'pass', to: page.life.now + 1200, here: true, at: 'ember' });
   look();
   look();
-  expect(nights.news).toMatch(/^A night on twelve matches, and tonight\? Of eight more nights, as things stand now, \w+ (is|are|one is) what they want\./);
+  expect(nights.news).toMatch(/^A night on twelve matches, tonight: \d of 8 nights would do\./);
   nights.told();
   page.life = game.step(page.life, { do: 'pass', to: page.life.now + 3000, here: true, at: 'ember' });
   look();
@@ -174,9 +174,9 @@ test('whether tonight will do is told by how many of the nights would, and by wh
   const needs = [{ say: 'matches, twelve at most', of: 'deed', name: 'ember.light', most: 12 }, { say: 'a light when you are back', of: 'morning', so: { p: 'ember', key: 'lit', op: 'is', v: 'lit' } }] as const;
   const night = (n: number, lit = 1, bad = 0) => ({ came: [{ n, ok: n <= 12 }, { n: lit, ok: lit === 1 }], bad: new Map([['ember.blown', bad]]) }) as unknown as Tried;
   const many = (...all: Tried[]) => [...all, ...Array.from({ length: 8 - all.length }, () => night(5, 1, 4))];
-  expect(sayTonight(needs, many())).toBe('And tonight? Of eight more nights, as things stand now, every one is what they want.');
-  expect(sayTonight(needs, many(night(14), night(18)))).toBe('And tonight? Of eight more nights, as things stand now, six are what they want. Matches, twelve at most: 14 and 18.');
-  expect(sayTonight(needs, many(night(3, 0)))).toMatch(/ seven are what they want\. A light when you are back: not on one of them\.$/);
+  expect(sayTonight(needs, many())).toBe('Tonight: 8 of 8 nights would do.');
+  expect(sayTonight(needs, many(night(14), night(18)))).toBe('Tonight: 6 of 8 nights would do. Matches, twelve at most: 14 and 18.');
+  expect(sayTonight(needs, many(night(3, 0)))).toMatch(/ 7 of 8 nights would do\. A light when you are back: missing on 1 of them\.$/);
   // One that was none is held against others from the same evening.
   expect(sayWhyNot(game, night(18, 1, 9), many(night(13)))).toMatch(/^It was bad luck\. Of eight other nights from that evening seven would have been what they wanted\. .+: 9 that night, and \d on the others\.$/);
   expect(sayWhyNot(game, night(18, 1, 4), many(...[14, 15, 16, 17, 18].map((n) => night(n, 1, 4))))).toBe('Of eight other nights from that evening three would have been what they wanted.');

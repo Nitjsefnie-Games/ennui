@@ -32,6 +32,9 @@ export interface Tried {
   /** When it began, and the life as it was in the morning after it. */
   from: Tick;
   last: Life;
+  /** What any place said that it lacked, by what it is called there: at how many of the looks, and in which words. */
+  lacked: ReadonlyMap<string, { n: number; say: string }>;
+  looks: number;
   /** What changed what, when something was over, and how trouble came all the same. */
   watched: Watched;
 }
@@ -47,6 +50,8 @@ export function* tryOne(game: Game, eve: Life, habits: readonly Habit[], seconds
   const did = new Map<number, number>();
   const acts = new Map<number, number>();
   const bad = new Map<string, number>();
+  const lacked = new Map<string, { n: number; say: string }>();
+  let looks = 0;
   /** What went wrong last, and what each deed that is asked about is the answer to. */
   let wrong: Pick<Tale, 'at' | 'p' | 'kind'> | undefined;
   const answered = needs.map((need) => { if (need.of !== 'deed') return ''; const [p, key] = need.name.split('.') as [string, string]; return `${p}.${game.pastimes.get(p)?.deeds[key]?.answers}`; });
@@ -84,6 +89,8 @@ export function* tryOne(game: Game, eve: Life, habits: readonly Habit[], seconds
   for (const life of game.along({ ...eve, habits: setBack(eve, habits), nextHabit }, [eve.now, ...stops], witness, [])) {
     watch.look(life as Life);
     if (life.now === eve.now) continue;
+    looks += 1;
+    for (const [p, { s }] of Object.entries(life.pastimes)) for (const { key, say } of game.pastimes.get(p)?.fares?.lacks?.(s) ?? []) lacked.set(`${p}.${key}`, { n: (lacked.get(`${p}.${key}`)?.n ?? 0) + 1, say });
     needs.forEach((need, i) => {
       if (need.of !== 'time') return;
       const so = soThat(need, life, game.pastimes, (p) => game.look(life, p));
@@ -99,5 +106,5 @@ export function* tryOne(game: Game, eve: Life, habits: readonly Habit[], seconds
     last = life as Life;
     yield;
   }
-  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, habits, from: eve.now, last, bad, watched: watch.ends() };
+  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, habits, from: eve.now, last, bad, lacked, looks, watched: watch.ends() };
 }

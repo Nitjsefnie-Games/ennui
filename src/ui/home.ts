@@ -6,6 +6,7 @@ import { points, sayFor } from './again.ts';
 import { asTold, mindedOf, nightsSoFar, oddsBetween, tonight, type Eve, type Minded } from './odds.ts';
 import type { Session } from './session.ts';
 import { sayMuch, subjectOf, weigh } from './wish.ts';
+import type { Tried } from './tried.ts';
 import { capital } from './words.ts';
 
 /** What a night that somebody asks for costs at home. The place that asks says whether it is what is wanted, and this what becomes of everything else meanwhile: by what is minded there, and never by a number that nobody would miss. */
@@ -30,12 +31,28 @@ export function* atHome(game: Game, session: Session, seconds: Tick, was: readon
   return { odds, lost: [first, ...lost.filter((x) => x !== first)] };
 }
 
+/** For so many more of a hundred hours a place has to be without something for that to be told, and on all of these nights but one. */
+const HOURS = 3;
+/** Something that a place will be without, in its own words, and for how many of a hundred hours, with the slate and without it. */
+export interface Lacking { say: string; now: number; was: number }
+/** What will be missing at home, the longest first: `now` and `was` are the same nights with the slate and without it. */
+export function lackingIn(was: readonly Tried[], now: readonly Tried[]): Lacking[] {
+  const of = (x: Tried, key: string) => (100 * (x.lacked.get(key)?.n ?? 0)) / Math.max(1, x.looks);
+  const mean = (all: readonly Tried[], key: string) => all.reduce((sum, x) => sum + of(x, key), 0) / Math.max(1, all.length);
+  return [...new Map(now.flatMap((x) => [...x.lacked].map(([key, { say }]) => [key, say] as const)))]
+    .filter(([key]) => mean(now, key) - mean(was, key) >= HOURS && now.filter((x, i) => of(x, key) > of(was[i]!, key)).length >= now.length - 1)
+    .map(([key, say]) => ({ say, now: Math.round(mean(now, key)), was: Math.round(mean(was, key)) })).sort((a, b) => b.now - b.was - (a.now - a.was));
+}
+
 /** So much of it is named. */
 const NAMED = 2;
 const count = (n: number): string => (n === 0 ? 'none' : String(n));
-/** It in one sentence. `other` is what the second number of each is of. */
-export function sayHome(game: Game, { odds, lost }: AtHome, other = 'without it'): string {
+/** It in one sentence, or what will be missing there by name. `other` is what the second number of each is of. */
+export function sayHome(game: Game, { odds, lost }: AtHome, other = 'without it', lacking: readonly Lacking[] = []): string {
   const each = ({ say, often }: Minded) => (often ? `${often.say}, ${count(often.now)}${often.there ? '' : ' a night'} and ${count(often.was)} ${other}` : say);
+  const [gone] = lacking;
+  // That there is less of something says nothing beside what there will be none of.
+  if (gone) { const [more] = lost.filter((x) => x.often); return `At home: “${gone.say}” So it will be for ${gone.now} of a hundred hours, and for ${count(gone.was)} ${other}.${more ? ` ${capital(each(more))}.` : ''}`; }
   if (lost.length > 0) return `At home it costs this: ${lost.slice(0, NAMED).map((x) => each(x).replace(/^./, (y) => y.toLowerCase())).join('; ')}.`;
   if (odds.torn) return 'At home some nights are better for it, and some are worse.';
   if (odds.better === 0) return 'At home it costs nothing.';
