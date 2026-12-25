@@ -2,15 +2,19 @@ import type { Night } from '../core/again.ts';
 import { changed, undo, undoAll, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { withChances } from '../core/odds.ts';
-import type { Habit, Life } from '../core/types.ts';
+import { SURE } from '../core/odds.ts';
+import type { Wish } from '../core/save.ts';
+import type { Habit } from '../core/types.ts';
 import { nightsOf } from './again.ts';
-import { isDoing } from './doer.ts';
+import { isDoing, isTheirDoing, mayBeDoing } from './doer.ts';
 import { spared, type Suspect } from './ebb.ts';
 import type { Outcome } from './foremost.ts';
 import { liveOne } from './frames.ts';
+import { liveOthers, nightsSoFar, sameEve, type Eve } from './odds.ts';
+import { timesOf, wayOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { times, type Book } from './worth.ts';
+import { subjectOf } from './wish.ts';
+import { bookOf, times, type Book } from './worth.ts';
 
 /** Whether what went wrong in a night was the doing of the habit that did it last, of something that the player has won or chosen, of what they had changed in the evening, or of none of that. The night is lived again without each, and nobody is blamed without whom it would have been as bad. */
 export interface Proof {
@@ -27,67 +31,103 @@ export interface Proof {
   once?: true;
 }
 
-/** On so many nights with other chances it has to be so as well. */
-const OTHERS = 3;
 /** So many of the changes of an evening are asked about one by one, those in the same place first. */
 const CHANGES = 6;
 
+type Asked = Pick<Session, 'left' | 'night' | 'tried'>;
+/** How much there was of something in a night of which there had better be less. */
+type Count = (night: Pick<Night, 'counts' | 'signals' | 'parts'>) => number;
+const timesOn = (session: Asked, without: Eve, count: Count, n: number = SURE): [number, number][] => { const { left } = session; return nightsSoFar(session.night()!.to - left!.now, { life: left!, habits: left!.habits }, without, n).map((pair) => pair.map(count) as [number, number]); };
+/** Whether other nights that begin as that one did say the same: what there is less of in one night without something is chance as often as not. No more of them are lived than it takes to know that they do not. */
+function* isSo(game: Game, session: Asked, count: Count, without: Eve): Generator<void, boolean> {
+  const left = session.left!;
+  for (let n = 1; n <= SURE; n++) {
+    yield* liveOthers(game, session.night()!.to - left.now, [{ life: left, habits: left.habits }, without], n);
+    if (!mayBeDoing(timesOn(session, without, count, n))) return false;
+  }
+  return isTheirDoing(timesOn(session, without, count));
+}
+const countOf = (kinds: readonly string[]): Count => ({ counts }) => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
+
+/** Whether something is the doing of what was changed in the evening: all of it first, and only where that makes a difference, on that night and on others, one after the other, those in the place `p` first. Undefined where nothing was changed, or that night had as much of it without that. */
+export function* proofOfChanges(game: Game, session: Asked, book: Book, p: string, count: Count): Generator<void, Proof | undefined> {
+  const [left, evening, was] = [session.left!, session.tried ?? {}, count(book.was!)];
+  const all = changed(left.habits, evening);
+  if (all.length === 0) return undefined;
+  const without = function* (some: readonly Habit[]): Generator<void, number> { return count((yield* nightsOf(game, left, session.night()!.to, [some], book.was))[0]!); };
+  const undone = undoAll(left.habits, evening);
+  const n = yield* without(undone);
+  if (!isDoing(was, n)) return undefined;
+  if (!(yield* isSo(game, session, count, { life: left, habits: undone }))) return { all: all.length, was, without: n, once: true };
+  const as = (id: number): Habit => left.habits.find((x) => x.id === id) ?? { ...left.habits[0]!, ...evening[id]!.was!, id };
+  const here = ({ id }: { id: number }) => Number(as(id).dos.some((d) => d.p === p));
+  let one: Proof | undefined;
+  for (const { id, how } of all.sort((a, b) => here(b) - here(a)).slice(0, CHANGES)) {
+    const before = undo(left.habits, evening, id);
+    const m = yield* without(before);
+    if (isDoing(was, m) && !(one && one.without <= m) && (yield* isSo(game, session, count, { life: left, habits: before }))) one = { by: { h: as(id) }, how, was, without: m };
+  }
+  return one ?? { all: all.length, was, without: n };
+}
+
 /** Lives the night without each thing that was won or chosen, and without each of these habits. Where none of those is behind it, and habits were asked about, it is lived without what was changed in the evening. */
-export function* proofOf(game: Game, session: Pick<Session, 'left' | 'night' | 'tried'>, book: Book, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>, habits: readonly Habit[]): Generator<void, Proof> {
+export function* proofOf(game: Game, session: Asked, book: Book, { p, kinds }: Pick<Outcome, 'p' | 'kinds'>, habits: readonly Habit[]): Generator<void, Proof> {
   const key = JSON.stringify([p, kinds, habits.map((x) => x.id)]);
   const known = (book.proofs ??= new Map()).get(key);
   if (known) return known;
   const [left, to] = [session.left!, session.night()!.to];
-  const often = ({ counts }: Pick<Night, 'counts'>) => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
-  const was = often(book.was!);
-  const asItIs: number[] = [];
-  function* live(life: Life): Generator<void, number> {
-    return often(yield* liveOne(game, livedWith(life.habits), { what: 'brief', life, habits: life.habits, seconds: to - life.now }));
-  }
-  /** Whether other nights say the same. What happens once in a night may not happen at all in another, with or without. */
-  function* isSo(life: Life): Generator<void, boolean> {
-    let less = false;
-    for (let i = 1; i <= OTHERS; i++) {
-      const [a, b] = [(asItIs[i] ??= yield* live(withChances(left, i))), yield* live(withChances(life, i))];
-      if (b > a) return false;
-      less ||= b < a;
-    }
-    return less;
-  }
-  /** What was changed in the evening: all of it first, and only where that makes a difference one after the other. */
-  function* changes(): Generator<void, Proof | undefined> {
-    const evening = session.tried ?? {};
-    const all = changed(left.habits, evening);
-    if (all.length === 0) return undefined;
-    const without = function* (some: readonly Habit[]): Generator<void, number> { return often((yield* nightsOf(game, left, to, [some], book.was))[0]!); };
-    const undone = undoAll(left.habits, evening);
-    const n = yield* without(undone);
-    if (!isDoing(was, n) || !(yield* isSo({ ...left, habits: [...undone] }))) return undefined;
-    const as = (id: number): Habit => left.habits.find((x) => x.id === id) ?? { ...left.habits[0]!, ...evening[id]!.was!, id };
-    const here = ({ id }: { id: number }) => Number(as(id).dos.some((d) => d.p === p));
-    let one: Proof | undefined;
-    for (const { id, how } of all.sort((a, b) => here(b) - here(a)).slice(0, CHANGES)) {
-      const before = undo(left.habits, evening, id);
-      const m = yield* without(before);
-      if (isDoing(was, m) && !(one && one.without <= m) && (yield* isSo({ ...left, habits: [...before] }))) one = { by: { h: as(id) }, how, was, without: m };
-    }
-    return one ?? { all: all.length, was, without: n };
-  }
+  const count = countOf(kinds);
+  const was = count(book.was!);
   const chosen = left.pastimes[p] ? game.pastimes.get(p)!.chosen?.(left.pastimes[p].s) ?? [] : [];
   let [most, last, once]: [Proof | undefined, number, boolean] = [undefined, was, false];
   for (const x of [...chosen.map((c): Suspect => ({ c })), ...habits.map((h): Suspect => ({ h }))]) {
-    const life = spared(left, p, [x]);
+    // It is the same evening, with somebody on the same page.
+    const life = sameEve(left, spared(left, p, [x]));
     // Of a habit the night is known already where anybody has asked what it would be without it.
-    const n = x.h ? often((yield* nightsOf(game, left, to, [life.habits], book.was))[0]!) : yield* live(life);
+    const n = x.h ? count((yield* nightsOf(game, left, to, [life.habits], book.was))[0]!) : count(yield* liveOne(game, livedWith(life.habits), { what: 'brief', life, habits: life.habits, seconds: to - life.now }));
     if (x.h) last = n;
     if (!isDoing(was, n) || (most && most.without <= n)) continue;
-    if (yield* isSo(life)) most = { by: x, was, without: n };
+    if (yield* isSo(game, session, count, x.h ? { life: left, habits: life.habits } : { life, habits: life.habits })) most = { by: x, was, without: n };
     else if (x.h) once = true;
   }
-  if (!most && !once && habits.length > 0) most = yield* changes();
+  if (!most && !once && habits.length > 0) { const x = yield* proofOfChanges(game, session, book, p, count); if (!x?.once) most = x; }
   const found = most ?? { was, without: last, ...(once && { once: true as const }) };
   book.proofs.set(key, found);
   return found;
+}
+
+/** What has become of what somebody had wanted most, for what they changed: in a few words, and in full. */
+export interface WantedBy {
+  brief: string;
+  full: string;
+  /** The change that did most of it, where one did. */
+  by?: Habit;
+}
+/**
+ * Whether it was their changes, and which of them, that made of what was `wished` in the evening what that night had of it, or whether it was that one night. One player read “6 last night, and none without your changes”, and took it for their doing: eight nights like it had as many
+ * without. Undefined where the night makes no difference worth a word.
+ */
+export function* wantedBy(game: Game, session: Asked, book: Book, wished: Wish): Generator<void, WantedBy | undefined> {
+  const [x, left, undone] = [subjectOf(wished), session.left!, { life: session.left!, habits: undoAll(session.left!.habits, session.tried ?? {}) }];
+  // More of a part is always better.
+  const worse = x.part !== undefined ? -1 : -wayOf(game, wished.p, x.shows![0]!);
+  const [many, all] = [(night: Parameters<Count>[0]) => Math.round(timesOf(game, x, night)), changed(left.habits, session.tried ?? {}).length];
+  if (all === 0 || !book.undone) return undefined;
+  const [has, had] = [many(book.was!), many(book.undone)];
+  const way = Math.sign(has - had);
+  const count: Count = (night) => way * many(night);
+  if (!isDoing(count(book.was!), count(book.undone))) return undefined;
+  const harm = way === worse ? yield* proofOfChanges(game, session, book, wished.p, count) : undefined;
+  if (!(harm ? !harm.once : yield* isSo(game, session, count, undone))) {
+    yield* liveOthers(game, session.night()!.to - left.now, [{ life: left, habits: left.habits }, undone], SURE);
+    const [a, b] = [0, 1].map((k) => Math.round(timesOn(session, undone, many).reduce((sum, y) => sum + y[k]!, 0) / SURE)) as [number, number];
+    const [maybe, some] = [isDoing(way * a, way * b), (n: number) => (n === 0 ? 'none' : String(n))];
+    return { brief: maybe ? 'That may be chance.' : 'That was chance.', full: `Eight other nights that begin like it have ${some(a)} on average with your changes, and ${some(b)} without${maybe ? ', and they do not agree' : ''}.` };
+  }
+  const so = 'So it is on other nights that begin like it.';
+  if (!harm) return { brief: 'So it is on most nights.', full: '' };
+  return harm.by ? { brief: all === 1 ? 'That comes of' : 'Most of that comes of', full: `${harm.without === 0 ? 'There would have been none' : `It would have been ${Math.abs(harm.without)}`} without that change. ${so}`, by: harm.by.h! }
+    : { brief: `That comes of ${all === 2 ? 'both' : `all ${all}`} together.`, full: `None of them does it alone. ${so}` };
 }
 
 const often = (n: number): string => (n === 0 ? 'none of it' : times(n));
@@ -103,4 +143,16 @@ export function sayProven(name: string, { by, how, all, was, without, once }: Pr
   if (by) return `${by.c ? `That comes of ${name}` : `${name} did that`}: ${often(without)} without it, and not ${was}.`;
   if (once) return `That night there would have been ${without === 0 ? 'none' : without}, and not ${was}, without ${name}. On other nights that is not so.`;
   return without > was && isDoing(without, was) ? `${times(without).replace(/^./, (x) => x.toUpperCase())}, and not ${was}, without ${name}.` : `Much the same without ${name}.`;
+}
+/** Of one night, for whoever has read in the morning what a habit did in it, and goes from there to what most nights say of the same: how much there was with it and without it, and whether that was only that night. Nothing of one that has been written anew since. */
+export function sayThatNight(game: Pick<Game, 'pastimes'>, session: Asked, { id, made }: Pick<Habit, 'id' | 'made'>): string {
+  const night = session.night();
+  if (!night || made >= night.to) return '';
+  for (const [key, { by, how, once, was, without }] of bookOf(session)?.proofs ?? []) {
+    const [p, [kind = ''], ids] = JSON.parse(key) as [string, string[], number[]];
+    const many = game.pastimes.get(p)?.tales[kind.slice(p.length + 1)]?.many;
+    if (!many || (how && how !== 'new') || (once ? ids[0] : by?.h?.id) !== id) continue;
+    return `Last night, ${many}: ${was}, and ${without === 0 ? 'none' : without} without it. ${once ? 'That was one night, and others go either way.' : 'So it is on other nights that begin as that one did.'}`;
+  }
+  return '';
 }

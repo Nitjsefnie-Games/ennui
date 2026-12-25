@@ -1,6 +1,6 @@
 import { changed, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { OTHERS, type Brief } from '../core/odds.ts';
+import { OTHERS, plainness, SURE, type Brief } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { wasLent } from '../twists/tasks.ts';
 import type { Outcome } from './foremost.ts';
@@ -47,26 +47,47 @@ export interface Doer {
 const [ASKED, MISSED] = [6, 3];
 /** So large a part of it has to be missing without a habit for that one to be named: 14 a night against 13 is nobody's doing. */
 const WORTH = 0.2;
-export const isDoing = (now: number, without: number): boolean => now - without >= Math.max(1, now * WORTH);
+export const isDoing = (now: number, without: number, least = 1): boolean => now - without >= Math.max(least, Math.abs(now) * WORTH, Math.abs(without) * WORTH);
+/** So often in a night, on average, it has to be missing, and by so many times what chance makes of it. */
+const [HALF, CLEAR] = [0.5, 2.5];
+const mean = (all: readonly number[]): number => all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length);
+/** Whether nights that have been lived with something and without it can still come to say that it is behind what is counted: one of eight may say the opposite. */
+export const mayBeDoing = (times: readonly (readonly [now: number, without: number])[]): boolean => times.filter(([a, b]) => b > a).length <= 1;
+/**
+ * Whether they do. A village is never twice the same: of 273 things that a habit was blamed for, since three nights after the one had had no more of them without it, half were none of its doing on 27 others. By this it is one of eleven, and of ten that were its doing it finds nearly nine.
+ * What there never is without it is so where half of the nights have it.
+ */
+export function isTheirDoing(times: readonly (readonly [now: number, without: number])[]): boolean {
+  const [a, b] = [0, 1].map((k) => mean(times.map((x) => x[k]!))) as [number, number];
+  if (!mayBeDoing(times) || !isDoing(a, b, HALF)) return false;
+  return b === 0 ? times.filter(([x]) => x > 0).length * 2 >= times.length : plainness(times.map(([x, y]) => x - y)) >= CLEAR;
+}
 /** Whether somebody has written a habit anew since that night, or laid it to rest, or forgotten it. */
 export const isSeenTo = ({ life }: Pick<Session, 'life'>, { to }: { to: number }, { id }: Pick<Habit, 'id'>): boolean => { const x = life.habits.find((y) => y.id === id); return !x?.on || x.made >= to; };
-/** Of these the one without which there is least of what is counted on nights like the one to come, and on none of them more: how often it is so with that one, and without. `isTheirs` says of the nights with one and without whether it can be called its doing at all. */
+/** Of these the one without which there is least of what is counted on nights like the one to come, where that is its doing: how often it is so with that one, and without. `isTheirs` says of the nights with one and without whether it can be called its doing at all. */
 export function* mostTowards(game: Game, session: Session, asked: readonly Habit[], count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
   const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life: eve, habits };
-  let most: Pick<Doer, 'h' | 'now' | 'without'> = { now: 0, without: 0 };
+  const found: { h: Habit; without: Eve; now: number; n: number }[] = [];
+  const timesOf = (without: Eve, n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(count) as [number, number]);
   for (const x of asked) {
     const without: Eve = { life: eve, habits: habits.filter((y) => y !== x) };
-    const times = (n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(count) as [number, number]);
+    const times = (n: number) => timesOf(without, n);
     let n = 0;
     // One night may come to the same, and none to more.
     const may = () => { const all = times(n); return all.every(([a, b]) => b <= a) && all.filter(([a, b]) => a === b).length <= 1; };
     while (n < OTHERS && may()) yield* liveOthers(game, seconds, [now, without], ++n);
     if (!may() || !isTheirs(nightsSoFar(seconds, now, without))) continue;
     const [a, b] = [0, 1].map((k) => Math.round(times(OTHERS).reduce((sum, pair) => sum + pair[k]!, 0) / OTHERS)) as [number, number];
-    if (isDoing(a, b) && (!most.h || b < most.without)) most = { h: x, now: a, without: b };
+    if (isDoing(a, b)) found.push({ h: x, without, now: a, n: b });
   }
-  return most;
+  // The most of several is the luckiest as well, so it is asked of more nights, and the next one after it.
+  for (const { h, without, now: a, n } of found.sort((x, y) => x.n - y.n)) {
+    for (let i = OTHERS + 1; i <= SURE && mayBeDoing(timesOf(without, i - 1)); i++) yield* liveOthers(game, seconds, [now, without], i);
+    const all = timesOf(without, SURE);
+    if (all.length === SURE && isTheirDoing(all)) return { h, now: a, without: n };
+  }
+  return { now: 0, without: 0 };
 }
 /**
  * Finds whoever did most towards it, on the nights by which every habit is judged: the one without which there is least of it, and on none of them more. One that makes next to no difference has only been there. It is found once for a night, and stays

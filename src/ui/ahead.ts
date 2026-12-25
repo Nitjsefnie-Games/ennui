@@ -4,6 +4,7 @@ import { placeOf } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
+import { sayThatNight } from './blame.ts';
 import { brief } from './brief.ts';
 import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
@@ -244,7 +245,8 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         tell(v, main);
         tellMore(rest);
         const since = yield* sayOtherwise(game, session, it, { ...v.odds, wish: v.wish });
-        if (since) tell(v, main, since);
+        const that = sayThatNight(game, session, it);
+        if (since || that) tell(v, main, since, that);
         if (side(game, v) === 0 && isAtLoss(it, v)) tellMore(rest, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id));
         return;
       }

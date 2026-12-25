@@ -60,6 +60,17 @@ test('what most of a few nights say is said, by how much and in what, and where 
   expect(say(50, -50, 50, 0)).toMatchObject({ better: 0, torn: true });
 });
 
+test('what nights are better or worse in is only named where it goes that way on each of them, and else the place is, or nothing', () => {
+  const two = (light: number, grain: number, wood: number): Fare => ({ fared: { ember: [light], hamlet: [grain + wood] }, parts: { ember: { light: [light] }, hamlet: { grain: [grain], wood: [wood] } }, wrongs: { length: 0 } });
+  const say = (...by: [number, number, number][]) => oddsOf(by.map(([a, b, c]) => [two(500, 300, 300), two(500 + a, 300 + b, 300 + c)] as const))!;
+  // A feast takes grain. That it was darker on these four nights as well is chance.
+  expect(say([-90, -19, 0], [3, -61, 0], [11, -20, 0], [-45, -14, 0])).toMatchObject({ better: -1, changes: [{ p: 'hamlet', key: 'grain' }] });
+  expect(say([-90, -19, 0], [3, -61, 0], [11, -20, 0], [-45, -14, 0]).changes).toHaveLength(1);
+  // It is this place each time, and never the same thing in it.
+  expect(say([0, -40, 2], [0, 5, -60], [0, -50, 9], [0, 3, -30]).changes).toEqual([{ p: 'hamlet', by: expect.closeTo(-40, 0) as number, gone: false }]);
+  expect(say([-60, 20, 0], [20, -60, 0], [-60, 20, 0], [20, -60, 0])).toMatchObject({ better: -1, changes: [] });
+});
+
 test('where eight nights go either way it goes by the only place in which anything is done otherwise, and what comes to little on average comes to the same', () => {
   const two = (ember: number, hamlet: number): Fare => ({ fared: { ember: [ember], hamlet: [hamlet] }, parts: {}, wrongs: { length: 0 } });
   const say = (own: string | undefined, ...by: [number, number][]) => oddsOf(by.map(([a, b]) => [two(500, 500), two(500 + a, 500 + b)] as const), own);

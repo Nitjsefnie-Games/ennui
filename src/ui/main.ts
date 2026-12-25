@@ -53,7 +53,7 @@ import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayLastNight, s
 import type { Became, Sheet } from '../core/save.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
-import { proofOf, sayProven, type Proof } from './blame.ts';
+import { proofOf, sayProven, wantedBy, type Proof } from './blame.ts';
 import { wholeRows } from './beyond.ts';
 import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
 import { foremost, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
@@ -924,6 +924,7 @@ function arrives() {
     const isOld = tale!.at <= (lastNight(session.life)?.from ?? -1);
     if (stands.read || isOld) {
       session.theirs.reads(tale!);
+      if (!stands.read) misses(tale!);
       continue;
     }
     kept.keeps(tale!, { text, stands });
@@ -2089,6 +2090,12 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     // Nobody is told twice of the same child.
     answered = true;
     kin.tell(book);
+    if (wanted) {
+      const x = yield* wantedBy(game, session, book, session.wished!);
+      const now = x?.by && session.life.habits.find((y) => y.id === x.by!.id);
+      const name = x?.by && quoted(sayName(game, session.life, x.by));
+      if (x) wanted.adds(quoted(name ? `${x.brief} ${name}.` : x.brief), ...(now ? [wayIn(name!, () => edit(now, -1, back, back)), '. '] : []), ...(x.full ? [x.full] : []));
+    }
     const hand = heads && (yield* handIn(game, session, heads, book));
     yield* mine.judge(hand, heads?.many);
     if (!hand) return void (how && hand === null && (meanwhile.textContent = `${how} ${NOBODY}`));
