@@ -161,6 +161,38 @@ test('what a card of any habit in force names is not given away as something tha
   expect(can({ ...life, habits: [{ ...keeper, on: false }] })).toBe(true);
 });
 
+/** A night at a table with this on it, by these habits: how often something was given away or left on the road, and how it ended. */
+function night(kinds: Kind[], change: (s: Bazaar) => void, ...habits: { when: string; key: string; args: Record<string, string> }[]) {
+  const life = table(kinds, (s) => { Object.assign(s.past, { drop: 0, rumour: 0, 'voice-sits': 0 }); change(s); });
+  const all = habits.map(({ when, key, args }, i) => fresh({ name: '', when: { p: 'bazaar', key: when }, ifs: [], dos: [{ p: 'bazaar', key, args }] }, i + 1, life.now));
+  const to = life.now + 8 * 3600;
+  let [went, last] = [0, life];
+  for (last of game.along({ ...life, habits: all, nextHabit: 9 }, [to], { call: (_h, _c, done) => { went += done.length; }, tale: () => {} }));
+  return { went, last };
+}
+const gives = (give: string, when = 'comes') => ({ when, key: 'swap', args: { give, who: '@any' } });
+
+test('of a night nobody comes for what only a hand could give them', () => {
+  // The cow under the hand is warm, loud, alive and something to eat, and habits are not to touch it.
+  const { went, last } = night(['cow', 'egg', 'wool', 'grain', 'milk'], (s) => { s.table[0]!.mine = true; }, gives('@fit'));
+  expect(at(last).table[0]).toMatchObject({ kind: 'cow', mine: true });
+  expect(went).toBeGreaterThan(150);
+});
+
+test('a habit hears that nothing goes at the table any more, and can do something about it', () => {
+  const start = ['mirror', 'drum', 'lock', 'coat', 'knife'] as Kind[];
+  // A card that names one thing has nothing to say to a table without it.
+  const alone = night(start, () => {}, gives('egg'));
+  expect(alone.went).toBeLessThan(5);
+  expect(alone.last.story.counts['bazaar.still']).toBeGreaterThanOrEqual(4);
+  const helped = night(start, () => {}, gives('egg'), gives('@fit', 'still'));
+  expect(helped.went).toBeGreaterThan(15);
+  expect(helped.last.story.counts['bazaar.still'] ?? 0).toBe(0);
+  const left = night(start, (s) => { s.table[1]!.mine = true; }, gives('egg'), { when: 'still', key: 'drop', args: { what: '@old' } });
+  expect(left.went).toBeGreaterThan(5);
+  expect(at(left.last).table[1]).toMatchObject({ kind: 'drum', mine: true });
+});
+
 test('what has gone out of fashion is no longer taken, so its habit has had its day', () => {
   const life = table(['wool'], stands('hen', 'warm'));
   const swap = { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'wool', who: '@any' } } as const;
