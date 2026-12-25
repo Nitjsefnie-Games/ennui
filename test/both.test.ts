@@ -13,7 +13,7 @@ import { foremost, sayBoth, sayDoer, thatNight } from '../src/ui/foremost.ts';
 import { sayNotYet } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { Theirs } from '../src/ui/theirs.ts';
-import { isBad, numberOf, sayAlso, sayVerdict, side, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { advises, doesHarm, numberOf, sayAlso, sayVerdict, side, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 import { asNamed, asWritten, nameIn } from '../src/ui/words.ts';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -60,7 +60,10 @@ test.each(SAVES)('of the morning of %s and the list of habits neither says the o
 
 test('what a habit costs and what it is good for is said in the same order on both pages', () => {
   const session = page('v25-rewritten-since');
-  const x = foremost(game, session).best.flatMap((m) => [m.h!, ...m.with]).find((y) => { const v = verdictOf(game, session, y); return v && isBad(v); })!;
+  const x = foremost(game, session).best.flatMap((m) => [m.h!, ...m.with]).find((y) => { const v = verdictOf(game, session, y); return v && doesHarm(v); })!;
+  // What a save from before says is to be done about it is not said again before it has been asked of the evening after the coming night.
+  expect(verdictOf(game, session, x)!.word).toBeUndefined();
+  advises(game, session, x, { word: 'rest', by: 50 });
   const v = verdictOf(game, session, x)!;
   expect(sayBoth(game, session, x, 1)).toBe('Let it rest all the same. Without it: more light, by 5. That weighs more than this.');
   expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Without it: more light, by 5\. That weighs more than this: times that a draught put it out: none with it, and 4 a night without it\.$/);

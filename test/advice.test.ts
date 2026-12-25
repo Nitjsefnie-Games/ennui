@@ -67,7 +67,7 @@ test('what only holds for as long as something lies there tonight is no reason t
   const v = verdictOf(game, session, hand)!;
   expect(v.word).toBe('leave');
   expect(sayVerdict(game, session.life, hand, v)).toMatch(/^Nights like this one are worse with it, by \d+, and those after the next morning better, by \d+\. That is no reason to change it\./);
-  expect((whole(nextEve(game, session)).pastimes.ember!.s as Ember).post.has).toBe('matches');
+  expect((whole(nextEve(game, session, session.life.habits)).pastimes.ember!.s as Ember).post.has).toBe('matches');
 });
 
 test('where the same is there to stay the habit is to rest', () => {
@@ -76,7 +76,7 @@ test('where the same is there to stay the habit is to rest', () => {
   expect(verdictOf(game, session, session.life.habits.find((x) => x.id === HAND)!)?.word).toBe('rest');
 });
 
-/** Of 15 pieces of advice in 36 saves the next morning had taken two back before the evening after the coming night was asked, and one since. */
+/** Of 40 pieces of advice in 36 saves the next morning took four back before the evening after the coming night was asked, and none since. */
 test('no advice of these evenings is taken back by the next morning', () => {
   const all = [felt(true), felt(false), ...['v25-first-morning', 'v25-rewritten-since', 'v25-second-morning'].map(saved)].flatMap(advised);
   expect(all.length).toBeGreaterThan(1);

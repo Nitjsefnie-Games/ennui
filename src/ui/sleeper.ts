@@ -1,4 +1,4 @@
-import { again, LOOKS, type Night } from '../core/again.ts';
+import { again, LOOKS, setBack, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { inBrief, LATER, withChances, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Tale, Tick } from '../core/types.ts';
@@ -92,7 +92,7 @@ export const live = <K extends keyof Answers>(game: Game, asked: Asked<K>): Gene
 function* goThrough(game: Game, { what, life, i, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
   const from = i === undefined ? life : yield* eveOf(game, life, i);
   if (what === 'tried') return yield* tryOne(game, from, habits, seconds);
-  if (what === 'after') return yield* eveAfter(game, { ...from, habits: [...habits] }, pageBefore(life), seconds);
+  if (what === 'after') return yield* eveAfter(game, { ...from, habits: setBack(from, habits), nextHabit: habits.reduce((n, h) => Math.max(n, h.id + 1), from.nextHabit) }, pageBefore(life), seconds);
   const to = from.now + seconds;
   const why = what === 'why' ? new Reasons(game, of) : undefined;
   const lacked: Lacking[] = [];
