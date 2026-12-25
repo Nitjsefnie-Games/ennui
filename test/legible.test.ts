@@ -18,7 +18,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { rowsOf } from '../src/ui/beyond.ts';
+import { HARDLY, rowsOf } from '../src/ui/beyond.ts';
 import { blank } from '../src/ui/habits.ts';
 import { Browser, browser, on, type Page } from './browser.ts';
 import { unreadable } from './legible.ts';
@@ -422,11 +422,21 @@ seen('one press brings the answers back to whoever has looked through the rest, 
 
 seen('where an evening of pastime 2 runs on below on a low screen there is a key that says so and leads to it', async () => {
   const page = await opens({ save: VILLAGE, change: long }, SIZES[0], server!.resolvedUrls!.local[0]!);
-  for (const x of ['Hamlet', 'can wait', 'Sit up', '▾']) {
+  for (const x of ['Hamlet', 'can wait', 'Sit up']) {
     expect(await press(page, x), x).toBe(true);
     await pause(700);
   }
-  expect(await on(page, () => { const it = document.querySelector('.evening .spoken')!; return it.scrollHeight - it.clientHeight - it.scrollTop; })).toBeLessThan(2);
+  const spoken = () => on(page, () => { const it = document.querySelector('.evening .spoken')!; return { at: it.scrollTop, left: it.scrollHeight - it.clientHeight - it.scrollTop, goesOn: [...document.querySelectorAll('.evening [data-at="under"]')].some((x) => x.checkVisibility()) }; });
+  let now = await spoken();
+  expect(now.goesOn).toBe(true);
+  // Each press goes on by most of a window, and how much is said goes by the day.
+  for (let n = 0; n < 3 && now.goesOn; n++) {
+    expect(await press(page, '▾')).toBe(true);
+    // It goes there smoothly, and slowly where the machine has much to do.
+    for (let [was, still] = [-1, 0]; still < 3;) { await pause(100); now = await spoken(); still = now.at === was ? still + 1 : 0; was = now.at; }
+  }
+  expect(now.goesOn).toBe(false);
+  expect(now.left).toBeLessThanOrEqual(HARDLY);
   await page.close();
 });
 

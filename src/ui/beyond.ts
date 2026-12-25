@@ -4,7 +4,7 @@ type Box = Pick<DOMRect, 'top' | 'bottom'>;
 type Boxed = Pick<Element, 'getBoundingClientRect'>;
 
 /** So many pixels of a thing may be out of sight before it counts as cut off. */
-const HARDLY = 6;
+export const HARDLY = 6;
 /** A line round a thing may lie a little outside of it. */
 const EDGE = 2;
 
