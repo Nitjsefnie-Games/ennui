@@ -12,11 +12,11 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { sayHeadsFor, type Hand } from './heads.ts';
 import { knownThen } from './foremost.ts';
-import { headsIn, isSameCount, sayPurposeLast, subjectsOf } from './purpose.ts';
+import { headsIn, isSameCount, nameSubject, sayPurposeLast, subjectsOf } from './purpose.ts';
 import { mindedOf, nightsSoFar, oddsBetween, purposeSoFar, type Eve } from './odds.ts';
 import { isKept, ledBy, sayKept, sayMissed, sayMissedShort, type Came } from './promise.ts';
 import type { Session } from './session.ts';
-import { allJudged, APART, doesHarm, harmIn, isGood, isSaidBefore, judgeOne, judgeWhole, keyOf, numberOf, sayAll, sayBeside, sayVerdict, signed, toDo, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, APART, doesHarm, harmIn, isGood, isSaidBefore, judgeOne, judgeWhole, keyOf, numberOf, sayAll, sayBeside, sayVerdict, settled, signed, toDo, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { sayMuch, sayWanted, sayWished, wishBetween } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
@@ -39,13 +39,13 @@ export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>, harm = 
 /** So much more or less of something, by itself and as a share of the larger number, makes another evening of it. */
 const [OTHERWISE, SHARE] = [4, 0.25];
 /** Where the number of a habit is clearly another than the one that it had on the evening before the night (`then`): that one, and how much of what it is for there was for it to do on nights like that one, where that is what has changed. */
-export function sayWas(then: Pick<Verdict, 'odds' | 'purpose' | 'wish'> | undefined, { odds, purpose, wish }: Pick<Verdict, 'odds' | 'purpose' | 'wish'>): string {
+export function sayWas(game: Pick<Game, 'pastimes'>, then: Pick<Verdict, 'odds' | 'purpose' | 'wish'> | undefined, { odds, purpose, wish }: Pick<Verdict, 'odds' | 'purpose' | 'wish'>): string {
   if (!then || then.wish || wish || then.odds.torn || odds.torn || Math.abs(signed(then.odds) - signed(odds)) < APART) return '';
   const n = signed(then.odds);
   const was = `Last evening ${n === 0 ? 'it came to the same' : `that was ${n > 0 ? '+' : '−'}${points(n)}`}`;
   const [a, b] = [then.purpose, purpose];
   if (!a || !b || a.half || b.half || !isSameCount(a, b) || Math.abs(a.was - b.was) < Math.max(OTHERWISE, SHARE * Math.max(a.was, b.was))) return `${was}.`;
-  return `${was}, with ${a.was === 0 ? 'none' : a.was} of them without it and not ${b.was === 0 ? 'none' : b.was}: there is ${b.was < a.was ? 'less' : 'more'} for it to do now.`;
+  return `${was}, with ${a.was === 0 ? 'no' : a.was} ${nameSubject(game, undefined, b).replace(/^./, (x) => x.toLowerCase())} without it and not ${b.was === 0 ? 'none' : b.was}: there is ${b.was < a.was ? 'less' : 'more'} for it to do now.`;
 }
 /** Everything that was changed, by the names of the habits. One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest. */
 export const namesOf = (game: Game, life: Life, habits: readonly Habit[], evening: Evening): { id: number; how: How; name: string }[] =>
@@ -195,7 +195,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const verdict = (x: Habit, go: (x: Habit) => void, more = '', among: readonly Habit[] = [x]) => {
     const v = verdictOf(game, session, x);
     // Whoever has gone to bed over a number and finds another one there wants to know why.
-    const was = v && names.some((y) => y.id === x.id) ? sayWas(knownThen(session).get(keyOf(x)), v) : '';
+    const then = v && names.some((y) => y.id === x.id) ? knownThen(session).get(keyOf(x)) : undefined;
+    const was = then ? sayWas(game, settled(then), v!) : '';
     return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(game, v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v, 0, isSaidBefore(game, session, x, among)) : ''}${was ? ` ${was}` : ''}`.trimEnd());
   };
   /** What came of a habit that was changed, for whoever paid for it. */

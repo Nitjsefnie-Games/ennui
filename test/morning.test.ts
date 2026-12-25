@@ -276,6 +276,8 @@ test('the morning answers the line of the evening in its own measure, with what 
   expect(sayKept(2, wanted, { by: 40, has: 0, without: 0 })).toBe('Your 2 changes: no difference to days without bread, and you had been told 24 fewer. Even without them the night had none, not 41.');
   // A night that had hardly any of it had none to spare them.
   expect(sayKept(3, wanted, { by: 60, has: 0, without: 1 })).toBe('Your 3 changes: fewer days without bread, by 1, and you had been told 24. Even without them the night had 1, not 41.');
+  // Where more had been promised a night with few of them was nothing that spared them any.
+  expect(sayKept(2, { by: 40, to: 0, on: 'most', clear: { say: 'births', of: ['hamlet.born'], was: 20, now: 40, wanted: true } }, { by: 9, has: 38, without: 2 })).toBe('Your 2 changes: 36 more births, and you had been told 20. Without them the night had 2, not 20.');
   // What was lent is reason enough.
   expect(sayKept(3, wanted, { by: 60, has: 0, without: 1 }, false, true)).toMatch(/told 24\. None with them, and 1 without\. That was said without what was lent to you\.$/);
   // What else had been said stands behind it, and nothing where that was all.
@@ -379,11 +381,11 @@ test('a rule of the evening is named with what it did and what it is worth, good
 test('a number that is clearly another than the one somebody went to bed over says what that was, and that there is less for the habit to do now', () => {
   const undone = (was: number, now: number) => ({ of: { p: 'hamlet', key: 'grown' }, shows: ['undone'], was, now, differs: true, steady: true, never: false });
   const worth = (by: number, purpose?: ReturnType<typeof undone>, more = {}) => ({ odds: { better: Math.sign(by) as -1 | 0 | 1, by, changes: [], ...more }, purpose });
-  expect(sayWas(worth(150, undone(385, 11)), worth(60, undone(13, 7)))).toBe('Last evening that was +15, with 385 of them without it and not 13: there is less for it to do now.');
-  expect(sayWas(worth(60, undone(13, 7)), worth(150, undone(385, 11)))).toMatch(/with 13 of them without it and not 385: there is more for it to do now\.$/);
-  expect([sayWas(worth(150, undone(14, 7)), worth(-60, undone(13, 7))), sayWas(worth(0), worth(60))]).toEqual(['Last evening that was +15.', 'Last evening it came to the same.']);
+  expect(sayWas(game, worth(150, undone(385, 11)), worth(60, undone(13, 7)))).toBe('Last evening that was +15, with 385 days on which work was left undone without it and not 13: there is less for it to do now.');
+  expect(sayWas(game, worth(60, undone(13, 7)), worth(150, undone(385, 11)))).toMatch(/with 13 days on which work was left undone without it and not 385: there is more for it to do now\.$/);
+  expect([sayWas(game, worth(150, undone(14, 7)), worth(-60, undone(13, 7))), sayWas(game, worth(0), worth(60))]).toEqual(['Last evening that was +15.', 'Last evening it came to the same.']);
   // What chance makes of a number is no other number, and what goes either way has none.
-  expect([sayWas(worth(100), worth(60)), sayWas(undefined, worth(60)), sayWas(worth(150), worth(0, undefined, { torn: true }))]).toEqual(['', '', '']);
+  expect([sayWas(game, worth(100), worth(60)), sayWas(game, undefined, worth(60)), sayWas(game, worth(150), worth(0, undefined, { torn: true }))]).toEqual(['', '', '']);
 });
 
 test('of several that were changed the best and the worst are named, each with what came of it before a long name', () => {
