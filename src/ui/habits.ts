@@ -72,7 +72,7 @@ export function sayWorn(game: Game, life: Life, habit: Habit): string {
   if (!wear[i] || off(i) === 0) return '';
   const [now, then] = [often(wear[i].now), often(wear[i].base)];
   const card = `“${capital(sayCard(game, life, habit, i + 1))}”`;
-  return i < ifs.length ? `${card} is so ${now} these days, and was ${then}` : `${dos.length > 1 ? card : 'It'} does some good ${now} these days, and did ${then}`;
+  return i < ifs.length ? `${ifs.length > 1 ? card : 'What it asks'} is so ${now} these days, and was ${then}` : `${dos.length > 1 ? card : 'It'} does some good ${now} these days, and did ${then}`;
 }
 
 /** One card of a habit, as words. */
