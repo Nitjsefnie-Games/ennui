@@ -860,7 +860,7 @@ export class Nights {
     if (n + awake === 0) return undefined;
     const what = [n > 0 && `${n === 1 ? 'What was lent to you is' : `The ${n} that were lent to you are`} gone again`, awake > 0 && `${awake === 1 ? 'the one' : `the ${awake}`} that rested for it ${awake === 1 ? 'is' : 'are'} awake`].filter(Boolean).join(', and ').replace(/^./, (x) => x.toUpperCase());
     const all = h('p', {}, `${what}.`);
-    const line = lateFold('The page tries what that night would have been without what was lent to you.', 'cure two three all', all);
+    const line = lateFold('The page tries what that night would have been without what was lent to you.', had ? 'cure two all' : 'cure two three all', all);
     return { el: line.el, work: (function* (): Generator<void, void> {
       const seconds = night.to - night.from;
       const [has, without]: [Eve, Eve] = [{ life: left, habits: left.habits }, { life: left, habits: loan.own }];
