@@ -712,20 +712,33 @@ test('whoever tries words of which nothing can be told hears which card is worth
   expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(|With(out)? .+ most nights would be better, by \d+\.)$/);
 });
 
-test('a search that goes by an evening which has given way to another one ends, and the next one finds out all of it', () => {
+/** Begins to go through all of them, and changes something once it has told of the first. */
+function turns(session: Session, change: () => void) {
+  const told: (Habit | undefined)[] = [];
+  const search = judgeAll(game, session, (x) => { told.push(x); });
+  whole(liveUndone(game, nightAhead(session), { life: tonight(game, session), habits: session.life.habits }));
+  while (told.length === 0) search.next();
+  change();
+  whole(search);
+  return told;
+}
+test('a search whose evening gives way to another one begins again for that one, and says once that it is over', () => {
   const session = page();
   const { life } = session;
-  const awake = life.habits.filter((x) => x.on);
-  const told: Habit[] = [];
-  const search = judgeAll(game, session, (x) => { if (x) told.push(x); });
-  whole(liveUndone(game, nightAhead(session), { life: tonight(game, session), habits: life.habits }));
-  while (told.length === 0) search.next();
   // Half an hour later nobody takes it for the same evening.
-  session.life = { ...life, now: life.now + 3600, here: life.here + 3600 };
-  whole(search);
-  expect(told.length).toBeLessThan(awake.length);
-  expect(allJudged(game, session)).toBe(false);
-  judge(session);
+  const told = turns(session, () => { session.life = { ...life, now: life.now + 3600, here: life.here + 3600 }; });
+  expect(told.filter((x) => !x)).toHaveLength(1);
+  expect(told.at(-1)).toBeUndefined();
   expect(allJudged(game, session)).toBe(true);
-  for (const x of awake) expect(verdictOf(game, session, x)).toBeDefined();
+  for (const x of life.habits.filter((y) => y.on)) expect(verdictOf(game, session, x)).toBeDefined();
+});
+test('a search goes on to a habit that wakes during it before it says that it is over', () => {
+  const session = page();
+  const late = session.life.habits.find((x) => x.on)!;
+  session.life = { ...session.life, habits: session.life.habits.map((x) => (x === late ? { ...x, on: false } : x)) };
+  const told = turns(session, () => { session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === late.id ? late : x)) }; });
+  expect(told.filter((x) => !x)).toHaveLength(1);
+  expect(told.at(-1)).toBeUndefined();
+  expect(verdictOf(game, session, late)).toBeDefined();
+  expect(allJudged(game, session)).toBe(true);
 });
