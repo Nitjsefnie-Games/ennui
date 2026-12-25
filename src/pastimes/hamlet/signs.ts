@@ -4,7 +4,7 @@ import { CRADLE } from './cradle.ts';
 import { cap } from './tales.ts';
 import { teller } from './ears.ts';
 import { standing } from './pleas.ts';
-import { CRAFT_SAY, crafts, daysOf, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, crafts, daysOf, fading, grown, learning, PLACE_SAY, urgent, type Craft, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
@@ -27,8 +27,8 @@ export const GROUND = '_';
 /** Whoever has a button off the coat: it is drawn, on them and before what is said of it. */
 export const BUTTON = 'o';
 
-/** That somebody is the last to know something and has not long left, and whether anybody is learning it from them. */
-export function lasts(s: Hamlet, p: Person): string | undefined {
+/** What somebody who has not long left is the last to know, and whether anybody is learning `it` from them, which is what that is called there. */
+export function goesWith(s: Hamlet, p: Person): { craft: Craft; learnt(it: string): string } | undefined {
   const last = fading(s, (x) => x === p, true);
   if (!last) return undefined;
   const beside = s.people.filter((x) => x !== p && x.at === p.at && p.at !== '' && x.trait !== 'goat' && !crafts(x.knows).includes(last.craft)).map((x) => ({ x, lesson: learning(s, x) }));
@@ -36,8 +36,13 @@ export function lasts(s: Hamlet, p: Person): string | undefined {
   // Whoever has only just come to stand there, or has something else to learn first, is no nobody.
   const soon = beside.find(({ lesson }) => !lesson)?.x ?? beside[0]?.x;
   const long = daysBeside(s, p, last.craft);
-  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}. ${pupil ? `${pupil.x.name} is learning it beside them, and needs ${inDays(daysLeft(s, pupil.x, last.craft))} yet`
-    : soon ? `${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : `Nobody is learning it, and whoever stood beside them for ${long === undefined ? 'long enough' : inDays(long)} would`}.`;
+  return { craft: last.craft, learnt: (it) => `${pupil ? `${pupil.x.name} is learning ${it} beside them, and needs ${inDays(daysLeft(s, pupil.x, last.craft))} yet`
+    : soon ? `${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : `not begun with ${it}`}` : `Nobody is learning ${it}, and whoever stood beside them for ${long === undefined ? 'long enough' : inDays(long)} would`}.` };
+}
+/** The same in a sentence of its own. */
+export function lasts(s: Hamlet, p: Person): string | undefined {
+  const last = goesWith(s, p);
+  return last && `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}. ${last.learnt('it')}`;
 }
 
 /** Below so many days somebody is said to have not many left, wherever anything is about to be spent on them, and below so many a sign says it as well. */
