@@ -770,6 +770,25 @@ seen('what somebody has written for a slate, or copied from a habit of theirs, n
   await page.close();
 });
 
+seen('a habit for what a hand can only do at times is on offer at any time, and can be had then', async () => {
+  const change = (life: Life) => {
+    Object.assign(life, { habits: [], ennui: 50 });
+    life.tired['ember.light'] = 8;
+  };
+  const page = await opens({ save: 'v6-pastime-1', change }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  await press(page, 'Ember');
+  await until(page, () => !!document.querySelector('.deed'));
+  // It is light, and there is no match to be struck.
+  expect(await on(page, () => [...document.querySelectorAll('.deed')].map((x) => x.textContent!).filter((x) => x.startsWith('strike')))).toEqual([]);
+  await until(page, () => document.querySelector('.offers .others')!.checkVisibility());
+  await on(page, () => document.querySelector<HTMLElement>('.offers .others')!.click());
+  expect(await press(page, 'Never strike a match again')).toBe(true);
+  expect(await press(page, 'So be it')).toBe(true);
+  await press(page, 'Habits');
+  await until(page, () => [...document.querySelectorAll('dialog[open] .habit')].some((x) => x.textContent!.includes('Strike a match')));
+  await page.close();
+});
+
 seen('what cannot be read is found', async () => {
   const page = await chrome!.page(SIZES[0]);
   await on(page, () => {

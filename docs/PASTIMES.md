@@ -59,7 +59,7 @@ smallest complete example.
   `handOnly`: following a crack, or a choice that a life offers a single time. So is finding something out that waits for the player, where another deed has it told, for a habit as well.
   And so is one thing on a page where habits do all the rest, if what they do is what it is made of: without it a first habit takes the page out of the player's hands (`round` in pastime 3).
 - **A deed that chooses among things has slots.** The view brings the controls for it; the page around it only
-  offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. One without slots can have a `chore` as well: without it the offer is “Never ask them all again”, right beside a button that begins and ends in the same words. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
+  offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. One without slots can have a `chore` as well: without it the offer is “Never ask them all again”, right beside a button that begins and ends in the same words. That offer stays until the habit is had, also while the deed cannot be done and has no button, so what “it” is has to be plain without one: “Leave shelving stones to habit”. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does: by the names of those it is about where
   it is given the state, as a card says them, and where it is not by something that stays so whoever they are (“the fourth of yours”).

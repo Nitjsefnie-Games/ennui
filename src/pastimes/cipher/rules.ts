@@ -1417,7 +1417,7 @@ export const cipher: Pastime<Cipher> = {
 
   deeds: noticed({
     say: {
-      say: 'say it aloud', answers: 'stone', tires: 5,
+      say: 'say it aloud', chore: 'saying stones aloud', answers: 'stone', tires: 5,
       can: (s, _, ctx) => readable(s) && !(ctx.habit !== 0 && s.ready) && !kept(s, ctx),
       because: (s, _, ctx) => unread(s, ctx, 'it was about to be said already'),
       act(s, _, ctx) {
@@ -1428,7 +1428,7 @@ export const cipher: Pastime<Cipher> = {
       },
     },
     aside: {
-      say: 'shelve it', answers: 'stone',
+      say: 'shelve it', chore: 'shelving stones', answers: 'stone',
       can: (s, _, ctx) => s.bed !== null && s.step > at('sleep') && !kept(s, ctx),
       because: (s, _, ctx) => (!s.bed || kept(s, ctx) ? unread(s, ctx, '') : 'there was no shelf yet'),
       act(s, _, ctx) {
@@ -1439,7 +1439,7 @@ export const cipher: Pastime<Cipher> = {
       },
     },
     back: {
-      say: 'send it back', answers: 'stone',
+      say: 'send it back', chore: 'sending stones back', answers: 'stone',
       // Nobody can refuse what they have not read, or a word sent back would never be learnt.
       can: (s, _, ctx) => readable(s) && s.step > at('bird') && !kept(s, ctx) && reading(s, s.bed!.row).unread === 0,
       because: (s, _, ctx) => unread(s, ctx, s.step > at('bird') ? 'there was a word on it that you had not read' : 'nobody would take it back yet'),
@@ -1454,7 +1454,7 @@ export const cipher: Pastime<Cipher> = {
       },
     },
     turn: {
-      say: 'turn it round', answers: 'stone', about: ['hand'],
+      say: 'turn it round', chore: 'turning stones round', answers: 'stone', about: ['hand'],
       can: (s, _, ctx) => readable(s) && s.step > at('old') && !kept(s, ctx),
       because: (s, _, ctx) => unread(s, ctx, 'nobody had written from the other side yet'),
       act(s) {
