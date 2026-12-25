@@ -57,6 +57,7 @@ smallest complete example.
   signals it once more, so on the first beat after that signal again whoever and whatever still waits.
 - **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is
   `handOnly`: following a crack, or a choice that a life offers a single time. So is finding something out that waits for the player, where another deed has it told, for a habit as well.
+  And so is one thing on a page where habits do all the rest, if what they do is what it is made of: without it a first habit takes the page out of the player's hands (`round` in pastime 3).
 - **A deed that chooses among things has slots.** The view brings the controls for it; the page around it only
   offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.

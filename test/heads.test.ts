@@ -121,16 +121,24 @@ test('a rule of the evening of which every night says the same is named, and whe
 
 test('what is to be done about a habit is what the page of habits says of it, and under the worst thing it stands only where there is less of that with it', () => {
   // One that does no harm, of which nobody would look for a better way if the morning had not asked.
-  const session = page('v11-pastimes-3-and-6');
+  const session = page('v22-pastime-2');
   session.stir();
   vi.advanceTimersByTime(5000);
   session.catchUp();
   sleep(session);
-  const worst = foremost(game, session).worst.find((x) => x.h && session.life.habits.some((y) => y.id === x.h!.id && y.on && !y.nature))!;
-  const h = session.life.habits.find((x) => x.id === worst.h!.id)!;
-  const against = first(session, (book) => bestFor(game, session, book, h, worst.kinds));
+  // The first of them for which there is another way.
+  const asks = () => {
+    for (const { h: of, kinds } of foremost(game, session).worst) {
+      const h = session.life.habits.find((x) => x.id === of?.id && x.on && !x.nature);
+      if (!h) continue;
+      const against = first(session, (book) => bestFor(game, session, book, h, kinds));
+      const answer = first(session, (book) => bestFor(game, session, book, h, []));
+      if (answer.word === 'change') return { h, against, answer };
+    }
+    return undefined;
+  };
+  const { h, against, answer } = asks()!;
   expect(against.word === 'leave' || against.then < against.was).toBe(true);
-  const answer = first(session, (book) => bestFor(game, session, book, h, []));
   // Whoever goes from the morning to its cards at once reads the same there.
   expect(verdictOf(game, session, h)).toMatchObject({ word: 'change', way: answer.way });
   for (const work = judgeAll(game, session, () => {}); !work.next().done;);

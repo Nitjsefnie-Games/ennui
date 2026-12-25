@@ -83,7 +83,7 @@ export function sayThen(line: string): string {
   switch (sortOf(line)) {
     case 'is': return `whoever wants ${QUALITY_SAY[quality(line)]} will take whatever lies there`;
     case 'for': return `every second one who is new here has come for ${QUALITY_SAY[quality(line)]}`;
-    case 'becomes': return `whoever is given ${GOODS[path[0]!].say} comes back with ${GOODS[path.at(-1)!].say} at once`;
+    case 'becomes': return `whoever wants ${GOODS[path.at(-1)!].say}, or something like it, takes ${GOODS[path[0]!].say} for it, and whoever is given that comes back with ${GOODS[path.at(-1)!].say} at once`;
     case 'leaves': return 'whoever goes without anything leaves here what they had brought, where there is room';
   }
 }
@@ -92,9 +92,19 @@ export function sayThen(line: string): string {
 export const painted = ({ signs }: Pick<Bazaar, 'signs'>): Chosen<Bazaar>[] =>
   signs.up.map((line) => ({ key: line, say: `what stands over your table, “${sayLine(line)}”`, does: `${cap(sayThen(line))}.`, at: 'signs', without(s) { s.signs.up = s.signs.up.filter((x) => x !== line); } }));
 
+/** Whether it says over the table that a thing like this is what somebody wants: that everything is like that, or that it is another thing, which is. */
+export function saysSo(up: readonly string[], kind: Kind, want: string): boolean {
+  for (const line of up) {
+    if (line === `is-${want}`) return true;
+    if (!line.startsWith(`becomes-${kind}-`)) continue;
+    const end = pathOf(line).at(-1)!;
+    if (end === want || GOODS[end].is.includes(want as Quality)) return true;
+  }
+  return false;
+}
 const says = (s: Pick<Bazaar, 'signs'>, line: string): boolean => s.signs.up.includes(line);
 /** Whether a thing is like that, or it says so over the table. */
-export const isLike = (s: Pick<Bazaar, 'signs'>, kind: Kind, q: Quality): boolean => GOODS[kind].is.includes(q) || says(s, `is-${q}`);
+export const isLike = (s: Pick<Bazaar, 'signs'>, kind: Kind, q: Quality): boolean => GOODS[kind].is.includes(q) || saysSo(s.signs.up, kind, q);
 const lying = (s: Bazaar): Kind[] => s.table.flatMap((t) => (t ? [t.kind] : []));
 /** How far the line in pencil has got. */
 export function far(s: Bazaar): number {

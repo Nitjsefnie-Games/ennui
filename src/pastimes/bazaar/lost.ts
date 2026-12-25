@@ -1,6 +1,6 @@
 import type { Ctx, TaleData, TaleSpec, Tick } from '../../core/types.ts';
 import { from, has, hears, yes } from '../tongue.ts';
-import { CARRIED, GOODS, type Kind } from './goods.ts';
+import { CARRIED, GOODS, sayBoth, type Kind } from './goods.ts';
 import type { Bazaar, Thing } from './rules.ts';
 import { canReturn, isOpen, onTheRoad, paidAt, type Snatch } from './snatch.ts';
 import { tell } from './tongue.ts';
@@ -38,13 +38,12 @@ export const bestOf = <T extends Pick<Lost, 'kind'>>(all: readonly T[]): T | und
 
 /** Whether it was a hand's. A cow is, whoever has fetched it. */
 export const isTheirs = ({ kind, gift }: Thing): boolean => !!gift || !STEPS.has(kind);
-const list = (all: readonly Kind[]) => all.map((k) => GOODS[k].say).join(' and ');
 
 /** A habit has given this away. Nobody has to be told twice of what they see. */
 export function gives(s: Bazaar, ctx: Ctx, thing: Thing, by: Pick<Snatch, 'who' | 'id' | 'paid'>): void {
   if (!isTheirs(thing)) return;
   const { kind } = thing;
-  const d: TaleData = { who: by.who, what: GOODS[kind].say, ...(by.paid.length > 0 && { paid: list(by.paid) }) };
+  const d: TaleData = { who: by.who, what: GOODS[kind].say, ...(by.paid.length > 0 && { paid: sayBoth(by.paid) }) };
   if (!s.eyes) {
     const there = hears(ctx);
     const was = s.snatch?.elsewhere ? s.snatch : undefined;

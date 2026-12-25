@@ -238,6 +238,24 @@
 [data-pastime='bazaar'] .known-all .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 6px 0; background: inherit; }
 [data-pastime='bazaar'] .known-all h2 { margin: 0; font-size: 1.05rem; font-weight: normal; }
 [data-pastime='bazaar'] .two { margin-bottom: 6px; }
+/* Those who have stopped at the bend, each with what they have got, and over it what they would rather have. */
+[data-pastime='bazaar'] .at-bend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 34rem; margin: 0 auto 8px; }
+[data-pastime='bazaar'] .stage button.stopped { position: relative; display: grid; justify-items: center; align-content: end; min-height: 84px; margin: 0; padding: 3px 2px 1px; background: rgb(255 250 240 / 0.4); color: inherit; border: 2px solid transparent; border-radius: 6px; }
+[data-pastime='bazaar'].dark .stage button.stopped { background: rgb(255 250 240 / 0.08); }
+[data-pastime='bazaar'] .stopped .want { justify-self: center; grid-column: auto; padding: 1px 6px; font-size: 0.76rem; white-space: nowrap; }
+[data-pastime='bazaar'] .stopped .pair { display: flex; align-items: end; justify-content: center; }
+[data-pastime='bazaar'] .stopped .pair svg { width: 38px; height: 40px; }
+[data-pastime='bazaar'] .stopped .pair svg:first-child { margin-right: -4px; }
+[data-pastime='bazaar'] .stopped .pair svg:last-child { filter: drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 1px 1px rgb(44 27 61 / 0.4)); }
+[data-pastime='bazaar'].dark .stopped:not(.in) .pair svg:last-child { filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da); }
+[data-pastime='bazaar'] .stopped .name { grid-column: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-pastime='bazaar'] .stage button.stopped.in { background: #fffaf0; color: #2c1b3d; border-color: #a8301f; box-shadow: inset 0 0 0 2px #a8301f; }
+[data-pastime='bazaar'] .stage button.stopped.next { border-color: var(--paper); border-style: dashed; }
+[data-pastime='bazaar'] .stage button.stopped.not { opacity: 0.55; }
+/* Where there is no room for all of it those give way who stand at the table: whoever sits there is what it is about. */
+[data-pastime='bazaar'] .packed:has(> .say.over > .at-bend) > .queue { display: none; }
+[data-pastime='bazaar'] .stage.packed button.stopped { min-height: 76px; }
+[data-pastime='bazaar'] .stopped b { position: absolute; left: 3px; bottom: 16px; min-width: 17px; padding: 1px 0; background: #a8301f; color: #fff4da; border-radius: 50%; font-size: 0.78rem; line-height: 15px; }
 
 [data-pastime='bazaar'] .say { flex: none; min-height: 5.6rem; max-height: 9.5rem; overflow-y: auto; padding: 6px 12px 0; text-align: center; font-size: 0.93rem; line-height: 1.3; }
 [data-pastime='bazaar'] .say p { margin: 0 auto 6px; max-width: 40rem; }

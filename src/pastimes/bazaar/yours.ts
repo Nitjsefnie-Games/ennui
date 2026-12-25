@@ -65,7 +65,7 @@ export function goals(s: Bazaar): Kind[][] {
   return all.map((some) => some.filter((k) => !s.table.some((t) => t?.kind === k))).filter((some) => some.length > 0);
 }
 /** Something that lies there will do for it, best of all more than one thing, or one that is kept for somebody: what is given for it is half of the choice. */
-function price(s: Bazaar, ctx: Ctx, brought: readonly Kind[]): Quality | undefined {
+export function price(s: Bazaar, ctx: Ctx, brought: readonly Kind[]): Quality | undefined {
   const there = (q: Quality) => s.table.flatMap((t, i) => (t && fits(s, t.kind, q) ? [i] : []));
   const all = QUALITIES.filter((q) => there(q).length > 0 && !brought.some((k) => GOODS[k].is.includes(q)));
   const [dear, several] = [all.filter((q) => there(q).some((i) => spokenFor(s, i))), all.filter((q) => there(q).length > 1)];
@@ -120,6 +120,11 @@ export const yoursTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} pays with ${d.what} and with ${d.other}, and asks who thinks of these things. You have pointed at the painter. The painter has pointed at you.`,
     has('sign', (d) => `For ${d.gave} you have ${d.what} and ${d.other}. The painter has underlined something, although it was quite clear before.`),
     from(4, (d) => `${d.who} has read it aloud, and has believed it by the second word. That makes ${d.what} and ${d.other}, for ${d.gave}.`),
+  ] },
+  'letter-fell': { many: 'people who took you at your word, and had more than there was room for', say: [
+    (d) => `For ${d.gave} you have ${d.what}. ${d.who} has put down ${d.other} beside it, where the table is no longer, and it is somewhere further down the road.`,
+    (d) => `${d.who} pays with ${d.what}. There was ${d.other} as well, and no room for it. They have read once more what stands over the table, and it says nothing about that.`,
+    (d) => `You have ${d.what} for ${d.gave}. The other thing was ${d.other}, says ${d.who}, and points down the road.`,
   ] },
   'letter-true': { many: 'people who were given nothing but the truth', say: [
     (d) => `${d.gave ? cap(d.gave) : 'It'} would have been that without a sign, says ${d.who}, and keeps ${d.other}. But ${d.what} is yours.`,
