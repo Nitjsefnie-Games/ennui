@@ -296,7 +296,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     return h('div', { class: 'on-offer' }, h('h3', {}, 'Where there is some just now'),
       ...hands.slice(0, PAGES).map(({ p, keys, asked: called, n }) => key(`${name(p)}: ${listed(keys.map((x) => chore(p, x)))}`, `up to ${n} ennui${called ? ', and it has been asked for' : ''}`, () => goTo(p))),
       hands.length === 0 && h('p', { class: 'note' }, 'There is none just now in anything that a hand could do. There is again as soon as something asks for it.'),
-      open && key(`“${nameIn(game, life, open)}”${others.length === 0 ? '' : ` and ${others.length === 1 ? 'one other' : `${others.length} others`}`}`, others.length === 0 ? `has not done yet what you wrote it for. ${PAYS} ennui when it does` : `have not done yet what you wrote them for. ${PAYS} ennui for each that does`, () => see(open)),
+      open && key(`“${nameIn(game, life, open)}”${others.length === 0 ? '' : ` and ${others.length === 1 ? 'one other' : `${others.length} others`}`}`, others.length === 0 ? `${open.done > 0 ? `has done something ${times(open.done)}, and what you wrote it for has not come of it yet` : 'has not done yet what you wrote it for'}. ${PAYS} ennui when it does` : `have not done yet what you wrote them for. ${PAYS} ennui for each that does`, () => see(open)),
       asked && key(`They ask for ${asked.say}`, `${asked.n} ennui in the morning after it`, asked.go),
       !open && life.habits.length > 0 && h('p', { class: 'note' }, `A new habit that you have thought of yourself, and not as the page put it before you, brings ${PAYS} the first time that it does what it is for.`));
   }
