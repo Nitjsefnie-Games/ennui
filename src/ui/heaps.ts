@@ -68,7 +68,7 @@ export function heapsOf(game: Game, life: Life, all: readonly Habit[]): { heaps:
 
 /** Which of a heap nights are no worse without, as far as that is known. */
 export interface Rests {
-  /** Those that make no difference one by one: that is known at once, and says nothing of all of them together. */
+  /** Those that do no good by themselves: that is known at once, and says nothing of all of them together. */
   alone: readonly Habit[];
   /** Those that can be left out all together, as far as is known, and, once nights have been asked that they were not chosen by, by how much those are better for it, of 1000. */
   all: readonly Habit[];
@@ -76,6 +76,8 @@ export interface Rests {
   /** Nothing is tried any more. */
   over: boolean;
 }
+/** Where nobody knows anything, and nobody finds out. */
+export const UNKNOWN: Rests = { alone: [], all: [], by: 0, over: true };
 /** Whether nothing speaks for one by itself: its page says neither to keep it nor that it can stay for what it waits for, nor how to change it. */
 function isSpare(game: Game, x: Habit, v: Verdict | undefined): boolean {
   if (!x.on || x.nature || !v || v.waits || v.blamed || v.word === 'change' || side(game, v) > 0) return false;
@@ -143,7 +145,7 @@ function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generat
 }
 
 /** What stands beside the name of a heap, in a few words. */
-export const sayRestsShort = ({ alone, all, over }: Rests): string => (all.length > 0 ? `${over ? '' : 'perhaps '}${all.length} could rest` : !over ? `${alone.length} make no difference one by one` : '');
+export const sayRestsShort = ({ alone, all, over }: Rests): string => (all.length > 0 ? `${over ? '' : 'perhaps '}${all.length} could rest` : !over ? `${alone.length} do no good by themselves` : '');
 /** The same for whoever has opened it. */
 export function sayRests({ all, by, over }: Rests): string {
   if (all.length === 0) return over ? '' : 'The page tries nights without all of them at once.';
@@ -174,7 +176,7 @@ export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
   const [name, n, does, says] = [h('span', {}), h('small', {}), h('small', { class: 'does', role: 'status' }), h('p', {})];
   const [stay, spare, rested, count] = [h('div', {}), h('div', { class: 'spare' }), h('div', {}), h('summary', {})];
   const resting = h('details', { class: 'by-place' }, count, rested);
-  let [heap, rests, laid]: [Heap, Rests, readonly Habit[]] = [{ key: '', say: '', all: [] }, { alone: [], all: [], by: 0, over: true }, []];
+  let [heap, rests, laid]: [Heap, Rests, readonly Habit[]] = [{ key: '', say: '', all: [] }, UNKNOWN, []];
   /** Those that somebody has laid to rest together, and all of them from here. */
   const lot = () => session.asleep().find((all) => all.length > 1 && all.every((x) => heap.all.some((y) => y.id === x.id)));
   const rest = h('button', { class: 'main', onclick: () => hands.rests(rests.all) });
@@ -204,8 +206,8 @@ export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
       if (all) wake.textContent = `Wake the ${all.length} again`;
     },
     tell(now) {
-      // What was found stands until something else is.
-      if (now.all.length > 0 || now.over || rests.all.length === 0) rests = now;
+      // What is known stands until something else is, also where another evening has begun, for as long as nothing speaks for any of those. A guess gives way to the next one.
+      if (now.over || !rests.over || rests.all.length === 0 || !rests.all.every((x) => isIn(now.alone, x))) rests = now;
       reword(does, sayRestsShort(rests));
       reword(says, sayRests(rests));
       says.hidden = says.textContent === '';
