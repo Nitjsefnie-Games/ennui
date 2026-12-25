@@ -156,7 +156,7 @@ export function outread(s: Statute, ctx: Ctx, x: Which) {
   if (law.must) q.chalk!.no.push(bent(s)!.as);
   else if (k) q.chalk!.held = k;
   ctx.first('rule', 'outread');
-  speak(s, ctx, 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast.find((p) => p.for === x)?.name ?? 'Somebody' });
+  speak(s, ctx, law.must ? 'outdone' : 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast.find((p) => p.for === x)?.name ?? 'Somebody' });
 }
 
 export interface Turn extends Step { word: Kind; to: string }
@@ -227,6 +227,7 @@ export const rivalDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Recor
   turn: {
     say: 'have {word} in the line of the other one mean {to} instead', chore: 'turning the words of somebody else', answers: 'astray', light: true, needs: (s) => theirLine(s) !== undefined,
     called: () => 'have the other one’s line mean something else',
+    comes: () => ['outread', 'outdone', 'righted'],
     starts: () => ({ word: FREE, to: BEST }),
     slots: [
       { name: 'word', options: (s, forHabit) => [...(forHabit ? [{ value: FREE, say: 'whichever word nobody has a finger on' }] : []), ...(forHabit || theirLine(s) ? WORDS.map((value) => ({ value, say: SAY[value]! })) : [])] },
@@ -312,6 +313,14 @@ export const rivalTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `${d.p} has done it before ${d.r}’s eyes, and has then pointed to the board. ${d.r} has been looking at the board since.`,
     (d) => `It still says “${d.law}”, and all the words are where ${d.r} has put them. ${d.r} has counted them.`,
     (d) => `“What else could it mean?” ${d.r} has asked. That was not wise, with you standing there.`,
+  ] },
+  outdone: { many: 'times that everybody had to do something, and it took no time', say: [
+    (d) => `“${d.law}.” ${d.r} has asked ${d.p} whether it was done. It was. ${d.r} has asked what to, and wishes that this had been the first question.`,
+    (d) => `${d.p} has done it, as the board says, and then something else, as the board does not say. ${d.r} had not thought of a second thing. “${d.law},” reads ${d.r}, aloud, to be sure.`,
+    (d) => `They have all been very good about it, and it was over by breakfast. ${d.r} is turning the chalk round and round.`,
+    (d) => `“${d.law}.” ${d.r} had wanted to keep them busy until it was dark. They have thanked ${d.r} for the exercise.`,
+    (d) => `Everybody has, in passing, and has gone on with the day. ${d.r} had put a chair out, to watch, and a cushion.`,
+    (d) => `${d.p} has done it twice, to be on the safe side, and there was still time for everything else. ${d.r} has said nothing at all, rather loudly.`,
   ] },
   dealt: { many: 'lines that somebody has wiped out for something', say: [
     (d) => `${d.r} has wiped out “${d.law}”, and has blown the dust off. ${d.r} and ${d.o} have nodded to each other, like two people who have both been cheated.`,
