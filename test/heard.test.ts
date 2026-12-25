@@ -138,7 +138,8 @@ const SO: readonly [says: RegExp, so: (s: Hamlet, d: Tale['d'], before: Hamlet) 
   [/nobody else is at/, (s, d) => s.people.every((p) => p.name === d.who || PLACE_SAY[p.at as 'field'] !== d.at || p.since === s.day)],
   // Of whoever died at their work there is something to say about that work.
   [/at the end of a row|the tree that was next|standing up\. It was noticed|in the middle of a word|waiting to be told what to do/, (_, d, before) => { const p = where(before, d.who); return !p || (p.ill <= before.day + 1 && p.hurt <= before.day + 1 && !p.sulks) || p.ill === before.day + 1; }],
-  [/The candle that was being dipped/, (s) => s.people.some((p) => p.knows & 1)],
+  // Whoever still knew how may have died later on that day.
+  [/The candle that was being dipped/, (s, _, before) => [s, before].some((x) => x.people.some((p) => p.knows & 1))],
   [/There are things in the Field|on the Watch, and sings about it|the first of their questions that you could answer|is going to the Shrine/, (s, d) => where(s, d.who)?.wish === WISH[d.temper as 'why'] || where(s, d.who)?.since === s.day],
   [/with the sky out/, (s) => s.dark > 0],
   [/They go home together/, (s, d) => where(s, d.a)?.love === where(s, d.b)?.id],
