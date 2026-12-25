@@ -22,6 +22,8 @@ import { bids, byLetter, isWay, pays, price, readable, takes, unveiled, yoursTal
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
 const BEAT = 4;
 const LONG = 150;
+/** Once nobody has been here for this long, a beat is four of those: whoever waits does so for as many deals as ever, and only fewer come in a day. */
+const DESERTED = 3 * 86_400;
 const IDLE = 30;
 const FOLDED = 180;
 const HOUR = 3600;
@@ -1557,7 +1559,7 @@ export const bazaar: Pastime<Bazaar> = {
     if (watched(ctx)) s.traded = 0;
     if (s.missed.here !== ctx.here) Object.assign(s.missed, { here: ctx.here, early: {}, on: false });
     if (!s.missed.on && ctx.now - ctx.here > HOUR) Object.assign(s.missed, { early: {}, on: true, by: s.missed.early, tended: isTended(ctx) });
-    if (away && ++s.idle * IDLE < LONG) return IDLE;
+    if (away && ++s.idle * IDLE < (ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG)) return IDLE;
     s.idle = 0;
     const seconds = Math.min(FOLDED, ctx.now - (s.last ?? ctx.now));
     attend(s.voice, ctx, seconds);
