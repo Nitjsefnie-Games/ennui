@@ -185,8 +185,8 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
   { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
-  { name: 'a question that is put aside for the rest', save: VILLAGE, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.deed' },
-  { name: 'what would come of each of three things under the bowls', save: VILLAGE, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.about-them' },
+  { name: 'a question that is put aside for the rest', save: VILLAGE, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.situp' },
+  { name: 'what would come of each of three things under the bowls', save: VILLAGE, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.picture, .about-them' },
   { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, change: dark, press: ['Hamlet'] },
   { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
@@ -286,7 +286,7 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   }
   await pause(900);
   const lines = (await on(page, unreadable)).filter((x) => !(x.how === 'covered' && WAITS.test(x.at))).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
-  if (sight.all && (await on(page, (all) => { const it = document.querySelector(all); return !it || it.scrollHeight > it.clientHeight + 1 || [...it.querySelectorAll('.over, .under')].some((x) => x.checkVisibility()); }, sight.all))) missing.push(`Some of “${sight.all}” is out of sight.`);
+  if (sight.all && (await on(page, (all) => { const its = [...document.querySelectorAll(all)]; return its.length === 0 || its.some((it) => it.scrollHeight > it.clientHeight + 1 || [...it.querySelectorAll('.over, .under')].some((x) => x.checkVisibility())); }, sight.all))) missing.push(`Some of “${sight.all}” is out of sight.`);
   if (sight.shows && !(await on(page, (one) => !!document.querySelector(one)?.checkVisibility(), sight.shows))) lines.push(`${sight.shows} is not to be seen`);
   if (process.env.ENNUI_PICTURES) {
     const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
