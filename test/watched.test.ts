@@ -94,7 +94,7 @@ test('that it was dark in the morning is told by what put it out last, and by wh
   const dark = tried.filter((x) => !x.came[1]!.ok);
   expect(dark.length).toBeGreaterThan(0);
   const said = say(1, [dark[0]!])!.say;
-  expect(said).toMatch(/^A light when you are back: it was so until .+ before the end\. Then .+\./);
+  expect(said).toMatch(/^A light in the morning: it was so until .+ before the end\. Then .+\./);
   const last = dark[0]!.watched.gaps[1]!.at(-1)!;
   expect(last).toMatchObject({ last: true });
   if (last.asked.get(900)) expect(said).toContain('“if the draught is under a gust” held it back');
@@ -259,7 +259,7 @@ test('whoever comes back to the sheet reads which try is on, how it stands, and 
   const life = evening(as(everybody));
   const { page, look } = sheetOf(withTasks(life, { slate: CAREFUL }));
   const first = look();
-  expect(first).toMatch(/Try 1\. With “.+” .*Tonight: [78] of 8 nights would do\./);
+  expect(first).toMatch(/Try 1\. With “.+”.*Tonight: [78] of 8 nights would do\./);
   expect(first).not.toContain(' ago it was ');
   expect(tasksOf(page.life)!.slate).toMatchObject({ lent: true, no: 1 });
   // The same once more is no news.

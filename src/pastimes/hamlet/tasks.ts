@@ -11,8 +11,8 @@ const benched = (d: TaleData) => Number(d.n) === BENCH;
 const [DARK, LIGHT] = [300, 550];
 /** The second time it is to be dark in the snow and at no other time, and no timer knows when that is. A match for any other season has it dark for 45 while it snows, since nothing puts it out just then, and scissors alone for none: both together for all of it. */
 const [LONG, READ] = [150, 600];
-/** The Watch and the candle together: how long it is dark with nobody there, and light with somebody there. Whoever sees only to the one has the other by luck, for some 100 of a thousand, and by both it is 110 to 370 and 340 to 610. */
-const [ASLEEP, AWAKE] = [[120, 200], [350, 400]] as const;
+/** The Watch and the candle together: how long it is dark with nobody there, and light with somebody there. Whoever sees only to the one has the other by luck, for some 100 of a thousand, and by both it is 110 to 370 and 290 to 610. */
+const [ASLEEP, AWAKE] = [[120, 200], [300, 400]] as const;
 /** How often each of the three things that can be had for something on the post. Twenty things lie there in a night: by a card for each, one after the other, the goat never goes, and by cards that never leave the same twice it is ten of two of them and next to nothing of the third. In turn it is four to six of each. */
 const EACH = 3;
 /** Of so many people one can always be spared for the post, and there is mostly grain. */
@@ -26,7 +26,7 @@ const [OUT, HOME] = [[200, 240], 300] as const;
 const [ABROAD, SNUG] = [180, 230];
 /** Every other winter dark and those between light, of some 125 each, and light when there is no snow. Each winter dark for one half has 50 to 90 of the one and 45 to 60 of the other. The next time whoever sits at the Watch goes by it as well, and comes a little late each time. */
 const [STARS, SOUP, HAY] = [90, 70, 600];
-const [GONE, BACK] = [[60, 70], 60] as const;
+const [GONE, BACK] = [[60, 70], [45, 60]] as const;
 /** Of a season, of 250. What says that the snow comes and goes, and that it is a week away, is there once a year, and nothing says that it is summer: whoever waits for somebody to die has 60 to 210 of it, whoever goes by the draughts 175 to 240, and whoever goes by a timer of five minutes 150 to 187. The next time the goat comes a season behind, for so long. */
 const [QUARTER, BEHIND] = [[140, 180], 550] as const;
 /** Days after which somebody at the Watch has sat there for too long, and for how much of the night it is to be otherwise. Whoever sends the second one home has it for 250 to 550, by whom that happens to be, and whoever sends one as another one comes 480 to 950. */
@@ -167,7 +167,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       : 'Half of them want to see the stars in winter. The other half want to see their soup. They have talked about it, and now they are not talking. So it is to go by turns, as with the good chair: one winter it is dark, and the next one it is light, and so on, and in between, when there is no snow, it is light for everybody. Nobody minds whose turn it is first.'),
     needs: ({ n, ...d }) => [
       { say: `${n ? 'dark winter, none there' : 'every other winter dark'}, ${hours(n ? limit(d, GONE) : STARS, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('out'), ...(n ? [at('at-watch', 'under', 1)] : [])], least: n ? limit(d, GONE) : STARS },
-      { say: `${n ? 'light winter, one there' : 'the other winters light'}, ${hours(n ? BACK : SOUP, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('lit'), ...(n ? [at('at-watch', 'atLeast', 1)] : [])], least: n ? BACK : SOUP },
+      { say: `${n ? 'light winter, one there' : 'the other winters light'}, ${hours(n ? limit(d, BACK) : SOUP, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('lit'), ...(n ? [at('at-watch', 'atLeast', 1)] : [])], least: n ? limit(d, BACK) : SOUP },
       { say: `light without snow, ${hours(HAY, 75)}`, of: 'time', so: [snows('isNot'), candle('lit')], least: HAY },
     ],
     well: ({ n }) => (n
