@@ -10,7 +10,7 @@ import { price, tellable, type Dead, type Hamlet } from '../src/pastimes/hamlet/
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { news, plenty, sayFelt } from '../src/ui/ennui.ts';
+import { news, plenty, sayFelt, sayLike } from '../src/ui/ennui.ts';
 import { inOne, sayTook, tookSince } from '../src/ui/took.ts';
 
 /** How much ennui a hand can make, what habits may use of it, and what is said of that. */
@@ -216,6 +216,14 @@ test('whoever has some to spare hears once of each large thing that there is to 
   const told = plenty(game, { life, said })!;
   expect(told.keys).toEqual(['want ember.letter']);
   expect(told.text).toContain('90');
+  // It stands there while some of it is spent, so it says nothing of how much there was.
+  const learns: Life = saved('v25-second-morning');
+  const heard = Object.fromEntries(['ennui', ...news(game, { life: learns, said: {} })].map((x) => [x, 1]));
+  for (const [of, about, already] of [[life, 'want ember.letter', said], [learns, 'heart', heard], [life, 'ennui', {}]] as const) {
+    const [some, more] = [77, 78].map((ennui) => plenty(game, { life: { ...of, ennui }, said: already }));
+    expect(some!.keys).toEqual([about]);
+    expect(some!.text).toBe(more!.text);
+  }
   expect(plenty(game, { life: { ...life, ennui: 39 }, said })).toBeUndefined();
   expect(plenty(game, { life, said: { ...said, 'want ember.letter': 1 } })).toBeUndefined();
   s.post.put = true;
@@ -236,4 +244,11 @@ test('with several pages to choose from one page gives only so much at one go, a
   expect(gives({ ...later.at(-1)!, now: life.now + 600 }, 'ember')).toBe(tedium(7));
   // Where there are only two there is nowhere else to go.
   expect(gives({ ...later.at(-1)!, deal: ['ember', 'hamlet'] }, 'ember')).toBe(tedium(7));
+});
+
+test('whoever is about to learn a moment by heart reads whether its like comes again, and where nobody knows that yet, so', () => {
+  expect(sayLike(1)).toBe('The like of it has happened once in this life. Nobody knows yet whether it comes again.');
+  expect(sayLike(1, [0, 0, 0, 0])).toMatch(/^The like of it has happened once in this life, and never on nights like this one: /);
+  expect(sayLike(3, [0, 2, 0, 1])).toBe('The like of it has happened 3 times in this life, and on 2 of 4 nights like this one.');
+  expect(sayLike(2, [3, 5, 4, 4])).toBe('The like of it has happened twice in this life, and about 4 times on a night like this one.');
 });

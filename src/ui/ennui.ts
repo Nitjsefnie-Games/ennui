@@ -1,5 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { backFor, boredom, bores, fedUp, felt, givesBack, HEART, idle, isAsked } from '../core/habits.ts';
+import { OTHERS } from '../core/odds.ts';
 import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.ts';
 import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
 import { lacking, putByElsewhere } from '../pastimes/gifts.ts';
@@ -10,6 +11,7 @@ import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
+import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import { judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { inOne, keeping } from './took.ts';
 import { capital, doneBy, listed, nameIn, sayTime, sayTired } from './words.ts';
@@ -153,22 +155,22 @@ export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Lif
 }
 /**
  * What is said about ennui on the page, each thing once: what it is, as soon as there is any, also to whoever has come by a life that somebody else has lived, and what there is worth having for
- * whoever has some to spare and has not asked. `keys` are what is remembered of having said it.
+ * whoever has some to spare and has not asked. `keys` are what is remembered of having said it. How much there is stands beside it on the page, and may be another number while this can still be read.
  */
 export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Session, 'life' | 'said'>): { keys: string[]; text: string } | undefined {
   const { life, said } = session;
   const { ennui } = life;
   if (!said.ennui) return ennui < SOME ? undefined
-    : { keys: ['ennui'], text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
+    : { keys: ['ennui'], text: `“Ennui”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
   const soon = putByIn(game, life) > 0 ? undefined : toCome(life, 1);
   const ahead = soon && !soon.sure && (soon.in ?? 0) <= FAR && !said[`soon ${soon.p} ${soon.say}`] ? { keys: [`soon ${soon.p} ${soon.say}`], text: `There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}. It comes ${soon.when}.` } : undefined;
   // With one page there is enough to find out yet, and what is large there is an hour away.
   if (ennui < SPARE) return life.deal.filter((p) => life.pastimes[p]).length > 1 && tooDear(life).length === 0 ? ahead : undefined;
   // What takes the most is something to want for the longest.
   const [want, ...others] = newlyWanted(game, session).sort((a, b) => b.n - a.n);
-  if (want) return { keys: news(game, session), text: `You have ${ennui} ennui. For ${want.n} there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
+  if (want) return { keys: news(game, session), text: `For ${want.n} ennui there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
-  if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you. After that a habit can wait for it to happen again.` };
+  if (best && !said.heart) return { keys: ['heart'], text: `For ${learning(life)!} ennui you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you. After that a habit can wait for it to happen again.` };
   const free = freeOf(life).find((x) => !said[`free ${x.p}.${x.key}`]);
   if (!ahead && free) return { keys: [`free ${free.p}.${free.key}`], text: `There is something to do in the ${game.pastimes.get(free.p)!.name} that takes no ennui: ${free.say}.` };
   return ahead;
@@ -183,6 +185,13 @@ const begins = (text: string): string => (text.length < 110 ? text : /^.*?[.?!]�
 /** How often something of its kind has happened, as far as anybody knows. */
 const often = (life: Life, { p, kind }: Pick<Moment, 'p' | 'kind'>): number => [...life.past, life.story].reduce((sum, { counts }) => sum + (counts[`${p}.${kind}`] ?? 0), 0);
 const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** Whether the like of a moment comes again, for whoever is about to pay for it so that a habit can wait for it: how often it has been, and how often it is on each of the `nights` like this one, once they are known. */
+export function sayLike(n: number, nights: readonly number[] = []): string {
+  const [has, on] = [`The like of it has happened ${times(Math.max(1, n))} in this life`, nights.filter((x) => x > 0).length];
+  if (nights.length === 0) return `${has}. Nobody knows yet whether it comes again.`;
+  if (on === 0) return `${has}, and never on nights like this one: with you away a habit has nothing to wait for.`;
+  return `${has}, and ${on < nights.length ? `on ${on} of ${nights.length} nights like this one` : `about ${times(Math.max(1, Math.round(nights.reduce((a, b) => a + b, 0) / nights.length)))} on a night like this one`}.`;
+}
 
 /**
  * What of this life is known by heart, and what could be. It stays the same element, and is laid out anew by `draw`, which says whether there is anything to be said. `then` is
@@ -227,7 +236,7 @@ export function byHeart(game: Game, session: Session, then: () => void, write?: 
   /** The whole of it, with each word that can be chosen as a key. */
   function moment(m: Moment, cost: number): HTMLElement {
     const { life } = session;
-    const n = often(life, m);
+    const like = h('p', { class: 'note like', role: 'status' });
     const short = life.ennui < cost;
     const pick = (x: string, at: string) => () => {
       word = x;
@@ -241,9 +250,18 @@ export function byHeart(game: Game, session: Session, then: () => void, write?: 
       const [before, behind] = x.split(it) as [string, string];
       return [h('span', {}, before, h('button', { 'data-word': String(i), 'aria-pressed': String(it === word), onclick: pick(it, String(i)) }, it), behind), ' '];
     });
+    // A life that is only looked back on has no nights to come.
+    const eve: Eve | undefined = brief ? undefined : { life: tonight(game, session), habits: life.habits };
+    const tell = () => {
+      const nights = eve ? nightsSoFar(nightAhead(session), eve, eve) : [];
+      like.textContent = sayLike(often(life, m), nights.length < OTHERS ? [] : nights.map(([{ counts }]) => counts[`${m.p}.${m.kind}`] ?? 0));
+    };
+    tell();
+    if (eve) inFrames(liveOthers(game, nightAhead(session), [eve]), () => like.isConnected, undefined, { each: (_, over) => { if (over) tell(); } });
     return h('div', { class: 'sure' },
       h('p', { class: 'moment' }, ...words),
-      h('p', { class: 'note' }, `In ${the(m.p)}, ${sayTime(life.now - m.at)} ago.${n > 1 ? ` The like of it has happened ${times(n)} in this life.` : ''}`),
+      h('p', { class: 'note' }, `In ${the(m.p)}, ${sayTime(life.now - m.at)} ago.`),
+      like,
       h('p', {}, word === '' ? 'Which word of it is yours? One day that one will be enough.'
         : `“${capital(word)}.” From now on a habit can wait for it to happen again. The rest others will do: they will tell it, and not as it was.`),
       word !== '' && h('p', {}, short ? `It takes ${cost} ennui, and you have ${life.ennui}.` : sayLeft(cost, life.ennui)),
