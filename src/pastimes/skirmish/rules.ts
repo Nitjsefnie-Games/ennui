@@ -8,7 +8,7 @@ import { backAgain, boreDeeds, type Listener, occurs } from './bore.ts';
 import { counted, taking, visit } from './occasion.ts';
 import { asks, foes, invites, laid, lateSupper, noSupper, own, ponders, served, settledAs, supperDeeds, type Supper } from './supper.ts';
 import { causeOf } from './cause.ts';
-import { folkIn, isKeep, has, KEEP_NAME, keepOf, keptOn, makeRoom, pairKey, strength, twoIn } from './keeps.ts';
+import { folkIn, isKeep, isSeen, has, KEEP_NAME, keepOf, keptOn, makeRoom, pairKey, strength, twoIn } from './keeps.ts';
 import { askable, paired, pairDue } from './pair.ts';
 import { studied, studyDue } from './study.ts';
 import { tales } from './tales.ts';
@@ -351,8 +351,8 @@ export function arranged(s: Skirmish, line: readonly Spot[]): Spot[] {
   });
   return all;
 }
-/** The same for whoever only wants to look at it: as long as nobody has stayed it is the night itself. */
-const called = (s: Skirmish, line: readonly Spot[]): readonly Spot[] => (s.supper.friend === '' || s.supper.friend === 'nobody' ? line : arranged(s, line));
+/** The same for whoever only wants to look at it: as long as nobody has stayed, and nothing has been left, it is the night itself. */
+const called = (s: Skirmish, line: readonly Spot[]): readonly Spot[] => (s.people.some((p) => own(p.trait)) ? arranged(s, line) : line);
 /** Whether everybody who can be told something stands the same. Where the others are is no part of a night. */
 function alike(s: Skirmish, a: readonly Spot[], b: readonly Spot[]): boolean {
   const [x, y] = [a, b].map((line) => line.filter((_, i) => !own(s.people[i]?.trait ?? ''))) as [Spot[], Spot[]];
@@ -592,7 +592,7 @@ function mirror(s: Skirmish, ctx: Ctx): Clan {
   const clan = add(s, ctx, 'light');
   // Whoever has never sent anybody home stands there as they always have.
   if (s.nights.length === 0) store(s, ['the night nothing helped'], s.line, '');
-  const turned = (n: Night): Foe[] => n.line.filter((p) => p.on).map((p) => ({ x: p.x, y: DEEP - 1 - p.y, order: { ...p.order }, read: true }));
+  const turned = (n: Night): Foe[] => folkIn(s.people, n.line).filter((p) => p.on).map((p) => ({ x: p.x, y: DEEP - 1 - p.y, order: { ...p.order }, read: true }));
   // Hard enough to be thought about, and never hopeless.
   const [night] = s.nights.filter((n) => n.line.filter((p) => p.on).length >= 3).concat(s.nights[0]!)
     .map((n) => ({ n, far: Math.abs(odds(s, ctx, turned(n), 'light') - EVEN) })).sort((a, b) => a.far - b.far).map((x) => x.n) as [Night];
@@ -1031,7 +1031,7 @@ function study(s: Skirmish, ctx: Ctx, past: Past, clan: Clan) {
   // What was read stays read when the fight is gone through again.
   clan.line.forEach((f, k) => { if (f.read && past.theirs[k]) past.theirs[k].read = true; });
   const kept = keptOn(past.people, past.ours);
-  if (kept && told.turns.some((t) => t.kept) && ctx.first('rule', `found-keep-${kept.what}`)) ctx.tell(`found-keep-${kept.what}`, 9);
+  if (kept && told.turns.some((t) => t.kept && isSeen(kept.what, t, t.who >= first)) && ctx.first('rule', `found-keep-${kept.what}`)) ctx.tell(`found-keep-${kept.what}`, 9);
   // How things work is found out one thing at a time, by its happening.
   for (const [what, find] of FOUND) {
     const t = told.turns.find((x) => !x.kept && find(x, x.who < first));
@@ -1104,6 +1104,7 @@ const kinds = (of: string): string[] => [...LENGTHS, ...AIRS, ...LENGTHS.flatMap
 export const midway = (name: string) => name.replace(/^The /, 'the ');
 /** What tells a line-up that was worked out too late from how they stood that night. */
 const changes = (s: Skirmish, past: Past): string[] => s.line.flatMap((p, i) => {
+  if (isKeep(s.people[i]!.trait)) return [];
   const [was, who] = [past.ours[i], midway(s.people[i]!.name)];
   if (!p.on) return was?.on ? [`the night ${who} sat down`] : [];
   if (!was?.on) return [`the night ${who} stood up`];
@@ -1258,7 +1259,7 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
       return a.seats[busy.indexOf(Math.min(...busy))] ?? -1;
     },
   },
-  '@middle': { say: 'whoever stands before the candle', pick: (s) => s.line.reduce((a, p, i) => (p.on && p.x === MIDDLE && (a < 0 || p.y > s.line[a]!.y) ? i : a), -1) },
+  '@middle': { say: 'whoever stands before the candle', pick: (s) => s.line.reduce((a, p, i) => (p.on && !isKeep(s.people[i]!.trait) && p.x === MIDDLE && (a < 0 || p.y > s.line[a]!.y) ? i : a), -1) },
 };
 /** Whoever has never been told anything, and will not be. */
 export const willful = (p: Person): boolean => p.trait === 'goat' || own(p.trait);
@@ -1358,10 +1359,10 @@ export const skirmish: Pastime<Skirmish> = {
       const old = s as Skirmish;
       const wakes = (p: Person): Person => ({ ...p, rested: !!p.rested });
       return {
-        ...old, people: old.people.map(wakes), offer: old.offer && wakes(old.offer), lost: old.lost ?? 0, idle: !!old.idle, plan: old.plan ?? null, held: old.held ?? null, mine: old.mine ?? null, asks: false,
+        ...old, clans: old.clans.map((c) => ({ ...c, past: c.past && { ...c.past, people: c.past.people.map(wakes) } })), people: old.people.map(wakes), offer: old.offer && wakes(old.offer), lost: old.lost ?? 0, idle: !!old.idle, plan: old.plan ?? null, held: old.held ?? null, mine: old.mine ?? null, asks: false,
         wishes: old.wishes ?? null, wished: old.wished ?? null,
-        // A card was counted also where another one had overruled it. Which of them ever stood is known only of those that a band has met last.
-        uses: Object.fromEntries(Object.entries(old.uses).filter(([card]) => card.startsWith('+') || old.clans.some((c) => c.card === card))),
+        // A card was counted also where another one had overruled it. Of those that are known by heart it is certain only of the ones that a band has met last that they ever stood.
+        uses: Object.fromEntries(Object.entries(old.uses).filter(([card, { n }]) => card.startsWith('+') || n < WISE || old.clans.some((c) => c.card === card))),
       };
     },
   },
@@ -1550,7 +1551,7 @@ export const skirmish: Pastime<Skirmish> = {
         if (it) it.rested = true;
         // Nobody stands otherwise for it, so there is nothing that a hand has worked out.
         if (ctx.habit !== 0) wear(s, `+rest ${who}`);
-        else [s.hand, s.ready] = [Math.max(s.hand, ctx.now), false];
+        else [s.hand, s.ready, s.asks] = [Math.max(s.hand, ctx.now), false, false];
         if (it && ctx.first('rule', 'rested')) ctx.tell('rested', 8, { who: it.name });
         // It is another question now, for better or worse.
         if (here(ctx)) stillThere(s, ctx);
@@ -1604,8 +1605,8 @@ export const skirmish: Pastime<Skirmish> = {
         }
         const [x, y] = cellOf(s, args.to ?? '');
         const other = s.line.find((p) => p.on && p.x === x && p.y === y);
-        // Whoever stood there takes the place that is left.
-        if (other) spot.on ? ([other.x, other.y] = [spot.x, spot.y]) : (other.on = false);
+        // Whoever stood there takes the place that is left. Nobody has to sit down for a doormat.
+        if (other) spot.on ? ([other.x, other.y] = [spot.x, spot.y]) : isKeep(s.people[seat]!.trait) ? ([other.x, other.y] = free(s.line)) : (other.on = false);
         [spot.x, spot.y, spot.on] = [x, y, true];
         makeRoom(s.people, s.line, seat);
         think(s, ctx);
@@ -1829,7 +1830,8 @@ export const skirmish: Pastime<Skirmish> = {
     offer: (s) => [
       ...recalled(s).map((n) => ({
         kind: 'thing' as const, key: `n${n.id}`, say: sayNight(n).replace(/^./, (c) => c.toUpperCase()), more: 'How everybody stood, and what each of them had been told.',
-        parting: 'Everybody has gone back to the wall.', data: n,
+        // What had been left there stays in this life.
+        parting: 'Everybody has gone back to the wall.', data: { ...n, line: folkIn(s.people, n.line) },
       })),
       ...(s.reader ? [{ kind: 'thing' as const, key: 'hat', say: 'Whoever wears the hat', more: 'Sits by the wall, and reads their cards out.', parting: 'Gives the hat back.' }] : []),
     ],

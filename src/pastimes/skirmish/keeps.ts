@@ -1,5 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
-import { ASLEEP, KEEPS, type Keep, type Kept, type Turn } from './fight.ts';
+import { KEEPS, type Keep, type Kept, type Turn } from './fight.ts';
 import type { Foe, Person, Skirmish, Spot } from './rules.ts';
 import { BANNERS, isBand, type Banner } from './words.ts';
 
@@ -56,7 +56,7 @@ export function makeRoom(people: readonly Person[], line: readonly Spot[], seat:
 /** How many there are on this side, for whoever thinks of bringing as many. */
 export const strength = (s: Pick<Skirmish, 'people' | 'line'>): number => s.people.filter((p) => !isKeep(p.trait)).length + Number(!!keptOn(s.people, s.line));
 
-/** What somebody did, or what became of it, where such a thing had to do with that. `way`: what they were about to do, as it is said of anybody. Completes “Rook …”. */
+/** What somebody did, or what became of it, where such a thing had to do with that. Completes “Rook …”. */
 export function didKept(t: Turn, what: Keep, to: string): string {
   const it = KEEP_NAME[what].replace(/^The/, 'the');
   const other = t.to >= 0 && t.to !== t.who;
@@ -88,8 +88,19 @@ export function didKept(t: Turn, what: Keep, to: string): string {
     default: return `goes round ${it}`;
   }
 }
-/** Whether somebody lies there for good. */
-export const sleeps = (down: number): boolean => down > ASLEEP / 2;
+/** Whether this turn, `theirs` or not, is what is told of it the first time. */
+export function isSeen(what: Keep, t: Turn, theirs: boolean): boolean {
+  const walks = !['shove', 'throw', 'swap', 'fallen'].includes(t.act);
+  switch (what) {
+    case 'plant': return theirs && walks && t.fate === 'blocked';
+    case 'soup': return theirs && t.act === 'eats';
+    case 'mat': return theirs && t.act === 'wipes';
+    case 'lamp': return theirs && walks && t.fate === 'gone';
+    case 'roast': case 'laces': case 'bed': return theirs && walks;
+    case 'round': return t.act === 'rides';
+    default: return theirs;
+  }
+}
 
 const said = (say: (one: string, other: string) => string): TaleSpec<Skirmish> => ({ say: [(d) => say(String(d.one), String(d.other)).replace(/^./, (c) => c.toUpperCase())] });
 export const keepTales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
@@ -104,13 +115,13 @@ export const keepTales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   'left-lamp': said((a, b) => `Those with ${a} and those with ${b} have left a ladle full of embers on a cushion. It is a night light. So they are afraid of the dark as well, and have been putting your candle out all this time.`),
   'left-bed': said((a, b) => `Those with ${a} and those with ${b} have had a fight of their own on the way out, about whose idea it was. There were feathers. Yours have swept them together, and it has turned into a bed.`),
   'found-keep-plant': said(() => 'It walked up to the boot with the onion in it, and stood there. One does not step over something that somebody has planted.'),
-  'found-keep-soup': said(() => 'It had come for the candle, and then there was soup. It had two helpings. The candle was still there afterwards, and so were yours.'),
+  'found-keep-soup': said(() => 'It had come for the candle, and then there was soup. It had two helpings. It has asked for the recipe, and could not remember what else it had wanted.'),
   'found-keep-roast': said(() => 'One of them was on its way to the candle, and has turned its head, and gone where the smell came from. It only wanted to look.'),
   'found-keep-doll': said(() => 'They have taken the doll for one of yours. It has not been insulted. Yours have thought about that for a while.'),
-  'found-keep-bell': said(() => 'The bell has rung. Everybody of yours who was lying about has got up at once, and is pretending to have been awake.'),
-  'found-keep-laces': said(() => 'It fell over the shoelace, and got up, and looked round to see whether the others had noticed. The others were lying behind it.'),
+  'found-keep-bell': said(() => 'The bell has rung. Whoever of yours had been lying about is up at once, and pretends to have been awake.'),
+  'found-keep-laces': said(() => 'It fell over the shoelace, in the middle of everything, and has looked round to see whether anybody had noticed. Everybody had.'),
   'found-keep-mat': said(() => 'It has stepped onto the doormat, and has wiped its feet, first the one and then the other. They were brought up properly, after all.'),
-  'found-keep-round': said(() => 'The roundabout has taken somebody along. One could see that they had been in the middle of something. After three places they got off, and had to ask the way.'),
+  'found-keep-round': said(() => 'The roundabout has taken somebody along. One could see that they had been in the middle of something. They have waved, once, on the way round.'),
   'found-keep-lamp': said(() => 'One of them has got as far as the night light, and has blown it out, and gone home content. Nobody had told it that there were two.'),
   'found-keep-bed': said(() => 'Somebody has come to the feather bed, and has sat down on it, only for a moment. One can hear them breathing.'),
 };
