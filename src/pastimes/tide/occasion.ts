@@ -40,7 +40,7 @@ export const weather = (s: Tide, ctx: Ctx): TaleData => ({
 /** The river has moved over: `beds` are where it came in before, the last one first. */
 export const moved = (s: Tide): TaleData => ({
   ...others(s),
-  ...yes({ back: s.beds[1] === s.spring, edge: s.spring <= 3 || s.spring >= 8, first: s.first.length >= 3 && s.first[0]! % W === s.spring, habit: Object.keys(s.uses).some((card) => card.endsWith('|@bar')) }),
+  ...yes({ home: s.post?.home === s.spring, back: s.beds[1] === s.spring, edge: s.spring <= 3 || s.spring >= 8, first: s.first.length >= 3 && s.first[0]! % W === s.spring, habit: Object.keys(s.uses).some((card) => card.endsWith('|@bar')) }),
 });
 
 /** A bank has gone that was so old. */

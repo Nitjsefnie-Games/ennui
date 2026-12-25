@@ -18,6 +18,8 @@ export interface Land {
   /** Cells with a door, which lets water out towards the sea and not back, and with a stone, which stays as it is. Or less than 0. */
   door: number;
   stone: number;
+  /** For how many tides more the roots under it hold what has been heaped up there: neither water nor its own weight moves it. */
+  firm: number[];
 }
 
 /** Shallower water than this moves less of itself. */
@@ -98,7 +100,7 @@ export function run(l: Land, sea: number): void {
 
 /** Running water takes ground along and lays it down where it slows. Ground that is too steep slides. `kept` stays as it is, as what the stone stands on does. */
 export function carve(l: Land, kept = -1): void {
-  const { ground, water, reeds, stone } = l;
+  const { ground, water, reeds, stone, firm } = l;
   for (let i = 0; i < SEA; i++) {
     const wi = water[i]!;
     for (let j = i % W === W - 1 ? i + W : i + 1; ; j = i + W) {
@@ -128,7 +130,7 @@ export function carve(l: Land, kept = -1): void {
         const most = (wi > 8 || wj > 8 ? SOAKED : STEEP) + reeds[lean > 0 ? i : j]! * 12;
         if (steep > most) m += lean > 0 ? (lean - most + 3) >> 2 : -((-lean - most + 3) >> 2);
       }
-      if (m !== 0 && i !== stone && j !== stone && i !== kept && j !== kept) {
+      if (m !== 0 && i !== stone && j !== stone && i !== kept && j !== kept && firm[i] === 0 && (j >= SEA || firm[j] === 0)) {
         ground[i] = gi - m;
         ground[j] = gj + m;
       }
@@ -140,4 +142,14 @@ export function carve(l: Land, kept = -1): void {
     if (ground[i]! < base(i) - ROCK) ground[i] = base(i) - ROCK;
     if (ground[i + W - 1]! < base(i + W - 1) - ROCK) ground[i + W - 1] = base(i + W - 1) - ROCK;
   }
+}
+
+/** What was worked out last, for whoever asks the same again: what looks ahead does so moments before it comes. */
+export function recall<T>(): (of: readonly unknown[], work: () => T) => T {
+  let last: { of: string; is: T } | undefined;
+  return (of, work) => {
+    const key = of.join();
+    if (last?.of !== key) last = { of: key, is: work() };
+    return last.is;
+  };
 }

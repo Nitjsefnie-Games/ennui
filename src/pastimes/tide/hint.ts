@@ -1,8 +1,8 @@
 import type { Hint } from '../hint.ts';
 import { ahead, front, type March } from './march.ts';
-import { carried, isLying } from './post.ts';
+import { carried, isBlind, isLying } from './post.ts';
 import { crowds, IN, near, OUT, outward, speaker, STEP, wants, whole } from './off.ts';
-import { HELD, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
+import { HELD, isHeld, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
 import { N, SEA, W } from './water.ts';
 
 const pick = (s: Tide, key: string) => WHERE[key]!.pick(s, NONE);
@@ -21,9 +21,10 @@ function write(s: Tide) {
 const apart = (a: number, b: number) => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
 /** How good a way it is for those who cross: 0 gets there, and the sea does not come in over it meanwhile. */
 function trouble(s: Tide, m: March): number {
-  const { way, end } = ahead(s);
+  const { way, end, has } = ahead(s);
+  const missed = m.via >= 0 && !has;
   const wet = m.cast === 'boots' && way.some((i) => i >= 12 * W);
-  return end === 'home' && !wet ? 0 : 1 + Math.min(...way.filter((i) => i < 12 * W || m.cast === 'feet').map((i) => apart(i, m.to))) * 40 + Math.min(way.length, 39);
+  return end === 'home' && !wet ? 0 : 1 + Math.min(...way.filter((i) => i < 12 * W || m.cast === 'feet').map((i) => apart(i, missed ? m.via : m.to))) * 40 + Math.min(way.length, 39) + (missed ? 400 : 0);
 }
 /** Clears the way for whoever is crossing, a spadeful at a time: the one that helps most, as far as one can see. */
 function lead(s: Tide, m: March) {
@@ -56,12 +57,42 @@ function astray(s: Tide): number {
   const at = to === 'sea' ? -1 : s.folk[end === 'missed' ? via || to : to]?.at ?? -1;
   return end === 'there' ? 0 : (end === 'read' ? 300 - way.length * 5 : 0) + (at < 0 ? 0 : Math.min(...way.map((i) => 20 * apart(i, at) + Math.abs((i % W) - (at % W)) + Math.abs(Math.floor(i / W) - Math.floor(at / W))))) + 5;
 }
+/** Puts something in the way of a parcel that holds, or takes it out of it: where there are roots already a spadeful is enough, and else they are fetched. */
+function holds(s: Tide, now: number) {
+  let [most, at] = [now, -1];
+  const cells = carried(s).way.filter((i) => i >= W && i < SEA);
+  for (const i of [...cells, ...s.firm.keys()].filter((i) => i !== s.stone && !(s.folk.heron && apart(i, s.folk.heron.at) <= 2))) {
+    if (!cells.includes(i) && !isHeld(s, i)) continue;
+    const firm = [...s.firm];
+    firm[i] = firm[i]! > 0 ? 0 : 1;
+    const then = astray({ ...s, firm }) + (firm[i] > 0 && s.reeds[i]! < 2 ? 2 : 1);
+    if (then < most) [most, at] = [then, i];
+  }
+  // It can feel a hole.
+  let deep = -1;
+  for (const i of new Set(cells.flatMap((i) => [i, i + 1, i - 1, i + W]))) if (i >= W && i < SEA && !isHeld(s, i)) {
+    const ground = [...s.ground];
+    ground[i] = Math.max(10, ground[i]! - 60);
+    const then = astray({ ...s, ground }) + 1;
+    if (then < most) [most, deep] = [then, i];
+  }
+  if (deep >= 0) return s.bucket.length < ROOM ? to('dig', deep) : { key: 'tip' };
+  if (at < 0) return s.post!.tries < 3 ? { key: 'send' } : undefined;
+  if (isHeld(s, at)) return s.bucket.length < ROOM ? to('dig', at) : { key: 'tip' };
+  if (s.reeds[at]! >= 2) return s.bucket !== '' ? to('heap', at) : { key: 'fill' };
+  if (s.bucket.endsWith('r')) return to('heap', at);
+  return s.bucket.length < ROOM ? to('dig', pick(s, '@reeds')) : { key: 'tip' };
+}
 /** Shapes the ground for a letter, a spadeful at a time: the one that helps most, as far as one can see. Whoever sees none lets it go, and sees what becomes of it. */
 function mail(s: Tide) {
   const now = astray(s);
   if (now === 0) return { key: 'send' };
+  // Somebody has put roots down somewhere and is about to cover them up.
+  const begun = isBlind(s.post) && s.touched >= 0 && s.touched < SEA && s.reeds[s.touched]! >= 2 && !isHeld(s, s.touched) && carried(s).way.includes(s.touched) && s.dug.at !== s.touched;
+  if (begun) return s.bucket !== '' ? to('heap', s.touched) : { key: 'fill' };
   // Nobody looks at it anew every second.
   if (s.t % 8 !== 0) return undefined;
+  if (isBlind(s.post)) return holds(s, now);
   const { way } = carried(s);
   let [most, deed] = [now, undefined as { key: 'dig' | 'heap'; at: number } | undefined];
   for (const at of new Set(way.flatMap((i) => [i, i + 1, i - 1]))) if (at >= W && at < SEA && at !== s.stone) for (const [key, by] of [['heap', 60], ['dig', -60]] as const) for (const n of [1, 2]) {
@@ -70,7 +101,7 @@ function mail(s: Tide) {
     const then = astray({ ...s, ground }) + n;
     if (then < most) [most, deed] = [then, { key, at }];
   }
-  if (!deed) return s.post!.tries < 2 ? { key: 'send' } : undefined;
+  if (!deed) return s.post!.tries < 3 ? { key: 'send' } : undefined;
   if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : { key: 'tip' };
   return s.bucket !== '' ? to('heap', deed.at) : { key: 'fill' };
 }
