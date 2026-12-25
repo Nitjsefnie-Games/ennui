@@ -52,7 +52,7 @@ export function heldBy(s: Hamlet): Chosen<Hamlet>[] {
   const where = [...new Set(all.map((x) => x.at as Place))].map((at) => `${listed(all.filter((x) => x.at === at).map((x) => x.name))} at ${PLACE_SAY[at]}`);
   return [{
     key: `buttons ${all.map((x) => `${x.button || x.name} ${x.at}`).join()}`, at: `p${p.id}`,
-    say: one ? (p.button ? `the button that ${p.button} had from you` : `the button that you gave ${p.name}`) : `the buttons that ${listed(all.map((x) => x.name))} have`,
+    say: one ? (p.button ? `the button that ${p.button} had from you` : `the button that you gave ${p.name}`) : `what the buttons on ${listed(all.map((x) => x.name))} do`,
     does: `${one ? 'It keeps' : 'They keep'} ${listed(where)}, and no habit takes them away.`,
     without: (x) => { for (const y of x.people) y.stay = null; },
   }];

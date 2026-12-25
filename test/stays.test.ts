@@ -258,6 +258,6 @@ test('what is behind a lack can be a button, and it is said by its name', () => 
   expect(heldBy(without)).toEqual([]);
   const other = adult(l, (y) => y.id !== p.id && y.at !== 'hill');
   const [both] = hamlet.chosen!(village(sewn(l, other, 'hill')));
-  expect(both!.say).toMatch(/^the buttons that .* and .* have$/);
+  expect(both!.say).toMatch(/^what the buttons on .* and .* do$/);
   expect(both!.does).toContain('at the Hill');
 });
