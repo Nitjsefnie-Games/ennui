@@ -119,6 +119,26 @@ test('what was to be done in the evening is thought of first in the morning, and
   expect(verdictOf(game, session, session.life.habits.find((x) => x.id === HAND)!)?.word).toBe('rest');
 });
 
+test('what was changed in the evening can be taken back in the morning: one is written as it was, and one that rests is woken', () => {
+  const session = page(felt(true));
+  const [match, hand] = [900, HAND].map((id) => session.life.habits.find((x) => x.id === id)!) as [Habit, Habit];
+  session.lay([match.id]);
+  expect(session.send({ do: 'write', habit: { id: hand.id, name: hand.name, when: hand.when, ifs: [{ ...hand.ifs[0]!, v: 2 }], dos: hand.dos } })).toBe(true);
+  sleeps(session);
+  const all = likeliest(session, []);
+  expect(all.find(({ x }) => x.id === match.id)!.now.find((x) => x.id === match.id)!.on).toBe(true);
+  expect(all.find(({ x, way }) => x.id === hand.id && way)!.way).toMatchObject({ at: 1, draft: { ifs: hand.ifs } });
+});
+
+test('of two that help the one is told that last night has nothing against, and the first all the same where it has something against each', () => {
+  const session = page(felt(false));
+  const hand = session.life.habits.find((x) => x.id === HAND)!;
+  const all = likeliest(session, [hand]).filter(({ x }) => x === hand);
+  const asked: number[] = [];
+  const most = whole(firstHelp(game, session, all, function* () { asked.push(1); return false; }));
+  expect([asked.length, most]).toMatchObject([1, { x: { id: HAND } }]);
+});
+
 test('nobody is told in the morning either what only holds until the next one', () => {
   const session = page(felt(true));
   const hand = session.life.habits.find((x) => x.id === HAND)!;

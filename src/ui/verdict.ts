@@ -501,10 +501,11 @@ export function looksInto(game: Game, session: Session, x: Habit): void {
   // Where all has been found out already it is gone through once more, which takes no longer than that one.
   if (!court.words.has(keyOf(x))) court.tried = '';
 }
-/** Has the page say of one what the morning has just said that is to be done about it, for as long as there are the same habits: whoever goes from there to its cards is told nothing else. */
+/** Has the page say of one what the morning has just said that is to be done about it, for as long as there are the same habits: whoever goes from there to its cards is told nothing else. What was said first stays said. */
 export function advises(game: Game, session: Session, x: Habit, found: Found): void {
   looksInto(game, session, x);
-  courtOf(game, session).given.set(`${keyOf(x)} ${allOf(session)}`, { ...found, ahead: true });
+  const [{ given }, key] = [courtOf(game, session), `${keyOf(x)} ${allOf(session)}`];
+  if (!given.has(key)) given.set(key, { ...found, ahead: true });
 }
 const givenTo = (game: Game, session: Session, x: Habit): Found | undefined => courtOf(game, session).given.get(`${keyOf(x)} ${allOf(session)}`);
 /** Those of which it takes more nights to say what is to be done: whoever is asked about, the worst, and the one that is worn the most. */

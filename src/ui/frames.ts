@@ -27,7 +27,7 @@ interface Going {
   alive(): boolean;
   /** Goes on until this moment at the latest, and says whether it is over. */
   on(until: number): boolean;
-  /** The nights that it waits for, the first of them first. */
+  /** The nights that it waits for. */
   wants: Set<Job>;
 }
 const all: Going[] = [];

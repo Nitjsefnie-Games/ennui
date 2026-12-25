@@ -1,6 +1,6 @@
 import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
-import { MOVED, changes as changesOf, gain, judge, withDraft } from '../core/again.ts';
+import { MOVED, changes as changesOf, gain, judge, withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, mind, MOST_CARDS, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { canLookAhead, changed, lastNight, undoAll } from '../core/evening.ts';
@@ -21,7 +21,7 @@ import { heartOf, linesOf } from '../twists/heart.ts';
 import { catKey, catSheet } from './cat.ts';
 import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
-import { nightOf, panel, points, sayChanges } from './again.ts';
+import { nightOf, panel, points, sayChanges, nightsOf } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h, reword } from './dom.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
@@ -1812,6 +1812,8 @@ function remedy(waits: string, row: string, room = FOUR): Remedy {
     keys.hidden = true;
   }, waits: (now) => reword(say, now) };
 }
+/** Whether last night says the opposite of something by as much as would be worth doing something about, or it would have done nothing then. */
+const speaksAgainst = ({ by, idle }: LastNight): boolean => idle || by <= -ACT;
 /** Under a trouble, where the button for it stands before everything else on the sheet. */
 const ABOVE = 'What helps against this stands at the top.';
 /** So many things that a hand can do are offered at a time, as on the page of their place. */
@@ -2056,7 +2058,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     const held = yield* borneOut(game, session, bookOf(session)!, mostsOf(life.habits, (x) => verdictOf(game, session, x), offered.flatMap((x) => (x.helps && room(x.helps) ? [x.helps] : []))));
     if (settled) return;
     if (held) tellMost(held);
-    else if (last && !(yield* tellIdea()) && !settled) helpful.tell(['With the habits that you have now nothing that the page tried makes most nights better.'], 'Look at your habits', () => showHabits());
+    else if (last && !(yield* tellIdea()) && !settled) {
+      settled = true;
+      helpful.tell(['With the habits that you have now nothing that the page tried makes most nights better.'], 'Look at your habits', () => showHabits());
+    }
   };
   /** Where nothing is to be done about those that there are, one could be written for what nobody sees to. How is not said, as on the page of habits. */
   const tellIdea = function* (): Generator<void, boolean> {
@@ -2078,7 +2083,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     settled = true;
     const [said, ofLast] = [sayMost(game, life, most), last && sayLastNight(last)];
     // That last night speaks against it is said in any case, once that is as much as would be worth doing something about.
-    const isAgainst = !!last && (last.idle || last.by <= -ACT);
+    const isAgainst = !!last && speaksAgainst(last);
     const say = [...(ofLast && (isAgainst || last!.by > -MOVED) ? [`${said} ${ofLast}`] : []), ...(isAgainst ? [] : [said, ...sayBriefly(game, life, most)])];
     if (!('x' in most)) {
       const id = most.draft.id!;
@@ -2096,11 +2101,18 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     const alive = () => each.isConnected && !settled;
     const ideaNow = () => { if (help === null && idea && alive()) writeAbout(idea, [`${sayWeak(game, session.life, idea)} Something can be done about it.`]); };
     inFrames((function* (): Generator<void, void> {
-      help = (yield* firstHelp(game, session, likeliest(session, worst?.h ? [worst.h] : []))) ?? null;
+      const nights = new Map<Most, LastNight>();
+      /** Whoever tries it is shown last night first of all, so one is told before that has nothing against it. */
+      const bears = function* (most: Most): Generator<void, boolean> {
+        const was = bookOf(session)?.was ?? ((yield* nightsOf(game, session.left!, story.to, [session.left!.habits])) as [Night])[0];
+        const { last } = (yield* borneOut(game, session, { was }, [most]))!;
+        if (last) nights.set(most, last);
+        return !last || !speaksAgainst(last);
+      };
+      help = (yield* firstHelp(game, session, likeliest(session, worst?.h ? [worst.h] : []), bears)) ?? null;
       if (!help) return ideaNow();
-      const book = bookOf(session);
-      const held = book?.was ? yield* borneOut(game, session, book, [help]) : undefined;
-      if (!settled) tellMost(held ?? { most: help });
+      const last = nights.get(help);
+      if (!settled) tellMost({ most: help, ...(last && { last }) });
     })(), alive, OPENED);
     if (canLookAhead(session)) inFrames((function* (): Generator<void, void> { idea = (yield* firstIdea(game, session)) ?? null; ideaNow(); })(), alive, OPENED);
   };
@@ -2144,7 +2156,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       if (seen) blame.ask.over(seen);
       else {
         const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.vain === undefined ? worst!.kinds : [], blame.wait?.card, those);
-        const helps = blame.ask.tell(answer);
+        // What stands first is about that very habit, and has been said.
+        const isSaid = settled && (answer.of ?? blame.ask.h).id === about && answer.word !== 'leave';
+        if (isSaid) thing.none(ABOVE);
+        const helps = !isSaid && blame.ask.tell(answer);
         // What a press has just done keeps its place there.
         settled ||= helps;
         if (helps && answer.word === 'child') kin.without(blame.ask.h.id);
