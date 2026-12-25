@@ -21,7 +21,7 @@ import { eveFrom, type Asked as Asks, type Begins } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
-import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayMissed, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, nightKey, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayMissed, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
 import { farOf, nameOfTry, sayNearer, callTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
@@ -131,7 +131,9 @@ interface EightNights extends Pick<Bench, 'key' | 'of' | 'life' | 'eves'> { at: 
 /** For so many seconds an answer holds: somebody who has read it goes within them, or is still there when it is asked again. */
 const AHEAD = 600;
 /** The same evening with other chances, eight times, as somebody leaves now or at any time until then. What ends on a clock of its own ends on the same side of the morning on all that begin at one second. The first few of them are as far apart as all are. */
-const eight = (life: Life): Begins[] => Array.from({ length: SURE }, (_, i) => ({ life, i: OTHERS + i + 1, later: Math.round((AHEAD * ((i * 3) % SURE)) / (SURE - 1)) }));
+export const eight = (life: Life): Begins[] => Array.from({ length: SURE }, (_, i) => ({ life, i: OTHERS + i + 1, later: Math.round((AHEAD * ((i * 3) % SURE)) / (SURE - 1)) }));
+/** The same of the evening on which somebody left. What has to be so as they go was so or not as they went, whatever has come by the time that another of these nights begins. */
+export const othersThan = (game: Game, left: Life, task: Asked): Begins[] => eight(withAsked(game, left, task, tasksOf(left)!.gifts));
 /** The four that somebody works at. */
 const four = (life: Life): Begins[] => Array.from({ length: OTHERS }, (_, i) => ({ life, i: i + 1 }));
 /** This life with these habits in it, so that each has a name that tells it from the others. */
@@ -237,7 +239,7 @@ export class Nights {
   }
   /** How long a night is. A break in the evening is none of those that somebody asks for. */
   get #seconds(): Tick { const ahead = nightAhead(this.#to.session); return ahead < LONG ? NIGHT : ahead; }
-  #keyOf(i: number, habits: readonly Habit[]): string { return `${i} ${this.#seconds} ${livedWith(habits)}`; }
+  #keyOf(i: number, habits: readonly Habit[]): string { return nightKey(this.#bench?.eves[i] ?? {}, habits, this.#seconds); }
   /** One of the nights that somebody works at, as it is asked for. */
   #wants(i: number, habits: readonly Habit[]): Asks<'tried'> { return { what: 'tried', habits, seconds: this.#seconds, ...this.#bench!.eves[i]! }; }
   /** Tries these habits on nights like this one, and tells after each of them what is known. */
@@ -502,7 +504,6 @@ export class Nights {
     const now = yield* this.#asks();
     yield* this.#sinceThen(now);
     this.#promises(now);
-    this.#reads(now.tried);
     const spec = specOf(this.#to.game.pastimes, this.#task!)!;
     return goodOf(was.tried) === goodOf(now.tried) ? '' : sayTakenBack(spec.called(this.#task!.d), spec.needs(this.#task!.d), was.tried, now.tried, why);
   }
@@ -514,7 +515,7 @@ export class Nights {
     const { told } = tryOf(tasksOf(this.#to.session.life)!.tries, this.#slate) ?? {};
     return told?.of === SURE && isSure(told.n) && !this.#says ? told : undefined;
   }
-  get #isLong(): boolean { const sure = this.#sure; return !!sure && this.#to.session.life.now - Math.max(sure.at, this.#again.at) >= STAYS; }
+  get #isLong(): boolean { const sure = this.#sure; return !!sure && !this.#news && this.#to.session.life.now - Math.max(sure.at, this.#again.at) >= STAYS; }
   /** Whether one night more is what they want, at another time each time of those that an answer is for. Where it is none all eight are asked anew, and it is not among them: one of many is none by luck. */
   *#holds(): Generator<void, boolean> {
     const { game, session } = this.#to;
@@ -522,7 +523,8 @@ export class Nights {
     this.#again = { at: life.now, n: this.#again.n + 1 };
     const eve = eight(this.#asked(leaving(game, life, life.at || session.page)))[this.#again.n % SURE]!;
     if (isMet((yield* tryNight(game, { ...eve, i: OTHERS + SURE + 1 }, this.#with(this.#slate), this.#seconds)).came)) return true;
-    this.#eight = undefined;
+    // Whatever was found out before says nothing of this evening any more.
+    [this.#eight, this.#ready] = [undefined, undefined];
     this.#asked8.clear();
     return false;
   }
@@ -573,7 +575,11 @@ export class Nights {
     this.#undone = { own: this.#seen, say, why };
     return isNews;
   }
-  told(): void { this.#news = undefined; }
+  /** Somebody has it before them. Until then they have only read what was said before it. */
+  told(): void {
+    if (this.#tonight && (this.#news === 'tonight' || this.#news === 'taken')) this.#reads(this.#tonight.tried);
+    this.#news = undefined;
+  }
   /** Those that are worth another night, the best first: whatever did it on any of its nights. */
   get #old(): Try[] {
     const { game, session: { life } } = this.#to;
@@ -657,7 +663,6 @@ export class Nights {
           this.#was = isLess ? sayWas(sure.n, sure.of, now.at - sure.at) : '';
           this.#better = yield* this.#seeksBetter(now);
           this.#promises(now);
-          this.#reads(now.tried);
           [this.#told, this.#news] = [this.#evening, 'tonight'];
         }
       }
@@ -1136,7 +1141,7 @@ export class Nights {
     return { el: line.el, work: (function* (): Generator<void, void> {
       const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
       const was = yield* tryNight(game, { life: left }, left.habits, seconds);
-      for (const x of eight(left)) others.push(yield* tryNight(game, x, left.habits, seconds));
+      for (const x of othersThan(game, left, task)) others.push(yield* tryNight(game, x, left.habits, seconds));
       const way = inTheWay(game, left, needsOf(game.pastimes, task), [was]);
       const { say, more } = sayWhyNot(game, was, others, ofOne([way?.say, way?.past?.say].filter(Boolean).join(' ')));
       why.textContent = quoted(more);

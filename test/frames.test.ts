@@ -99,6 +99,23 @@ test('a night that somebody asks for comes to the same, and so does what kept ea
   }
 });
 
+test('a night that was given up is not taken for another one that begins with the same evening', async () => {
+  const { inFrames } = await import('../src/ui/frames.ts');
+  const { tryNights } = await import('../src/ui/trial.ts');
+  answers = ({ asked }) => ({ answer: { i: asked.i } });
+  const life = evening();
+  const page = { first: true };
+  const got: unknown[] = [];
+  const asks = (is: readonly number[]) => (function* (): Generator<void, void> { got.push(...yield* tryNights(game, is.map((i) => ({ life, i, later: 0 })), [], SECONDS)); })();
+  inFrames(asks([5, 6]), () => page.first);
+  frame();
+  // Somebody is living the first of them as nobody waits for it any more, and the next page has them in another order.
+  page.first = false;
+  inFrames(asks([6, 5]), () => true);
+  for (let n = 0; n < 6; n++) { if (sleepers[0]!.told.length > n) sleepers[0]!.answer(); frame(); }
+  expect(got).toEqual([{ i: 6 }, { i: 5 }]);
+});
+
 test('where nobody can live them elsewhere, or somebody falls ill, the page lives them itself', async () => {
   const said = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const ill = await oddsInFrames((n) => { if (n === 0) sleepers[0]!.fails(); });
