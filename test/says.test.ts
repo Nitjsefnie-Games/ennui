@@ -13,7 +13,7 @@ import { judgeWords, sayEven } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
 import { sayCure, sayWaking, type Minded } from '../src/ui/odds.ts';
 import { clearOf, sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
-import { outweighs, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
+import { sayBut, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, sayWithout } from '../src/ui/together.ts';
 import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
@@ -29,33 +29,33 @@ const ways = new Map(pastimes.flatMap((p) => [
   ...Object.entries(p.tales).flatMap(([key, { many }]) => { const way = wayOf(game, p.id, key); return many && way !== 0 ? [[many.toLowerCase(), way] as const] : []; }),
   ...Object.values(p.fares?.counted ?? {}).map(({ many }) => [many.toLowerCase(), 1] as const)]));
 
-interface Pair { name: string; now: number; was: number; /** It is told as what weighs less. */ less: boolean }
+interface Pair { name: string; now: number; was: number; /** It stands beside a “but”. */ but: boolean }
 const n = (x: string) => (x === 'none' ? 0 : Number(x));
 /** All that is told with one number for nights with a habit and another without it. */
-const pairs = (say: string): Pair[] => [...say.matchAll(/(That weighs more than this: |but for this: )?([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it/g)]
-  .map(([, less, name, now, was]) => ({ name: name!.trim().toLowerCase(), now: n(now!), was: n(was!), less: !!less }));
+const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it(?=(\. But )?)/g)]
+  .map(([, name, now, was, before]) => ({ name: name!.trim().toLowerCase().replace(/^but /, ''), now: n(now!), was: n(was!), but: name!.trim().startsWith('But ') || !!before }));
 /** What is wrong with a sentence, for whoever reads it beside its number. */
 function faults(number: string, say: string): string[] {
   const all: string[] = [];
-  const [up, down] = [number.startsWith('+') || /^(Keep it|Let it in|Wake it|It helps)/.test(say), number.startsWith('−') || /^(Let it rest\.|Let it rest on|Send it away|It does harm|It had better be broken|There are others)/.test(say)];
+  const [up, down] = [number.startsWith('+') || /^(Keep it|Let it in|Wake it)|\b[Ii]t helps[.,]/.test(say), number.startsWith('−') || /^(Let it rest\.|Let it rest on|Send it away|It had better be broken|There are others)|\bIt does harm/.test(say)];
   if (up && down) all.push('the number says the opposite of what is to be done');
   if (/\bluck\b/i.test(say)) all.push('a number is called luck');
-  if ((up || down) && /^(Nothing|(Most nights|Nights) come to the same|It goes either way)|comes to the same, but/.test(say)) all.push('there is something to it and there is not');
+  if ((up || down) && /^(Nothing|(Most nights|Nights) come to the same|Some nights are better)/.test(say)) all.push('there is something to it and there is not');
   if (/(All|Most) of what it does is taken back/.test(say) && /^Nothing/.test(say) && number !== '') all.push('a number for what comes to nothing');
   if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
   const each = say.split(/(?<=\.) (?=\p{Lu})/u);
   if (new Set(each).size < each.length) all.push('it is said twice');
   for (const [, name] of say.matchAll(/(?:More|Fewer) ([^.:]+): no clear difference/g)) if (pairs(say).some((x) => x.name === name)) all.push(`${name} is clear, and is not`);
   if (/differ too much/.test(say)) all.push('it is said that nothing can be said');
-  if (/^(It goes either way|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
-  for (const { name, now, was, less } of pairs(say)) {
+  if (/^(Some nights are better|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
+  for (const { name, now, was, but } of pairs(say)) {
     const way = ways.get(name);
     // What is otherwise is told of whatever it is, but nothing speaks for a habit, or against it, of which nobody knows which way is the better one.
     if (way === undefined) { if (up || down) all.push(`nobody knows whether more of “${name}” is better`); continue; }
     const goes = Math.sign(now - was) * way;
     if (goes === 0) all.push(`two numbers for ${name}, and they are the same`);
     // Where no side is taken both numbers speak for themselves, unless it is said that nothing comes of it.
-    else if (!up && !down ? !less && /^(Nothing|(Most nights|Nights) come to the same|It changes)/.test(say) : (goes > 0 ? down : up) !== less) all.push(`${name} speaks ${goes > 0 ? 'for' : 'against'} it, and is told ${less ? 'as what weighs less' : 'as the reason'}`);
+    else if (!up && !down ? /^(Nothing|(Most nights|Nights) come to the same)/.test(say) : (goes > 0 ? down : up) && !but) all.push(`${name} speaks ${goes > 0 ? 'for' : 'against'} it, and is told as the reason`);
   }
   return all.map((x) => `${x}: ${number} ${say}`);
 }
@@ -63,10 +63,11 @@ function faults(number: string, say: string): string[] {
 test('whoever reads a sentence that contradicts itself finds that out', () => {
   expect(faults('+5', 'Keep it. Coughs passed on: 2 a night with it, and 29 without it.')).toEqual([]);
   expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it.')).toHaveLength(1);
-  expect(faults('+5', 'Keep it. Without it: less light, by 5. That weighs more than this: coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
+  expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it. But without it: less light, by 5.')).toEqual([]);
+  expect(faults('+5', 'Keep it. Without it: less light, by 5. But coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
   expect(faults('+5', 'Let it rest.')).toHaveLength(1);
   expect(faults('', 'Most nights come to the same without it. Coughs passed on: 11 a night with it, and 25 without it.')).toHaveLength(1);
-  expect(faults('', 'It goes either way with it. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
+  expect(faults('', 'Some nights are better with it, and some worse. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
   expect(faults('+13', 'Keep it. All of what it does is taken back in the same moment, 25 times a night.')).toHaveLength(1);
 });
 
@@ -100,17 +101,19 @@ test('whatever is known of a habit, no two things that are said of it contradict
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
 });
 
-test('what is promised of an evening tells its price after what weighs more', () => {
+test('what is promised of an evening begins with what a habit was written for, and tells its price last', () => {
   const first = { say: 'People who left with what they came with', was: 5, now: 13 };
   const say = (by: number, way: -1 | 0 | 1, minded: Minded[] = []) => sayPromise(game, 1, { ...odds(by), changes: [{ p: 'bazaar', key: 'word', by, gone: false }] }, minded, undefined, true, first, way);
-  expect(say(220, -1)).toBe('What you have changed since the last night: most nights go better for it, by about 22 (more good said of the table in the Bazaar). That weighs more than this: people who left with what they came with: 13 a night, and not 5.');
+  expect(say(220, -1)).toBe('People who left with what they came with: 13 a night, and not 5. But what you have changed since the last night: most nights go better for it, by about 22 (more good said of the table in the Bazaar).');
   expect(say(220, 1)).toMatch(/^People who left with what they came with: 13 a night, and not 5\. What you have changed .* by about 22/);
-  expect(say(220, 0, [minds(false)])).toMatch(/That weighs more than this: births, 1 a night and 8 without it\.$/);
+  expect(say(220, 0, [minds(false)])).toMatch(/ But births, 1 a night and 8 without it\.$/);
   const blown = { say: 'Times that a draught put it out', was: 92, now: 11 };
   const same = { better: 0 as const, by: 0, changes: [] };
   expect(sayPromise(game, 2, same, [], blown)).toBe('What you have changed since the last night, both together: most nights come to the same, all in all. Times that a draught put it out: 11 a night, and not 92.');
   expect(sayPromise(game, 1, same, [], undefined, true, blown, 1)).toMatch(/^Times that a draught put it out: 11 a night, and not 92\. /);
-  expect(sayPromiseShort(2, same, clearOf([], blown))).toBe(`Your 2 changes: ${Math.abs(blown.now - blown.was)} fewer times that a draught put it out.`);
+  expect(sayPromiseShort(2, same, clearOf([], blown))).toBe(`Your 2 changes: much the same, but for ${Math.abs(blown.now - blown.was)} fewer times that a draught put it out.`);
+  // Where that is too long for the line there is no room for more than that.
+  expect(sayPromiseShort(2, same, clearOf([], { ...blown, say: 'People who left with what they came with, and said so' }))).toMatch(/^Your 2 changes: 81 fewer people/);
 });
 
 test('wherever nights do not agree, what is clear is said, and that they do not agree only where nothing is', () => {
@@ -124,18 +127,18 @@ test('wherever nights do not agree, what is clear is said, and that they do not 
     expect(say).toMatch(/11 a night with it, and 92 without it\.( That comes of a suggestion, “X”\.)?$/);
   }
   // Where nothing is clear that is what is said.
-  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would help on some nights, and do harm on others.', 'A suggestion that helps on some nights, and does harm on others: “X”.', 'Without it it goes either way.']);
+  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would help on some nights, and do harm on others.', 'A suggestion that helps on some nights, and does harm on others: “X”.', 'Some nights are better without it, and some worse.']);
 });
 
-test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {
+test('of the last night, and of several that are left out, what goes the other way stands after a but', () => {
   const night = (light: number, blown: number): Night => ({ from: 0, to: 28_800, habits: [], fared: { ember: [light, light] }, parts: { ember: { light: [light, light] } }, wrong: {}, calls: [{ at: light, h: 1, card: 0, did: [{ p: 'ember', key: 'shield', args: {} }] }], counts: { 'ember.blown': blown }, unanswered: {}, signals: {}, came: {}, lacked: {}, moved: {}, told: {}, wrongs: [], late: [] });
   const [was, now] = [night(400, 9), night(300, 2)].map((x) => ({ ...x, habits: [fresh(draft, 1, 0)] })) as unknown as [Night, Night];
   const [aim] = subjectsOf(game, draft);
   expect([wentOnce(game, aim!, was, now), wentOnce(game, aim!, now, was), wentOnce(game, aim!, now, now)]).toEqual([1, -1, 0]);
-  expect(outweighs(sayNight(game, was, now, { own: 'ember', against: true }), sayPurposeOnce(game, life, aim!, was, now, ['like this', 'as it was'])))
-    .toBe('Last night goes worse for it, by 10: less light. That weighs more than this: times that a draught put it out: 2 like this, and 9 as it was.');
+  expect(sayBut(sayNight(game, was, now, { own: 'ember', against: true }), sayPurposeOnce(game, life, aim!, was, now, ['like this', 'as it was'])))
+    .toBe('Last night goes worse for it, by 10: less light. But times that a draught put it out: 2 like this, and 9 as it was.');
   const x = counts('ember', 'draught', 'blown', 9, 2);
-  expect(sayWithout(game, [x], { better: 1 }, 'Times: 2 with it, and 9 without it.', 'Without it most nights are better, by 5.')).toBe('Without it most nights are better, by 5. That weighs more than this: times: 2 with it, and 9 without it.');
+  expect(sayWithout(game, [x], { better: 1 }, 'Times: 2 with it, and 9 without it.', 'Without it most nights are better, by 5.')).toBe('Times: 2 with it, and 9 without it. But without it most nights are better, by 5.');
   expect(sayWithout(game, [x], { better: -1 }, 'Times: 2 with it, and 9 without it.', 'Without it most nights are worse, by 5.')).toBe('Times: 2 with it, and 9 without it. Without it most nights are worse, by 5.');
 });
 
@@ -188,8 +191,8 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
       let said = '';
       const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
       // How it does beside what somebody had is another question, and has its answer in the same line.
-      expect(/^It goes either way/.test(said) && pairs(said).some(({ now, was }) => now !== was) && !/as you had it, and/.test(said), said).toBe(false);
-      expect(faults(numberOf(game, v), said.replace(/ ?(Most nights|It comes to|Held against)[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
+      expect(/^Some nights are better/.test(said) && pairs(said).some(({ now, was }) => now !== was) && !/as you had it, and/.test(said), said).toBe(false);
+      expect(faults(numberOf(game, v), said.replace(/ ?(Most nights|All in all it (comes to|is no better)|Some nights)[^.]*\./, '').trim())).toEqual([]);
       const { purpose } = v;
       if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
     }

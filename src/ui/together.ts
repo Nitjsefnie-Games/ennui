@@ -12,7 +12,7 @@ import { laysNow } from './justnow.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
 import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
-import { countedBy, helps, outweighs, sayPurpose, type Purpose } from './purpose.ts';
+import { countedBy, helps, sayBut, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { SPARE, spoilt } from './spoilt.ts';
@@ -88,10 +88,10 @@ const FOR = 2;
 export const sayFor = (game: Game, life: Life, all: readonly (Purpose | undefined)[]): string =>
   [...new Set(all.flatMap((x) => (x?.differs ? [sayPurpose(game, life, x)] : [])))].slice(0, FOR).map((x) => (all.length > 1 ? x.replace(/(with(?:out)?) it\b/g, '$1 them') : x)).join(' ');
 
-/** Both of it: what becomes of what they are for, and what nights are without them. Where the two point different ways, what weighs more comes first. */
+/** Both of it: what becomes of what they are for, and what nights are without them. What they are for comes first, also where the two point different ways. */
 export function sayWithout(game: Game, all: readonly (Purpose | undefined)[], { better }: Pick<Odds, 'better'>, mainly: string, most: string): string {
   const against = !!mainly && better !== 0 && all.some((x) => !!x && helps(game, x) === better) && !all.some((x) => !!x && helps(game, x) === -better);
-  return against ? outweighs(most, mainly) : `${mainly} ${most}`.trim();
+  return against ? sayBut(mainly, most) : `${mainly} ${most}`.trim();
 }
 /** What most nights are without all of these, people first. `alone` is what they are without each of them by itself, of 1000, or NaN where that is not known, and `without` what they are without all of them. `clear` says that something counted has just been told that is another without them. */
 export function sayTogether(game: Game, without: Odds, minded: readonly Minded[], alone: readonly number[], clear = false): string {
@@ -99,7 +99,7 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
   const { better, by, torn, changes } = without;
   const lost = minded.filter((x) => x.good).map((x) => `${capital(/ without it$/.test(x.say) ? x.say.replace(/it$/, them) : `${x.say} with ${them}`)}.`).slice(0, 1);
   const [why] = saySide(game, changes, better);
-  const it = torn && (clear || lost.length > 0) ? '' : torn ? without.split ? saySplit(game, without, undefined, `without ${them}`) : `Without ${them} it goes either way.` : better === 0 ? `Without ${them} it comes to the same.`
+  const it = torn && (clear || lost.length > 0) ? '' : torn ? without.split ? saySplit(game, without, undefined, `without ${them}`) : `Some nights are better without ${them}, and some worse.` : better === 0 ? `Without ${them} it comes to the same.`
     : `Without ${them} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`;
   // What several come to that is not the sum of each of them is what somebody looks for here.
   const odd = n < 2 || torn ? '' : better < 0 && alone.every((x) => x > 0) ? 'They make up for each other.' : better < 0 && alone.every((x) => x > -2 * MOVED) ? 'Any one of them could be spared. All of them cannot.'
@@ -132,7 +132,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     // What a place has to say of several stands beside the first of them.
     line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
     // Of what is wanted the line has the number itself.
-    number.textContent = v && !(v.wish && line.textContent) ? sayNumber(game, v) : '';
+    number.textContent = v && !(v.wish && line.textContent) ? sayNumber(game, x, v) : '';
     looksLike(number, v && howOf(v));
     el.classList.toggle('harm', !!v && isBad(v));
     el.classList.toggle('good', v?.word === 'leave' && weightOf(v) > 0);

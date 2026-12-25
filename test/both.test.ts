@@ -65,8 +65,8 @@ test('what a habit costs and what it is good for is said in the same order on bo
   expect(verdictOf(game, session, x)!.word).toBeUndefined();
   advises(game, session, x, { word: 'rest', by: 50 });
   const v = verdictOf(game, session, x)!;
-  expect(sayBoth(game, session, x, 1)).toBe('Let it rest all the same. Without it: more light, by 5. That weighs more than this.');
-  expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Without it: more light, by 5\. That weighs more than this: times that a draught put it out: none with it, and 4 a night without it\.$/);
+  expect(sayBoth(game, session, x, 1)).toBe('Let it rest all the same. Without it: more light, by 5.');
+  expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Times that a draught put it out: none with it, and 4 a night without it\. But without it: more light, by 5\.$/);
 });
 
 test('nothing is added where both say the same, and what is to be rewritten is not praised without a word of that', () => {

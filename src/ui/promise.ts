@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
 import { isOutdatedPromise, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { asClearly, countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
+import { asClearly, countedBy, helps, nameSubject, sayBut, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
 import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
@@ -18,7 +18,7 @@ import { capital } from './words.ts';
 /** Milliseconds of each frame: the page that this stands on goes through the habits one by one meanwhile. */
 const BUDGET = 6;
 
-/** What the only habit that was changed is for, where the change makes a difference to that, in the words of what happens more often. */
+/** What a habit that was changed is for, where that is clearly another thing for all that was, in the words of what happens more often. */
 function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
   return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, of: countedBy(x), ...(x.part !== undefined && { there: true }) } : undefined;
 }
@@ -62,7 +62,8 @@ export function sayPromiseShort(n: number, { better, by, apart = 0, agree, night
   const says = aim?.way === 0 ? [...(better === 0 && clear[0] ? [`${clear[0].say}, and ${NONE_FOR_IT}`, clear[0].say] : []), `${all || nothing}${give}, and ${NONE_FOR_IT}`, `${all || nothing}, and ${NONE_FOR_IT}`]
     : aim ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say]
     : all ? [...clear.filter((x) => x.way === -better).flatMap((x) => [`${all}${give}, but ${x.say}`, `${all}, but ${x.say}`]), `${all}${give}`]
-    : [clear[0]?.say ?? `${nothing}${give}`];
+    // Of what nobody can say whether more of it is better it is said that it is all there is.
+    : clear[0] ? [...(clear[0].way === 0 ? [`${nothing}, but for ${clear[0].say}`] : []), clear[0].say] : [`${nothing}${give}`];
   return says.map(ways).find((x) => x.length <= LINE) ?? ways(says.at(-1)!);
 }
 /** What the night came to for all that was changed: by how much it was better, of 1000, and how much there was with that, and without it, of what the evening had put first. */
@@ -106,22 +107,22 @@ export const isKept = (said: number, came: number): boolean => Math.abs(came - s
 /** Why a night was not what had been said: by what eight others that begin as somebody left come to. Either it was that one night, or what had been said was so no longer. */
 export const sayMissed = (said: number, others: number): string => (isKept(said, others) ? `That was one night. Eight others from that evening are ${sayNights(others)}, on average.`
   : `That was not so any more as you left: eight other nights that begin at that moment are ${sayNights(others)}, on average.`);
-/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. */
+/** The same in full, what one of them was written for before all else: `way` is which way that goes. Whatever else goes the other way than the nights do is said last. */
 export function sayPromise(game: Game, n: number, { better, by, changes }: Pick<Odds, 'better' | 'by' | 'changes'>, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;
   const together = n === 1 ? '' : n === 2 ? ', both together' : `, all ${n} together`;
   const it = `${capital(what)}${together}`;
   const those = minded.map((x) => ({ say: `${capital(x.say)}.`, against: better !== 0 && x.good !== better > 0 }));
-  const [aim, against] = [first ? sayOften(first) : '', better !== 0 && way === -better];
+  const aim = first ? sayOften(first) : '';
   const [mine, others] = [those.filter((x) => !x.against), those.filter((x) => x.against)].map((x) => x.map((y) => y.say).join(' ')) as [string, string];
   const also = !first && minded.length === 0 && more && better === 0 ? sayOften(more) : '';
   const all = better === 0 ? `${it}: most nights come to the same, all in all.`
     : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
-  const said = [!against && aim, all, mine, also].filter(Boolean).join(' ');
-  const but = [against && aim, others].filter(Boolean).join(' ');
-  return but ? outweighs(said, but) : said;
+  const nights = [all, mine, also].filter(Boolean).join(' ');
+  const said = aim && better !== 0 && way === -better ? sayBut(aim, nights) : [aim, nights].filter(Boolean).join(' ');
+  return others ? sayBut(said, others) : said;
 }
-/** All that is clear about an evening, what the only habit is for first, then what somebody minds, and else what happens more often. */
+/** All that is clear about an evening, what one of the habits is for first, then what somebody minds, and else what happens more often. */
 export const clearOf = (minded: readonly Minded[], more?: Often, first?: Often, way: -1 | 0 | 1 = 0): Clear[] => [
   ...(first ? [{ say: inBrief(first), way }] : []), ...minded.map((x): Clear => ({ say: x.often ? inBrief(x.often) : x.say, way: x.good ? 1 : -1 })),
   ...(!first && minded.length === 0 && more ? [{ say: inBrief(more), way: 0 as const }] : []),
@@ -196,10 +197,9 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const wished = yield* wishBetween(game, session, was, now);
     // Whatever is counted is counted on as many nights as the number is of.
     const [minded, more] = [mindedOf(game, session.life, seconds, was, now, odds.nights), moreSoFar(game, session.life, seconds, was, now, odds.nights)];
-    const [only] = n === 1 ? changed(session.life.habits, evening) : [];
-    // One that is gone is known as it was.
-    const habit = only && [...now.habits, ...was.habits].find((x) => x.id === only.id);
-    const purpose = habit && purposeSoFar(game, seconds, was, now, habit, odds.nights);
+    // What any of them was written for and does comes before what it spoils. One that is gone is known as it was.
+    const purposes = changed(session.life.habits, evening).flatMap(({ id }) => { const x = [...now.habits, ...was.habits].find((y) => y.id === id); return (x && purposeSoFar(game, seconds, was, now, x, odds.nights)) ?? []; }).filter((x) => x.differs);
+    const purpose = purposes.find((x) => helps(game, x) > 0) ?? purposes[0];
     const first = purpose && !isSameAsWish(wished, countedBy(purpose)) ? mainly(game, session.life, purpose) : undefined;
     // What it is for is said once, and so is what is wanted.
     const others = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));

@@ -126,8 +126,10 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
   const [way = 0] = ways;
   return !differs || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
 }
-/** What there is more to than what speaks against it: whatever that is stands first, or whoever reads the other number first takes it for the verdict. */
-export const outweighs = (more: string, less: string): string => `${more} That weighs more than this: ${less[0]!.toLowerCase()}${less.slice(1)}`;
+/** Two things that go different ways, the one after the other. */
+export const sayBut = (one: string, other: string): string => `${one} But ${other[0]!.toLowerCase()}${other.slice(1)}`.trim();
+/** What it was written for, for whoever is told what came of it before anything else: also where that is the same with it and without it. Nothing where nobody counts it, or nobody knows how it is without. */
+export const sayFirst = (game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, had?: Purpose): string => (x && !x.half ? sayPurpose(game, life, x, had) : '');
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];
