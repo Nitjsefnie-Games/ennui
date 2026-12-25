@@ -674,26 +674,26 @@ seen('one press leads back to the warmest words, and what is put aside is there 
 }, 120_000);
 
 seen('what somebody has written for a slate, or copied from a habit of theirs, never says that it came by itself and that they have not looked at it', async () => {
-  const page = await opens({ save: 'v20-asked-for-and-lent' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  const page = await opens({ save: 'v21-asked-for-and-tried' }, SIZES[0], server!.resolvedUrls!.local[0]!);
   const said = () => on(page, () => [...document.querySelectorAll('.editor .card.as-it-came .left-over')].map((x) => x.textContent!));
-  /** Whoever has looked at any of the cards sees which of the others are still as they came. */
-  const looks = () => on(page, () => { document.querySelector('.editor .card.do select')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); });
+  /** Whoever has said something else on one of the cards sees which of the others are still as they came. */
+  const changes = () => on(page, () => { const list = document.querySelector<HTMLSelectElement>('.editor .card.do select:last-of-type')!; list.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); list.value = [...list.options].find((x) => !x.selected && x.value !== '')!.value; list.dispatchEvent(new Event('change')); });
   await press(page, 'Habits');
   await pause(500);
   await press(page, 'They ask for');
-  await until(page, () => !!document.querySelector('[data-row="s1"] .wide'));
-  await on(page, () => document.querySelector<HTMLElement>('[data-row="s1"] .wide')!.click());
+  await until(page, () => !!document.querySelector('[data-row="s2"] .wide'));
+  await on(page, () => document.querySelector<HTMLElement>('[data-row="s2"] .wide')!.click());
   await until(page, () => !!document.querySelector('.editor .card.if'));
   // What the nights were before is read beside what they are now, and is not much smaller.
   expect(await on(page, () => { const [now, was] = ['span', 'small'].map((x) => parseFloat(getComputedStyle(document.querySelector(`.nights-asked td ${x}`)!).fontSize)); return was! / now!; })).toBeGreaterThan(0.85);
-  await looks();
+  await changes();
   expect([await said(), await on(page, () => document.querySelectorAll('.editor .as-it-came').length)]).toEqual([[], 0]);
   await on(page, () => document.querySelector<HTMLDialogElement>('dialog[open]')!.close());
   await press(page, 'Habits');
   await until(page, () => !!document.querySelector('.habit .card.if'));
   await on(page, () => [...document.querySelector('.habit .card.if')!.closest('.habit')!.querySelectorAll<HTMLElement>('button')].find((x) => x.textContent === 'Copy')!.click());
   await until(page, () => !!document.querySelector('.editor .card.if'));
-  await looks();
+  await changes();
   // What stays on it is paid for, so that it is on it is said.
   const all = await said();
   expect(all.length).toBeGreaterThan(0);
