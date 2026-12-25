@@ -103,7 +103,7 @@ export function toCome(life: Life, most = 2): (Soon & { p: string }) | undefined
 /** Seconds of company after which something is too far off to be spoken of aloud. Whoever looks it up is told all the same. */
 const FAR = 1800;
 /** What there is to do that takes no ennui and brings none, by the page. */
-export const freeOf = (life: Life): { p: string; key: string; say: string }[] => life.deal.flatMap((p) => { const free = life.pastimes[p] && wantsOf(p, life.pastimes[p].s).free; return free ? [{ ...free, p }] : []; });
+export const freeOf = (life: Life): { p: string; key: string; say: string; more: string }[] => life.deal.flatMap((p) => { const free = life.pastimes[p] && wantsOf(p, life.pastimes[p].s).free; return free ? [{ ...free, p }] : []; });
 /** Whether it is what somebody saves for: they have said so, or they have enough for it by now. */
 export const isGoal = (life: Life, p: string, key: string): boolean => wanted(life).some((x) => x.p === p && x.key === key && !x.small && (x.put || (x.n >= LARGE[0] && x.n <= life.ennui)));
 
@@ -159,7 +159,7 @@ export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Sess
   if (!said.ennui) return ennui < SOME ? undefined
     : { keys: ['ennui'], text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
   const soon = putByIn(game, life) > 0 ? undefined : toCome(life, 1);
-  const ahead = soon && !soon.sure && (soon.in ?? 0) <= FAR && !said[`soon ${soon.p} ${soon.say}`] ? { keys: [`soon ${soon.p} ${soon.say}`], text: `You have ${ennui} ennui. There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}. It comes ${soon.when}.` } : undefined;
+  const ahead = soon && !soon.sure && (soon.in ?? 0) <= FAR && !said[`soon ${soon.p} ${soon.say}`] ? { keys: [`soon ${soon.p} ${soon.say}`], text: `There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}. It comes ${soon.when}.` } : undefined;
   // With one page there is enough to find out yet, and what is large there is an hour away.
   if (ennui < SPARE) return life.deal.filter((p) => life.pastimes[p]).length > 1 && tooDear(life).length === 0 ? ahead : undefined;
   // What takes the most is something to want for the longest.
@@ -168,7 +168,7 @@ export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Sess
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
   if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
   const free = freeOf(life).find((x) => !said[`free ${x.p}.${x.key}`]);
-  if (!ahead && free) return { keys: [`free ${free.p}.${free.key}`], text: `There is something to do in the ${game.pastimes.get(free.p)!.name} that takes no ennui, and brings none: ${free.say}.` };
+  if (!ahead && free) return { keys: [`free ${free.p}.${free.key}`], text: `There is something to do in the ${game.pastimes.get(free.p)!.name} that takes no ennui: ${free.say}.` };
   return ahead;
 }
 
@@ -332,7 +332,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
   /** What there is to do for its own sake. */
   function free(): HTMLElement | false {
     const all = freeOf(session.life);
-    return all.length > 0 && h('div', { class: 'on-offer' }, h('h3', {}, 'What takes none, and brings none'), ...all.map(({ p, key, say }) => h('button', { class: 'wide', onclick: () => goTo(p, key) }, h('span', {}, `${name(p)}: ${say}`))));
+    return all.length > 0 && h('div', { class: 'on-offer' }, h('h3', {}, 'What takes none, and brings none'), ...all.map(({ p, key, say, more }) => h('button', { class: 'wide', onclick: () => goTo(p, key) }, h('span', {}, `${name(p)}: ${say}`), h('small', {}, more))));
   }
 
   /** What is missing for something can be had from a habit, and then a hand has its work again. */
