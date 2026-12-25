@@ -1,5 +1,5 @@
 import { lastNight, LONG } from '../core/evening.ts';
-import { countDeed, howFar, isMet, judgeNight, lookAt, newTally, type Came, type Tally } from '../core/tasks.ts';
+import { countDeed, howFar, isMet, judgeNight, lookAt, newTally, soThat, type Came, type Tally } from '../core/tasks.ts';
 import { cardsIn, fresh, refusal, written } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
 
@@ -16,7 +16,7 @@ export interface Asked {
   /** What the first nights that were tried for it came to, and how many of the large steps from there somebody has been told of. */
   began?: readonly (readonly Came[])[];
   step?: number;
-  /** For nights that are only tried: whether what each need asks of the evening was so as it ended. Some of them begin a few minutes later, and a hand would have seen to it that it still is. */
+  /** Whether what each need asks of the evening was so in the moment in which somebody left: a habit can have changed it before a night is looked at for the first time. Those that are only tried have it from the evening that they are tried on, since some of them begin a few minutes later. */
   dusk?: readonly boolean[];
   /** Hints that were followed and did harm, by what tells them apart: nobody is given one of those again. */
   vain?: readonly string[];
@@ -423,6 +423,8 @@ export const tasks: Room<Tasks> = {
     const mind = ctx.mind!;
     // What other nights have left on the door frame is there for no hand to wipe off, and whatever counts from none would never get to its number.
     if (s.now?.taken) s.marks = 0;
+    const needs = s.now ? needsOf(mind.pastimes, s.now) : [];
+    if (s.now && needs.some((x) => x.of === 'evening')) s.now.dusk = needs.map((x) => x.of === 'evening' && soThat(x, mind.life, mind.pastimes, mind.look));
     if (!s.now || !s.slate.lent || s.out) return;
     // Whoever waits calls once more after a habit has just been written, and all of them would call at once as somebody leaves. What is lent is there as if it had been for as long as the last of the others, as it was on the nights that were tried.
     const made = mind.life.habits.reduce((at, h) => Math.max(at, h.made), 0);
@@ -435,6 +437,7 @@ export const tasks: Room<Tasks> = {
   returns(s, ctx) {
     // Whoever had been lent for it is counted before they are gone.
     judge(s, ctx);
+    delete s.now?.dusk;
     if (!s.out) return;
     for (const id of s.out.lent) ctx.mind!.forget(id);
     for (const id of s.out.rest) ctx.mind!.rest(id, true);
