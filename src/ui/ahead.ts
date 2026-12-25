@@ -60,6 +60,8 @@ export interface Answer extends Than {
   /** What the number is made of. */
   by: number;
   of: Pick<Between, 'odds' | 'wish'>;
+  /** The sentence under a line that says how much there is of something as they have it, by what that is counted by: see `Left`. */
+  under?(over: string): string;
 }
 /** Lives the nights that say what comes of a habit as it is written among `habits`, beside what somebody has now, which is `had` or no such habit. */
 export function* weigh(game: Game, session: Session, habits: readonly Habit[], it: Habit, had: Habit | undefined): Generator<void, { worth: Worth; answer(v: Verdict): Answer }> {
@@ -76,7 +78,7 @@ export function* weigh(game: Game, session: Session, habits: readonly Habit[], i
     const [way, than] = [wayThan(b), sayThan(game, life, it, v, b, untried, !!had)];
     // Behind “more”, where a list has nothing at all, it is not said to anybody yet.
     if (b.unmet && than.say.includes(UNMET)) notesNews(session, b.unmet, it);
-    return { number: numberThan(game, b), way, bad: way < 0, by: b.wish ? b.wish.way * Math.abs(b.wish.by) : b.odds.by, of: b, ...than };
+    return { number: numberThan(game, b), way, bad: way < 0, by: b.wish ? b.wish.way * Math.abs(b.wish.by) : b.odds.by, of: b, ...than, under: (over) => sayThan(game, life, it, v, b, untried, !!had, over).say };
   } };
 }
 /** The same, said as soon as something is known, and again once it is known what is to be done. */

@@ -95,8 +95,25 @@ test('in a list a word that leaves the night the same says how much of the troub
   expect(new Set(left).size).toBeGreaterThan(1);
 });
 
+test('what stands over the list is not said again under a word, and every other number keeps how it is as they have it', () => {
+  const others = [];
+  for (const x of ['@oldest', '@from-wood', '@youngest', '@spare']) {
+    const { say, left, under } = whole(whom(LATE[0]!).ask(x));
+    const [short, was] = [under!(left!.of), /(\d+) a night as you have it/.exec(left!.over)![1]!];
+    expect(say).toMatch(new RegExp(`days without bread: .*(, and ${was}|, like this or) as you have it`, 'i'));
+    expect(short).toMatch(new RegExp(`days without bread: ${left!.n} a night( like this)?\\.`, 'i'));
+    expect(short).not.toMatch(new RegExp(`days without bread: [^.]*as you have it`, 'i'));
+    // All that is left out is that.
+    expect(short.replace(/ like this\./, '.')).toBe(say.replace(`, and ${was} as you have it`, '').replace(', like this or as you have it', '').replace(/(bread: \d+ a night) like this\./, '$1.'));
+    if (short.includes(' as you have it')) others.push(short);
+    // Where something else is counted there nothing is left out.
+    expect(under!('hamlet.other')).toBe(say);
+  }
+  expect(others.length).toBeGreaterThan(0);
+});
+
 test('what makes a night better or worse comes before and after those, by its number, and what never does anything is the last that leaves it the same', () => {
-  const one = (number: string, way: Trial['way'], by: number, n?: number): Trial => ({ number, way, by, say: '', ...(n !== undefined && { left: { n, over: '' } }) });
+  const one = (number: string, way: Trial['way'], by: number, n?: number): Trial => ({ number, way, by, say: '', ...(n !== undefined && { left: { of: '', n, over: '' } }) });
   const all = [one('−9', -1, -90), one('–', 0, 0), one('0', 0, 30, 300), one('+6', 1, 60), one('±', 0, 0, 90), one('0', 0, 40, 300), one('+7', 1, 70)];
   expect(all.toSorted(inTurn).map((x) => [x.number, x.left?.n ?? x.by])).toEqual([['+7', 70], ['+6', 60], ['±', 90], ['0', 300], ['0', 300], ['–', 0], ['−9', -90]]);
   expect(all.toSorted(inTurn)[3]!.by).toBe(40);

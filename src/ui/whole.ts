@@ -1,5 +1,5 @@
 import { quoted } from '../core/chronicle.ts';
-import { inTurn, SAME, type Trial, type Tries } from './bench.ts';
+import { inTurn, SAME, type Left, type Trial, type Tries } from './bench.ts';
 import { wholeRows } from './beyond.ts';
 import { h } from './dom.ts';
 import { inFrames, OPENED } from './frames.ts';
@@ -27,21 +27,32 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
   let chosen: string | undefined;
   const pick = (value: string) => { chosen = value; box.close(); };
   /** What it goes by is said where that may be why it is there. */
-  const word = ([value, say, , more]: Choice): HTMLElement => {
+  const word = ([value, say, , more]: Choice, isElsewhere = false): HTMLElement => {
     const el = h('button', { class: 'word', 'aria-current': value === now && 'true', onclick: () => pick(value) }, say, sought() !== '' && !!more && !saysAll(say, wordsIn(sought())) && h('small', {}, more));
-    return tries?.can(value) ? tryable(el, value, say) : el;
+    return tries?.can(value) ? tryable(el, value, say, isElsewhere) : el;
   };
   /** Whatever is being tried just now, by its word: it stands in more than one place, and is known in each. */
   const asked = new Map<string, Set<(x: Trial) => void>>();
-  function tryable(el: HTMLElement, value: string, called: string): HTMLElement {
+  /** What is counted over the list, and whatever has been said under it, which is said anew once there is something. */
+  let head: Left | undefined;
+  const told = new Set<() => void>();
+  /** Of a word whose sentence stands elsewhere there is only the number here, and all of it for whoever has the page read aloud. */
+  function tryable(el: HTMLElement, value: string, called: string, isElsewhere: boolean): HTMLElement {
     const said = h('small', { class: 'came', role: 'status' });
     const key = h('button', { class: 'try-it', 'aria-label': `Try “${called}”`, onclick: () => { if (!key.hasAttribute('aria-disabled')) ask(); } }, 'try');
-    const tell = ({ number, way, say, takes, left }: Trial) => {
+    const tell = ({ number, way, say, takes, left, under }: Trial) => {
       // “271 a night” is no number of points, and nobody takes it for one.
-      if (left) { key.replaceChildren(...(left.n === 0 ? ['none'] : [String(left.n), h('small', {}, 'a night')])); over.textContent = left.over; } else key.textContent = number;
+      key.replaceChildren(...(!left ? [number] : left.n === 0 ? ['none'] : [String(left.n), h('small', {}, 'a night')]));
       key.className = `try-it known${left ? ' left' : way > 0 ? ' good' : way < 0 ? ' harm' : ''}`;
       key.setAttribute('aria-disabled', 'true');
-      said.replaceChildren(quoted(say), takes ? h('b', {}, ` ${quoted(takes)}`) : '');
+      key.setAttribute('aria-label', [`“${called}”: ${left ? (left.n === 0 ? 'none' : `${left.n} a night`) : /\d/.test(number) ? number.replace('−', 'minus ').replace('+', 'plus ') : 'tried'}.`, ...(isElsewhere ? [say, takes ?? ''] : [])].join(' ').trim());
+      const says = () => said.replaceChildren(quoted((head && under?.(head.of)) ?? say), takes ? h('b', {}, ` ${quoted(takes)}`) : '');
+      if (!isElsewhere) told.add(says);
+      if (left && !head) {
+        head = left;
+        over.textContent = left.over;
+        for (const y of told) y();
+      } else if (!isElsewhere) says();
     };
     const waits = () => { key.textContent = '…'; key.setAttribute('aria-disabled', 'true'); key.classList.add('asked'); };
     const ask = () => {
@@ -55,22 +66,23 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     return h('div', { class: 'tried-word' }, el, key, said);
   }
   const isIn = (of: readonly Choice[]) => of.some(([v]) => v === now);
-  const fold = ({ label, of }: Shelf<Choice>, open: boolean): HTMLElement => {
+  const fold = ({ label, of }: Shelf<Choice>, open: boolean, isElsewhere: (value: string) => boolean = () => false): HTMLElement => {
     // One that is open from the beginning says so as well, and nobody has pressed it.
     let pressed = !open;
     const it: HTMLDetailsElement = h('details', { class: 'shelf', open, ontoggle: () => { if (it.open && pressed) (it.querySelector('[aria-current]') ?? it).scrollIntoView({ block: 'nearest' }); pressed = true; } },
-      h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1]))), ...of.map(word));
+      h('summary', {}, h('span', {}, label, isIn(of) && h('small', {}, of.find(([v]) => v === now)![1]))), ...of.map((x) => word(x, isElsewhere(x[0]))));
     return it;
   };
   const [shelves, said, over] = [h('div', { class: 'shelves' }), h('p', { class: 'note', role: 'status' }), h('p', { class: 'note counted-by' })];
   const field = h('input', { type: 'search', 'aria-label': `${called}: look for a word`, placeholder: 'Find one: a word, or a place', oninput: () => draw() });
   const sought = () => field.value.trim();
   const draw = () => {
+    told.clear();
     if (sought() !== '') {
       const found = seek(all, sought());
       const n = found.reduce((sum, x) => sum + x.of.length, 0);
       said.textContent = n === 0 ? 'Nothing here says that.' : `${n} of ${all.reduce((sum, x) => sum + x.of.length, 0)} words.`;
-      return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map(word)]));
+      return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map((x) => word(x))]));
     }
     said.textContent = '';
     // What this is about and its own place come first. What was met last stands in its place as well.
@@ -78,7 +90,9 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     const near = named[0]?.label === ABOUT ? 2 : 1;
     // What has been tried on these cards comes before all else in a long list, the best of it first, and stands in its own place as well.
     const tried = all.flatMap((x) => x.of).flatMap((x) => { const y = tries?.known(x[0]); return y && y.number !== SAME ? [[x, y] as const] : []; }).sort(([, a], [, b]) => inTurn(a, b)).map(([x]) => x);
-    shelves.replaceChildren(...(tried.length > 0 && all.reduce((n, x) => n + x.of.length, 0) > LONG ? [fold({ label: 'Tried on these cards', of: tried }, true)] : []), ...bare.flatMap((x) => x.of.map(word)), ...named.slice(0, near).map((x, i) => fold(x, i === 0)), ...(late.length > 0 && named.length > 1 ? [fold({ label: 'Met last', of: late }, false)] : []), ...named.slice(near).map((x) => fold(x, false)));
+    const onTop = new Set(tried.length > 0 && all.reduce((n, x) => n + x.of.length, 0) > LONG ? tried.map(([value]) => value) : []);
+    const isOnTop = (value: string) => onTop.has(value);
+    shelves.replaceChildren(...(onTop.size > 0 ? [fold({ label: 'Tried on these cards', of: tried }, true)] : []), ...bare.flatMap((x) => x.of.map((y) => word(y, isOnTop(y[0])))), ...named.slice(0, near).map((x, i) => fold(x, i === 0, isOnTop)), ...(late.length > 0 && named.length > 1 ? [fold({ label: 'Met last', of: late }, false, isOnTop)] : []), ...named.slice(near).map((x) => fold(x, false, isOnTop)));
   };
   const box = h('dialog', { class: 'finder', 'aria-label': called,
     onclick: (e: Event) => { if (e.target === box) box.close(); },

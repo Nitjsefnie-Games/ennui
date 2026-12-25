@@ -168,6 +168,10 @@ test('why nothing comes of a change, that nights do not agree on it, and what ha
   expect([true, false].map((others) => sayThan(game, life, x, v, then(others)).say)).toEqual([
     'Better than what you have, with fewer times that a draught put it out: 6 a night, and 19 as you have it (28 a while ago, on other nights).',
     'Better than what you have, with fewer times that a draught put it out: 6 a night, and 19 as you have it (28 before your last change).']);
+  // Under a line that says how many there are as they have it that is left out, but for what had been told to be another number.
+  const over = (b: Between) => sayThan(game, life, x, v, b, '', false, 'ember.blown').say;
+  expect(over(then(true))).toBe(sayThan(game, life, x, v, then(true)).say);
+  expect(over({ ...then(true), told: new Map() })).toBe('Better than what you have, with fewer times that a draught put it out: 6 a night.');
 });
 
 test('what is promised of an evening begins with what a habit was written for, and tells its price last', () => {

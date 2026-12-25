@@ -563,6 +563,31 @@ seen('over the cards for a night that is asked for a word that is tried says of 
   await page.close();
 }, 120_000);
 
+seen('a word that has been tried has its sentence on top of the list and only its number in its own place, where it is still read aloud', async () => {
+  const page = await opens({ save: VILLAGE, begun: () => sends('snow', 'wood') }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Habits', 'Go on with']) {
+    expect(await press(page, x)).toBe(true);
+    await pause(500);
+  }
+  await on(page, opensList);
+  await on(page, triesSome);
+  await until(page, () => !!document.querySelector('.finder .try-it.known'), 600);
+  // Until the list is opened again it stands nowhere else.
+  expect(await on(page, () => [...document.querySelectorAll('.finder .tried-word:has(.known) .came')].some((x) => x.textContent !== ''))).toBe(true);
+  await on(page, () => document.querySelector<HTMLDialogElement>('.finder')!.close());
+  await pause(300);
+  await on(page, opensList);
+  const places = await on(page, () => [...document.querySelectorAll('.finder .tried-word:has(.known)')].map((x) => ({ top: x.closest('details')?.querySelector('summary')!.textContent!.startsWith('Tried on these cards') ?? false, word: x.querySelector('.word')!.textContent, number: x.querySelector('.try-it')!.textContent, says: x.querySelector('.came')!.textContent, label: x.querySelector('.try-it')!.getAttribute('aria-label')! })));
+  const [first, ...others] = places;
+  expect([first!.top, first!.says === '']).toEqual([true, false]);
+  expect(others.length).toBeGreaterThan(0);
+  for (const x of others) {
+    expect(x).toMatchObject({ top: false, word: first!.word, number: first!.number, says: '' });
+    expect(x.label).toMatch(/^“.+”: .+\. \S.+\.$/);
+  }
+  await page.close();
+}, 120_000);
+
 seen('whoever closes the sheet over the second of two finds it on the page of habits', async () => {
   const page = await opens({ save: VILLAGE, beside: { ...PAIR, drafts: PAIR.drafts.slice(0, 1) } }, SIZES[0], server!.resolvedUrls!.local[0]!);
   for (const x of ['Habits', 'Tried together', 'Write another beside it']) {

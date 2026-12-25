@@ -137,6 +137,9 @@ export function sayFirst(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | 
   if (!isCounted(x) || x.differs || isOfDays(life, x) || !isApart(x)) return sayPurpose(game, life, x, than);
   return `${nameSubject(game, life, x)}: ${listOf(x, [[x.now, than[0]], [x.was, than[1]]])}. That may be chance.`;
 }
+/** The same under a line that says how often it is so as they have it: only how often it is so like this, and whether that may be chance. */
+export const sayUnder = (game: Pick<Game, 'pastimes'>, life: Life, x: Purpose): string =>
+  `${nameSubject(game, life, x)}: ${x.now === 0 ? (isApart(x) ? 'none' : 'hardly any') : `${x.now}${each(x)}`} like this.${isApart(x) && !x.differs ? ' That may be chance.' : ''}`;
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];
