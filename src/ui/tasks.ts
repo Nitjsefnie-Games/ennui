@@ -516,7 +516,7 @@ export class Nights {
     const s = tasksOf(this.#to.session.life);
     const lent = this.#lentLast(() => {}).length - 1;
     const way = (say: string, go: () => void) => h('button', { onclick: go }, say);
-    return [...(lent > 0 ? [way(`Lent to you: ${lent}`, () => this.#showLoan())] : []),
+    return [...(lent > 0 ? [way(`Lent for one night: ${lent}`, () => this.#showLoan())] : []),
       ...(s?.shut ? [way('What they would ask for', () => { this.#to.deed('open'); this.show(); })] : !this.#task && s?.dropped?.length ? [way('What they asked for before', () => this.show())] : [])];
   }
   /** On how many nights it would be so, for whoever is about to go to bed. */
@@ -798,7 +798,10 @@ export class Nights {
     const loan = tasksOf(life)?.loan ?? [];
     if (loan.length === 0) return [];
     const all = among(life, withSlate(life.habits, { drafts: loan, struck: [] }, life.now));
-    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => onSlate(`“${nameIn(game, all, { ...x, id: SLATE + i })}”`, `${cardsIn(x)} cards`, loan.length === 1, cards(game, life, x),
+    const last = tasksOf(life)!.last?.task;
+    const spec = last && specOf(game.pastimes, last);
+    const what = spec ? `, for “${spec.called(last.d)}”` : '';
+    return [h('p', { class: 'note' }, `You had ${loan.length === 1 ? 'this' : 'these'} for one night${what}. ${loan.length === 1 ? 'It is' : 'They are'} gone, but for what you keep.`), ...loan.map((x, i) => onSlate(`“${nameIn(game, all, { ...x, id: SLATE + i })}”`, `${cardsIn(x)} cards`, loan.length === 1, cards(game, life, x),
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 

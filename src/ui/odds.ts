@@ -244,7 +244,7 @@ export function moveOn(game: Game, session: Session): boolean {
   const [p, key] = moved[0].split('.') as [string, string];
   const { name, fares } = game.pastimes.get(p)!;
   // A village goes on while that is read, so whoever reads it is told how many there are by then.
-  const say = (x: Life): string => { const n = headsAt(game, x, [p])[moved[0]]!; return n === moved[1] ? '' : `${name}, ${fares!.counted![key]!.many}: ${n} now. It was ${moved[1]} when the page had last looked, ${sayTime(x.now - old.now)} ago. `; };
+  const say = (x: Life): string => { const n = headsAt(game, x, [p])[moved[0]]!; return n === moved[1] ? '' : `${name}, ${fares!.counted![key]!.many}: ${n} now, and not ${moved[1]}.`; };
   if (lived.has(old)) turned.set(session, { at: life.now, say });
   over(session, old);
   eves.delete(session);
@@ -254,7 +254,7 @@ export function moveOn(game: Game, session: Session): boolean {
 /** That it has only just become another evening, for whoever has the numbers of the one before in mind. */
 export function sayTurned(session: Session): string {
   const [of, { life }] = [turned.get(session), session];
-  return of && life.now - of.at < MINDED ? `${of.say(life) || 'It is another evening by now. '}Other nights are asked than a while ago.` : '';
+  return of && life.now - of.at < MINDED ? `${of.say(life) || 'Things have moved on.'} So the page works out its numbers anew.` : '';
 }
 
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */

@@ -292,7 +292,7 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”. Without it: more light.');
   expect(change(-1, { ifs: [...x.ifs, { p: 'ember', key: 'wick', op: 'atLeast', v: 500 }] })).toBe('−5 Add “if the wick is at least 5 tenths”. Without it: more light.');
   // While it is being tried nobody is told anything else.
-  expect(say({ odds: odds(-52), word: undefined })).toBe('The page tries what is to be done about it.');
+  expect(say({ odds: odds(-52), word: undefined })).toBe('It seems to do harm.');
 });
 
 test('only one that never did anything is said never to, and whoever has done something since the last evening can stay', () => {

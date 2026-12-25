@@ -278,4 +278,4 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   return { el, lead: below, live: (...all) => live(all), isVain: () => vain };
 }
 /** What the numbers are of. It is said once, at the foot of the page of habits. */
-export const SCALE = 'A number is how much better most nights like this one go with a habit than without it. A hundred is a place at its best all night.';
+export const SCALE = 'Nights better by a hundred: that would be one place at its best all night.';
