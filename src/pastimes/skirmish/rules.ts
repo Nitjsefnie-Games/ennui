@@ -11,7 +11,7 @@ import { causeOf } from './cause.ts';
 import { folkIn, isKeep, isSeen, has, KEEP_NAME, keepOf, keptOn, makeRoom, pairKey, strength, twoIn } from './keeps.ts';
 import { askable, paired, pairDue } from './pair.ts';
 import { studied, studyDue } from './study.ts';
-import { tales } from './tales.ts';
+import { MEND, tales } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { ASKED, tell, told } from './tongue.ts';
 import { content, granted, reconsider, wishDeeds, type Kept as Keeping, type Wishes } from './wishes.ts';
@@ -927,7 +927,7 @@ function ends(s: Skirmish, ctx: Ctx) {
   clan.last = 'in';
   if (seats[result.by] !== undefined) s.sat = whose(result.by);
   // A card that names one night is good for one visit. The first time that shows, there is a way out of it to be told.
-  if (night && clan.beaten.includes(night.id) && Number.parseInt(clan.card.slice(1), 10) === night.id && ctx.first('rule', 'named')) ctx.tell('named', 13, { night: night.name, banner: BANNER_SAY[clan.banner], other: MEND }, 'edge');
+  if (night && clan.beaten.includes(night.id) && Number.parseInt(clan.card.slice(1), 10) === night.id && ctx.first('rule', 'named')) ctx.tell('named', 13, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
   else if (night && clan.beaten.includes(night.id)) tell(s, ctx, 'seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
   const thing = THINGS.find((t) => !(t in s.taken) && s.step >= NOT_YET[t] && (t !== 'goat' || past.people.some((p) => p.trait === 'goat')));
   if (thing) {
@@ -1187,8 +1187,6 @@ function foundOut(s: Skirmish): TaleData {
   if (card === '@last') return lately.length > 1 ? {} : { card: say, whoever: 'stands as they did the last time', other: MEND };
   return { card: say, whoever: 'stands in a new way', other: WHICH['@last']!.say };
 }
-/** What mends most line-ups: one word more to somebody undoes what the others were told, while whoever had nothing to do is missed by nobody. */
-const MEND = 'put whoever had least to do where they got through';
 
 const again = (s: Skirmish) => {
   const p = lastOf(s);
