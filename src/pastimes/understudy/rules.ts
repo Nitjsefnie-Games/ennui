@@ -1130,7 +1130,8 @@ export const understudy: Pastime<Understudy> = {
         if (s.hole) {
           over(s, ctx, { id: s.hole.id, key: s.hole.key, end: 'left', page: -1, dark: 0, long: 0, why: [] });
           ctx.tell('left', 10);
-          return true;
+          // It is only watched, and a hand has thought of nothing.
+          return ctx.habit !== 0;
         }
         if (isWhose(s)) return answered(s, ctx, -1);
         const [a] = s.open;

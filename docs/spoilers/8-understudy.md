@@ -84,6 +84,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - *How often have you said no by now?* (`noes`): every other time, or every fifth.
   - *When did you last do anything?* (`since`): once in five minutes at most, or once an hour.
   - *And the one before you, what has that one done?* (`next`): only where the one before it, that waits for the same, has done nothing.
+  - A habit at the candle with one of them on it no longer hangs on either wall here, since nobody could read that off a strip.
   - They are about the habit that asks, which no other card is: before, that took a button and two habits, or the one door frame that all of them share. A habit that thinks of something over there brings none home.
   - *Having been right* has three ennui in it each time as well, by hand, whatever it was that was thought of.
 - **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
