@@ -220,7 +220,7 @@ test('the night that is tried is the one that comes with what is lent, also wher
   const known: Life = { ...life, firsts: { ...life.firsts, 'deed:mind.leave': 0 } };
   const stale: HabitDraft = { name: 'leave it', when: { p: 'ember', key: 'draught' }, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 2 }], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] };
   const noted = deed(known, 'note', { draft: JSON.stringify(stale) });
-  const tries = tryNight(game, game.step(known, { do: 'leave' }), withSlate(known.habits, tasksOf(noted)!.slate, known.now), NIGHT);
+  const tries = tryNight(game, { life: game.step(known, { do: 'leave' }) }, withSlate(known.habits, tasksOf(noted)!.slate, known.now), NIGHT);
   let next = tries.next();
   while (!next.done) next = tries.next();
   const { came } = tasksOf(sleep(deed(noted, 'lend')))!.last!;
@@ -237,7 +237,7 @@ test('what is lent is there as if it always had been, so that nobody calls once 
   for (const i of [1, 2]) {
     const place = life.pastimes[TASKS]!;
     const bare: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, slate: { drafts: [], struck: [] }, tally: null, was: null } } } };
-    const tries = tryNight(game, withChances(bare, i), withSlate(life.habits, slate, life.now), NIGHT);
+    const tries = tryNight(game, { life: withChances(bare, i) }, withSlate(life.habits, slate, life.now), NIGHT);
     let next = tries.next();
     while (!next.done) next = tries.next();
     expect(tasksOf(sleep(withChances(life, i)))!.last!.came).toEqual(next.value.came);
@@ -486,7 +486,7 @@ function wayOf(life: Life, p: string, key: string, habits: readonly HabitDraft[]
   const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: asked, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
   const spec = specOf(game.pastimes, asked)!;
   const all = [1, 2].map((i) => {
-    const tries = tryNight(game, withChances(eve, i), eve.habits, NIGHT);
+    const tries = tryNight(game, { life: withChances(eve, i) }, eve.habits, NIGHT);
     let next = tries.next();
     while (!next.done) next = tries.next();
     return next.value;

@@ -9,7 +9,7 @@ import { Reasons, type Remembered } from './why.ts';
 
 /** Seconds after which a page can breathe while one of them begins later. */
 const BREATH = 15;
-const begun = new WeakMap<Life, Map<number, Life>>();
+const begun = new WeakMap<Life, Map<string, Life>>();
 /** The page that somebody was on as an evening ended: a place goes faster while it is looked at. */
 const pageOf = new WeakMap<Life, string>();
 /** The life as it is once somebody has left it from this page. */
@@ -27,19 +27,18 @@ export const sameEve = (eve: Life, as: Life): Life => leftFrom(as, pageOf.get(ev
  * The evening as the `i`th of the other nights begins with it: with other chances, and each of them a little later than the one before, with somebody on the same page until then who does nothing, or on none where that is not known. Nobody knows at which second they
  * will leave, and what is about to happen at that second weighs in the whole night. It is the same for whoever is tried on it.
  */
-export function* eveOf(game: Game, life: Life, i: number): Generator<void, Life> {
+export function* eveOf(game: Game, life: Life, i: number, later: Tick = LATER * (i - 1)): Generator<void, Life> {
   const all = begun.get(life) ?? begun.set(life, new Map()).get(life)!;
-  const known = all.get(i);
+  const known = all.get(`${i} ${later}`);
   if (known) return known;
   let eve = withChances(life, i);
-  const later = LATER * (i - 1);
   if (later > 0) {
     const stops = Array.from({ length: Math.ceil(later / BREATH) }, (_, k) => life.now + Math.min(later, BREATH * (k + 1)));
     for (const now of game.along(eve, stops, undefined, [{ input: { do: 'pass', to: life.now + later, here: true, at: pageOf.get(life) ?? '' }, after: 0 }])) { eve = now as Life; yield; }
     // What was told until then is no part of the night.
     eve = game.step(eve, { do: 'leave' });
   }
-  all.set(i, eve);
+  all.set(`${i} ${later}`, eve);
   return eve;
 }
 
@@ -82,18 +81,23 @@ export interface Asked<K extends keyof Answers = keyof Answers> {
   what: K;
   life: Life;
   i?: number;
+  /** How many seconds after the evening that one begins, where it is not as many as its number says. */
+  later?: Tick;
   habits: readonly Habit[];
   seconds: Tick;
   /** The habits whose reasons are asked for, where it is not about all of them. What places lacked is told only with those of all. */
   of?: ReadonlySet<number> | undefined;
 }
+/** How a night begins that somebody asks about, whatever is asked about it. */
+export type Begins = Pick<Asked, 'life' | 'i' | 'later'>;
+export function* eveFrom(game: Game, { life, i, later }: Begins): Generator<void, Life> { return i === undefined ? life : yield* eveOf(game, life, i, later); }
 /** The page on which its evening ended, which goes with a life that is sent elsewhere. */
 export const pageBefore = (life: Life): string => pageOf.get(life) ?? '';
 
 /** Lives it, a little at a time. */
 export const live = <K extends keyof Answers>(game: Game, asked: Asked<K>): Generator<void, Answers[K]> => goThrough(game, asked) as Generator<void, Answers[K]>;
-function* goThrough(game: Game, { what, life, i, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
-  const from = i === undefined ? life : yield* eveOf(game, life, i);
+function* goThrough(game: Game, { what, life, i, later, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
+  const from = yield* eveFrom(game, { life, i, later });
   if (what === 'tried') return yield* tryOne(game, from, habits, seconds);
   if (what === 'after') return yield* eveAfter(game, { ...from, habits: setBack(from, habits), nextHabit: habits.reduce((n, h) => Math.max(n, h.id + 1), from.nextHabit) }, pageBefore(life), seconds);
   const to = from.now + seconds;

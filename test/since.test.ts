@@ -11,6 +11,7 @@ import { rooms } from '../src/rooms.ts';
 import { loanOf, TASKS, tasksOf, withSlate, type Slate } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
 import { leaving } from '../src/ui/odds.ts';
+import type { Begins } from '../src/ui/sleeper.ts';
 import type { Session } from '../src/ui/session.ts';
 import { sayOtherwise, whatMoved } from '../src/ui/since.ts';
 import { sayOnOthers } from '../src/ui/again.ts';
@@ -35,7 +36,7 @@ const NOTHING: Slate = { drafts: [], struck: [] };
 const asked = (life: Life): Life => ({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { p: 'ember', key: 'box', d: { n: 12 }, at: life.now, nights: 0 }, tally: null, was: null } } } });
 const evening = (habits: readonly Habit[]): Life => game.step({ ...base, habits: [...habits] }, { do: 'pass', to: base.now + 60, here: true, at: 'ember' });
 
-const four = (life: Life): Life[] => [1, 2, 3, 4].map((i) => withChances(asked(leaving(game, life, 'ember')), i));
+const four = (life: Life): Begins[] => [1, 2, 3, 4].map((i) => ({ life: withChances(asked(leaving(game, life, 'ember')), i) }));
 test('a night that was solved stays so for as long as no habit has changed, and whichever has undone it is named', () => {
   const life = evening(as(careful));
   const ask = (now: Life) => whole(whoUndid(game, now, { eves: four(life), own: life.habits }, NOTHING, NIGHT));
@@ -144,7 +145,7 @@ test('that a solved night is not one any more is news once, and none any more to
   const page = { ...pageOf(life), night: () => undefined } as unknown as Session;
   // Everything is on the slate already: one of theirs is struck out, and stands on it instead.
   page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { ...tasksOf(life)!.now!, taken: true }, slate: { drafts: [careful[3]!], struck: [903], lent: true } } } } };
-  const nights = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const nights = new Nights({ game, session: page, deed: () => true } as unknown as ConstructorParameters<typeof Nights>[0]);
   const look = () => { nights.watch(() => true); while (frames.length > 0) frames.shift()!(); };
   look();
   expect(nights.news).toBe('');
@@ -193,7 +194,7 @@ test('a night that was judged in the words of an older version is not told in th
   const last = { task: { p: 'hamlet', key: 'stool', d: { n: 900 }, at: 0, nights: 1 }, came: [{ n: 950, ok: true }], ok: true, to: 77 };
   const page = { ...pageOf(life), night: () => undefined } as unknown as Session;
   page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, last } } } };
-  const nights = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const nights = new Nights({ game, session: page, deed: () => true } as unknown as ConstructorParameters<typeof Nights>[0]);
   expect(nights.morning(77, () => {})).toBe(false);
 });
 
