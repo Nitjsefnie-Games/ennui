@@ -136,6 +136,15 @@ export interface Touch {
   say: string;
   /** It leaves that with less. This names what was taken, in whatever way lets a `Lack` tell later whether it is missing still. */
   less?: string;
+  /** It breaks something off there that nobody else could go on with: whoever writes a habit is told so before it is theirs. Left out where it breaks off nothing. */
+  breaks?: Break;
+}
+/** What is broken off by something that a habit does. */
+export interface Break {
+  /** With the names of those who are there at that moment. Completes “It would …”: “take Greta from the School, who is the last to know how to make candles”. */
+  say: string;
+  /** What it is, whoever it happens to, as a night can be counted by it: “the last who knows something away from where somebody could learn it”. Completes “It takes …”. */
+  ever: string;
 }
 
 /** Somebody or something in a pastime that waits for an answer of a hand. */

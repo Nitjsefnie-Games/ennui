@@ -7,7 +7,7 @@ import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, in
 import { earDeeds, earSignals, earTales, gathers, type Ears } from './ears.ts';
 import { pleaDeeds, pleads, pleaTales, priceOf, standing as atDoors, type Pleas } from './pleas.ts';
 import { coatDay, coatDeeds, coatTales, costs as wearing, hangs, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
-import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
+import { breaking, breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
 import { beside as match, betweenDeeds, betweenTales, courts, meets, single, would, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
@@ -3609,7 +3609,8 @@ export const hamlet: Pastime<Hamlet> = {
         const stone = stoneIn(args.to ?? '');
         if (p && stone && from === to) return [{ what: to, say: `had ${name} read ${CRAFT_SAY[stone]} there` }, { what: `p${p.id}`, say: `had them read ${CRAFT_SAY[stone]}` }];
         if (to === '' || (p && rooted(p))) return [];
-        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} from ${PLACE_SAY[from as Place]} to ${PLACE_SAY[to as Place]}`, ...(p && able(s, p) && { less: `p${p.id}` }) }] : []),
+        const broken = p && breaking(s, p, to as Place);
+        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} from ${PLACE_SAY[from as Place]} to ${PLACE_SAY[to as Place]}`, ...(p && able(s, p) && { less: `p${p.id}` }), ...(broken && { breaks: broken }) }] : []),
           ...(p ? [{ what: `p${p.id}`, say: `put them at ${PLACE_SAY[to as Place]}` }] : [])];
       },
       act(s, args, ctx) {

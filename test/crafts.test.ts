@@ -165,3 +165,23 @@ test('a village from before that goes on as it was', () => {
   for (let i = 0; i < 30; i++) now = day(now);
   expect(village(now).day).toBe(was.day + 30);
 });
+
+test('to put somebody elsewhere breaks off what nobody else could teach, and nothing else', () => {
+  const life = town(['school', 'school', 'field', 'field', 'wood', 'school'], 8);
+  const [last, pupil, one, other, far] = village(life).people as [Person, Person, Person, Person, Person];
+  last.knows |= GRAVES;
+  // Two know this one, so either can go.
+  for (const p of [one, other]) p.knows |= FEASTS;
+  const broken = (p: Person, to: Place) => hamlet.deeds.put!.touches!(village(life), { who: `p${p.id}`, to }, game.look(life, 'hamlet')).flatMap((x) => x.breaks ?? []);
+  // Nobody has begun with it, and it is the School that they are taken from.
+  expect(broken(last, 'field').map((x) => x.say)).toEqual(['take N0 from the School, who is the last to know who is buried where']);
+  expect([one, other, far, pupil].flatMap((p) => broken(p, 'hill'))).toEqual([]);
+  pupil.lesson = 3;
+  expect(broken(last, 'field')[0]!.say).toMatch(/and is teaching it to N1$/);
+  // Elsewhere it is only so with somebody beside them, and at the School whoever is to learn it can come after.
+  [last.at, pupil.at] = ['hill', 'hill'];
+  expect(broken(last, 'field')).toHaveLength(1);
+  expect(broken(last, 'school')).toEqual([]);
+  pupil.lesson = 0;
+  expect(broken(last, 'field')).toEqual([]);
+});

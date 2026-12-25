@@ -1,5 +1,5 @@
-import type { Habit } from '../../core/types.ts';
-import { BIT, crafts, FINDINGS, isTold, learning, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
+import type { Break, Habit } from '../../core/types.ts';
+import { BIT, CRAFT_SAY, crafts, FINDINGS, isTold, learning, midway, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
 import { inDays } from './since.ts';
 
 /** What each day beside somebody who knows something comes to, of the `TEACH` that it takes: at the School, where it is taught best or on the bench, and anywhere else. */
@@ -72,6 +72,14 @@ export function breaksOff(s: Hamlet, p: Person, to: Place, how: 'put' | 'went' |
   const why = { how, whom: p.name, to, by, made };
   if (p.lesson > 0) takes(s, p, why);
   for (const x of pupils(s, p)) takes(s, x, why);
+}
+/** What is broken off if somebody is put elsewhere now: the only one who knows something goes from whoever is learning it from them, or from the School, where anybody would. Nothing where they go to the School themselves: anybody can learn it there. */
+export function breaking(s: Hamlet, p: Person, to: Place): Break | undefined {
+  if (p.knows === 0 || p.at === '' || p.at === to || to === 'school') return undefined;
+  const isLast = (craft: Craft) => (p.knows & BIT[craft]) !== 0 && onlyOne(s, BIT[craft]) === p;
+  const pupil = pupils(s, p).find((x) => isLast(learning(s, x)!.what));
+  const craft = pupil ? learning(s, pupil)!.what : p.at === 'school' ? FINDINGS.find((f) => isLast(f.craft))?.craft : undefined;
+  return craft && { say: `take ${midway(p)} from ${PLACE_SAY[p.at]}, who is the last to know ${CRAFT_SAY[craft]}${pupil ? ` and is teaching it to ${midway(pupil)}` : ''}`, ever: 'the last who knows something away from where somebody could learn it' };
 }
 /** Somebody is just about to die: whoever was learning from them, or they themselves, or with only one other who knows the same. */
 export function brokenBy(s: Hamlet, p: Person): void {
