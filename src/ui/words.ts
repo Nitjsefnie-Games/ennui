@@ -118,3 +118,5 @@ export function ended(text: string, fits: (text: string) => boolean): string {
 }
 /** A sentence that says that a habit has done something, with its `name` in the place of that. */
 export const withName = (text: string, name: string): string => text.replace(/\b(a habit of yours|one of your habits|a habit)(?= has\b)/i, () => name);
+/** The name of a page within a sentence: “the Hamlet”, and “the hand” of one that is called “The hand”. */
+export const thePlace = (name: string): string => `the ${name.replace(/^The /, '')}`;

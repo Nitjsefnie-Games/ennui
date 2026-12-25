@@ -84,3 +84,21 @@ seen('the morning says its last sentence once every habit has been judged, and n
   expect(judged.worth).toHaveLength(life.habits.filter((x) => x.on).length);
   await page.close();
 });
+seen('where something is lacking the morning has one thing to do about it from the first moment, and what is found later does not take its place', async () => {
+  const save = readFileSync(new URL('./saves/v14-pastime-2.json', import.meta.url), 'utf8');
+  const [url, page] = [server!.resolvedUrls!.local[0]!, await chrome!.page([390, 664])];
+  await page.ask('Page.navigate', { url: `${url}icon.svg` });
+  await until(page, () => location.pathname.endsWith('.svg') && document.readyState === 'complete');
+  await on(page, (save) => localStorage.setItem('ennui', save), save);
+  // Eight hours after somebody has left.
+  await page.ask('Page.addScriptToEvaluateOnNewDocument', { source: `{ const [now, by] = [Date.now.bind(Date), ${(JSON.parse(save) as { wall: number }).wall + 8 * 3_600_000} - Date.now()]; Date.now = () => now() + by; }` });
+  await page.ask('Page.navigate', { url });
+  await until(page, () => !!document.querySelector('dialog[open] .wants-you'));
+  const wants = () => on(page, () => [...document.querySelectorAll('dialog[open] .wants-you')].map((x) => [...x.querySelectorAll('.eases button span')].map((y) => y.textContent)));
+  const [first] = await wants();
+  expect([first!.length, await on(page, () => document.querySelectorAll('dialog[open] .lead > p:first-child').length)]).toEqual([1, 1]);
+  await pause(4000);
+  expect(await wants()).toEqual([first]);
+  expect(await on(page, () => [...document.querySelectorAll('dialog[open] .part > summary')].map((x) => x.textContent))).toContain('What would help most');
+  await page.close();
+});
