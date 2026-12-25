@@ -303,15 +303,23 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (!athome(life, habit)) return [away(habit)];
     // What its name says already is not said again. Of several things that it does all are told, in their order.
     const [name, first] = [nameIn(game, life, habit).toLowerCase(), habit.ifs.length + 1];
-    const news = (at: number) => { const say = sayCard(game, life, habit, at).replace(/^When /, 'when '); return (at >= first && habit.dos.length > 1) || !name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? (at >= first && habit.dos.length === 1 && say.toLowerCase().startsWith(`${name} `) ? say.slice(name.length + 1) : say) : ''; };
+    // A name that nobody chose says all of a deed on which every choice is made already, and of any other how it begins.
+    const [only] = habit.dos.length === 1 ? habit.dos : [];
+    const isNamed = !!only && !!game.pastimes.get(only.p)?.deeds[only.key]?.called && Object.values(only.args).every((v) => !v.startsWith('@')) && titleOf(game.pastimes, habit) === nameOf(game.pastimes, habit);
+    const begins = `${name.replace(/, (?:when|if) .*$/, '')} `;
+    const news = (at: number) => {
+      const say = sayCard(game, life, habit, at).replace(/^When /, 'when ');
+      if (at < first || !only) return at >= first || !name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? say : '';
+      return isNamed || name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? '' : say.toLowerCase().startsWith(begins) ? say.slice(begins.length) : say;
+    };
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => news(at)).filter(Boolean);
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
-    const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. A card is ${FRAY[worn]}` : '');
+    const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? (many ? '' : '. Resting') : habit.nature ? '. Second nature' : worn > 0 ? `. A card is ${FRAY[worn]}` : '');
     if (!many) return [(capital(said.join(', ')) + more).replace(/^\. /, '')];
     // Where all of them wait for the same thing that is said once, above them.
     const [when, rest] = [capital(news(0)), said.filter((x) => !x.startsWith('when '))];
     const tail = (rest.join(', ') + more).replace(/^\. /, '');
-    return [when && h('span', { class: 'waits' }, `${when}${rest.length > 0 ? ', ' : more ? '. ' : '.'}`), tail && `${when || rest.length === 0 ? tail : capital(tail)}.`];
+    return [when && h('span', { class: 'waits' }, `${when}${rest.length > 0 ? ', ' : more ? '. ' : '.'}`), tail && `${when || rest.length === 0 ? tail : capital(tail)}.`, habit.on ? '' : h('span', { class: 'rests' }, ' Resting.')];
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map(placeOf)])]
     .map((p) => ({ p, all: life.habits.filter((x) => placeOf(x) === p) })).filter((x) => x.all.length > 0);

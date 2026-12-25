@@ -144,10 +144,10 @@ function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generat
 /** What stands beside the name of a heap, in a few words. */
 export const sayRestsShort = ({ alone, all, over }: Rests): string => (all.length > 0 ? `${over ? '' : 'perhaps '}${all.length} could rest` : !over ? `${alone.length} make no difference one by one` : '');
 /** The same for whoever has opened it. */
-export function sayRests({ alone, all, by, over }: Rests): string {
-  if (all.length === 0) return over ? '' : `${alone.length} of them make no difference one by one. The page tries nights without all of them at once.`;
-  const them = all.length === 1 ? 'one of them' : `${all.length} of them, all at once,`;
-  return over ? `Without ${them} nights are ${by >= WORSE ? `better, by ${points(by)}` : 'no worse'}.` : `A few nights are no worse without ${them.replace(/,$/, '')}. The page asks others.`;
+export function sayRests({ all, by, over }: Rests): string {
+  if (all.length === 0) return over ? '' : 'The page tries nights without all of them at once.';
+  const them = all.length === 1 ? 'it' : 'them';
+  return over ? `Without ${them} nights are ${by >= WORSE ? `better, by ${points(by)}` : 'no worse'}.` : `A few nights are no worse without ${them}. The page asks others.`;
 }
 
 /** What is done with the habits of a heap: `rows` is where some of them stand, and the others hear of a press. */
@@ -177,7 +177,7 @@ export function heapDoor(session: Session, hands: Hands): HeapDoor {
   /** Those that somebody has laid to rest together, and all of them from here. */
   const lot = () => session.asleep().find((all) => all.length > 1 && all.every((x) => heap.all.some((y) => y.id === x.id)));
   const rest = h('button', { class: 'main', onclick: () => hands.rests(rests.all) });
-  const some = h('button', { onclick: () => hands.several(rests.all) }, 'Leave out some of them');
+  const some = h('button', { onclick: () => hands.several(rests.all) }, 'Only some of them');
   const wake = h('button', { onclick: () => { const all = lot(); if (all) hands.wakes(all); } });
   const row = h('div', { class: 'row' }, rest, some, wake);
   const el = h('details', { class: 'by-place heap' }, h('summary', {}, h('span', {}, name, ' ', n, does)), says, row, spare, stay, resting);
@@ -190,7 +190,7 @@ export function heapDoor(session: Session, hands: Hands): HeapDoor {
       name.textContent = heap.say;
       n.textContent = String(heap.all.length);
       stay.replaceChildren(...hands.rows(awake.filter((x) => !isIn(laid, x))));
-      spare.replaceChildren(...(laid.length > 0 ? [h('p', {}, laid.length === 1 ? 'This one:' : `These ${laid.length}:`)] : []), ...hands.rows(awake.filter((x) => isIn(laid, x))));
+      spare.replaceChildren(...hands.rows(awake.filter((x) => isIn(laid, x))));
       count.textContent = `${asleep.length} that ${asleep.length === 1 ? 'rests' : 'rest'}`;
       resting.hidden = asleep.length === 0;
       rested.replaceChildren(...hands.rows(asleep));
@@ -207,7 +207,7 @@ export function heapDoor(session: Session, hands: Hands): HeapDoor {
       reword(says, sayRests(rests));
       says.hidden = says.textContent === '';
       rest.hidden = some.hidden = rests.all.length === 0;
-      rest.textContent = rests.all.length === 1 ? 'Let it rest' : `Let those ${rests.all.length} rest`;
+      rest.textContent = rests.all.length === 1 ? 'Let it rest' : `Let these ${rests.all.length} rest`;
       row.hidden = rest.hidden && wake.hidden;
       return rests.all.length !== laid.length || rests.all.some((x) => !isIn(laid, x));
     } };
