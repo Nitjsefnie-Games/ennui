@@ -9,7 +9,7 @@ import { sayThatNight } from './blame.ts';
 import { brief } from './brief.ts';
 import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
-import { asks, leadFrom, type Lead } from './nobody.ts';
+import { asks, commonTo, leadFrom, type Lead } from './nobody.ts';
 import { asTold, hasSlept, justNow, knownOdds, liveUndone, moveOn, nightAhead, nightsSoFar, othersLike, purposeSoFar, sayHeldUp, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
 import { helps, isApart, isCounted, isOfDays, listOf, nameSubject, subjectsOf, timesOf, AS_IT_IS, WITH, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -20,6 +20,7 @@ import { doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, NOTHING, 
 import { heldAgainst, numberThan, sayThan, wayThan, type Between, type Than } from './than.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTry } from './tries.ts';
+import { notesTry, triesAt } from './common.ts';
 import { sayMuch, type Wished } from './wish.ts';
 import { capital, nameIn, sayWord } from './words.ts';
 import { bookOf } from './worth.ts';
@@ -182,13 +183,28 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     lead.dataset.say = x.say;
     lead.replaceChildren(h('p', {}, x.say), x.write && go ? h('button', { onclick: () => go(x.write!) }, 'Write about that') : '');
   };
+  /** After several against one thing: what those have in common, for whoever asks. It stands over the cards, since nobody looks below them for a reason. */
+  const common = h('div', { class: 'warmth in-common', role: 'status' });
+  const offersCommon = (it: Pick<Habit, 'when' | 'dos'>, alive: () => boolean) => {
+    // Whoever is reading it goes on reading, also once it is another evening.
+    if (common.classList.contains('told')) return;
+    const tries = triesAt(game, session, it);
+    common.replaceChildren(...(!tries ? [] : [ h('button', { class: 'who-did', onclick: () => {
+      common.textContent = 'The page tries the same elsewhere.';
+      inFrames((function* (): Generator<void, void> {
+        const { say, at } = yield* commonTo(game, session, tries);
+        common.replaceChildren(h('span', {}, quoted(say)), ...(at && look ? [' ', h('button', { class: 'who-did', onclick: () => look(at.p, at.what) }, 'Go there')] : []));
+        common.classList.add('told');
+      })(), alive);
+    } }, 'What do all of these have in common?')]));
+  };
   /** What it would do in the next minutes, whatever nights come to: somebody they know, and not a number. */
   const soon = h('p', { class: 'soon', role: 'status' });
   /** All that is known beside the one sentence, behind one press. */
   const rest = h('p', { class: 'more' });
   /** Whether these words are warmer than the last that were tried, and the way back to the warmest. */
   const warmth = h('div', { class: 'warmth', role: 'status' });
-  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, key, brief(said, rest), made, takes_, warmth);
+  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, key, brief(said, rest), made, takes_, warmth, common);
   // Whatever stands over the cards while they are changed is short, so that a word and its number are in sight together. The rest stands below them.
   const others = h('div', { class: 'other-words' });
   const below = h('div', { class: 'ahead-below' }, soon, others, lead, when);
@@ -228,6 +244,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   function live([it, habits, changed, had]: Parameters<Ahead['live']>, again = false) {
     const mine = ++turn;
     el.classList.remove('theirs');
+    el.hidden = false;
     last = [it, habits, changed, had];
     const alive = () => mine === turn && el.isConnected;
     const say = (number: string, bad: boolean, how: How, ...all: (string | false | undefined)[]) => {
@@ -245,10 +262,16 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       soon.textContent = '';
       tellMade();
       tellTakes();
-      if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
+      if (first && !changed && !hasSlept(session.life)) {
+        // Before there is anything to say nobody is shown an empty place for it.
+        el.hidden = session.life.past.length === 0;
+        return tell(undefined, !el.hidden && PLAIN);
+      }
       if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
       others.replaceChildren();
       warmth.replaceChildren();
+      common.replaceChildren();
+      common.classList.remove('told');
       moveOn(game, session);
     }
     asked = tonight(game, session);
@@ -304,9 +327,9 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         return;
       }
       const hooks = !first && (session.said.ahead ?? 0) < TWICE;
-      let [known, warmed, hooked] = ['', false, false];
+      let [known, warmed, hooked, isBetter] = ['', false, false, false];
       const v = yield* judgeWords(game, session, habits, it, had, (v, a) => {
-        known = a.rest;
+        [known, isBetter] = [a.rest, a.way > 0];
         vain = isVain(game, life, it, v, next);
         hooked = hooks && !a.bad && a.number !== '';
         // Whatever is only there the first few times stands after the answer.
@@ -321,11 +344,11 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       });
       if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tellMore(known, yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id));
       if (hooked) session.saying('ahead');
-      if (side(game, v) <= 0) {
-        // Whoever has tried something may read what the page would do.
-        asks(game, session, it.when);
-        leadTo(yield* leadFrom(game, session, it));
-      }
+      if (!v.idle || v.asked) notesTry(game, session, it, habits, isBetter);
+      // Whoever has tried something may read what the page would do.
+      if (side(game, v) <= 0) asks(game, session, it.when);
+      offersCommon(it, alive);
+      if (side(game, v) <= 0) leadTo(yield* leadFrom(game, session, it));
       const hint = ({ say, way }: Other) => { if (say) others.append(h('p', { class: 'note' }, say, ' ', way && put && h('button', { onclick: () => put(way.draft) }, 'Show me'))); };
       if (v.word === 'change' && v.way) hint(sayOther(game, life, it, { way: v.way, by: v.by ?? 0, gains: v.gains }));
       // What no night can say is no matter of words.
@@ -341,12 +364,13 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     turn += 1;
     [last, vain, ready] = [undefined, false, true];
     el.classList.add('theirs');
+    el.hidden = false;
     waits.remove();
     much.draw('');
     tellMade();
     tellTakes();
     rest.textContent = '';
-    for (const y of [soon, others, warmth, lead, when]) y.replaceChildren();
+    for (const y of [soon, others, warmth, common, lead, when]) y.replaceChildren();
     delete lead.dataset.say;
     said.replaceChildren(x);
   } };
