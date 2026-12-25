@@ -29,7 +29,7 @@ import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news,
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
-import { forLife } from './forlife.ts';
+import { forLife, sayChosen } from './forlife.ts';
 import { ASLEEP, foretoldAlone, NOT_YET, sayWake, withIt } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
@@ -768,16 +768,13 @@ function decide(p: string, { deed, say, lead, choices, put }: Decision) {
   const price = (args: Args) => Number.parseInt(spec.costs?.(s, args, ctx) ?? '0', 10);
   const named = ({ args, say: what }: Decision['choices'][number]) => (price(args) > 0 ? `${what} (${price(args)} ennui)` : what);
   const all = choices.map((x) => price(x.args));
-  const [least, most] = [Math.min(...all), Math.max(...all)];
-  const left = (cost: number) => sayShort(life, cost) || sayLeft(cost, life.ennui);
-  // Where they do not all take the same it is said of the one that is chosen.
-  const note = h('p', { class: 'note', role: 'status' }, least === most ? left(least) : `It takes ${least} to ${most} ennui, and you have ${life.ennui}.`);
+  const note = h('p', { class: 'note', role: 'status' }, sayChosen(all, life.ennui));
   const press = (key: string, args: Args) => () => { doDeed(p, key, { ...args }); sheet.close(); };
   open(say, h('div', {}, h('p', {}, lead),
     // What only a hand can do cannot be taken back, so the press that chooses it is not yet the one that does it.
-    h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)(), false, (i) => { note.textContent = left(all[Number(i)]!); })
+    h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)(), false, (i) => { note.textContent = sayChosen(all, life.ennui, all[Number(i)]); })
       : choices.map((x) => h('button', { class: 'wide', disabled: !spec.can(s, x.args, ctx), onclick: press(deed, x.args) }, h('span', {}, named(x)), h('small', {}, x.note))))),
-    most > 0 && note,
+    all.some((n) => n > 0) && note,
     h('div', { class: 'row' }, put && h('button', { onclick: press(put.deed, put.args) }, put.say), h('button', { onclick: () => sheet.close() }, 'Not now'))));
 }
 

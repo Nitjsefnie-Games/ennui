@@ -1,7 +1,15 @@
 import { h } from './dom.ts';
+import { sayLeft } from './ennui.ts';
 
 /** An answer that holds for as long as the life lasts. `then` is what comes of it, as far as anybody can guess. One that is `not` to be had yet can be chosen, and not said. */
 export interface Answer { value: string; say: string; then: string; not?: boolean }
+
+/** What there would be left of it for the one that is chosen, by what each of them takes. Where they do not all take the same, nobody can say that before. */
+export function sayChosen(all: readonly number[], ennui: number, chosen?: number): string {
+  const [least, most] = [Math.min(...all), Math.max(...all)];
+  const n = chosen ?? least;
+  return chosen === undefined && least !== most ? `It takes ${least} to ${most} ennui, and you have ${ennui}.` : n > ennui ? `It takes ${n} ennui, and you have ${ennui}.` : sayLeft(n, ennui);
+}
 
 /**
  * The keys for a choice that holds for a life. They come where a moment before there was something to go on with, so a press on one of them only chooses it,
