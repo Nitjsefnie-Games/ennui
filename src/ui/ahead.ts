@@ -235,7 +235,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       much.draw(number, bad, how);
       said.replaceChildren(spoken(number), quoted(all.filter(Boolean).join(' ')));
     };
-    const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => say(v ? numberOf(game, v) : '', !!v && isBad(v), v && howOf(v), ...all);
+    const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => { tellMade(v && numberOf(game, v) ? sayPoints(game, v.odds, v.wish) : ''); say(v ? numberOf(game, v) : '', !!v && isBad(v), v && howOf(v), ...all); };
     const tellMore = (...all: (string | false | undefined)[]) => { rest.textContent = quoted(all.filter(Boolean).join(' ')); };
     // Whoever has had no night yet finds it with the first word that they change.
     const first = !found();
@@ -294,7 +294,6 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         const v = known?.word ? { ...found, ...known } : found;
         const [main, more] = sayInFull(game, life, it, v, 2);
         tell(v, main);
-        tellMade(side(game, v) === 0 ? '' : sayPoints(game, v.odds, v.wish));
         tellMore(more);
         yield* liveUndone(game, nightAhead(session), now);
         breaks();

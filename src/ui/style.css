@@ -581,9 +581,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 #game .ahead.theirs > .in-brief > button { display: none; }
 .ahead > .takes { flex-basis: 100%; padding: 4px 0 0 10px; border-left: 2px solid #f08a6c; color: var(--light); }
 .made-of { flex-basis: 100%; color: var(--dim); }
-#game .points { flex: none; min-width: 44px; min-height: 44px; padding: 0; background: none; border: none; color: inherit; font: inherit; }
-#game .points:disabled { opacity: 1; }
-#game .points:not(:disabled) > :is(.figure, .worth-number) { text-decoration: underline dotted; text-underline-offset: 0.25em; }
+#game button.points { flex: none; min-width: 44px; min-height: 44px; padding: 0; background: none; border: none; color: inherit; font: inherit; }
+#game button.points:disabled { opacity: 1; }
+#game button.points:not(:disabled) > :is(.figure, .worth-number) { text-decoration: underline dotted; text-underline-offset: 0.25em; }
 #game .points:has(> .figure[hidden]) { display: none; }
 #game .to-do .points { margin: -12px 0; }
 .kin:empty { display: none; }

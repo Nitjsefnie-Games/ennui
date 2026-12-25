@@ -279,7 +279,7 @@ export class Nights {
       const [habits, had] = [withSlate(life.habits, slate, life.now), old && withSlate(life.habits, old, life.now)];
       // No number of other cards stands there as if it were of these.
       const others = JSON.stringify([slate.drafts.map(({ id: of, when, ifs, dos }) => [of, when, ifs, dos]), slate.struck]);
-      for (const row of cells) for (const cell of row) { cell.el.className = 'waits'; if (others !== shown) { cell.say.textContent = '…'; cell.key.disabled = true; cell.key.removeAttribute('aria-label'); } }
+      for (const row of cells) for (const cell of row) { cell.el.className = 'waits'; if (others !== shown) { cell.say.textContent = '…'; cell.key.disabled = true; cell.key.setAttribute('aria-label', 'Not known yet'); } }
       shown = others;
       // What was said of other cards is no answer to these.
       const says = (say: string) => { if (short) said.textContent = say; else { said.textContent = ''; if (!this.#isDone) answer.textContent = say; } };

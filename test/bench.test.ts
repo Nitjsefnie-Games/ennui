@@ -12,6 +12,7 @@ import { alikeTo, isWhole, sayBroken, sayPoints, trialOf, triesOf, tryWords } fr
 import { openDo } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { live } from '../src/ui/sleeper.ts';
+import { sayDo } from '../src/ui/words.ts';
 
 /** Whoever writes a habit is told what they have already, what this one would take from whom, and what each word would come to, before they pay for any. */
 
@@ -126,6 +127,9 @@ test('a deed comes onto a card with what was chosen before it, and with nothing 
   expect(isWhole(game, life, write(on('grown'), [], open))).toBe(false);
   expect(triesOf(game, session, write(on('grown'), [], open), (d, v) => { d.when = on(v); }).can('died')).toBe(false);
   expect(isWhole(game, life, put('grown'))).toBe(true);
+  expect(nameOf(game.pastimes, { when: on('grown'), dos: [open] })).toBe('Put …');
+  // Whoever closes the page over it finds it again with the gap in it.
+  expect(sayDo(game, open, life.pastimes.hamlet!.s)).toBe('put the one it is about …');
   expect(openDo(game, life, { p: 'hamlet', key: 'put' }, on('grown'), does('put', { who: '@oldest', to: 'wood' })).args).toEqual({ who: '@oldest', to: 'wood' });
   expect(openDo(game, life, { p: 'hamlet', key: 'put' }, on('grown'), { ...does('put', { who: '@oldest', to: 'wood' }), p: 'ember' }).args).toEqual({ who: '@it', to: '' });
 });

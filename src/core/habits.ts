@@ -1,5 +1,5 @@
 import { sayWord } from './say.ts';
-import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Tick, Value } from './types.ts';
+import type { Args, Ctx, DeedSpec, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Tick, Value } from './types.ts';
 
 /** What belongs to no pastime, but to how habits stand to each other. It never opens, has no state, and a hand does none of it. */
 export const MIND = 'mind';
@@ -345,11 +345,16 @@ export function forming(life: Life, p: Pastime, deed: string): HabitDraft | unde
   return draft;
 }
 
+/** What a deed is called whatever it is done with: “put …”. */
+const openly = (deed: Pick<DeedSpec<unknown>, 'say'> | undefined): string => deed?.say.replace(/( ?\{\w+\})+/g, ' …') ?? '';
+
 /** What a habit is called until somebody finds a better name for it: to be shown in this `life`, or without one to be kept. */
 export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, life?: Life): string {
   const [first] = dos;
   const deed = first && pastimes.get(first.p)?.deeds[first.key];
-  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : sayWord({ pastimes }, 'signals', when, life)) || deed?.say.replace(/( ?\{\w+\})+/g, ' …') || '';
+  // With something still to be chosen on it nobody can say yet what it does.
+  const isOpen = !!first && Object.values(first.args).includes('');
+  const say = !isOpen && first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || isOpen && openly(deed) || (deed && !deed.slots ? deed.say : sayWord({ pastimes }, 'signals', when, life)) || openly(deed) || '';
   return say.charAt(0).toUpperCase() + say.slice(1);
 }
 
