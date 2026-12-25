@@ -267,7 +267,7 @@ export const rivalDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Recor
 const stands = (s: Statute): boolean => theirLine(s) !== undefined;
 export const rivalTales: Readonly<Record<string, TaleSpec<Statute>>> = {
   chalked: { many: 'lines that somebody else has written', so: stands, help: (s) => (stands(s) ? '' : undefined), say: [
-    (d) => `“${d.law},” it says on the board. It is not your writing. ${d.r} has bought chalk.`,
+    (d) => `${d.r} has bought chalk, and there is a line on the board that you have not written: “${d.law}.” ${d.o} has read it twice.`,
     (d) => `“${d.law}.” ${d.r} has asked whether anybody may write on the board, and has not waited for the answer.`,
     (d) => `There is a line of ${d.r}’s on the board: “${d.law}.” The full stop was made by somebody who means it.`,
     (d) => `“${d.law}.” It is about ${d.o}, says ${d.o}. It is about everybody, says ${d.r}, and that this is what is so nice about laws.`,
@@ -275,7 +275,7 @@ export const rivalTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `Somebody has been at the board: “${d.law}.” ${d.r} has washed both hands, and has shown them to everybody who came by.`,
   ] },
   bidden: { many: 'lines that somebody else has written for everybody', so: stands, help: (s) => (stands(s) ? '' : undefined), say: [
-    (d) => `“${d.law},” it says on the board. ${d.r} does not forbid anybody anything, says ${d.r}. It is only that they will be busy.`,
+    (d) => `“${d.law}.” ${d.r} does not forbid anybody anything, says ${d.r}. It is only that they will be busy. ${d.o} has gone rather pale.`,
     (d) => `${d.r} has written “${d.law}”. Nobody had been going to. Now there is a queue.`,
     (d) => `“${d.law}.” ${d.r} has found that nobody has to be kept from a thing, as long as there is something else that they have to do.`,
     (d) => `There is a new line on the board, and it is ${d.r}’s: “${d.law}.” Several people have asked how often.`,
@@ -283,7 +283,7 @@ export const rivalTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `Somebody would like to see everybody do something for once, and has written down what: “${d.law}.” It is ${d.r}’s hand.`,
   ] },
   obeyed: { many: 'days on which everybody had to', say: [
-    (d) => `“${d.law}.” Everybody has. There was some waiting, and by the end of it nobody could say what they had been going to do instead.`,
+    (d) => `“${d.law}.” Everybody has. ${d.r} has seen to it, and ${d.o} cannot say any more what it was that they had all been going to do instead.`,
     (d) => `They have been at it since breakfast, one after the other, since it is on the board. ${d.r} has brought a chair, to watch.`,
     (d) => `It has been done by all of them, the goat as well. ${d.r} has ticked them off. What ${d.o} waits for is not on the list.`,
     (d) => `“${d.law}.” ${d.o} has done it too. It was not even difficult, says ${d.o}, and that is what is so terrible.`,
