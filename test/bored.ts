@@ -38,8 +38,9 @@ export const LIMITS = {
 /** In six hours pastime 5 has nine raids, and how those go is a toss of a coin, and so is who of them all is just then on the shore of pastime 4, and what the road of pastime 3 wants in one evening: it takes a day to judge any of them. */
 const judged = (no: number): number => (no === 3 || no === 4 || no === 5 ? DAY : LIMITS.judged);
 const SEEDS = [1, 2, 3];
-/** So many days are lived after a pastime has been left alone, each with other chances, and it is held to the middle one: of a single one luck has the say, whichever way. */
+/** So many days are lived after a pastime has been left alone, each with other chances, and it is held to the middle one, as is an edit that seems to help: of a single one luck has the say, whichever way. */
 const DAYS = 3;
+const middle = (all: readonly number[]): number => all.toSorted((a, b) => a - b)[all.length >> 1]!;
 /** A prime larger than any number of edits. */
 const STRIDE = 15_485_863;
 
@@ -211,24 +212,32 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   const [, { well: fresh }] = [...judge(full)] as [Judged, Judged];
   const left = game.step(game.step(full, { do: 'return' }), { do: 'pass', to: full.now + LIMITS.alone * DAY });
   const [early, late] = [...judge(left)] as [Judged, Judged];
-  const days = [late.well, ...Array.from({ length: DAYS - 1 }, (_, i) => [...judge(withChances(left, i + 1))].at(-1)!.well)];
-  const kept = days.toSorted((a, b) => a - b)[DAYS >> 1]!;
-  const enough = kept + Math.max(1, (Math.abs(kept) * LIMITS.help) / 100);
+  /** The other days, after the first. */
+  const others = (life: Life): number[] => Array.from({ length: DAYS - 1 }, (_, i) => [...judge(withChances(life, i + 1))].at(-1)!.well);
+  const days = [late.well, ...others(left)];
+  const kept = middle(days);
+  const better = (than: number): number => than + Math.max(1, (Math.abs(than) * LIMITS.help) / 100);
+  const enough = better(kept);
+  // On the first day an edit is held against that very day, and what is ahead there has to be so on the middle one.
+  const ahead = Math.min(enough, better(late.well));
 
   const every = edits(game, left, id);
   // What nothing calls for goes the same whatever else is on its cards. In long strides, so that every habit has its turn early.
   const asked = every.map((_, i) => every[(i * STRIDE) % every.length]!)
     .filter(({ draft: { id: h, when } }) => late.heard.get(h!)! > 0 || when.key !== left.habits.find((x) => x.id === h)!.when.key);
   const tried: { well: number; say: string; stops: boolean; id: number; card: number }[] = [];
-  interface Begun { edit: Variant; rest: Generator<Judged, undefined>; at: Judged }
+  interface Begun { life: Life; edit: Variant; rest: Generator<Judged, undefined>; at: Judged }
   const begin = (edit: Variant): Begun => {
-    const rest = judge(game.step(left, { do: 'write', habit: edit.draft }));
-    return { edit, rest, at: rest.next().value! };
+    const life = game.step(left, { do: 'write', habit: edit.draft });
+    const rest = judge(life);
+    return { life, edit, rest, at: rest.next().value! };
   };
   /** Lives a night to its end, and says whether the edit helps. */
-  const end = ({ edit, rest }: Begun): boolean => {
+  const end = ({ life, edit, rest }: Begun): boolean => {
     const now = rest.next().value!;
-    const it = { well: now.well, say: sayEdit(edit), stops: stops(now, late, edit.draft.id!), id: edit.draft.id!, card: edit.card };
+    const rests = stops(now, late, edit.draft.id!);
+    const well = rests || now.well < ahead ? now.well : middle([now.well, ...others(life)]);
+    const it = { well, say: sayEdit(edit), stops: rests, id: edit.draft.id!, card: edit.card };
     tried.push(it);
     return !it.stops && it.well >= enough;
   };
