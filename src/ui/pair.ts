@@ -78,7 +78,7 @@ export function sayComes(game: Game, life: Life, { who, slate }: Pick<Row, 'who'
   if (!several && only && slate.drafts[0]?.id === undefined) return `${who} nothing is otherwise: ${only.asked === 0 ? 'nothing calls it' : 'it never does anything'} on nights like this one.`;
   const { better, by, torn, split } = odds;
   const [why] = saySide(game, odds.changes, better);
-  const main = torn ? (split ? saySplit(game, odds, undefined, who.replace(/^With/, 'with')) : `${who} it goes either way.`)
+  const main = torn ? (split ? saySplit(game, odds, undefined, who.replace(/^With/, 'with')) : `${who} some nights are better, and some worse.`)
     : better === 0 ? sayEven(who, ways) : `${who} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${saySure({ odds, wish: undefined })}${why ? `: ${why}` : ''}.`;
   const count = (n: number) => (n === 0 ? 'none' : String(n));
   const often = (x: Often) => `${capital(x.say)}: ${count(x.now)}${x.there ? '' : ' a night'}, and ${count(x.was)} as it is.`;

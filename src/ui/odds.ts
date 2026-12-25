@@ -9,7 +9,7 @@ import { headsAt, movedIn, SAME } from './age.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Session } from './session.ts';
-import { headsIn, helps, outweighs, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
+import { headsIn, helps, purposeOf, sayBut, sayPurpose, type Purpose } from './purpose.ts';
 import { sayHadIt } from './since.ts';
 import { leaving, sameEve, type Undone } from './sleeper.ts';
 import { ifSure } from './verdict.ts';
@@ -59,8 +59,6 @@ export function knownOdds(seconds: Tick, was: Eve, now: Eve, n = OTHERS): Odds |
   const all = nightsSoFar(seconds, was, now, SURE);
   return all.length < SURE ? undefined : oddsOf(all, own);
 }
-/** How many nights of the two evenings are known, for whoever waits for them. */
-export const livedOf = (seconds: Tick, all: readonly Eve[], n = OTHERS): number => all.reduce((sum, { life, habits }) => sum + Array.from({ length: n }, (_, i) => lived.get(life)?.has(keyOf(i + 1, seconds, habits))).filter(Boolean).length, 0);
 /** Lives so many other nights after each of these evenings, a little at a time, where they are not known. */
 export function* liveOthers(game: Game, seconds: Tick, all: readonly Eve[], n = OTHERS): Generator<void, void> {
   yield* liveAll(game, Array.from({ length: n }, (_, k) => all.flatMap(({ life, habits }): Wanted<'brief'>[] => {
@@ -338,7 +336,7 @@ export type Calling = readonly [on: number, of: number];
 export function sayOccasion(game: Game, life: Life, { when }: Pick<Habit, 'when'>, { called: [on, of] = [1, 1] }: { called?: Calling }): string {
   if (on * 2 >= of) return '';
   const n = thisEvening(life, `${when.p}.${when.key}`, 'unanswered');
-  return `“${capital(sayWord(game, 'signals', when, life) ?? 'something')}” ${on > 0 ? `came up on ${on} of ${of}` : 'does not come up on'} nights like this one.${n > 0 ? ` This evening it has, ${times(n)}.` : ''} With you away it has ${on > 0 ? 'little' : 'nothing'} to do.`;
+  return `“${capital(sayWord(game, 'signals', when, life) ?? 'something')}”: ${n > 0 ? `${times(n)} this evening, and ` : ''}${on > 0 ? `on ${on} of ${of}` : 'never on'} nights like this one. With you away it has ${on > 0 ? 'little' : 'nothing'} to do.`;
 }
 /** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
 export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
@@ -449,7 +447,7 @@ export function sayWaking({ better, by, torn, wish }: Pick<Told, 'better' | 'by'
   if (better === 0 && !torn && !what) return `It makes no odds whether ${they} ${it === 'it' ? 'rests' : 'rest'}.`;
   const said = better < 0 ? `Let ${it} rest on: awake, ${they} would make most nights worse, by about ${points(by)}.`
     : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would ${torn ? 'help on some nights, and do harm on others' : 'make little difference'}.`;
-  return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
+  return against && what ? sayBut(said, what) : `${said}${what && ` ${what}`}`;
 }
 /** What came of trying something that is offered, by its `name`, which nobody has yet and which is called a suggestion for that, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it. */
 export function sayCure(name: string, { better, by, torn, wish }: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>, what = '', against = false): string {
@@ -458,5 +456,5 @@ export function sayCure(name: string, { better, by, torn, wish }: Pick<Told, 'be
   if (better < 0) return `No good comes of one suggestion, ${name}. The page looks for another.`;
   if (torn && what) return `${what} That comes of a suggestion, ${name}.`;
   const said = better > 0 ? `Most nights go better by about ${points(by)} with a suggestion, ${name}.` : torn ? `A suggestion that helps on some nights, and does harm on others: ${name}.` : `A suggestion that changes little${what && ' else'}: ${name}.`;
-  return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
+  return against && what ? sayBut(said, what) : `${said}${what && ` ${what}`}`;
 }

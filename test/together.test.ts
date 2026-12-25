@@ -50,7 +50,7 @@ test('of several left out together it is said what most nights are without them,
   expect(sayTogether(game, odds(-120), [], [40, NaN])).toBe('Without them most nights are worse, by 12: less light in the Ember.');
   expect(sayTogether(game, odds(60), [{ say: 'births, 8 a night and 1 without it', good: true }], [30, 30])).toMatch(/^Births, 8 a night and 1 without them\. Without them most nights are better, by 6/);
   expect(sayTogether(game, odds(60), [{ say: 'more places in use', good: true }], [60])).toMatch(/^More places in use with it\. /);
-  expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Without them it goes either way.');
+  expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Some nights are better without them, and some worse.');
 });
 
 test('of several that rest nobody is told that they can, and then that most nights would be better with them awake', () => {

@@ -144,13 +144,13 @@ function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generat
   return by > -WORSE ? by : undefined;
 }
 
-/** What stands beside the name of a heap, in a few words. */
-export const sayRestsShort = ({ alone, all, over }: Rests): string => (all.length > 0 ? `${over ? '' : 'perhaps '}${all.length} could rest` : !over ? `${alone.length} do no good by themselves` : '');
+/** What stands beside the name of a heap, in a few words. Whoever opens it has pressed nothing yet. */
+export const sayRestsShort = ({ all, over }: Rests): string => (all.length > 0 ? `${over ? '' : 'perhaps '}${all.length} could rest: see which` : '');
 /** The same for whoever has opened it. */
 export function sayRests({ all, by, over }: Rests): string {
   if (all.length === 0) return over ? '' : 'The page tries nights without all of them at once.';
-  const them = all.length === 1 ? 'it' : 'them';
-  return over ? `Without ${them} nights are ${by >= WORSE ? `better, by ${points(by)}` : 'no worse'}.` : `A few nights are no worse without ${them}. The page asks others.`;
+  const these = all.length === 1 ? 'this one' : `these ${all.length}`;
+  return over ? `Nights are ${by >= WORSE ? `better without ${these}, by ${points(by)}` : `no worse without ${these}`}:` : `A few nights are no worse without ${these}. The page asks others.`;
 }
 
 /** What is done with the habits of a heap: `rows` is where some of them stand, and the others hear of a press. */
@@ -185,7 +185,8 @@ export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
   // Whose work nobody else does is said before the press.
   const only = h('p', { class: 'in-your-name' });
   const row = h('div', { class: 'row' }, rest, some, wake);
-  const el = h('details', { class: 'by-place heap' }, h('summary', {}, h('span', {}, name, ' ', n, does)), says, only, row, spare, stay, resting);
+  const others = h('h4', {}, 'These stay');
+  const el = h('details', { class: 'by-place heap' }, h('summary', {}, h('span', {}, name, ' ', n, does)), says, spare, only, row, others, stay, resting);
   const isIn = (all: readonly Habit[], x: Habit) => all.some((y) => y.id === x.id);
   return { el, resting, spares: () => rests.over && rests.all.length > 0,
     lay(now) {
@@ -196,6 +197,7 @@ export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
       n.textContent = `${heap.all.length} habits`;
       stay.replaceChildren(...hands.rows(awake.filter((x) => !isIn(laid, x))));
       spare.replaceChildren(...hands.rows(awake.filter((x) => isIn(laid, x))));
+      others.hidden = laid.length === 0 || stay.childElementCount === 0;
       count.textContent = `${asleep.length} that ${asleep.length === 1 ? 'rests' : 'rest'}`;
       resting.hidden = asleep.length === 0;
       rested.replaceChildren(...hands.rows(asleep));

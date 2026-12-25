@@ -10,7 +10,7 @@ import { BUDGET, inFrames, liveAll, type Wanted } from './frames.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
 import { asTold, liveOthers, nightAhead, nightsSoFar, notThen, oddsBetween, tonight } from './odds.ts';
-import { countedBy, isCounted, nameSubject, outweighs, sayPurposeOnce, subjectsOf, timesOf, wentOnce, type Counted, type Subject } from './purpose.ts';
+import { countedBy, isCounted, nameSubject, sayBut, sayPurposeOnce, subjectsOf, timesOf, wentOnce, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { whatMoved } from './since.ts';
 import type { Answers } from './sleeper.ts';
@@ -314,7 +314,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayNight(game, a, b, { brief: !!kept, all, last: !brief && between, own: p, against }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       // Whoever asks a night what a change would have done to it hears that first, and then in what.
       const once = !sentence && aim && e ? sayPurposeOnce(game, session.life, aim, a, b, names ? [names[1], names[0]] : ['like this', between ? 'as you had it' : 'as it was']) : '';
-      const told = against && once ? outweighs(said, once) : `${said} ${once}`.trim();
+      const told = against && once ? sayBut(said, once) : `${said} ${once}`.trim();
       /** Where it is told in full above the strips the line below them says no more than which night was the better one, and which way most of them go. */
       const tell = (more = '', short = '') => {
         if (!brief) full.textContent = quoted(`${told} ${more}`.trim());

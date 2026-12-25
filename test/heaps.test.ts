@@ -84,8 +84,8 @@ test('of several that do the same work each could go and not all of them, and on
   expect(found.all.length).toBeGreaterThan(0);
   expect(found.all.length).toBeLessThan(heap.all.length);
   // It is a guess until other nights have been asked, and says so.
-  expect(said[0]).toMatch(/^perhaps \d could rest$/);
-  expect(said.at(-1)).toBe(`${found.all.length} could rest`);
+  expect(said[0]).toMatch(/^perhaps \d could rest: see which$/);
+  expect(said.at(-1)).toBe(`${found.all.length} could rest: see which`);
   // Asked again it is known.
   expect(whole(findRests(game, session, heap, verdict, () => { throw new Error('it is known already'); }))).toBeUndefined();
 });
@@ -107,10 +107,10 @@ test('whoever has been told to change a habit is not told that it could rest', (
 
 test('what is said of a heap never says more than is known', () => {
   const all = (n: number) => Array.from({ length: n }, () => ({}) as Habit);
-  expect(sayRestsShort({ alone: all(8), all: [], by: 0, over: false })).toBe('8 do no good by themselves');
+  expect(sayRestsShort({ alone: all(8), all: [], by: 0, over: false })).toBe('');
   expect(sayRests({ alone: all(8), all: [], by: 0, over: false })).toBe('The page tries nights without all of them at once.');
-  expect(sayRests({ alone: all(8), all: all(5), by: 0, over: false })).toBe('A few nights are no worse without them. The page asks others.');
-  expect(sayRests({ alone: all(8), all: all(5), by: -4, over: true })).toBe('Without them nights are no worse.');
-  expect(sayRests({ alone: all(8), all: all(1), by: 40, over: true })).toBe('Without it nights are better, by 4.');
+  expect(sayRests({ alone: all(8), all: all(5), by: 0, over: false })).toBe('A few nights are no worse without these 5. The page asks others.');
+  expect(sayRests({ alone: all(8), all: all(5), by: -4, over: true })).toBe('Nights are no worse without these 5:');
+  expect(sayRests({ alone: all(8), all: all(1), by: 40, over: true })).toBe('Nights are better without this one, by 4:');
   expect([sayRestsShort, sayRests].map((say) => say({ alone: all(8), all: [], by: 0, over: true }))).toEqual(['', '']);
 });
