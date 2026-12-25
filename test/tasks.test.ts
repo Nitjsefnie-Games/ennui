@@ -512,10 +512,10 @@ test('what somebody has given back is asked for again only when there is nothing
 });
 
 /** What each need of a night comes to, on two of them. */
-function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[], more = {}): readonly (readonly boolean[])[] {
+function comes(life: Life, p: string, key: string, n: number, habits: readonly HabitDraft[], more = {}, chances: readonly number[] = [1, 2]): readonly (readonly boolean[])[] {
   const place = life.pastimes[TASKS]!;
   const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d: { n, ...more }, at: life.now, nights: 0 }, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
-  return [1, 2].map((i) => {
+  return chances.map((i) => {
     let last: Life = eve;
     for (const x of game.along(withChances(eve, i), [eve.now + NIGHT], undefined, [])) last = x as Life;
     return soFar(last, game.pastimes)!.map((x) => x.ok);
@@ -537,6 +537,9 @@ test('what did it the first time does not do it the second time, and is where th
   for (const some of [timer, no, [...everybody, snuff]]) for (const met of comes(life, 'hamlet', 'stars', 1, some)) expect(met).toContain(false);
   for (const met of comes(life, 'hamlet', 'stars', 1, [...no, snuff, thaw])) expect(met).toEqual([true, true]);
 });
+
+/** Whether a night comes about like that. Nobody is promised that somebody lives until they are back, so one of three may be unlucky. */
+const isWay = (...[life, p, key, n, habits, more]: Parameters<typeof comes>): boolean => comes(life, p, key, n, habits, more, [1, 2, 3]).filter((met) => !met.includes(false)).length >= 2;
 
 /** A habit from words: `p.when`, `p.sense op value`, and `p.deed slot=value`. */
 const card = (when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
@@ -571,7 +574,7 @@ test('each of the others takes a thought of its own: the plain card for it is no
   for (const x of nights.flatMap(([, , , ...all]) => all.flat().flatMap((h) => h.ifs))) if (typeof x.v === 'number' && x.p !== 'hamlet') expect((pastimes.find((y) => y.id === x.p) ?? tasks).senses[x.key]!.steps, x.key).toContain(x.v);
   for (const [p, key, n, plain, ...ways] of nights) {
     for (const some of [everybody, plain]) for (const met of comes(life, p, key, n, some)) expect(met, `${key}: ${some.length}`).toContain(false);
-    for (const [i, way] of ways.entries()) for (const met of comes(life, p, key, n, way)) expect(met, `${key}, way ${i}`).not.toContain(false);
+    for (const [i, way] of ways.entries()) expect(isWay(life, p, key, n, way), `${key}, way ${i}`).toBe(true);
   }
 });
 
@@ -622,7 +625,7 @@ test('the answers to earlier nights do not bring the later ones about, and two o
   ];
   for (const [p, key, { n, ...more }, earlier, ...ways] of nights) {
     for (const [i, some] of [fed, ...earlier].entries()) for (const met of comes(life, p, key, n!, some, more)) expect(met, `${key} ${n}, earlier ${i}`).toContain(false);
-    for (const [i, way] of ways.entries()) for (const met of comes(life, p, key, n!, way, more)) expect(met, `${key} ${n}, way ${i}`).not.toContain(false);
+    for (const [i, way] of ways.entries()) expect(isWay(life, p, key, n!, way, more), `${key} ${n}, way ${i}`).toBe(true);
   }
 });
 

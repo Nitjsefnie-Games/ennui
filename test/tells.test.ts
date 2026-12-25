@@ -45,7 +45,7 @@ function told(draft: HabitDraft): string {
   return said;
 }
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
-const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
+const cradle = write(on('grown'), [], does('cradle', { who: '@knows' }));
 
 test('what comes of a habit of which most nights come to the same is told in the words of its place, before that is said', () => {
   expect(told(cradle)).toMatch(/^Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same\./);
