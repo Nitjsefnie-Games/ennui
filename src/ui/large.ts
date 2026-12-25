@@ -2,6 +2,7 @@ import { quoted } from '../core/chronicle.ts';
 import type { Pastime, Tale, TaleSpec, Tick } from '../core/types.ts';
 import { asksItself } from '../pastimes/tongue.ts';
 import { ofWhom } from '../twists/right.ts';
+import { isSame, REMEMBERED } from './worked.ts';
 
 /** What a tale weighs from which on it is large: a handful in an hour. The pastime says so by its weight, and what has faded in the telling is none any more. */
 export const LARGE = 16;
@@ -9,6 +10,10 @@ export const LARGE = 16;
 export const STORY = 14;
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, and then so many of those count as looked at. Whoever presses something once a minute has been there in between. */
 const [AWAY, GLANCE] = [150_000, 4000];
+/** So much of the time that a line is given to be read is enough for somebody who reads fast. */
+const HURRIED = 0.4;
+/** Whether whoever goes on to another page after so many milliseconds of the `long` that a line is given has read it: it does not call them back. */
+export const hasRead = (seen: number, long: number): boolean => seen >= HURRIED * long;
 /** The turn of what is said before everything else: what a press has brought about, and how something has ended that the player took part in. */
 export const AT_ONCE = -2;
 
@@ -40,8 +45,8 @@ export class Standing {
     [this.#then, this.#moved] = [this.#seen, now];
     return this.#read >= times * this.#long;
   }
-  /** Whether they have, by the last time that they moved. */
-  get read(): boolean { return this.#read >= this.#long; }
+  /** Whether they have, if they go on somewhere else now: they have had the time to, or it has been before them all along while they only watched. */
+  get read(): boolean { return hasRead(this.#read, this.#long) || this.rested; }
   /** It has stood for as long as it takes to read. If nobody has moved it goes on standing, and other things are said meanwhile. */
   get rested(): boolean { return this.#seen >= this.#long; }
 }
@@ -98,12 +103,16 @@ export function atMost<T extends Pick<Tale, 'p'>>(waiting: readonly T[], kept: (
 /** What waits on the page of its place, or has waited there, and how far somebody had got with it when they went. */
 export class Kept {
   readonly #all = new WeakMap<Tale, { text: string; stands: Standing } | undefined>();
+  #read: readonly Tale[] = [];
   has(t: Tale): boolean { return this.#all.has(t); }
   begun(t: Tale): { text: string; stands: Standing } | undefined { return this.#all.get(t); }
   keeps(t: Tale, begun?: { text: string; stands: Standing }): void { this.#all.set(t, begun ?? this.#all.get(t)); }
+  /** Somebody has read it on the page that it is of, and it calls nobody there any more, whoever tells it once more. */
+  reads(t: Tale): void { if (!this.#isRead(t)) this.#read = [...this.#read, t].slice(-REMEMBERED); }
+  #isRead(t: Tale): boolean { return this.#read.some((x) => isSame(x, t) && JSON.stringify(x.d) === JSON.stringify(t.d)); }
   /** Whether it is to wait: nobody is called to a page for what they have read already (`knows`). What has begun to stand there and was left has been said, and not read. */
   takes(t: Tale, knows: () => boolean): boolean {
-    if (!this.has(t) && knows()) return false;
+    if (this.#isRead(t) || (!this.has(t) && knows())) return false;
     this.keeps(t);
     return true;
   }

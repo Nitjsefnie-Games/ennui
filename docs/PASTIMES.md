@@ -59,7 +59,7 @@ smallest complete example.
   `handOnly`: following a crack, or a choice that a life offers a single time. So is finding something out that waits for the player, where another deed has it told, for a habit as well.
   And so is one thing on a page where habits do all the rest, if what they do is what it is made of: without it a first habit takes the page out of the player's hands (`round` in pastime 3).
 - **A deed that chooses among things has slots.** The view brings the controls for it; the page around it only
-  offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
+  offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. One without slots can have a `chore` as well: without it the offer is “Never ask them all again”, right beside a button that begins and ends in the same words. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does: by the names of those it is about where
   it is given the state, as a card says them, and where it is not by something that stays so whoever they are (“the fourth of yours”).
@@ -126,14 +126,15 @@ smallest complete example.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5, and 12 or more what has to be said in any case.
-- **What is large weighs 16 or more,** and stands on the page of its place until somebody has been there and has read it: something found that opens the way on, somebody lost whom a hand has placed, the end of what was worked towards for long. It is a handful in an hour, of all pastimes together, so
+- **What is large weighs 16 or more,** and stands on the page of its place until somebody has been there and has read it, or has had it before them there for as long as that takes: something found that opens the way on, somebody lost whom a hand has placed, the end of what was worked towards for long. It is a handful in an hour, of all pastimes together, so
   what is large the first time is mostly 12 or 14 after that. What is there to be answered in any case, and what comes of a hand that is looking on, need not be.
   From 14 on what is told waits there for whoever is on another page, and is not said over that: of what is less than large only the latest, and nothing that has a `stays`, since that can be seen there.
   What is told of somebody whom the player has promised something stands there as well, from 5 on, so what is only talk about them weighs less. Whom that is the page knows by the names in the `say` of what ennui is put by for, and in what `ctx.spend` was told, so say there and in the data of a tale who it is, by name.
 - Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
   That name can also stand on a card of the player's, or before a number of its own where a change is tried on nights to come (“Births: 40 a night, and not 22”), and a line can be cut down to its first sentence, so both have to say by themselves what happened.
   Every telling has to be so at the moment at which it is told. One that is not always so (“nobody has taken the place yet”) gets a word in its data where it is not, and says something else then. A tale from an older save has no such
-  word, so what was said without it stays as it was.
+  word, so what was said without it stays as it was. Nor does it have what a line has come to name since: it is told then in words that are so on any occasion, or without the sentence that names what nobody has written down.
+  So a new telling comes after those that there are, and one that has come to need more has words for whoever does not have it.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it stands on the first screen of the morning, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
   On the page it keeps a question from being said once it has been answered: whatever asks for something has one, or a `so` where the morning need not begin with it.
