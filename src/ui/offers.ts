@@ -10,8 +10,8 @@ export interface Offer {
   say: string;
   /** What comes of it, or whom it is about. */
   note: string;
-  /** The same in fewer words, for where there is no room for all of them. */
-  brief?: string;
+  /** The same in fewer words, for where there is no room for all of them, and in fewer still. */
+  brief?: readonly string[];
   /** How it stands, for one that is not quite an offer: a class of the style sheet. */
   odd?: string;
   /** It cannot be had yet, and comes after all that can. */
@@ -69,19 +69,20 @@ export function ranked<T extends Pick<Offer, 'first' | 'fresh' | 'goal' | 'later
 
 /**
  * What a habit takes that somebody could have, and when it would do what it does, so that nobody finds that out by having paid for it. `cards` are its when and its ifs, in words, `name` is which one it is, where there are
- * many ways to do it, and `have` how much there is, where that is too little. With little room the occasion stays, or that name, and of an if no more than that there is one.
+ * many ways to do it, and `have` how much there is, where that is too little. With little room the occasion stays, or that name, and of an if no more than that there is one, or nothing.
  */
 export function forHabit({ cost, have, name, cards: [when, ...ifs] = [] }: { cost: number; have?: number | undefined; name?: string | undefined; cards?: readonly string[] }): Pick<Offer, 'note' | 'brief'> {
   const [price, all] = [`for ${cost} ennui`, have === undefined ? '' : `, and you have ${have}`];
-  if (when === undefined) return { note: `${price}${all}: a habit does it, once you have said when`, brief: `${price}: a habit, once you have said when` };
+  if (when === undefined) return { note: `${price}${all}: a habit does it, once you have said when`, brief: [`${price}: a habit, once you have said when`] };
   const at = when.replace(/^When /, 'when ');
   const whole = [at, ...ifs].join(', ');
-  return name === undefined ? { note: `${price}${all}: a habit does it ${whole}`, brief: `${price}: ${at}${ifs.length > 0 ? ', if …' : ''}` } : { note: `${price}${all}: “${name}”, ${whole}`, brief: `${price}: “${name}”` };
+  const short = ifs.length > 0 ? [`${at}, if …`, at] : [at];
+  return name === undefined ? { note: `${price}${all}: a habit does it ${whole}`, brief: short.map((x) => `${price}: ${x}`) } : { note: `${price}${all}: “${name}”, ${whole}`, brief: [...short.map((x) => `${price}: “${name}”, ${x}`), `${price}: “${name}”`] };
 }
 
 /** What there is room for of an offer. What it is comes before what comes of it, no word is ever cut through, and how a sentence ends is said before what stands in its middle. */
-export function fitted({ say, note, brief = note }: Pick<Offer, 'say' | 'note' | 'brief'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
-  if (fits(say, '')) return { say, note: fits(say, note) ? note : ended(brief, (some) => fits(say, some)) };
+export function fitted({ say, note, brief = [] }: Pick<Offer, 'say' | 'note' | 'brief'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
+  if (fits(say, '')) return { say, note: [note, ...brief].find((some) => fits(say, some)) ?? ended(brief.at(-1) ?? note, (some) => fits(say, some)) };
   return { say: ended(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
 }
 
