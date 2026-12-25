@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
 import { isSeenTo } from '../src/ui/done.ts';
-import { didThere, doerOf, doerOfAll, isDoing, isLeftOver, isShared, lackedAt, sayDoerOf, sayNoDoer, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
+import { didThere, doerOf, doerOfAll, isDoing, isLeftOver, isShared, knownDoer, lackedAt, sayDoerOf, sayNoDoer, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
 import { foremost, occasionsOf, ofLack } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
@@ -230,16 +230,18 @@ test('nobody has a child any more, and no habit is behind that: whoever took peo
   const session = page('v11-pastime-8');
   sleep(session);
   const m = foremost(game, session).worst.find((x) => x.kinds.includes('hamlet.ebb'))!;
-  const [some, all] = first(session, function* (book) {
+  const [some, all, known, other] = first(session, function* (book) {
     const some = yield* doerOf(game, session, book, m);
     yield* judgeAll(game, session, () => {});
-    return [some, yield* doerOfAll(game, session, book, m)] as const;
+    return [some, yield* doerOfAll(game, session, book, m), knownDoer(book, m), knownDoer(book, { p: 'hamlet', kinds: ['hamlet.bare'], lack: 'field' })] as const;
   });
   // A candle that nobody lights is not blown out: whoever lights it is not behind that, and whoever only makes a place a little better can be.
   const fares = (ember: number) => ({ fared: { ember: [ember, ember], hamlet: [500] }, parts: {}, wrongs: [] });
   expect([[700, 30], [700, 640], [30, 700]].map(([now, without]) => isLeftOver('ember')([[fares(now!), fares(without!)]]))).toEqual([false, true, true]);
   // Somebody was at it often enough, and that is all that there is to be said of them.
   expect([some.h, some.hands[0]!.did.n > 9, some.asked]).toEqual([undefined, true, undefined]);
+  // It is known of this trouble, and says nothing of another one that the same night can be told with.
+  expect([known === all, other]).toEqual([true, undefined]);
   expect([all.h, all.asked, all.hands]).toEqual([undefined, 'all', some.hands]);
   expect([sayNoDoer(all), sayNoDoer({ asked: 'some' })]).toEqual(['None of your habits is behind that by itself: without any one of them it is much the same.', 'None of those that the page asked is behind that by itself: without any one of them it is much the same.']);
 });

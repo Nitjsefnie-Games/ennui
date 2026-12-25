@@ -223,7 +223,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     each.replaceChildren(h('p', { class: 'note' }, own.some((id) => id !== undefined) ? 'And what else you changed since the night before:' : 'All that you changed since the night before:'),
       h('ul', {}, ...others.sort((a, b) => Number(b.how === 'new') - Number(a.how === 'new')).map(({ id, how, name }) => { const x = now(id); return x ? verdict(x, edit, ` ${capital(KIND[how])}.${deed(x)}`) : h('li', {}, `${name}. ${capital(KIND[how])}.`); })));
   };
-  const came = names.length > 0 ? lateFold(sayKept(names.length, promised), `came-to two all${ledBy(promised) ? ' three' : ''}`, h('div', {}, full, each)) : undefined;
+  const came = names.length > 0 ? lateFold(sayKept(names.length, promised), 'came-to two all three', h('div', {}, full, each)) : undefined;
   listOthers();
   /** Of the one that was changed last the evening had said something that can be counted: that stands beside what came of it, in the words of the line for all of them. */
   const clear = several && top ? session.foretold?.[top.id]?.clear : undefined;
