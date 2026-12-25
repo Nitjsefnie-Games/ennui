@@ -76,11 +76,11 @@ function cutAt(sheet: HTMLElement, stays: HTMLElement, y: number, way: 1 | -1): 
   const beyond = way < 0 ? EDGE : -EDGE;
   return [...keys, ...lines].map((x) => x.getBoundingClientRect()).filter((x) => x.height < KEY && x.top < Math.min(y, y + beyond) && x.bottom > Math.max(y, y + beyond));
 }
-/** What stays at the foot of a sheet lies over whatever goes on below it, and the numbers of the nights at its head over what goes on above. A row that either would cut in two is not seen before all of it is. Gives back what to call with each body that the sheet gets. */
+/** What stays at the foot of a sheet lies over whatever goes on below it, and the numbers of the nights at its head, or the field for a word, over what goes on above. A row that either would cut in two is not seen before all of it is. Gives back what to call with each body that the sheet gets. */
 export function wholeRows(sheet: HTMLElement): (body: HTMLElement) => void {
   const uncut = (of: HTMLElement, all: readonly number[]) => of.style.setProperty('--uncut', `${Math.ceil(Math.max(0, ...all))}px`);
   const look = () => {
-    const [foot, head] = [sheet.querySelector<HTMLElement>('.at-foot:not(:empty), .foot'), sheet.querySelector<HTMLElement>('.asked > .nights-asked:not(.brief) > table')];
+    const [foot, head] = [sheet.querySelector<HTMLElement>('.at-foot:not(:empty), .foot'), sheet.querySelector<HTMLElement>('.asked > .nights-asked:not(.brief) > table, .seek')];
     if (foot) {
       const { top } = foot.getBoundingClientRect();
       uncut(foot, cutAt(sheet, foot, top, -1).map((x) => top - x.top + EDGE));
