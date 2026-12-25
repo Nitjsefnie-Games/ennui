@@ -3,7 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { but, isLeave } from '../core/habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
-import { capital, sayDo, sayWord } from './words.ts';
+import { capital, sayChoice, sayDo, sayWord } from './words.ts';
 
 /** What a tale has to be worth to say why something did no good: a match that is struck says so every time. */
 const REASON = 3;
@@ -48,15 +48,15 @@ function stuckOn(game: Pick<Game, 'pastimes'>, card: DoCard, s: unknown, ctx: Ct
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
   if (!spec || !deed || s === undefined) return { say: 'There was nowhere to do it.' };
-  const gone = deed.slots?.some((slot) => missing(card.args[slot.name] ?? '', slot.options(s, true)));
+  const why = because(game, card, s, ctx);
   const other = instead(game, card, s, ctx);
-  if (gone && !other) return { say: 'What it goes on about was not there.' };
   if (other) {
-    const was = other.slot.options(s, true).find((o) => o.value === card.args[other.slot.name])?.say;
     const { value, say } = other.option ?? {};
-    return { say: was ? `${quote(was)} would not do just then${because(game, card, s, ctx)}.` : 'What it goes on about was not there.', ...(value !== undefined && { would: { slot: other.slot.name, value, say: say! } }) };
+    return { say: `${quote(sayChoice(game, card, other.slot.name, s))} would not do just then${why}.`, ...(value !== undefined && { would: { slot: other.slot.name, value, say: say! } }) };
   }
-  return { say: `It could not be done${because(game, card, s, ctx) || ' just then'}.` };
+  // What is not there any more is named, where its place has nothing better to say.
+  const gone = why ? undefined : deed.slots?.find((slot) => missing(card.args[slot.name] ?? '', slot.options(s, true)));
+  return { say: gone ? `${quote(sayChoice(game, card, gone.name, s))} was not there to be had.` : `It could not be done${why || ' just then'}.` };
 }
 
 /** What a habit did to a thing: how often, and when and what the last time. */
