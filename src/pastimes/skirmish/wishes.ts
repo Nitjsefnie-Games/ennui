@@ -4,7 +4,7 @@ import type { Skirmish, Spot } from './rules.ts';
 import { onestep } from './study.ts';
 import { own } from './supper.ts';
 import { tell } from './tongue.ts';
-import { from, serial } from '../tongue.ts';
+import { from } from '../tongue.ts';
 
 /**
  * Once nobody gets in any more, yours say how they would really like to stand, several of them at once, and everybody is still to be kept out. What they wish for is read off a line-up
@@ -255,10 +255,8 @@ export const wishTales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   'wishes-first': { say: [() => 'Nobody gets in here any more, and yours have noticed. They stand there with nothing to do, and one hears that some of them would really like to stand quite differently. Nobody has asked.'] },
   wishes: { many: 'evenings on which yours were asked', say: [
     () => 'You have asked. For a while nobody would like anything. Then somebody would like something small, and after that it is hard to get a word in.',
-    ...serial(
-      () => 'You have asked again, and they had been waiting for it. One of them has brought a list, and has been told that it is one thing each.',
-      () => 'You ask, and look at the ceiling while they think. They have got better at it.',
-    ),
+    from(2, () => 'You have asked again, and they had been waiting for it. One of them has brought a list, and has been told that it is one thing each.'),
+    from(3, () => 'You ask, and look at the ceiling while they think. They have got better at it.'),
     from(4, () => 'They would like something again, each of them something else, and all of it on one evening. Nobody has thought of the candle.'),
   ] },
   'wishes-none': { say: [() => 'You have asked, and they are quite content where they are. It is a little disappointing.'] },
