@@ -586,6 +586,15 @@ describe('whoever crosses the shore in a later life', () => {
   });
 });
 
+test('what has been heaped up under a nest does not slide away, until somebody digs there', () => {
+  const at = 9 * W + 5;
+  const life = given(pass(game.begin(3), TIDE), (s) => { s.stone = -1; s.folk = { swan: { at, since: 1, sour: 0, name: 'Somebody', id: 0 } }; s.ground[at] = s.ground[at]! + 200; s.water.fill(0); s.rain = 999; });
+  const high = of(life).ground[at]!;
+  expect(of(pass(life, 2 * TIDE)).ground[at]).toBe(high);
+  expect(of(pass(given(life, (s) => { delete s.folk.swan; }), 2 * TIDE)).ground[at]).toBeLessThan(high - 30);
+  expect(of(spade(given(life, (s) => { s.bucket = ''; }), 'dig', at)).ground[at]).toBeLessThan(high);
+});
+
 test('a habit begins with what shows in the mud already', () => {
   const life = given(pass(game.begin(3), TIDE + 10), (s) => Object.assign(s, { glint: 'shoe', lies: 9 * W + 3, waits: '' }));
   const dug = pass(minded(life, habit('glint', ['dig', '@it'])), 2);

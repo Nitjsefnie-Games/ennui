@@ -747,7 +747,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   const settled = (kind: Kind) => (s.folk[kind] && s.folk[kind].since < n ? s.folk[kind] : undefined);
   const heron = settled('heron');
   if (settled('crab')) {
-    const bank = s.banks.find((b) => dry(s, b.at))?.at;
+    const bank = s.banks.find((b) => dry(s, b.at) && !under(s, b.at))?.at;
     if (heron && !isFriend(s, 'crab')) {
       if (ctx.first('rule', 'eats-crab')) ctx.tell('eats-crab', 10);
       goes(s, ctx, 'crab', 'eaten', true);
@@ -807,7 +807,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
     let [from, to, most] = [-1, -1, 60];
     for (const i of LAND) for (const j of NEAR[i]!) {
       const lean = s.ground[i]! - s.ground[j]!;
-      if (j < SEA && dry(s, i) && !dry(s, j) && i % W > 0 && i % W < W - 1 && i !== s.stone && lean > most) [from, to, most] = [i, j, lean];
+      if (j < SEA && dry(s, i) && !dry(s, j) && i % W > 0 && i % W < W - 1 && i !== s.stone && !under(s, i) && lean > most) [from, to, most] = [i, j, lean];
     }
     if (from >= 0) {
       lay(s, from, -50);
@@ -1005,7 +1005,7 @@ function ebb(s: Tide, ctx: Ctx) {
   knocks(s, ctx);
   if (s.waits === '' && (here(ctx) || s.story - s.seen < UNSEEN)) s.story += 1;
   if (here(ctx)) s.seen = s.story;
-  for (const i of LAND) lay(s, i, Math.trunc((base(i) - s.ground[i]!) / 40));
+  for (const i of LAND) if (!under(s, i)) lay(s, i, Math.trunc((base(i) - s.ground[i]!) / 40));
   if (n % 10 === 9) {
     s.beds = [s.spring, ...s.beds].slice(0, 2);
     s.spring += s.spring <= 3 ? 1 : s.spring >= 8 ? -1 : ctx.roll(64, 2) * 2 - 1;
@@ -1168,7 +1168,8 @@ function moment(s: Tide, ctx: Ctx) {
   }
   const phase = s.t % TIDE;
   if (s.t % 4 === 0) {
-    carve(s);
+    // What has been heaped up under a nest stays there: the swan tucks it in again.
+    carve(s, s.folk.swan?.at);
     const up = s.spring;
     if (s.ground[up]! < base(up)) lay(s, up, 5);
     // Where the sea is shallow it throws the sand up towards the land.
