@@ -296,15 +296,17 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does, and what is odd about it. How often it has acted is told once it is opened, but that it never has is news. */
   const brief = (habit: Habit) => {
     if (!athome(life, habit)) return [away(habit)];
-    const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
-      .filter((x) => habit.dos.length > 1 || x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
+    // What its name says already is not said again. Of several things that it does all are told, in their order.
+    const [name, first] = [nameIn(game, life, habit).toLowerCase(), habit.ifs.length + 1];
+    const news = (at: number) => { const say = sayCard(game, life, habit, at).replace(/^When /, 'when '); return (at >= first && habit.dos.length > 1) || !name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? say : ''; };
+    const said = Array.from({ length: cardsIn(habit) }, (_, at) => news(at)).filter(Boolean);
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
     const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. A card is ${FRAY[worn]}` : '');
-    if (!many) return [capital(said.join(', ')) + more];
+    if (!many) return [(capital(said.join(', ')) + more).replace(/^\. /, '')];
     // Where all of them wait for the same thing that is said once, above them.
-    const [when, ...rest] = [sayCard(game, life, habit, 0), ...said.filter((x) => !x.startsWith('when '))];
+    const [when, rest] = [capital(news(0)), said.filter((x) => !x.startsWith('when '))];
     const tail = (rest.join(', ') + more).replace(/^\. /, '');
-    return [h('span', { class: 'waits' }, `${when}${rest.length > 0 ? ', ' : more ? '. ' : '.'}`), tail && `${tail}.`];
+    return [when && h('span', { class: 'waits' }, `${when}${rest.length > 0 ? ', ' : more ? '. ' : '.'}`), tail && `${when || rest.length === 0 ? tail : capital(tail)}.`];
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map(placeOf)])]
     .map((p) => ({ p, all: life.habits.filter((x) => placeOf(x) === p) })).filter((x) => x.all.length > 0);
@@ -636,24 +638,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}.`, h('span', { class: 'hurdle' }, ` ${sayHurdle(game, session, habit)}`)), line)),
     more,
     athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
-    last,
-    h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
-    habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
-    sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
-      h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
-    habit.on && !!catOf(life)?.at && h('div', { class: 'row' }, h('button', { onclick: under(life) === habit ? act(CAT, 'lift') : act(CAT, 'lay', { whom: `h${habit.id}` }) }, under(life) === habit ? 'Lift the cat down' : 'Put the cat on it'),
-      h('span', { class: 'note' }, under(life) === habit ? 'Nobody gets up who has a cat on them.' : 'It does nothing then for ten minutes, or until the cat is lifted down.')),
-    so && h('div', { class: 'row' },
-      h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
-      h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
-      !habit.nature && h('button', { onclick: move(habit, -1) }, 'Move it up'), !habit.nature && h('button', { onclick: move(habit, 1) }, 'Move it down')),
-    before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
-      h('span', { class: 'note' }, 'That is how you had written it.')),
-    kin,
-    habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at), () => session.knows('why')),
-    canBe(habit) && h('div', { class: 'row' },
-      h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`),
-      h('span', { class: 'note' }, 'You stop noticing it, so it takes no room, and nobody can change what they do not notice.')),
+    // What is to be done with it is in reach of its cards, and what it has done comes after that.
     habit.nature ? h('div', { class: 'row' }, habit.on ? h('button', { onclick: say(habit, false) }, 'Break the habit')
       : h('button', { onclick: () => { session.send({ do: 'rest', id: habit.id, on: true }); redraw(); } }, 'Wake it')) : h('div', { class: 'row' },
       h('button', { onclick: () => rewrite(habit, habit.calls.at(-1)?.card || -1) }, session.begun.some((x) => x.draft.id === habit.id) ? 'Go on rewriting it' : 'Rewrite it'),
@@ -677,7 +662,25 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
           button.dataset.sure = 'yes';
           button.textContent = 'Really forget it';
         },
-      }, 'Forget it')));
+      }, 'Forget it')),
+    last,
+    h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
+    habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
+    sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
+      h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
+    habit.on && !!catOf(life)?.at && h('div', { class: 'row' }, h('button', { onclick: under(life) === habit ? act(CAT, 'lift') : act(CAT, 'lay', { whom: `h${habit.id}` }) }, under(life) === habit ? 'Lift the cat down' : 'Put the cat on it'),
+      h('span', { class: 'note' }, under(life) === habit ? 'Nobody gets up who has a cat on them.' : 'It does nothing then for ten minutes, or until the cat is lifted down.')),
+    so && h('div', { class: 'row' },
+      h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
+      h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
+      !habit.nature && h('button', { onclick: move(habit, -1) }, 'Move it up'), !habit.nature && h('button', { onclick: move(habit, 1) }, 'Move it down')),
+    before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
+      h('span', { class: 'note' }, 'That is how you had written it.')),
+    kin,
+    habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at), () => session.knows('why')),
+    canBe(habit) && h('div', { class: 'row' },
+      h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`),
+      h('span', { class: 'note' }, 'You stop noticing it, so it takes no room, and nobody can change what they do not notice.')));
     rows.set(habit.id, { row, line, more, last, kin });
     akin(habit.id, book);
     judged(habit);

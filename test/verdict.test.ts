@@ -78,7 +78,7 @@ test('a habit has one number: over its cards before it is kept, in the list afte
   expect(after.odds.by).toBeCloseTo(by.reduce((a, b) => a + b, 0) / OTHERS, 0);
 });
 
-test('the number stays while somebody does something else, and is asked again where a habit beside it has changed: until then it is said to be old', () => {
+test('the number stays while somebody does something else, and is asked again where a habit beside it has changed: until then it looks old', () => {
   const session = page();
   judge(session);
   const all = session.life.habits;
@@ -100,7 +100,7 @@ test('the number stays while somebody does something else, and is asked again wh
   expect(ages()).toEqual([false, ...others.map(() => true)]);
   expect(others.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was.slice(1));
   judge(session);
-  expect(ages()).toEqual(all.map(() => undefined));
+  expect(ages()).toEqual(all.map(() => false));
   // Beside one that drowns the candle at every draught they are worth something else, and it is known what they were.
   const { habits } = session.life;
   const now = all.map((x) => verdictOf(game, session, x)!);
