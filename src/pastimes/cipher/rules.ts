@@ -4,7 +4,7 @@ import {
   type Clause, type Doing, type Out, type Sentence, type Sign, type Thing, type Tongue, type Word,
 } from './tongue.ts';
 import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, office, DOZE, plainly, sharpens, type Cut, type Own } from './chisel.ts';
-import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, floor, goesAlong, isWornOut, listens, mayBeAbout, noBelow, PLACES, wished, type Below, type Order } from './below.ts';
+import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, floor, goesAlong, isWornOut, listens, mayBeAbout, noBelow, PLACES, reminds, wished, type Below, type Order } from './below.ts';
 import type { Carved } from './carved.ts';
 import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, tellsOf, them, untold, used, type Coined } from './coined.ts';
 import { falls, found, hears, lastWord, type Heard } from './heard.ts';
@@ -161,6 +161,8 @@ export interface Cipher {
   step: number;
   /** Seconds of company so far, when the story last went on, and when something odd last came. */
   time: number;
+  /** When whoever is behind the wall last pointed something out, by `time`. An older save does not know. */
+  pointed?: number;
   news: number;
   odd: string;
   oddAt: number;
@@ -1272,6 +1274,7 @@ export const cipher: Pastime<Cipher> = {
     deliver(s, ctx);
     if (!here(ctx) && s.below.down) comesUp(s);
     listens(s, ctx);
+    if (here(ctx)) reminds(s, ctx, s.step === STEPS.length);
     const theirs = ctx.looked && here(ctx) ? goesOnBelow(s, ctx, BEAT, s.step > at('door') && s.time - s.news >= 30) : undefined;
     if (theirs) {
       s.below.orders.unshift({ row: signsOf(s, [theirs]), mine: true });

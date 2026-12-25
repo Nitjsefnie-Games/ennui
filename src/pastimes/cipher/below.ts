@@ -4,7 +4,7 @@ import { inFewWords, pileOf, type Carved, type Words } from './carved.ts';
 import type { Cipher, Hand, Stone } from './rules.ts';
 import { saySentence, the, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
 import { speak } from './voice.ts';
-import { isBody, type Body, type Yard } from './yard.ts';
+import { isBody, YARD, type Body, type Yard } from './yard.ts';
 
 /**
  * Whoever cuts the stones is a long way down, and is reached by things that fall. Every step on the way down is one that the yard has taught: something large cracks the floor, whatever gives light goes on
@@ -22,6 +22,8 @@ export interface Below {
   lamp: Body | '';
   /** How often the player has been down, and whether they are there now. */
   been: number;
+  /** When that was the last time, in seconds of company. An older save does not know. */
+  went?: number;
   down: boolean;
   /** The habits that lie there to be cut, by their numbers, for as long as the player is there. */
   pile: number[];
@@ -141,7 +143,7 @@ function meFalls(s: Cipher, ctx: Ctx): boolean {
 function down(s: Cipher, ctx: Ctx) {
   const { below } = s;
   const { habits } = ctx;
-  Object.assign(below, { ear: true, down: true, been: below.been + 1, pile: habits.map((h) => h.id) });
+  Object.assign(below, { ear: true, down: true, been: below.been + 1, went: s.time, pile: habits.map((h) => h.id) });
   ctx.first('place', 'below');
   if (below.been > 1) {
     speak(s, ctx, 'below-again', 12, {}, undefined, () => yes({ lines: below.lines.length }));
@@ -163,6 +165,23 @@ export function listens(s: Cipher, ctx: Ctx) {
   const { below } = s;
   if (below.ear || !s.read || !ctx.looked || s.time - s.lineAt < LISTENS || !ctx.first('rule', 'beneath')) return;
   ctx.tell('beneath', 12);
+}
+/** What there is to know about the yard and is easily overlooked by whoever has it from somebody else is said once, by whoever is behind the wall, with some minutes between: that whoever has left comes when they are told to, and that there is a way down. */
+const [QUIET, EMPTY, LONG_AGO, SETTLES] = [240, 4, 1500, 60];
+export function reminds(s: Cipher, ctx: Ctx, known: boolean) {
+  const { below, yard } = s;
+  if (!ctx.looked || !known || below.down) return;
+  // Whoever has only just come looks round first.
+  s.pointed ??= s.time - QUIET + SETTLES;
+  if (s.time - s.pointed < QUIET) return;
+  const says = (key: string) => {
+    if (!ctx.first('rule', key)) return false;
+    s.pointed = s.time;
+    ctx.tell(key, 11);
+    return true;
+  };
+  if (YARD.filter((x) => s.words.includes(x) && yard[x].n === 0 && x !== below.lamp).length >= EMPTY && says('hollow-yard')) return;
+  if (below.been > 0 && s.time - (below.went ?? -LONG_AGO) >= LONG_AGO) says('way-down');
 }
 export function comesUp(s: Cipher) {
   Object.assign(s.below, { down: false, pile: [] });
@@ -307,6 +326,8 @@ export const belowTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
     () => 'You lie there and listen. Whoever is carving down there has stopped, and seems to be waiting until you have read the whole of the wall.',
   ] },
   beneath: { say: [() => 'For a moment it is quite quiet in the yard, and one can hear the chisel. All this time you had thought that it was behind the wall. It comes from further down.'] },
+  'hollow-yard': { so: (s) => YARD.some((x) => s.yard[x].n === 0), say: [() => 'Behind the wall somebody small asks where they have all gone. “Out,” says the other one. “They come when somebody tells them to.”'] },
+  'way-down': { so: (s) => !s.below.down, say: [() => 'Somebody knocks at the floor of the yard, from below. The way down is beside the last line of the wall, and they would like you to have a look at what they are cutting for your next life.'] },
   ear: { say: [() => 'You are lying on the floor of the yard with your ear to it. Somebody is carving, a long way down. There is a floor in between, and nothing large has ever come down on it.'] },
   'ear-crack': { say: [(d) => `You are lying with your ear to the crack that ${w(d)} has made. Somebody is carving, a long way down. It is dark there. They must be doing it by touch.`] },
   'fall-whole': { many: 'times that you fell on the floor', say: [
