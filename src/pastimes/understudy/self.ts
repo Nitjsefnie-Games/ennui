@@ -49,9 +49,9 @@ export type Question = keyof typeof selfSenses;
 export const QUESTIONS = Object.keys(selfSenses) as Question[];
 /** How they ask it, and what it is good for at home. */
 export const ASKED: Readonly<Record<Question, readonly [ask: string, use: string]>> = {
-  noes: ['“How often have you said no by now?”', 'So a habit can do something every other time only, or every fifth.'],
-  since: ['“When did you last do anything?”', 'So a habit can do something once in five minutes at most, or once an hour.'],
-  next: ['“And the one before you, what has that one done?”', 'So a habit can do something only where the one before it has done nothing.'],
+  noes: ['“How often have you said no by now?”', 'For a habit: every other time only, or every fifth.'],
+  since: ['“When did you last do anything?”', 'For a habit: once in five minutes at most, or an hour.'],
+  next: ['“And the one before you, what has that one done?”', 'For a habit: only where the one before it did nothing.'],
 };
 /** So many questions may still be chosen, and which have been. */
 export interface Brought { owed: number; had: Question[] }
