@@ -3,8 +3,9 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
+import type { Telling } from '../src/pastimes/tongue.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { against, clanOf, crew, lastOf, willful, type Skirmish, type Spot } from '../src/pastimes/skirmish/rules.ts';
+import { against, clanOf, crew, lastOf, skirmish, willful, type Skirmish, type Spot } from '../src/pastimes/skirmish/rules.ts';
 import { would } from '../src/pastimes/skirmish/reckon.ts';
 import { onestep } from '../src/pastimes/skirmish/study.ts';
 import { comesTrue, granted, sayWish } from '../src/pastimes/skirmish/wishes.ts';
@@ -123,6 +124,13 @@ test('the answer holds nothing that a player could not do, and is looked for aga
     expect(holds(s, s.wishes.way)).toBe(true);
   }
   expect(s.alone).toBe(0);
+});
+
+test('the first time they are asked nobody says that it is again', () => {
+  const { tales } = skirmish;
+  const first = (tales.wishes!.say as readonly Telling[]).filter((x) => !x.fits || x.fits({}, { nth: 1, since: 0, here: true }));
+  expect(first.length).toBeGreaterThan(0);
+  for (const say of first) expect(say({})).not.toMatch(/again|better at it/);
 });
 
 test('nobody is asked while somebody would get in', () => {

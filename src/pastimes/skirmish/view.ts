@@ -649,7 +649,7 @@ export const skirmishView: View = {
         put(el, 'aria-label', `Put ${who ?? 'nobody'} in row ${Number(el.dataset.to![2]) + 1}, place ${Number(el.dataset.to![1]) + 1}`);
       }
       // What was worked out for these is not lost because a habit has them stand otherwise in between.
-      const kept = pastOf(s) && scene.other && !scene.held && would(life, pastOf(s)!).by === 'hand' ? unless(life, pastOf(s)!).trim() : '';
+      const kept = !s.wishes && pastOf(s) && scene.other && !scene.held && would(life, pastOf(s)!).by === 'hand' ? unless(life, pastOf(s)!).trim() : '';
       const at = pastOf(s);
       /** What there is to say of a visit that went as it says there: whether it is what they are going to do the next time, or why it came as a surprise. */
       const besides = !at || at.far || scene.other ? '' : at.anew ? ' The last time they had come another way.'
