@@ -8,7 +8,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { findRests, heapsOf, restsIn, sayRests, sayRestsShort, type Heap } from '../src/ui/heaps.ts';
 import { Session } from '../src/ui/session.ts';
-import { judgeAll, verdictOf } from '../src/ui/verdict.ts';
+import { advises, judgeAll, verdictOf } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -90,9 +90,24 @@ test('of several that do the same work each could go and not all of them, and on
   expect(whole(findRests(game, session, heap, verdict, () => { throw new Error('it is known already'); }))).toBeUndefined();
 });
 
+test('whoever has been told to change a habit is not told that it could rest', () => {
+  const session = page();
+  const lights = session.life.habits.find((x) => x.dos[0]!.key === 'light')!;
+  const same = Array.from({ length: 4 }, (_, i) => fresh({ name: `again ${i}`, when: lights.when, ifs: [], dos: lights.dos }, session.life.nextHabit + i, session.life.now));
+  session.life = { ...session.life, habits: [...session.life.habits, ...same], nextHabit: session.life.nextHabit + 4 };
+  const heap: Heap = { key: 'light', say: 'Light it', all: same };
+  const now = () => restsIn(game, session, heap, (x) => verdictOf(game, session, x));
+  whole(judgeAll(game, session, () => {}));
+  whole(findRests(game, session, heap, (x) => verdictOf(game, session, x), () => {}));
+  const [one] = now().all;
+  expect(one).toBeDefined();
+  advises(game, session, one!, { word: 'change', by: 50, way: { at: 0, draft: { ...one!, when: { p: 'ember', key: 'smoke' } } } });
+  expect([now().alone, now().all].map((all) => all.some((x) => x.id === one!.id))).toEqual([false, false]);
+});
+
 test('what is said of a heap never says more than is known', () => {
   const all = (n: number) => Array.from({ length: n }, () => ({}) as Habit);
-  expect(sayRestsShort({ alone: all(8), all: [], by: 0, over: false })).toBe('8 make no difference one by one');
+  expect(sayRestsShort({ alone: all(8), all: [], by: 0, over: false })).toBe('8 do no good by themselves');
   expect(sayRests({ alone: all(8), all: [], by: 0, over: false })).toBe('The page tries nights without all of them at once.');
   expect(sayRests({ alone: all(8), all: all(5), by: 0, over: false })).toBe('A few nights are no worse without them. The page asks others.');
   expect(sayRests({ alone: all(8), all: all(5), by: -4, over: true })).toBe('Without them nights are no worse.');

@@ -151,9 +151,9 @@ function soon(): void {
 }
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** Waits until something on the page is so. A page that is on its way to another has no answer. */
-async function until(page: Page, is: () => boolean): Promise<void> {
+async function until(page: Page, is: () => boolean, tries = 300): Promise<void> {
   for (let n = 0; !(await on(page, is).catch(() => false)); n++) {
-    if (n === 300) throw new Error(`It has never been so: ${is}`);
+    if (n === tries) throw new Error(`It has never been so: ${is}`);
     await pause(100);
   }
 }
@@ -268,6 +268,44 @@ seen('in pastime 4 a letter can be let go wherever its button is pressed, and wa
     await page.close();
   }
 });
+
+/** The page of habits with all that are in the village on it, on a real clock. */
+const heaped = async (sight: Pick<Sight, 'save' | 'change'>): Promise<Page> => {
+  const page = await opens(sight, SIZES[0], server!.resolvedUrls!.local[0]!);
+  await press(page, 'Habits');
+  await pause(300);
+  return page;
+};
+seen('where there are no nights to go by a heap has no press for what could rest', async () => {
+  const page = await heaped({ save: 'v12-pastime-2', change: (life) => { life.habits = [...life.habits, ...life.habits.map((x) => ({ ...x, id: x.id + 1000 }))]; } });
+  const found = await on(page, () => {
+    for (const x of document.querySelectorAll<HTMLDetailsElement>('dialog[open] .by-place')) x.open = true;
+    return { heaps: document.querySelectorAll('.heap').length, empty: [...document.querySelectorAll('.heap button')].filter((x) => x.checkVisibility() && (x.textContent === '' || x.textContent === 'Only some of them')).length };
+  });
+  expect(found.heaps).toBeGreaterThan(0);
+  expect(found.empty).toBe(0);
+  await page.close();
+});
+seen('whoever has looked for habits keeps what they have found while the page finds out which could rest, and those are marked after that', async () => {
+  const page = await heaped({ save: 'v6-last-night', change: (life) => { life.wonder = 9999; } });
+  const now = () => on(page, () => ({
+    // A heap that is known by now is out of sight while somebody looks for something.
+    known: [...document.querySelectorAll('.heap > summary .does')].filter((x) => /^\d+ could rest$/.test(x.textContent!)).length,
+    said: Number(/^\d+/.exec(document.querySelector('.find-one > .note')!.textContent!)?.[0]), rows: document.querySelectorAll('.find-one .habit').length,
+  }));
+  await on(page, () => { const field = document.querySelector<HTMLInputElement>('.find-one input')!; field.value = 'Field'; field.dispatchEvent(new Event('input')); });
+  const before = await now();
+  expect(before.rows).toBeGreaterThan(4);
+  expect(before.rows).toBe(before.said);
+  await until(page, () => [...document.querySelectorAll('.heap > summary .does')].some((x) => /^\d+ could rest$/.test(x.textContent!)), 900);
+  expect((await now()).rows).toBe(before.rows);
+  await on(page, () => { const field = document.querySelector<HTMLInputElement>('.find-one input')!; field.value = ''; field.dispatchEvent(new Event('input')); field.blur(); });
+  await on(page, () => { for (const x of document.querySelectorAll<HTMLDetailsElement>('.folded-up > .by-place, .heap')) x.open = true; });
+  await until(page, () => [...document.querySelectorAll('.heap .does')].some((x) => /^\d+ could rest$/.test(x.textContent!)), 900);
+  const heaps = await on(page, () => [...document.querySelectorAll('.heap')].map((x) => ({ says: Number(/(\d+) could rest$/.exec(x.querySelector('.does')!.textContent!)?.[1] ?? 0), marked: x.querySelectorAll('.spare .habit').length })));
+  for (const { says, marked } of heaps) expect(marked).toBe(says);
+  await page.close();
+}, 120_000);
 
 seen('what cannot be read is found', async () => {
   const page = await chrome!.page(SIZES[0]);

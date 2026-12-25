@@ -17,7 +17,7 @@ import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, FIRST, handsIn, isCrowd, isKnown, latestOf, quietLots, sayMore, sayHand, sayLatest, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
-import { findRests, heapDoor, heapsOf, restsIn, type Heap, type HeapDoor } from './heaps.ts';
+import { findRests, heapDoor, heapsOf, restsIn, UNKNOWN, type Heap, type HeapDoor } from './heaps.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
 import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
@@ -449,27 +449,28 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       wakes: (all) => { session.wake(all); wokeNow(game, session, all); redraw(); },
     });
     if (!heaps.has(key)) {
-      stays(`heap ${key}`, door.el).addEventListener('toggle', () => { if (door.el.open) tryHeaps(OPENED); });
+      stays(`heap ${key}`, door.el).addEventListener('toggle', () => { tellHeaps(); if (door.el.open) tryHeaps(OPENED); });
       stays(`heap ${key} rests`, door.resting);
     }
     heaps.set(key, { p, heap, door });
     return door;
   };
-  /** Says of each heap what is known of it by now. Nothing changes places while somebody reads. */
+  /** Says of each heap what is known of it by now, and nothing where there are no nights to go by. Nothing changes places while somebody reads, and what they have found stays where they found it. */
   function tellHeaps() {
-    for (const { heap, door } of heaps.values()) if (judges && door.tell(restsIn(game, session, heap, verdict)) && !reading()) door.lay(heap);
+    for (const { heap, door } of heaps.values()) if (door.tell(judges ? restsIn(game, session, heap, verdict) : UNKNOWN) && !reading() && sought === '') door.lay(heap);
     for (const { p } of places) doors.get(p)!.more.textContent = [...heaps.values()].some((x) => x.p === p && x.door.spares()) ? 'some could rest' : '';
   }
-  /** Which of a heap could rest is tried once it is known what each of them does: of those in sight first, and of all others when nobody waits for anything. */
-  let heaping = false;
+  /** Which of a heap could rest is tried once it is known what each of them does: of those in sight at once, and of all others when nobody waits for anything. */
   function* restsOfHeaps(seen: boolean): Generator<void, void> {
-    const due = () => [...heaps.values()].find(({ heap, door }) => (!seen || isSeen(door.el)) && heap.all.every((x) => !x.on || verdict(x)) && !restsIn(game, session, heap, verdict).over);
+    // The one that somebody has opened comes before those beside it.
+    const due = () => [...heaps.values()].sort((a, b) => Number(b.door.el.open) - Number(a.door.el.open)).find(({ heap, door }) => (!seen || isSeen(door.el)) && heap.all.every((x) => !x.on || verdict(x)) && !restsIn(game, session, heap, verdict).over);
     for (let one = due(); one; one = due()) yield* findRests(game, session, one.heap, verdict, tellHeaps);
   }
-  function tryHeaps(weight: number) {
-    if (heaping || !judges || heaps.size === 0) return;
-    heaping = true;
-    inFrames((function* (): Generator<void, void> { yield* restsOfHeaps(true); heaping = false; })(), alive, weight);
+  const heaping = new Set<boolean>();
+  function tryHeaps(weight: number, seen = true) {
+    if (heaping.has(seen) || !judges || heaps.size === 0) return;
+    heaping.add(seen);
+    inFrames((function* (): Generator<void, void> { try { yield* restsOfHeaps(seen); } finally { heaping.delete(seen); } })(), alive, weight);
   }
   /** Several with which the same is wrong, each such lot with one press for all of them. Those that a place has something to say about come first of all. */
   const aloud = h('div', {});
@@ -690,7 +691,6 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       yield* weighs();
       yield* liveClosely(game, session);
       tellAll();
-      yield* restsOfHeaps(false);
     }
     if (nobody) yield* nobody.work;
   })(), alive, BUDGET, { each: (_, over) => { if (news && performance.now() - told >= AGAIN) tellAll(); if (over) watch(); } });
@@ -868,7 +868,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       name?.el.classList.toggle('harm', row.classList.contains('harm'));
       if (name) name.say.textContent = sayWants(x) + line.textContent!;
     }
-    if (!moves) return;
+    if (!moves) return tellHeaps();
     for (const { p, all } of places) {
       const [{ door, n }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x) && !lifted.has(`h${x.id}`) && !apart(x))];
       door.hidden = others.length === 0;
@@ -885,6 +885,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     laid = true;
     tellHeaps();
+    // A heap can have others in it than before. Those that nobody looks at come after what nobody sees to.
+    if (known) { tryHeaps(OPENED); tryHeaps(BELOW, false); }
   }
   const [hits, found, marks] = [h('div', { class: 'by-place' }), h('p', { class: 'note', role: 'status' }), new Set<HTMLElement>()];
   const field = h('input', { type: 'search', 'aria-label': 'Find a habit', placeholder: 'Find one: a word, a place, a name', oninput: () => look(field.value) });
