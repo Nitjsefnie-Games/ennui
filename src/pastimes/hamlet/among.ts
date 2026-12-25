@@ -3,7 +3,7 @@ import { h } from '../../ui/dom.ts';
 import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { over } from './bucket.ts';
-import { amid, costs, hangs, HOURS, isOn, SAYS, sayings, type Saying } from './coat.ts';
+import { amid, costs, costsAt, hangs, HOURS, isOn, SAYS, sayings, type Saying } from './coat.ts';
 import { HATES } from './signs.ts';
 import { aboutHand, aboutThem, LAST_TO_KNOW, type Say } from './whispers.ts';
 import { find, folk, grown, PLACE_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
@@ -84,6 +84,7 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
       return { time: 'It hangs by the doors.', here: [], lines: [
         'Whoever puts it on is one of them for a day. You can stand beside three of them, and hear what nobody says to a hand.',
         `In the evening you can say one thing yourself, going by what you have heard, and they say it to each other from then on, and live by it.${s.coat!.says ? ` So far they say: “${SAID[s.coat!.says]}”` : ''}`,
+        ...(s.coat!.n > 0 && costs(s) > costsAt(s.coat!.n - 1) ? [`It was ${costsAt(s.coat!.n - 1)} ennui the last time. Somebody has brushed it since, and that is on the bill.`] : []),
       ], buttons: [
         h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => (enough ? host.deed('coat', { what: 'coat' }) : host.hinder(`It takes ${costs(s)} ennui, and there is less than that.`)) }, enough ? `Put it on (${costs(s)} ennui)` : `You are not bored enough (${ennui} of ${costs(s)} ennui)`),
         leave('Leave it there'),
