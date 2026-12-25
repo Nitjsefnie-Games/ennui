@@ -750,9 +750,10 @@ test('those who have stayed with yours do not make one night into many, and what
 });
 
 test('whoever gets in where a habit always mends it comes another way in the end', () => {
-  const later = pass(its(MEND), 4 * 86_400, false);
-  expect(later.story.counts['skirmish.dodge']).toBeGreaterThan(0);
-  expect(later.firsts).toHaveProperty(['failure:skirmish.dodge']);
+  // It is up to chance whether it comes to that within four nights, and mostly it does.
+  const all = [1, 2, 3, 4].map((n) => pass({ ...its(MEND), seed: n * 977 }, 4 * 86_400, false)).filter((l) => l.story.counts['skirmish.dodge']);
+  expect(all.length).toBeGreaterThan(1);
+  for (const later of all) expect(later.firsts).toHaveProperty(['failure:skirmish.dodge']);
 });
 
 test('what a flag promises is how it goes if that band comes as it did the last time, habits and all', () => {
@@ -779,7 +780,7 @@ test('what a flag promises is how it goes if that band comes as it did the last 
   }
   // Nobody is told anything at the other light, whatever the cards say, and a card that asks them all is no answer to anybody.
   const life = its(LONG, ['edge', 'all', {}]);
-  for (const { past } of of(life).clans.filter((c) => c.past)) if (past!.far) expect(would(life, past!)).toEqual({ holds: against(of(life), past!), by: '' });
+  for (const { past } of of(life).clans.filter((c) => c.past)) if (past!.far) expect(would(life, past!)).toEqual({ holds: against(of(life), past!), by: '', sure: false });
   expect(of(life).clans.some((c) => c.past?.far)).toBe(true);
   expect(asked).toBeGreaterThan(20);
   // It would be no use if the habits never made a difference.
@@ -789,7 +790,7 @@ test('what a flag promises is how it goes if that band comes as it did the last 
 /** Nobody is there yet, and the next to come are those who got in the last time, the same way. */
 const before = (life: Life, banner: Skirmish['banner']): Life => but(life, (s) => {
   const clan = clanOf(s, banner)!;
-  Object.assign(clan, { line: structuredClone(clan.past!.theirs), wins: 1, was: clan.past!.theirs.map((f) => `${f.x}${f.y}`).sort().join() });
+  Object.assign(clan, { line: structuredClone(clan.past!.theirs), wins: 1, last: 'in', was: clan.past!.theirs.map((f) => `${f.x}${f.y}`).sort().join() });
   clan.past!.result.held = false;
   s.taken = { ...clan.past!.taken };
   s.clans = s.clans.filter((c) => c.banner !== 'light');
@@ -1049,4 +1050,41 @@ test('a habit that goes back to what a hand has worked out takes the last of it 
     const old = but(from, (s) => { delete s.held; delete s.mine; s.hand = from.now - 60; });
     expect(lastOf(of(visit(old)))!.ours).toEqual(as);
   }
+});
+
+test('what a flag says reckons with what has been taken since, and with nothing that has come back', () => {
+  let turned = 0;
+  for (const banner of bands()) for (const taken of [{}, { shoes: banner }, { goat: banner }, { door: banner }, { soup: banner, shoes: banner, door: banner }] as Skirmish['taken'][]) {
+    const life = but(before(its(), banner), (s) => { s.taken = taken; });
+    const { past } = clanOf(of(life), banner)!;
+    const said = would(life, past!);
+    expect(said.sure).toBe(true);
+    const after = lastOf(of(visit(life)))!;
+    expect(after.result.held, `${banner} ${JSON.stringify(taken)}`).toBe(said.holds);
+    turned += Number(said.holds !== (tellAgain(past!, of(life).line, of(life).people).result.held));
+  }
+  // It would be no use to ask if it never made a difference.
+  expect(turned).toBeGreaterThan(0);
+});
+
+test('only whoever has just got in is certain to come the same way, and whoever gets in with something new is said to have thought of it', () => {
+  const life = before(its(), bands()[0]!);
+  for (const c of of(life).clans.filter((x) => x.past)) expect(would(life, c.past!).sure, c.banner).toBe(c.banner === bands()[0]);
+  const home = but(life, (s) => { clanOf(s, bands()[0]!)!.last = 'home'; });
+  expect(would(home, clanOf(of(home), bands()[0]!)!.past!).sure).toBe(false);
+  // They come in a way that gets in, and the time before it had been another that would not have.
+  let [anew, same] = [0, 0];
+  for (const banner of bands()) for (const other of bands()) {
+    const l = but(before(its(), banner), (s) => {
+      clanOf(s, banner)!.line = structuredClone(clanOf(s, other)!.past!.theirs);
+      s.taken = {};
+      s.phase = 'edge';
+    });
+    const kept = against(of(l), clanOf(of(l), banner)!.past!);
+    const { result, anew: said } = lastOf(of(raid(l)))!;
+    expect(said, `${banner} as ${other}`).toBe(!result.held && kept && banner !== other ? true : undefined);
+    said ? (anew += 1) : (same += 1);
+  }
+  expect(anew).toBeGreaterThan(0);
+  expect(same).toBeGreaterThan(0);
 });

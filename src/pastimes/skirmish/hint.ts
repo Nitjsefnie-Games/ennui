@@ -1,7 +1,7 @@
 import type { Hint } from '../hint.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Order } from './fight.ts';
 import { beside, choosing, laid, pleased, seating, thought, trouble, whole } from './supper.ts';
-import { arranged, against, lastOf, nightArg, recalled, willful, type Past, type Skirmish, type Spot } from './rules.ts';
+import { arranged, against, lastOf, nightArg, recalled, skirmish, willful, type Past, type Skirmish, type Spot } from './rules.ts';
 
 /** For the boredom test alone: somebody who goes through a lost fight until it is won, and does not stand twice alike. */
 
@@ -69,7 +69,11 @@ function chair(s: Skirmish): number {
   return chairs.flatMap((g, i) => (g === -1 ? [i] : [])).reduce((a, b) => (bad(b) < bad(a) ? b : a));
 }
 
+/** Evenings on which somebody asks what theirs would like before they have seen what there is to it. */
+const EVENINGS = 5;
+
 export const hint: Hint<Skirmish> = {
+  known: ['wishes', 'enough', 'rest'],
   play(s, ctx, call) {
     if (seating(s)) return { key: 'seat', args: { chair: `h${chair(s)}` } };
     if (choosing(s)) return { key: 'snuffs', args: { who: [...pleased(s.supper), 'aunt'][s.raids % (pleased(s.supper).length + 1)]! } };
@@ -82,6 +86,10 @@ export const hint: Hint<Skirmish> = {
     if (s.asked === 0 && s.phase === 'quiet' && s.banner !== 'light') return { key: 'all' };
     // Whoever has never been here is best got to know by letting them come.
     if (s.phase === 'edge' && !s.clans.find((c) => c.banner === s.banner)!.past) return { key: 'come' };
+    // What yours would like keeps everybody out who has been here, so there is nothing else to work out.
+    const wish = s.wishes && toward(s, s.wishes.way);
+    if (wish) return wish;
+    if (s.phase === 'quiet' && !s.wishes && (s.wished ?? EVENINGS) < EVENINGS && s.clans.every((c) => !c.past || c.past.far || against(s, c.past)) && skirmish.deeds.wishes!.can(s, {}, ctx)) return { key: 'wishes' };
     const last = lastOf(s);
     const lost = last && last.result.held === last.far ? last : undefined;
     const goal = lost && workOut(s, lost);

@@ -120,6 +120,8 @@
 [data-pastime='skirmish'] .flags .now .emblem { fill: var(--thread); }
 [data-pastime='skirmish'] .flags .now.edge { border-bottom-color: var(--light); }
 [data-pastime='skirmish'] .flags .holds { border-bottom-color: #6f9a4a; }
+/* Sewn on loosely: kept out as they came the last time, and nobody knows what they have thought of since. */
+[data-pastime='skirmish'] .flags .holds.so-far { border-bottom-style: dashed; }
 [data-pastime='skirmish'] .flags .fails { border-bottom: 5px dotted #d4583a; }
 [data-pastime='skirmish'] .flags .unsure { border-bottom: 5px dashed #a08f78; }
 /* A small card on it: that is how it goes with the habits, and not as everybody stands. */
@@ -158,7 +160,8 @@
 [data-pastime='skirmish'] .title { font-style: italic; font-size: 0.86rem; color: var(--dim); display: flex; justify-content: space-between; gap: 10px; min-height: 1.3em; }
 [data-pastime='skirmish'] .did { text-align: right; color: var(--paper); }
 [data-pastime='skirmish'] .says { font-size: 1rem; line-height: 2.2; }
-[data-pastime='skirmish'] .clause { display: block; }
+/* What stands at its end belongs to it, also where that takes a row of its own. */
+[data-pastime='skirmish'] .clause { display: flow-root; }
 [data-pastime='skirmish'] .says.full { font-size: 0.93rem; }
 @media (max-width: 26rem) { [data-pastime='skirmish'] .says { font-size: 0.93rem; line-height: 2.2; } [data-pastime='skirmish'] .says.full { font-size: 0.83rem; line-height: 2.3; letter-spacing: -0.01em; } [data-pastime='skirmish'] .full .word { padding-inline: 0.35em; } }
 [data-pastime='skirmish'] .word { min-height: 0; padding: 0.22em 0.5em; background: #f4ecd8; border: 0; border-bottom: 2px solid var(--light); border-radius: 3px; line-height: 1.35; }
@@ -248,6 +251,15 @@
 [data-pastime='skirmish'] .does .choice { min-height: 40px; line-height: 1.1; padding: 0.2em 0.4em; font-size: 0.92rem; }
 [data-pastime='skirmish'] .does .choice[aria-pressed='true'] { border: 2px solid var(--light); background: #f2c14e; }
 [data-pastime='skirmish'] .flags .ask-in { flex: 0 0 58px; flex-direction: column; gap: 0; background: #f4ecd8; color: var(--thread); border-bottom-color: var(--light); font-size: 0.74rem; line-height: 1; }
+[data-pastime='skirmish'] .flags .wishes { flex-direction: column; gap: 0; background: #f4ecd8; color: var(--thread); border-bottom-color: var(--edge); font-size: 0.74rem; line-height: 1; }
+[data-pastime='skirmish'] .flags .wishes.holds { border-bottom-color: #6f9a4a; }
+[data-pastime='skirmish'] .cloud path { fill: #fffaf0; stroke: var(--thread); stroke-width: 1.6; }
+[data-pastime='skirmish'] .flags .cloud { width: 26px; height: 20px; }
+/* Whoever would like something has a small cloud beside the head, which is filled once they have it. */
+[data-pastime='skirmish'] :is(.one, .sits) .cloud { display: none; }
+[data-pastime='skirmish'] :is(.one, .sits):is([data-wish='wants'], [data-wish='has']) .cloud { display: block; width: 18px; height: 14px; }
+[data-pastime='skirmish'] .one .cloud { position: absolute; right: -2px; top: 0; }
+[data-pastime='skirmish'] [data-wish='has'] .cloud path, [data-pastime='skirmish'] .wishes.holds .cloud path { fill: #6f9a4a; }
 [data-pastime='skirmish'] .ask-in svg { width: 26px; height: 20px; }
 [data-pastime='skirmish'] .ask-in path { fill: none; stroke: var(--thread); stroke-width: 1.8; stroke-linecap: round; }
 

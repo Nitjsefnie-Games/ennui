@@ -1,6 +1,6 @@
 import { passes } from '../../core/habits.ts';
 import type { Ctx, Life } from '../../core/types.ts';
-import { against, BUSY, clanOf, same, shape, skirmish, worked, type Past, type Skirmish, type Spot } from './rules.ts';
+import { against, BUSY, certain, clanOf, same, shape, skirmish, worked, type Past, type Skirmish, type Spot } from './rules.ts';
 
 const mine = (p: string) => p === 'skirmish';
 /** What changes how ours stand, and asks nothing of the life around it. */
@@ -55,10 +55,13 @@ export interface Would {
   holds: boolean;
   /** Who has them stand otherwise than they do now. `unsure`: a habit may, and what it does hangs on something that nobody can know yet. */
   by: '' | 'hand' | 'habit' | 'unsure';
+  /** Whether they are going to come just so. Whoever went home thinks of something first, and what comes of that nobody knows. */
+  sure: boolean;
 }
 export function would(life: Life, past: Past): Would {
   const s = life.pastimes.skirmish!.s as Skirmish;
-  const by = (line: readonly Spot[], who: Would['by']): Would => ({ holds: against(s, past, line), by: same(line, s.line) ? '' : who });
+  const sure = certain(s, clanOf(s, past.banner)!);
+  const by = (line: readonly Spot[], who: Would['by']): Would => ({ holds: against(s, past, line), by: same(line, s.line) ? '' : who, sure });
   // At the other light no habit is asked how anybody is to stand.
   if (past.far) return by(s.line, '');
   const hand = worked(s, past.banner);
@@ -68,7 +71,7 @@ export function would(life: Life, past: Past): Would {
   const after = answered(life, past, true);
   // Whether it is quiet for long enough is anybody's guess until it has been.
   const at = s.phase === 'quiet' && !s.noticed ? answered(life, past, false) : after;
-  if (!after || !at || against(s, past, after) !== against(s, past, at)) return { holds: against(s, past), by: 'unsure' };
+  if (!after || !at || against(s, past, after) !== against(s, past, at)) return { holds: against(s, past), by: 'unsure', sure };
   return by(after, 'habit');
 }
 
