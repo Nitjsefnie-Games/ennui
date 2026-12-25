@@ -5,6 +5,8 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
 import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { goes } from '../src/pastimes/hamlet/bucket.ts';
+import { whose } from '../src/pastimes/hamlet/whose.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
@@ -297,6 +299,89 @@ test('whoever changes places in spring was not put there by a hand any more, and
   // Without that custom nobody moves, and it was the hand.
   const still = placed(() => {});
   expect(still.those(watch(still.life, 60)).map((p) => [p.at, p.kept])).toEqual([...still.by.values()].map((to) => [to, true]));
+});
+
+test('whoever is somewhere else than a moment ago is said to have been brought there by the one that did it, or by what else moves people', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const seen = new Set<string>();
+  let { life } = read(readFileSync(new URL('./saves/v21-written-for-a-reason.json', import.meta.url), 'utf8'), all.pastimes);
+  // The bench stands where the old would go to by themselves.
+  Object.assign(village(life), { customs: [...new Set([...village(life).customs, 'procession'])], bench: { made: 1, at: 'wood' } });
+  for (let i = 0; i < 700; i++) {
+    const was = new Map(village(life).people.map((p) => [p.id, p.at]));
+    life = all.step(life, { do: 'pass', to: life.now + 1, here: true });
+    for (const p of village(life).people) {
+      if ((was.get(p.id) ?? '') === p.at || p.at === '') continue;
+      const cause = whose(village(life), `p${p.id}`);
+      const put = `put them at ${PLACE_SAY[p.at]}`;
+      const by = life.hands.all.findLast((x) => x.what === `p${p.id}` && x.at === life.now && x.say === put)?.by;
+      if (by !== undefined) expect(cause, `${p.name} at ${life.now}`).toMatchObject({ by, say: put });
+      else {
+        expect(cause?.by, `${p.name} at ${life.now}`).toBeUndefined();
+        expect(cause!.say).toContain(PLACE_SAY[p.at]);
+        expect(cause!.say).not.toContain('not known');
+      }
+      seen.add(p.went ?? 'habit');
+    }
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['habit', 'spring', 'bench']));
+});
+
+test('of whoever stood somewhere before that was written down it is said that it is not known, and nobody is named, but for a hand', () => {
+  const all = createGame(pastimes, twists, rooms);
+  for (const name of ['v5-pastime-2', 'v10-pastime-2', 'v24-pastime-2']) {
+    const s = village(read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), all.pastimes).life);
+    const there = s.people.filter((p) => p.at !== '' && p.at !== 'edge').map((p) => [p, whose(s, `p${p.id}`)] as const);
+    expect(there.length, name).toBeGreaterThan(0);
+    for (const [p, cause] of there) expect(cause, `${p.name} in ${name}`).toEqual(p.kept ? expect.objectContaining({ by: 0, say: `put them at ${PLACE_SAY[p.at as Place]}` }) : { say: `Who has put them at ${PLACE_SAY[p.at as Place]}, or what, is not known any more.` });
+  }
+});
+
+test('whatever else moves somebody says so of them: what is written, the way back from the Edge, their own mind, what wants them elsewhere, a day with a name', () => {
+  const of = (life: Life, p: Person) => { const s = village(life); const now = s.people.find((x) => x.id === p.id)!; return [now.at, now.went, whose(s, `p${p.id}`)?.say]; };
+  /** One of them who stood at the Wood by a habit, in a village in which nobody does anything. */
+  const one = (change: (s: Hamlet, p: Person) => void): [Life, Person] => {
+    const life: Life = { ...settled(), habits: [] };
+    const s = plain(life);
+    const p = Object.assign(s.people[0]!, { trait: 'counts' as const, at: 'wood' as const, by: 7, went: null });
+    change(s, p);
+    return [life, p];
+  };
+  const [stone, reads] = one((s, p) => { s.written = 'field'; Object.assign(p, { at: '', since: s.day - 40 }); });
+  expect(of(watch(stone, 30), reads)).toEqual(['field', 'written', 'Nobody had told them anything, so they went to the Field, as it was written on the stone by the doors.']);
+  const [edge, back] = one((s, p) => { Object.assign(p, { at: 'edge', left: 'wood', since: s.day - 20 }); });
+  expect(of(watch(edge, 30), back)).toEqual(['wood', 'edge', 'They have come back from the Edge, and stand at the Wood as they did before that.']);
+  const [own, goer] = one((_, p) => { p.wish = 'chandlery'; });
+  goes(village(own), goer);
+  expect(of(own, goer)).toEqual(['chandlery', 'self', 'They went to the Chandlery by themselves, and have not asked you.']);
+  const [day, wants] = one((s, p) => { p.wish = 'watch'; s.calendar.days = [{ who: 'Zeb', trait: 'restless', on: (s.day + 1) % 24, n: 0 }]; });
+  expect(of(watch(day, 30), wants)).toEqual(['watch', 'day', 'It was a day on which everybody goes where they would like to be, and so they went to the Watch.']);
+  const [goat, taken] = one((_, p) => { p.trait = 'goat'; });
+  hamlet.takes!.goat!(village(goat), 1, game.look(goat, 'hamlet'));
+  expect(of(goat, taken)).toEqual(['', 'away', 'They were wanted somewhere else. That was neither your hand nor a habit.']);
+  // Told that too few of them dig, some go when the snow has gone.
+  const [bread] = one((s) => { Object.assign(s, { day: 47, grain: 0 }); Object.assign(s.hunger, { why: 'hands' }); for (const x of s.people) Object.assign(x, { trait: 'counts', at: 'wood', born: 39, till: 90, since: 40 }); });
+  const spring = village(watch(bread, 30));
+  const dig = spring.people.filter((x) => x.went === 'bread');
+  expect(dig.length).toBeGreaterThan(0);
+  for (const x of dig) expect(whose(spring, `p${x.id}`)).toEqual({ say: 'They went to the Field by themselves when the snow had gone, since you had told them that too few of them dig.' });
+});
+
+test('whoever was put somewhere by a hand is said to have been, until something else moves them', () => {
+  const { life, those } = placed((s) => { s.customs = ['procession']; }, ['wood', 'chandlery', 'watch']);
+  const says = (l: Life) => those(l).map((p) => whose(village(l), `p${p.id}`));
+  expect(says(life)[0]).toMatchObject({ by: 0, say: 'put them at the Wood' });
+  const spring = says(watch(life, 60)).filter((x) => x?.by === undefined);
+  expect(spring.length).toBeGreaterThan(0);
+  for (const x of spring) expect(x!.say).toMatch(/^On the first of spring .* nobody had sent them\.$/);
+  // What is taken back is as it was before the hand.
+  const [p] = those(life) as [Person];
+  Object.assign(p, { went: 'bench', kept: false });
+  const there = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'field' } });
+  expect(whose(village(there), `p${p.id}`)).toMatchObject({ by: 0, say: 'put them at the Field' });
+  const back = game.step(there, { do: 'deed', p: 'hamlet', key: 'undo', args: { who: `p${p.id}` } });
+  expect(whose(village(back), `p${p.id}`)!.say).toContain('bench');
+  expect([whose(village(life), 'field'), whose(village(life), 'p999')]).toEqual([undefined, undefined]);
 });
 
 test('no spring moves those whom a hand has put somewhere in these last days, and no habit after it', () => {

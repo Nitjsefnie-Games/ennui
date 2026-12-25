@@ -157,7 +157,7 @@ const WAYS: Partial<Record<Trait, Way>> = {
     for (const p of grownUps(s)) {
       if (!isAble(s, p) || p.wish === 'edge' || rooted(p) || isHeld(s, p) || p.name === s.soul || !mayStand(s, p, p.wish)) continue;
       if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
-      Object.assign(p, { at: p.wish, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
+      Object.assign(p, { at: p.wish, since: s.day, by: 0, went: 'day', kept: false, lesson: 0, asked: 0 });
       went += 1;
     }
     return went;

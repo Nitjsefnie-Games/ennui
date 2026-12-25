@@ -50,7 +50,7 @@ function goesThere(s: Hamlet, ctx: Ctx, p: Person): void {
   if (at === '' || p.at === '' || p.name === s.soul || !isAble(s, p) || rooted(p) || isHeld(s, p) || !mayStand(s, p, at)) return;
   breaksOff(s, p, at, 'went');
   if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
-  Object.assign(p, { at, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
+  Object.assign(p, { at, since: s.day, by: 0, went: 'bench', kept: false, lesson: 0, asked: 0 });
   tell(s, ctx, 'bench-old', 4, { who: p.name, at: PLACE_SAY[at] });
 }
 

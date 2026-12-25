@@ -96,7 +96,7 @@ function away(s: Hamlet, p: Person): Place | undefined {
 /** They go of their own accord, and take nothing back that a hand has said on these last days. */
 export function goes(s: Hamlet, p: Person): Place | undefined {
   const to = p.held > s.day ? undefined : away(s, p);
-  if (to) Object.assign(p, { at: to, since: s.day, lesson: 0, asked: 0, sulks: false, kept: false, held: 0 });
+  if (to) Object.assign(p, { at: to, since: s.day, by: 0, went: 'self', lesson: 0, asked: 0, sulks: false, kept: false, held: 0 });
   return to;
 }
 /** Nobody lays a hand on those whose bucket it is: whoever falls out with one of them goes somewhere else, or, where a hand has just put them there, says nothing. True when that was all that came of it. */
