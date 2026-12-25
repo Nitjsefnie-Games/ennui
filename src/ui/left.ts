@@ -29,9 +29,9 @@ const hasUntold = ({ id, tales }: Pick<Pastime, 'id' | 'tales'>, { firsts, known
  * What a place answers whose story has been told. That is no reason to go: it names what is there for its own sake, or is still to come and for what it waits, or else says that there is more. Only somebody who has seen all that it has hears
  * that it is over (`over`), and of no other place is that ever said here.
  */
-export function sayMore(spec: Pick<Pastime, 'id' | 'tales'>, life: Life, over: string): string {
+export function sayMore(spec: Pick<Pastime, 'id' | 'name' | 'tales'>, life: Life, over: string): string {
   const { soon, free } = wantsOf(spec.id, life.pastimes[spec.id]!.s);
   if (soon) return `There is still to come here: ${soon.say}. It comes ${soon.when}.`;
   if (free) return `There is always something to do here: ${free.say}.`;
-  return hasUntold(spec, life) ? 'Not everything that can happen here has happened yet.' : over;
+  return hasUntold(spec, life) ? `Not everything that can happen in the ${spec.name} has happened yet.` : over;
 }
