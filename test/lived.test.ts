@@ -10,6 +10,7 @@ import { price, span, type Hamlet, type Person } from '../src/pastimes/hamlet/ru
 import { was } from '../src/pastimes/hamlet/view.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { dearly } from '../src/ui/ennui.ts';
 
 /** Days for which somebody has only waited are not days that they have lived: nobody pays for them, and nobody is told about them. */
 
@@ -92,10 +93,24 @@ test('in a save in which days of waiting were taken for days lived they are not 
   expect(spans).toEqual([35, 35, 42, 35 + DAYS]);
   expect(now.dead.slice(0, 2)).toMatchObject([{ days: 35, waited: 400 }, { days: 41 }]);
   expect([price(now, now.dead[0]!), now.dead[1]!.waited]).toEqual([35, undefined]);
-  // Whoever is there lives on as they were.
   // So it is in a village that somebody has played.
   const played = readFileSync(new URL('./saves/v19-pastime-2.json', import.meta.url), 'utf8');
   const most = (s: Hamlet) => Math.max(...s.people.filter((p) => p.trait !== 'goat').map(span));
   expect([most(village((JSON.parse(played) as { life: Life }).life)), most(village(read(played, game.pastimes).life))]).toEqual([403, 35]);
+  // Whoever is there lives on as they were.
   expect(now.people.map((p) => p.till)).toEqual(s.people.map((p) => p.till));
+});
+
+test('a word that takes much of what there is, though only later, is asked about once more before it is given', () => {
+  const { life, id } = late((p, s) => Object.assign(s.word, { who: p.id, till: s.day + 3 }));
+  const [promise, offer] = [{ p: 'hamlet', key: 'promise', args: {} }, { p: 'hamlet', key: 'offer', args: { who: `p${id}` } }];
+  expect(dearly(game, { ...life, ennui: 11 }, promise)).toEqual({ n: 30, what: '', later: true });
+  expect(dearly(game, { ...life, ennui: 90 }, promise)).toBeUndefined();
+  // Nobody is asked about what cannot be done.
+  expect(dearly(game, { ...life, ennui: 11 }, offer)).toBeUndefined();
+  village(life).word = { who: 0, given: false, till: 0 };
+  expect(dearly(game, { ...life, ennui: 11 }, offer)).toEqual({ n: 30, what: '', later: true });
+  // The question says that it can be taken back.
+  const given = deed({ ...life, ennui: 0 }, 'offer', offer!.args);
+  expect(village(deed(given, 'release', { of: `p${id}` })).word).toMatchObject({ who: 0, given: false });
 });
