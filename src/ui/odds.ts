@@ -228,8 +228,10 @@ const turned = new WeakMap<Session, { at: Tick; say(life: Life): string }>();
 /** Seconds for which somebody may still have the numbers of the evening before in mind. */
 const MINDED = 120;
 /** What has been read of the coming night, of a place that has become another one since. It is what somebody has been told until they are told something else. */
-const outdated = new WeakSet<Said>();
+const outdated = new WeakMap<Said, (life: Life) => string>();
 export const isOutdatedPromise = ({ promise }: Pick<Session, 'promise'>): boolean => !!promise && outdated.has(promise);
+/** In what the place has become another one: how many there were as that was said, and how many there are by now. Nothing where they are as many again. */
+export const sayOutdated = ({ promise, life }: Pick<Session, 'promise' | 'life'>): string => (promise && outdated.get(promise)?.(life)) ?? '';
 /** Has another evening begin where a place has become another one since this one did, and says whether it has. A page does that where it finds nothing out just now: whatever is under way goes by one evening. */
 export function moveOn(game: Game, session: Session): boolean {
   const [old, { life }] = [eves.get(session), session];
@@ -244,7 +246,7 @@ export function moveOn(game: Game, session: Session): boolean {
   if (lived.has(old)) turned.set(session, { at: life.now, say });
   over(session, old);
   eves.delete(session);
-  if (session.promise) outdated.add(session.promise);
+  if (session.promise) outdated.set(session.promise, say);
   return true;
 }
 /** How many there are of something by now, for whoever has not counted them. */

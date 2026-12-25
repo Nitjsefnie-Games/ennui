@@ -110,7 +110,7 @@ export function* sayOtherwise(game: Game, session: Session, of: Habit | readonly
   const n = signed(then.odds);
   const was = `A while ago ${n === 0 ? 'it came to the same' : `that was ${n > 0 ? '+' : '−'}${points(n)}`}`;
   // Of a number from a page that was closed since nobody knows which habits there were then.
-  if (!then.from) return `${was}, and things have changed since.`;
+  if (!then.from) return `${was}.`;
   let isEvening = others(then.from.habits) === others(life.habits);
   if (!isEvening) {
     const x = signed(asTold(life, yield* oddsBetween(game, seconds, ...both(eve, then.from.habits))));
