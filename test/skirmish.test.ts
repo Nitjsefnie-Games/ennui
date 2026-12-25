@@ -48,6 +48,22 @@ test('the first fight is lost, and one other word would have won it', () => {
   expect(of(won).nights.map((n) => n.name)).toEqual(['the night of the left shoes']);
 });
 
+test.each([[4, 6], [7, 7]])('whoever comes up as well is told of, also where guests are standing there already (%i)', (step, many) => {
+  const begun = raid(raid(game.begin(3)));
+  const life = structuredClone(begun);
+  const s = of(life);
+  const guests = many - 1 - s.people.length;
+  for (let i = 0; i < guests; i++) {
+    s.people.push({ name: `Guest ${i}`, trait: 'guest' });
+    s.line.push({ ...structuredClone(s.line[0]!), on: false, x: -1, y: -1 });
+  }
+  Object.assign(s, { step, since: 0, news: -999, recent: [true, true] });
+  const later = raid(raid(raid(life)));
+  expect(of(later).people.length).toBeGreaterThanOrEqual(many);
+  const { tales } = game.pastimes.get('skirmish')!;
+  for (let n = 2; n <= of(later).people.length; n++) expect(tales[`join-${n}`]?.say[0]!({ who: 'Moss', trait: 'sings' })).toContain('Moss');
+});
+
 test('a fight that is gone through again ends as it ended', () => {
   for (let life = raid(game.begin(2)), i = 0; i < 12; i++) {
     life = raid(life);
