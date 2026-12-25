@@ -4,7 +4,7 @@ import { CRADLE } from './cradle.ts';
 import { cap } from './tales.ts';
 import { teller } from './ears.ts';
 import { standing } from './pleas.ts';
-import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, crafts, daysOf, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
@@ -40,11 +40,14 @@ export function lasts(s: Hamlet, p: Person): string | undefined {
 
 /** Below so many days somebody is said to have not many left, wherever anything is about to be spent on them, and below so many a sign says it as well. */
 const [FEW, SEEN] = [8, 3];
+const OVERDUE = 'should have died by now';
 /** How many days somebody has left, for whoever is about to do something for them: roughly, since only the reckoning knows it to the day. Nothing where there is time. */
 export function nears(s: Hamlet, p: Person): string {
   // Of those who would go on one day some go a few days later, so nothing here is said to the day.
-  const n = p.till - s.day;
+  const n = daysOf(s, p);
   if (n > FEW || p.trait === 'goat') return '';
+  // Whoever waits for something, or for somebody, does not die on the next day either.
+  if (n <= 0 && p.till - s.day > 1) return OVERDUE;
   if (s.customs.includes('reckoning')) return n < 2 ? 'has a day left, if that' : `has ${n} days left`;
   return n < SEEN ? 'could die on any day now' : n < 6 ? 'has a few days left' : 'has about a week left';
 }
@@ -63,7 +66,7 @@ export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   switch (news) {
     case 'wish': return p.at === p.wish ? undefined : { mark: '?', says: `Would like ${PLACE_SAY[p.wish]}.` };
     case 'quarrel': return { mark: HATES, says: name(p.hate) ? `Cannot stand ${name(p.hate)}.` : 'Has fallen out with somebody.' };
-    case 'ending': return { mark: '…', says: p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.` };
+    case 'ending': return { mark: '…', says: `${cap(nears(s, p) || `has ${daysOf(s, p)} days left`)}.` };
     case 'asked': {
       const of = s.asks.who === p.id && s.dead.find((d) => d.id === s.asks.of);
       return of ? { mark: ASKS, says: `Has asked what ${of.name} was like.` } : undefined;
@@ -72,6 +75,6 @@ export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   // Whoever takes something along that would be missed can be told from the others while it is time to learn it, also when something else is said below.
   const says = (news === 'last' || urgent(s, p)) && lasts(s, p);
   if (says) return { mark: '…', says };
-  const soon = p.till - s.day < SEEN && nears(s, p);
+  const soon = daysOf(s, p) < SEEN && nears(s, p);
   return soon ? { mark: '…', says: `${cap(soon)}.` } : undefined;
 }

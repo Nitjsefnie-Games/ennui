@@ -1,6 +1,6 @@
 import type { Args, Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { crafts, find, gives, grown, kin, listens, midway, nobody, who as pick, promised, putsOff, saved, span, whoCan, WHO, type Hamlet, type Person } from './rules.ts';
+import { crafts, find, givesMore, grown, kin, listens, midway, nobody, who as pick, promised, putsOff, saved, span, whoCan, WHO, type Hamlet, type Person } from './rules.ts';
 import { ALONE, from, has, is, tell, when } from './tongue.ts';
 import { canLend, canOffer, type Queue } from './turn.ts';
 
@@ -128,7 +128,7 @@ export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       // Whoever only waits by now begins to live again, and what they live counts.
       putsOff(p, s.day + 1);
       const due = p.till;
-      gives(p, DAYS);
+      givesMore(s, p, DAYS);
       q.till -= DAYS;
       s.loans = [...s.loans, { who: p.id, of: q.id, name: p.name, from: q.name, due }].slice(-FEW);
       ctx.first('rule', 'days');
@@ -155,7 +155,7 @@ export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     act(s, { who = '' }, ctx) {
       const p = pick(s, who, ctx)!;
       if (ctx.habit === 0) s.hand = ctx.now;
-      Object.assign(s.word, { who: p.id, given: true, till: 0 });
+      Object.assign(s.word, { who: p.id, given: true, till: 0, more: 0 });
       ctx.first('rule', 'word');
       tell(s, ctx, 'word-offered', 10, { who: p.name, temper: p.trait, ...(crafts(p.knows).length > 2 && { wise: 1 }) });
       return true;

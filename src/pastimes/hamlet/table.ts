@@ -1,4 +1,5 @@
 import { asked } from './bucket.ts';
+import { kept, LIES, withRests } from './fallow.ts';
 import { BARN, BREAD, custom, folk, goatAt, hands, isAble, isTold, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, wise, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
@@ -41,33 +42,37 @@ export function table(s: Hamlet, light = 700): Table {
 }
 /** Those who dig, and do half of it because they know what they are going to be told. */
 export const halfway = (s: Hamlet): Person[] => (wise(s) ? s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p) && isTold(p)) : []);
-/** The soil of the next year but one, if everybody stays where they are: what it is on average while something grows, and when that year is over. It has worn out by then, or has come back. */
-function soon(s: Hamlet): { soil: number; ends: number } {
-  const [plain, holy] = [hands(s, 1).farmers, hands(s, 0).farmers];
-  let [soil, sum] = [s.soil, 0];
+/**
+ * The soil of the next year but one, if everybody stays where they are: what it is on average while something grows. It has worn out by then, or has come back. Of a day on which it lies there is nothing to be had, and
+ * where a habit lets it lie that is what goes on.
+ */
+function soon(s: Hamlet): number {
+  const [plain, holy, rests] = [hands(s, 1).farmers, hands(s, 0).farmers, kept(s)];
+  let [soil, sum, till] = [s.soil, 0, s.fallow.till];
   for (let day = s.day + 1; day <= s.day + 2 * YEAR; day++) {
     const winter = season(day) === 3;
-    if (day > s.day + YEAR && !winter) sum += soil;
-    soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, day % 6 === 0 ? holy : plain, soil)));
+    const farmers = day < till ? 0 : day % 6 === 0 ? holy : plain;
+    if (day > s.day + YEAR && !winter && day >= till) sum += soil;
+    soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, farmers, soil)));
+    if (rests && soil < THIN && day >= till && season(day + 1) !== 3 && season(day + LIES) !== 3) till = day + LIES + 1;
   }
-  return { soil: Math.floor(sum / (YEAR - SNOW)), ends: soil };
+  return Math.floor(sum / (YEAR - SNOW));
 }
 /** How many are fed by then. */
-export const later = (s: Hamlet, light?: number): Table => table({ ...s, soil: soon(s).soil }, light);
+export const later = (s: Hamlet, light?: number): Table => table({ ...s, soil: soon(s) }, light);
 /** The village with somebody put somewhere else by hand, to see what would come of it. */
 export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => ({ ...s, people: s.people.map((p) => (who.includes(p) ? { ...p, at, kept: true } : p)) });
-/** What can be done about a soil that goes: so many from the Field to the Wood, and it comes back, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
-export function ways(s: Hamlet, light?: number): { n: number; to: 'wood' | 'field'; full: number }[] {
+/** What can be done about a soil that goes: two days to itself whenever it begins to give less, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
+export function ways(s: Hamlet, light?: number): { n: number; to: 'rest' | 'field'; full: number }[] {
   const { full, mouths } = later(s, light);
-  const could = (to: 'wood' | 'field') => s.people.filter((p) => (to === 'wood' ? p.at === 'field' : p.at !== 'field') && isAble(s, p) && !rooted(p) && mayStand(s, p, to));
-  const [less, more] = [could('wood'), could('field')];
-  const rest = less.findIndex((_, i) => soon(moved(s, less.slice(0, i + 1), 'wood')).ends >= s.soil) + 1;
+  const more = s.people.filter((p) => p.at !== 'field' && isAble(s, p) && !rooted(p) && mayStand(s, p, 'field'));
+  const rested = withRests(s, light);
   let [n, most] = [0, full];
   for (let i = 1; i <= more.length && most < mouths; i++) {
     const x = later(moved(s, more.slice(0, i), 'field'), light).full;
     if (x > most) [n, most] = [i, x];
   }
-  return [...(rest > 0 ? [{ n: rest, to: 'wood' as const, full: later(moved(s, less.slice(0, rest), 'wood'), light).full }] : []), ...(n > 0 ? [{ n, to: 'field' as const, full: most }] : [])];
+  return [...(rested > full ? [{ n: LIES, to: 'rest' as const, full: rested }] : []), ...(n > 0 ? [{ n, to: 'field' as const, full: most }] : [])];
 }
 /** Whether the bowls are put out without anybody having asked, the first time that the soil goes: some would stay empty over it, and nothing else has to be said first. */
 export const wears = (s: Hamlet, light?: number): boolean => s.laid === 0 && s.soil < THIN && s.day >= COUNTED && season(s.day) !== 3 && s.choice === '' && s.waits === '' && !asked(s)
@@ -123,8 +128,8 @@ export function laid(s: Hamlet, light?: number, brief = false): [string, string]
   if (next < full) {
     const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
     const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
-    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
-      next < mouths ? ways(s, light).filter((x) => !brief || x.to === 'wood').map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
+    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}: the soil wears out, since there is never a day on which nobody digs.`,
+      next < mouths ? ways(s, light).filter((x) => !brief || x.to === 'rest').map((x) => (x.to === 'rest' ? `With two days to itself whenever it begins to give less it would be ${n(x.full)}.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
   }
   const first = bare ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
     : full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'

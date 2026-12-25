@@ -1,4 +1,5 @@
 import { lonely, sitting, ways } from './between.ts';
+import { helpsToLie, lieDown, withRests } from './fallow.ts';
 import { custom, folk, HANDFUL, isAble, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, WALK, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Ease } from '../../core/types.ts';
 import { remedies, type Remedy } from './short.ts';
@@ -73,8 +74,10 @@ export const sayBowls = (s: Hamlet, light: number): string => { const field = la
 /** The same with how many dig, and how many it would be by next year with more of them. */
 function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
   const [dig, over] = [s.people.filter((p) => p.at === 'field' && isAble(s, p)).length, full! - s.people.length];
+  // It is one of the two that it wants more, and that is the one that is said.
+  const rest = helpsToLie(s, light) ? withRests(s, light) : 0;
   const more = bowls(s, light) >= s.people.length ? `${spelt(over)} would be` : `it would be ${over < 0 ? spelt(full!) : `all of them${over > 0 ? `, and ${spelt(over)} over` : ''}`}`;
-  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`;
+  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. ${rest > bowls(s, light) ? `With two days to itself whenever the soil begins to give less it would be ${rest >= s.people.length ? 'all of them' : spelt(rest)}.` : `With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`}`;
 }
 /** What comes of going to the Edge once the post is found, and for as long as there are few of them: by the time that somebody is back there may be more. */
 export const comesBack = (s: Hamlet): string => (custom(s, 'post') ? 'Whoever goes out there comes back with somebody.' : `Whoever goes out there comes back with somebody, if there are still fewer than ${spelt(HANDFUL)} of them by then.`);
@@ -91,7 +94,7 @@ export function sends(s: Hamlet, light: number, ennui = 0): Remedy[] {
       guess: to === 'edge' ? `It takes ${spelt(WALK)} days, and nobody can be called back. ${kinOut(s) ? 'Whoever comes along comes hungry.' : comesBack(s)}`
         : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}`, ...(to === 'edge' && { cost: `${big(WALK)} days, and nobody can be called back.` }) }));
   // There is room for three, and what they lack most comes first.
-  return (lacksPairs(s) && pairs.length > 0 ? pairs : [...hands, ...pairs]).slice(0, 3);
+  return (lacksPairs(s) && pairs.length > 0 ? pairs : [...(helpsToLie(s, light) ? [lieDown(s)] : []), ...hands, ...pairs]).slice(0, 3);
 }
 
 /** Said of whoever has just been sent somewhere. */
@@ -102,6 +105,7 @@ export function eases(s: Hamlet, at: string, light: number, bleak: number, ennui
     const by = (id: string | undefined) => s.people.find((x) => `p${x.id}` === id);
     const [p, other] = [by(args.who), by(args.with ?? args.to?.replace(/^@by-/, ''))];
     if (key === 'candle' && p && other) return ennui < sitting(s) ? [] : [{ key, args, say, guess, done: `${p.name} and ${other.name} go home together.` }];
+    if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies for two days.' }];
     return key === 'put' && p ? [{ key, args, say, guess, done: sayWent(p, (other?.at ?? args.to) as Place) }] : [];
   });
   return all.filter((x, i) => all.findIndex((y) => y.args.to === x.args.to) === i);

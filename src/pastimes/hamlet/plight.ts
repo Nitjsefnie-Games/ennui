@@ -1,6 +1,7 @@
 import type { Ctx, TaleSpec } from '../../core/types.ts';
 import { courting, lonely, pair, ways } from './between.ts';
-import { breadDays, breadIn, folk, homes, kinOut, spelt, WALK, YEAR, type Hamlet, type Person } from './rules.ts';
+import { helpsToLie, lieDown, lies, restLeft } from './fallow.ts';
+import { breadDays, breadIn, folk, homes, kinOut, soilGoes, spelt, WALK, YEAR, type Hamlet, type Person } from './rules.ts';
 import type { Remedy } from './short.ts';
 import { isFewer, moved } from './table.ts';
 import { has, tell } from './tongue.ts';
@@ -153,10 +154,13 @@ export function plight(s: Hamlet, light = 700, ennui = 0): Said | undefined {
   const all = sends(s, light, ennui);
   switch (it.why) {
     case 'bread': {
+      // Of what the soil lacks and what the bowls lack it is one that matters more today, and that is said.
+      if (lies(s)) return { heads, why: `The Field has ${restLeft(s)} to itself, and gives more after that.`, done: true };
+      if (helpsToLie(s, light)) return { heads, why: 'Bread for a child is rare, and the soil gives less every day. It wants a day with nobody in it, and not more hands.', done: false, way: lieDown(s) };
       const field = helps(s, light).find((x) => x.to === 'field');
       const way = all.find((x) => x.args.to === 'field');
       if (!field || !way) return isManned(s, it) ? answer : undefined;
-      return { heads, why: `${breadDays(s, light) * 6 < YEAR ? 'There is no bread for a child' : 'Bread for a child is rare'}: ${spelt(field.who.length)} more should dig.`, done: false, way };
+      return { heads, why: `${breadDays(s, light) * 6 < YEAR ? 'There is no bread for a child' : 'Bread for a child is rare'}: ${spelt(field.who.length)} more should dig${soilGoes(s).six < 0 ? ', and the soil will want a rest the sooner' : ''}.`, done: false, way };
     }
     case 'apart': {
       if (isPaired(s, it)) return answer;

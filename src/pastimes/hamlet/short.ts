@@ -1,4 +1,5 @@
 import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { helpsToLie, lieDown, sayField } from './fallow.ts';
 import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
@@ -93,7 +94,7 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   const n = Math.max(1, s.people.length);
   if (at === 'field' && (s.grain < n * 10 * LOW || falls(s, light))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
+    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}${helpsToLie(s, light) ? sayField(s, light) : `The soil is ${soilSay(s.soil)}.`}`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
@@ -141,8 +142,9 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
   const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
-  const all: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
+  const sent: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}`, ...(left && { cost: left.trim() }) }] : [];
+  const all = [...(at === 'field' && helpsToLie(s, light) ? [lieDown(s)] : []), ...sent];
   // In autumn it can be said beforehand, and nobody has to go without bread altogether.
   if (early && season(s.day) === 2 && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', cost: 'Each day of it makes every one of them a day older.', ...(s.without.who === 'all' && { on: true as const }) }];
   // Nobody is told to go without while there is something for some days yet, unless somebody has been.
@@ -150,7 +152,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   if (at !== 'field' || s.grain >= s.people.length * 10 * LOW || (s.grain >= s.people.length * 10 && (soon ?? Infinity) > SOON && s.without.who === '' && !s.without.hand)) return all;
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
-  return [...all,
+  return [...sent,
     { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && (s.without.hand || old.trait === 'goat') && { on: true as const }),
       guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. A day of it is as long as five${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.`, cost: old.trait === 'goat' ? 'It eats the sacks.' : `A day of it is as long as five${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
     { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: `Nobody dies of it at once. They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, cost: `They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, ...(s.without.who === 'all' && { on: true as const }) },
