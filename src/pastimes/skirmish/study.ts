@@ -1,5 +1,6 @@
 import type { Ctx } from '../../core/types.ts';
 import { DEEP, MIDDLE, OURS, WIDE } from './fight.ts';
+import { isKeep } from './keeps.ts';
 import type { Clan, Foe, Skirmish, Spot } from './rules.ts';
 
 /**
@@ -32,6 +33,8 @@ export function studyDue(s: Skirmish, all: readonly Clan[], bands: readonly Clan
 /** Every line-up that is one word or one place away. `told`: whether somebody can be told anything. */
 export function* onestep(s: Skirmish, line: readonly Spot[], told: (seat: number) => boolean): Generator<Spot[]> {
   for (const [i, p] of line.entries()) {
+    // There is room for one such thing, and what stands by the wall is another question.
+    if (!p.on && isKeep(s.people[i]!.trait)) continue;
     const but = (spot: Partial<Spot>) => line.map((q, k) => (k === i ? { ...q, ...spot } : q));
     for (let y = OURS; y < DEEP; y++) for (let x = 0; x < WIDE; x++) {
       if ((x === MIDDLE && y === DEEP - 1) || (p.on && p.x === x && p.y === y)) continue;

@@ -49,7 +49,7 @@ const stood = (life: Life, way: readonly Spot[]): Life => {
 const asked = (seed: number): Life => {
   let life = content(seed);
   expect(of(life)).not.toHaveProperty('wished');
-  for (let i = 0; i < 10 && of(life).wished === undefined; i++) life = pass(life, 1);
+  for (let i = 0; i < 10 && of(life).wished === null; i++) life = pass(life, 1);
   expect(of(life).wished).toBe(0);
   return deed(life, 'wishes');
 };

@@ -1,6 +1,7 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Act, Check, Order } from './fight.ts';
+import { isKeep } from './keeps.ts';
 import { against, clanOf, clothFor, midway, open, tellAgain, type Clan, type Past, type Person, type Skirmish, type Spot } from './rules.ts';
 import { ACT_SAY, CHECK_SAY, THING_SAY, THINGS, isBand, type Banner } from './words.ts';
 
@@ -71,7 +72,9 @@ export const laid = (s: Skirmish): boolean => s.supper.guests.length > 0;
 export const whole = (s: Skirmish): number => (s.supper.put ? s.supper.takes : Math.min(DEAREST, LEAST + EACH * invited(s).length));
 export const served = (s: Skirmish): number => (thought(s) && s.supper.put && !laid(s) ? s.supper.takes : 0);
 /** Whether these only stand on this side because they have been asked to put the candle out, and are told nothing. */
-export const own = (trait: string): boolean => trait === 'guest' || trait === 'aunt';
+const stayed = (trait: string): boolean => trait === 'guest' || trait === 'aunt';
+/** The same, and what has been left here. */
+export const own = (trait: string): boolean => stayed(trait) || isKeep(trait);
 /** Those who still come for it. */
 export const foes = (s: Skirmish): Clan[] => (s.supper.friend === '' ? s.clans : s.clans.filter((c) => c.banner !== s.supper.friend));
 
@@ -146,7 +149,7 @@ export function invited(s: Skirmish): Guest[] {
   }
   // Of ours come those with whom somebody has something.
   const need = (p: Person) => some.filter((x) => x.who === p.name).length + Number(p.trait === 'goat' && !s.taken.goat);
-  const ours = s.people.map((p, i) => ({ p, i })).filter(({ p }) => !(p.trait === 'goat' && s.taken.goat)).toSorted((a, b) => need(b.p) - need(a.p) || a.i - b.i).slice(0, OURS)
+  const ours = s.people.map((p, i) => ({ p, i })).filter(({ p }) => !isKeep(p.trait) && !(p.trait === 'goat' && s.taken.goat)).toSorted((a, b) => need(b.p) - need(a.p) || a.i - b.i).slice(0, OURS)
     .map(({ p }): Coming => ({ name: p.name, trait: p.trait, banner: '', key: '', got: '', who: '' }));
   const all = [...some, ...ours];
   const guests = all.map(({ who, ...x }): Guest => ({ ...x, with: who === '' ? -1 : all.findIndex((y) => y.trait !== '' && y.name === who) }));
@@ -213,7 +216,7 @@ const cardsOf = (friend: Friend): Order[] => {
 /** They stand up, each where they would have been of most use on the last visits. `kept` counts those that would have come to nothing. */
 function joins(s: Skirmish, friend: Friend, kept: (line: readonly Spot[]) => number) {
   for (const { name, order, at } of STAYS[friend] ?? []) {
-    s.people.push({ name, trait: friend === 'aunt' ? 'aunt' : 'guest' });
+    s.people.push({ name, trait: friend === 'aunt' ? 'aunt' : 'guest', rested: false });
     const [x, y] = clothFor(s.line, at[0], at[1]);
     const line = [...s.line, { on: true, x, y, order: { ...order } }];
     const mine = line.length - 1;
@@ -234,7 +237,7 @@ export function ponders(s: Skirmish, ctx: Ctx, seen: boolean, helps: (line: read
   if (all.length === 0) return;
   const from = seen ? 0 : ctx.roll(88, all.length);
   for (const [i, p] of s.people.entries()) {
-    if (!own(p.trait) || !s.line[i]!.on) continue;
+    if (!stayed(p.trait) || !s.line[i]!.on) continue;
     for (let k = 0; k < (seen ? all.length : FEW); k++) {
       const order = all[(from + k) % all.length]!;
       if (!helps(s.line.map((q, j) => (j === i ? { ...q, order } : q)))) continue;
@@ -248,7 +251,7 @@ export function ponders(s: Skirmish, ctx: Ctx, seen: boolean, helps: (line: read
 /** Puts into another state of it what has been settled here since: who has been asked to put the candle out, and stands there now. */
 export function settledAs(then: Skirmish, now: Skirmish): Skirmish | undefined {
   if (then.supper.friend === now.supper.friend) return undefined;
-  const stays = now.people.flatMap((p, i) => (own(p.trait) ? [{ p, spot: now.line[i]! }] : []));
+  const stays = now.people.flatMap((p, i) => (stayed(p.trait) ? [{ p, spot: now.line[i]! }] : []));
   const line = [...then.line];
   for (const { spot } of stays) { const [x, y] = clothFor(line, spot.x, spot.y); line.push({ ...spot, x, y }); }
   return { ...then, supper: now.supper, people: [...then.people, ...stays.map(({ p }) => p)], line };

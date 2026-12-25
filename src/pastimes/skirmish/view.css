@@ -320,3 +320,26 @@
   /* What there is to do is under what it is about. */
   [data-pastime='skirmish'] > .bar { max-width: 74rem; }
 }
+
+/* What two bands have left behind: it lies on the cloth or stands there, and is walked on or round. */
+[data-pastime='skirmish'] .left-here { z-index: 5; transition: opacity 0.3s; }
+[data-pastime='skirmish'] .left-here.is-over { opacity: 0.35; }
+[data-pastime='skirmish'] .left-here .what-stands { position: absolute; inset: 1% 0 auto; width: 100%; height: 92%; overflow: visible; }
+/* A shoelace goes from one side to the other, and only the lace itself is in the way of a finger. */
+[data-pastime='skirmish'] .left-here:has(.is-laces) { width: 100%; pointer-events: none; }
+[data-pastime='skirmish'] .left-here .lace { pointer-events: stroke; }
+[data-pastime='skirmish'] .left-here.chosen:has(.is-laces)::before { border-radius: 8px; }
+[data-pastime='skirmish'] .what-stands path { fill: none; stroke: var(--thread); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+[data-pastime='skirmish'] .what-stands .leather { fill: #7d4a2a; }
+[data-pastime='skirmish'] .what-stands .skin { fill: #e0b04f; }
+[data-pastime='skirmish'] .what-stands .leaf { fill: #6f9a4a; }
+[data-pastime='skirmish'] .what-stands .iron { fill: #8b8f98; }
+[data-pastime='skirmish'] .what-stands .broth { fill: #d8a03a; }
+[data-pastime='skirmish'] .what-stands .crust { fill: #b4672e; }
+[data-pastime='skirmish'] .what-stands .bone, [data-pastime='skirmish'] .what-stands .linen { fill: #f6efdc; }
+[data-pastime='skirmish'] .what-stands .mat { fill: #a8834a; }
+[data-pastime='skirmish'] .what-stands .glow { fill: #f2b01e; }
+[data-pastime='skirmish'] .what-stands .post { stroke-width: 3; }
+[data-pastime='skirmish'] .what-stands .seam { stroke-width: 2; }
+[data-pastime='skirmish'] .what-stands .steam { opacity: 0.6; }
+[data-pastime='skirmish'] .what-stands .lace { stroke: #b4472e; stroke-width: 3; }

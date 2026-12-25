@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Act } from './fight.ts';
+import { makeRoom } from './keeps.ts';
 import type { Skirmish, Spot } from './rules.ts';
 import { onestep } from './study.ts';
 import { own } from './supper.ts';
@@ -99,7 +100,10 @@ function nudged(s: Skirmish, told: readonly number[], line: readonly Spot[], rol
   const p = next[seat]!;
   const what = roll(8);
   if (what === 0 && next.filter((q) => q.on).length > 1) p.on = false;
-  else if (what < 5 || !p.on || !told.includes(seat)) move(next, seat, CELLS[roll(CELLS.length)]!);
+  else if (what < 5 || !p.on || !told.includes(seat)) {
+    move(next, seat, CELLS[roll(CELLS.length)]!);
+    makeRoom(s.people, next, seat);
+  }
   else if (what === 5) p.order.if = s.checks[roll(s.checks.length)]!;
   else p.order[what === 6 ? 'do' : 'else'] = s.acts[roll(s.acts.length)]!;
   return next;
@@ -222,14 +226,14 @@ export function reconsider(s: Skirmish, ctx: Ctx, kept: Kept): string {
     if (holds(way)) wishes.way = way;
     else drop(wishes.all.at(-1));
   }
-  if (wishes.all.length === 0) delete s.wishes;
+  if (wishes.all.length === 0) s.wishes = null;
   return gone;
 }
 
 export const wishDeeds = (kept: (s: Skirmish) => Kept): Readonly<Record<string, DeedSpec<Skirmish>>> => ({
   wishes: {
     say: 'ask yours what they would like', handOnly: true, light: true,
-    can: (s) => s.wished !== undefined && !s.wishes && s.phase !== 'fight' && content(s, kept(s)),
+    can: (s) => s.wished !== null && !s.wishes && s.phase !== 'fight' && content(s, kept(s)),
     act(s, _, ctx) {
       const all = dreamt(s, ctx, kept(s));
       if (all) s.wishes = all;
@@ -244,7 +248,7 @@ export const wishDeeds = (kept: (s: Skirmish) => Kept): Readonly<Record<string, 
     act(s, _, ctx) {
       const n = every(kept(s))(s.line) ? granted(s) : 0;
       tell(s, ctx, 'wishes-enough', 7, { n, of: s.wishes!.all.length });
-      delete s.wishes;
+      s.wishes = null;
       return true;
     },
   },

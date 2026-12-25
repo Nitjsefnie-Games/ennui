@@ -1,6 +1,7 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
 import { from, has, is, serial, when } from '../tongue.ts';
 import { boreTales } from './bore.ts';
+import { keepTales } from './keeps.ts';
 import type { Skirmish } from './rules.ts';
 import { supperTales } from './supper.ts';
 import { wishTales } from './wishes.ts';
@@ -16,6 +17,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ...supperTales,
   ...boreTales,
   ...wishTales,
+  ...keepTales,
   'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
   'kept-night': { say: [(d) => `You remember how they stood, ${d.as}, and what each of them had been told. These have never heard of it.`] },
   begin: { say: [(d) => `Somebody else has seen the light. ${d.who} has come up to stand in front of it.`] },

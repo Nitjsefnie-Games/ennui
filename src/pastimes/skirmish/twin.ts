@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec } from '../../core/types.ts';
 import { DEEP, MIDDLE, WIDE, type Act, type Order } from './fight.ts';
+import { folkIn } from './keeps.ts';
 import type { Foe, Skirmish, Spot } from './rules.ts';
 
 /**
@@ -54,11 +55,12 @@ export function due(s: Skirmish, ctx: Ctx): boolean {
   if (ctx.again === 0) return false;
   const t = (s.twin ??= twin(ctx.again));
   const line = t.cast === 'now' ? s.line : s.nights.length > 0 ? s.nights.reduce((a, b) => (b.used >= a.used ? b : a)).line : [];
-  const two = line.filter((p) => p.on).length > 1;
+  const two = folkIn(s.people, line).filter((p) => p.on).length > 1;
   return t.told !== 'done' && !t.asks && s.raids >= t.next && s.time >= t.time && s.nights.length > 0 && (two || t.part > 0 || s.time >= ALONE);
 }
 /** They have come, and stand as this line does. Says which part of the story that is. */
-export function comes(s: Skirmish, ctx: Ctx, line: readonly Spot[]): Foe[] {
+export function comes(s: Skirmish, ctx: Ctx, all: readonly Spot[]): Foe[] {
+  const line = folkIn(s.people, all);
   const t = s.twin!;
   t.part += 1;
   const foes = turned(line, t.part);
@@ -99,7 +101,7 @@ const leaves = (s: Skirmish) => {
   if (s.rush.includes('match')) [s.rush, s.asked] = [s.rush.filter((b) => b !== 'match'), s.asked - 1];
   if (s.latest === 'match') s.latest = '';
   if (s.banner === 'match') s.banner = 'onion';
-  if (s.plan === 'match') delete s.plan;
+  if (s.plan === 'match') s.plan = null;
   for (const thing of Object.keys(s.taken) as (keyof Skirmish['taken'])[]) if (s.taken[thing] === 'match') delete s.taken[thing];
 };
 export const endings: Readonly<Record<string, DeedSpec<Skirmish>>> = Object.fromEntries([

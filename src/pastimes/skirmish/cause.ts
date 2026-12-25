@@ -28,7 +28,7 @@ export function causeOf(frames: readonly Figure[][], turns: readonly Turn[], sea
   };
   if (by < n) {
     const mine = turns.findLast((t) => t.who === by);
-    const was = !mine ? 'was not ready' : mine.act === 'bored' ? 'was looking at the ceiling' : mine.act === 'fallen' || mine.act === 'rise' ? 'was on the floor'
+    const was = !mine ? 'was not ready' : mine.act === 'bored' ? 'was looking at the ceiling' : mine.act === 'fallen' || mine.act === 'rise' ? 'was on the floor' : mine.act === 'eats' ? 'was having soup' : mine.act === 'rides' ? 'was on the roundabout' : mine.act === 'wipes' ? 'was wiping both feet'
       : mine.bent ? `${BENT_SAY[mine.bent]}, ${DID[mine.act]} instead` : `had been told to ${ACT_SAY[mine.act]}`;
     // The one who put them on the floor may have been standing behind them.
     const fall = turns.findLast((t) => t.to === by && t.fate === 'hit');
