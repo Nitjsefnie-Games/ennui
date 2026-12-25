@@ -760,6 +760,10 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
     for (const x of [s.sides.open, s.dares.open]) if (x) x.said = 0;
     return tellsHead(s, ctx, all);
   }
+  // The day has been judged by the lines as they stood in it: before all of it has been told somebody can have rubbed one out and written another.
+  const { laws } = s;
+  const judged = (id: number | undefined) => laws.find((l) => l.id === id);
+  const rival = theirLine(s)?.id;
   // While the board is a matter between them and you, those two wait.
   if (!theirs(s)) {
     nearer(s, ctx, all, here(ctx));
@@ -793,7 +797,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
           if (snuffs(way)) speak(s, ctx, 'snuffed', 6, { who: p.name });
           break;
         }
-        if (o.made && o.law === theirLine(s)?.id) { busy = true; break; }
+        if (o.made && o.law === rival) { busy = true; break; }
         if (o.made) {
           ctx.first('failure', 'made');
           speak(s, ctx, 'made', 7, { who: p.name, what: sayWay(p, way) }, 'clash');
@@ -801,13 +805,13 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         }
         if (o.less) {
           ctx.first('failure', 'gave');
-          speak(s, ctx, 'gave', 7, { who: p.name, of: p.of, thing, gave: sayAtom(o.duty!.thing), as: keyOf(lawOf(s, o.by)!.thing) }, 'clash');
+          speak(s, ctx, 'gave', 7, { who: p.name, of: p.of, thing, gave: sayAtom(o.duty!.thing), as: keyOf(judged(o.by)!.thing) }, 'clash');
           break;
         }
         // The line speaks of it, and had its day off, or is about somebody else.
         if (o.law !== undefined && o.misses.length === 0) {
           ctx.first('failure', s.how === 'names' ? 'unnamed' : 'day-off');
-          speak(s, ctx, s.how === 'names' ? 'unnamed' : 'on-day-off', 4, { who: p.name, what: sayWay(p, way), names: (lawOf(s, o.law)?.names ?? []).join(' and ') }, s.how === 'names' ? 'other' : 'over');
+          speak(s, ctx, s.how === 'names' ? 'unnamed' : 'on-day-off', 4, { who: p.name, what: sayWay(p, way), names: (judged(o.law)?.names ?? []).join(' and ') }, s.how === 'names' ? 'other' : 'over');
           if (snuffs(way)) speak(s, ctx, 'snuffed', 6, { who: p.name });
           break;
         }
@@ -835,7 +839,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         break;
       }
       case 'stuck':
-        if (o.law === theirLine(s)?.id) { busy = true; break; }
+        if (o.law === rival) { busy = true; break; }
         ctx.first('failure', 'stuck');
         speak(s, ctx, 'stuck', 7, { who: p.name }, 'clash');
         break;
@@ -855,7 +859,8 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         }
     }
   });
-  if (busy) keptBusy(s, ctx);
+  // Once that line is gone they have got past it, and that has been told.
+  if (busy && theirLine(s)?.id === rival) keptBusy(s, ctx);
   // Whoever was away hears of the oddest thing of the day, now and then, by name.
   if (s.alone % 4 === 2) {
     const [odd] = all.map((o, i) => ({ o, i })).filter(({ o }) => o.end === 'wrong' && !o.made && !unread(s.last, o)).sort((a, b) => b.o.way.cost - a.o.way.cost);

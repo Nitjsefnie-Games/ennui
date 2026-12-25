@@ -124,6 +124,34 @@ test('in every other quarrel everybody has to do something instead, and nobody d
   expect(written).toBeGreaterThan(all.length / 2);
 });
 
+test('a day is told by the lines that it was lived by, also where one of them has been rubbed out in the evening', () => {
+  const life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
+  const s = of(life);
+  const { id, act, thing } = theirLine(s)!;
+  // They make up for the least that counts, and somebody was at something larger, which counts as well.
+  const did = retold({ ...s, laws: s.laws.filter((l) => l.id !== id) } as Statute).find((o) => o.end === 'wrong')!.way;
+  s.words = ['act:atone', 'thing:word', ...s.words];
+  s.amends = [['act:atone', act], [act, act, false], ['thing:letter', thing], [did.thing, thing]].map(([atom, word, on = true]) => ({ atom: String(atom), word: String(word), on: !!on, at: s.day }));
+  expect(retold(s).some((o) => o.less && o.by === id)).toBe(true);
+  // Yours has the next of it on the same morning, as a favour, so their line has had its day.
+  s.sides.open!.help = { x: 'a', who: 'Cid', yours: true };
+  const next = pass(tries(life, 'morning'), 2);
+  expect(of(next).laws.some((l) => l.id === id)).toBe(false);
+  expect(of(next).sides.open!.a.step).toBe(2);
+  const told = next.lately.filter((t) => t.kind === 'gave');
+  expect(told.length).toBeGreaterThan(0);
+  for (const { d } of told) expect(d.as).toBe(thing.slice('thing:'.length));
+});
+
+test('nobody is told that all of them were busy with a line that has only been written that evening', () => {
+  const life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
+  of(life).sides.open!.help = { x: 'a', who: 'Cid', yours: true };
+  const was = theirLine(of(life))!;
+  const next = pass(tries(life, 'morning'), 2);
+  expect(theirLine(of(next))!.id).not.toBe(was.id);
+  expect(next.lately.filter((t) => t.kind === 'obeyed' || t.kind === 'made')).toEqual([]);
+});
+
 test('of what everybody has to do it to they will not hear of the same thing twice', () => {
   let life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
   const { to } = turnings(of(life))[0]!;
