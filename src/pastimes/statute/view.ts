@@ -348,10 +348,10 @@ export const statuteView: View = {
         h('span', { class: 'pic' }, thing('letter')), h('b', {}, note === 'refused' ? 'Refused' : 'Granted'), h('small', {}, s.answered!.habit === 0 ? 'by you' : 'by a habit')),
       !late ? '' : h('button', { class: `one note upside${chosen.at === 'stay' ? ' chosen' : ''}`, 'data-key': 'stay', 'aria-pressed': String(chosen.at === 'stay'), 'aria-label': 'One thing of the day on its head can stay', onclick: () => pick({ at: 'stay' }) },
         h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'One thing'), h('small', {}, 'can stay')),
-      !turn ? '' : h('button', { class: `one note upside${chosen.at === 'head' ? ' chosen' : ''}`, 'data-key': 'head', 'data-want': 'head', 'aria-pressed': String(chosen.at === 'head'), 'aria-label': 'A line on its head, for a day', onclick: () => pick({ at: 'head' }) },
-        h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'A line'), h('small', {}, 'on its head')),
-      !told_ ? '' : h('button', { class: `one note upside${chosen.at === 'coins' ? ' chosen' : ''}`, 'data-key': 'coins', 'data-want': 'word', 'aria-pressed': String(chosen.at === 'coins'), 'aria-label': 'A word of their own, for the board', onclick: () => pick({ at: 'coins' }) },
-        h('span', { class: 'pic' }, thing('letter')), h('b', {}, 'A word'), h('small', {}, 'of their own')),
+      !turn ? '' : h('button', { class: `one note upside${chosen.at === 'head' ? ' chosen' : ''}`, 'data-key': 'head', 'data-want': 'head', 'aria-pressed': String(chosen.at === 'head'), 'aria-label': 'Stand a line on its head, for a day', onclick: () => pick({ at: 'head' }) },
+        h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'Stand a line'), h('small', {}, 'on its head')),
+      !told_ ? '' : h('button', { class: `one note upside${chosen.at === 'coins' ? ' chosen' : ''}`, 'data-key': 'coins', 'data-want': 'word', 'aria-pressed': String(chosen.at === 'coins'), 'aria-label': 'Ask for a word of their own, for the board', onclick: () => pick({ at: 'coins' }) },
+        h('span', { class: 'pic' }, thing('letter')), h('b', {}, 'Ask for a word'), h('small', {}, 'of their own')),
       you === '' ? '' : h('button', { class: `one note you${chosen.at === 'day' ? ' chosen' : ''}`, 'data-key': 'day', 'data-want': 'day', 'aria-pressed': String(chosen.at === 'day'), 'aria-label': `You, by your own laws, ${you}`, onclick: () => pick({ at: 'day' }) },
         h('span', { class: 'pic' }, person(6, undefined, 'out')), h('b', {}, 'You'), h('small', {}, you)));
       const n = all.filter((o, i) => i < told && bad(o)).length;
