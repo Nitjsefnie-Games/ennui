@@ -294,7 +294,7 @@ export const statuteView: View = {
         const last = words.at(-1)!;
         const more = real && (s.how === 'names' || s.how === 'turns' || (s.can.when && !l.when) || (s.can.why && !l.why) || s.room > 1);
         return h('li', { class: [l.by === 'them' ? 'theirs' : l.must ? 'must' : '', !real && 'other', off && 'rests', upside && 'upside', l.id === staked && 'staked'].filter(Boolean).join(' ') || undefined }, ...words.slice(0, -1), h('span', { class: 'whole' }, last, '.',
-          s.how === 'names' && h('span', { class: 'beside' }, ` ${midway(`about ${(l.names ?? []).join(', ') || 'nobody'}`)}`), off && h('span', { class: 'beside' }, ' day off'),
+          s.how === 'names' && h('span', { class: 'beside' }, ` ${midway(`about ${(l.names ?? []).join(', ') || 'nobody'}`)}`), off && h('span', { class: 'beside' }, ' day off'), l === theirLine(s) && h('span', { class: 'beside' }, ` ${s.sides.open![other(s.sides.open!.mine as Which)].who}’s`),
           more && h('button', { class: `more${chosen.at === 'more' && chosen.law === l.id ? ' open' : ''}`, 'data-key': `m-${l.id}`, 'aria-label': `More about this line: ${sayLaw(l)}`, onclick: () => pick({ at: 'more', law: l.id }) }, '…')));
       }), ...(s.room > 1 && free(s) > 0 && !s.kept && draft === s ? [h('li', { class: 'blank' }, free(s) === 1 ? 'room for one more' : 'room for more')] : []), ...(hasCustoms(s) && !s.last.still ? [h('li', { class: 'blank' }, h('button', { class: 'passing', 'data-key': 'customs', 'aria-pressed': String(chosen.at === 'customs'), onclick: () => pick({ at: 'customs' }) }, s.customs.length === 0 ? 'Room for what nobody minds' : `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`))] : []));
       board.classList.toggle('washed', s.end === 6 || s.last.still);
