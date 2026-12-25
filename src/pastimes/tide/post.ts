@@ -79,6 +79,24 @@ function isOpen(s: Tide, to: number, shun: readonly Kind[]): boolean {
   }
   return false;
 }
+/** Whether what is asked of the way can be had as they live just now: nothing runs uphill, and nobody gets past a shut shore. */
+function canBe(s: Tide, { to, via, shun }: Pick<Post, 'to' | 'via' | 'shun'>): boolean {
+  if (to === 'sea') return isOpen(s, -1, shun);
+  const [last, first] = [s.folk[to]!.at, via === '' ? undefined : s.folk[via]?.at];
+  return isOpen(s, last, shun) && (first === undefined || (row(first) <= row(last) && isOpen(s, first, shun)));
+}
+/** They have moved about since it came: where it cannot be done any more the two whom it is to go to change places on it, or it asks for less. */
+function heeds(s: Tide, ctx: Ctx, p: Post) {
+  if (canBe(s, p)) return;
+  if (p.to === 'sea') return void address(s, ctx, p, true);
+  const other = p.via === '' ? undefined : { to: p.via, via: p.to, shun: p.shun };
+  if (other && s.folk[other.to] && canBe(s, other)) {
+    Object.assign(p, other);
+    return void tell(s, ctx, 'post-turned', 6, saysOf(s, p));
+  }
+  Object.assign(p, { via: '', shun: [] });
+  tell(s, ctx, 'post-minds', 6, saysOf(s, p));
+}
 /** For whom it is, by way of whom, and who is not to see it: something that takes a spade while somebody is there who has one, if there is any such thing, and never what cannot be done. */
 function address(s: Tide, ctx: Ctx, p: Post, here: boolean): boolean {
   const all = READERS.filter((kind) => s.folk[kind]);
@@ -98,10 +116,10 @@ function address(s: Tide, ctx: Ctx, p: Post, here: boolean): boolean {
   const hows = p.no < 2 ? [''] : p.no === 2 ? ['shun', ''] : p.no === 3 ? ['via', ''] : [...turned(['shun', 'via', 'both'], 74), ''];
   for (const how of hows) for (const to of those) {
     const others = turned(all.filter((x) => x !== to && far(at(x), at(to)) > 3), 75);
-    const vias = how === 'via' || how === 'both' ? others.filter((x) => row(at(x)) <= row(at(to))) : ['' as const];
+    const vias = how === 'via' || how === 'both' ? others : ['' as const];
     for (const via of vias) for (const shun of how === 'shun' || how === 'both' ? others.filter((x) => x !== via && shy(x)).map((x) => [x]) : [[]]) {
       Object.assign(p, { to, via, shun });
-      if (isOpen(s, at(to), shun) && (via === '' || isOpen(s, at(via), shun)) && (!here || carried(s, p).end !== 'there')) return true;
+      if (canBe(s, p) && (!here || carried(s, p).end !== 'there')) return true;
     }
   }
   Object.assign(p, { to: those[0]!, via: '', shun: [] });
@@ -147,7 +165,7 @@ function fails(s: Tide, ctx: Ctx, p: Post, how: 'read' | 'out', by?: Kind) {
   p.tries += 1;
   if (p.tries >= TRIES && (p.via !== '' || p.shun.length > 0) && p.to !== 'sea') {
     Object.assign(p, { via: '', shun: [] });
-    tell(s, ctx, 'post-minds', 6, saysOf(s, p));
+    tell(s, ctx, 'post-minds', 6, { ...saysOf(s, p), ...(how === 'read' && { read: 1 }) });
   }
   back(s, p);
   // They may stand in another way by now, and leave none open.
@@ -182,6 +200,7 @@ export function posts(s: Tide, ctx: Ctx, here: boolean, busy: boolean): void {
   else {
     // The river comes in somewhere else now and then.
     p.at = s.spring;
+    if (s.t % TIDE === 0) heeds(s, ctx, p);
     if (!here && p.no >= LETTERS && s.t >= p.next) p.goes = carried(s);
     else if (s.t % TIDE === 0) ctx.signal('posted', `c${p.at}`);
   }
@@ -297,8 +316,12 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
     from(3, () => 'Out to sea again. It is getting to know the way, that letter, and it is the wrong one.'),
   ] },
   'post-minds': { many: 'letters that everybody might read', say: [
-    (x) => `By now they have all read it. On the outside it only says “For ${d(x.to)}” any more, and under that: “Oh well.”`,
+    when((x) => !!x.read, (x) => `By now they have all read it. On the outside it only says “For ${d(x.to)}” any more, and under that: “Oh well.”`),
     (x) => `Whoever wrote the letter has given up, and does not mind any more who sees it. It only has to get to ${d(x.to)}.`,
+  ] },
+  'post-turned': { many: 'letters that were turned round', say: [
+    (x) => `They have moved about down there, and somebody has thought of the letter, and has turned it round. It is to go to ${d(x.via)} first now, and then to ${d(x.to)}.`,
+    (x) => `The letter would have had to go uphill. What stood first on it stands last now: ${d(x.via)}, and then ${d(x.to)}.`,
   ] },
   'post-gone': { many: 'letters to somebody who had gone', say: [
     (x) => `The letter was for somebody who does not live here any more. The name on it has been crossed out, and there is another one under it: ${d(x.to)}.`,
