@@ -391,7 +391,7 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
     const below = all.filter((x) => rows.get(lotOf(x))!.el !== risen);
     const now = below.map((x) => rows.get(lotOf(x))!.el);
     const next = below.find((x) => x.helps) ?? below[0];
-    hint.textContent = next ? quoted(`${sayWeak(game, life, next)}${below.length > 1 ? ` And ${below.length - 1} more.` : ''}`) : '';
+    hint.textContent = next ? quoted(sayWeak(game, life, next)) : '';
     // Under a finger nothing is put anew that has not changed.
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;

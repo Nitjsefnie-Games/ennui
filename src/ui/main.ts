@@ -49,7 +49,7 @@ import { asksItself } from '../pastimes/tongue.ts';
 import { AT_ONCE, atMost, enough, isLate, isOver as isNoMore, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
 import { isOfMorning, lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
-import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayAtTop, sayLastNight, sayMost, type Answer, type Tried } from './answer.ts';
+import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayAtTop, sayBriefly, sayLastNight, sayMost, type Answer, type Tried } from './answer.ts';
 import type { Became, Sheet } from '../core/save.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
@@ -2067,8 +2067,9 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       return helpful.tell([idea, { ...idea, cause: undefined }].map((x) => `${sayWeak(game, life, x)} ${sayHelp(game, life, x)}`), 'Write about that', () => edit(blank(when.p, when), -1, back, back));
     }
     const [said, ofLast] = [sayMost(game, life, most), held?.last && sayLastNight(held.last)];
-    // That last night speaks against it is said in any case.
-    const say = ofLast ? [`${said} ${ofLast}`, ...(held.last!.by > -MOVED && !held.last!.idle ? [said] : [])] : [said];
+    // That last night speaks against it is said in any case, once that is as much as would be worth doing something about.
+    const isAgainst = !!held?.last && (held.last.idle || held.last.by <= -ACT);
+    const say = [...(ofLast && (isAgainst || held.last!.by > -MOVED) ? [`${said} ${ofLast}`] : []), ...(isAgainst ? [] : [said, ...sayBriefly(game, life, most)])];
     if (!('x' in most)) {
       const id = most.draft.id!;
       return most.wakes ? helpful.tell(say, 'Wake it', does('else')(`“${nameIn(game, life, { id, name: most.draft.name })}” is awake from now on.`, 'Let it rest again', { do: 'rest', id, on: true }, { do: 'rest', id, on: false })) : helpful.tell(say, most.there ? 'Write it yourself' : 'See to it', () => edit(most.draft, -1, back, back));
@@ -2132,8 +2133,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       if (seen) blame.ask.over(seen);
       else {
         const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.vain === undefined ? worst!.kinds : [], blame.wait?.card, those);
-        settled = blame.ask.tell(answer);
-        if (settled && answer.word === 'child') kin.without(blame.ask.h.id);
+        const helps = blame.ask.tell(answer);
+        // What a press has just done keeps its place there.
+        settled ||= helps;
+        if (helps && answer.word === 'child') kin.without(blame.ask.h.id);
       }
     // Something has been done about it since, or it comes of no habit that is in force: whose doing it was has said so.
     } else thing.el.hidden = true;

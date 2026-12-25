@@ -9,6 +9,7 @@ import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayAtTop } from '../src/ui/answer.ts';
 import { gainsOf, liveOthers, nextEve, nightAhead, tonight } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 import { judgeAll, sayVerdict, verdictOf } from '../src/ui/verdict.ts';
@@ -81,4 +82,17 @@ test('no advice of these evenings is taken back by the next morning', () => {
   const all = [felt(true), felt(false), ...['v25-first-morning', 'v25-rewritten-since', 'v25-second-morning'].map(saved)].flatMap(advised);
   expect(all.length).toBeGreaterThan(1);
   expect(all.filter(({ by }) => by <= -ACT).map(({ x, word, by }: { x: Habit; word: string; by: number }) => `${word} ${x.name}: ${Math.round(by)}`)).toEqual([]);
+});
+
+test('what would help most is said by the names of the habits, in as many words as there is room for', () => {
+  const { life } = page(felt(false));
+  const x = life.habits.find((y) => y.id === HAND)!;
+  const worth = { odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false } as const;
+  const rest = sayAtTop(game, life, x, { worth, word: 'rest', by: 60, was: 3, then: 0 });
+  expect(rest[0]).toMatch(/^Better by about 6 most nights without “door shield.*”\. There is less of what went most wrong for it\.$/);
+  expect(sayAtTop(game, life, x, { worth, word: 'rest', by: 60, was: 0, then: 0 })).toHaveLength(1);
+  const draft = { ...x, ifs: [{ ...x.ifs[0]!, v: 2 }] };
+  const change = sayAtTop(game, life, x, { worth, word: 'change', way: { at: 1, draft }, by: 60, was: 3, then: 0 });
+  expect(change.at(-1)).toMatch(/^Better by about 6 most nights, with another word on “door shield.*”\.$/);
+  expect(change.map((y) => y.length)).toEqual(change.map((y) => y.length).toSorted((a, b) => b - a));
 });
