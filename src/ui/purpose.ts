@@ -128,12 +128,12 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
 }
 /** Two things that go different ways, the one after the other. */
 export const sayBut = (one: string, other: string): string => `${one} But ${other[0]!.toLowerCase()}${other.slice(1)}`.trim();
-/** So large a part of it two numbers have to be apart, for whoever has seen both, before it is said that this may be chance. Any less is as good as the same. */
-const APART = 0.25;
-/** What it was written for, for whoever is told what came of it before anything else: also where that is no other thing on every night. Two numbers that are apart all the same are told with that. Nothing where nobody counts it, or nobody knows how it is without. */
+/** One number stands for two only where they are next to each other, or apart by no more than such a share: whoever has just read 29 without it is not told “26, with it or without it”. */
+const NEAR = 0.05;
+export const isApart = ({ was, now }: Pick<Purpose, 'was' | 'now'>): boolean => Math.abs(now - was) > Math.max(1, Math.max(now, was) * NEAR);
+/** What it was written for, for whoever is told what came of it before anything else: also where that is no other thing on every night. Two numbers that are apart all the same are told, and that it may be chance. Nothing where nobody counts it, or nobody knows how it is without. */
 export function sayFirst(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, had?: Purpose): string {
   if (!x || x.half) return '';
-  const isApart = (y: Purpose) => Math.abs(y.now - y.was) >= Math.max(1, Math.max(y.now, y.was) * APART);
   if (!isCounted(x) || x.differs || had?.differs || isOfDays(life, x)) return sayPurpose(game, life, x, had);
   const [y, now, was] = had && isSameCount(had, x) && isApart(had) ? [had, 'like this', 'as you had it'] as const : [x, 'with it', 'without it'] as const;
   return isApart(y) ? `${nameSubject(game, life, x)}: ${listOf(x, [[y.now, now], [y.was, was]])}. That may be chance.` : sayPurpose(game, life, x, had);
