@@ -582,12 +582,12 @@ export class Nights {
     list([]);
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
       const again = () => { deed('strike', { id: String(x.id) }); this.#to.done(); back(); };
-      return h('div', { class: 'in-hand' }, h('button', { class: 'wide', 'aria-label': `Have “${nameIn(game, life, x)}” back`, onclick: again }, h('s', {}, `“${nameIn(game, life, x)}”`), h('small', {}, 'Struck out. Press it to have it back')),
-        h('button', { class: 'strike', onclick: () => { session.lay([x.id]); again(); } }, 'let it rest'));
+      return h('div', { class: 'in-hand' }, h('div', { class: 'left-out' }, h('s', {}, `“${nameIn(game, life, x)}”`), h('small', {}, 'Left out')),
+        h('button', { class: 'strike', 'aria-label': `Take “${nameIn(game, life, x)}” off the slate`, onclick: again }, 'take off'));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
     const slate = drafts.map((x, i) => { const name = `“${nameIn(game, all, { ...x, id: SLATE + i })}”`; return h('div', { class: 'in-hand', 'data-row': `s${i}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#write(i, here(e)) }, h('span', {}, name), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
-      h('button', { class: 'strike', 'aria-label': `Rub out ${name}`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'rub out')); });
+      h('button', { class: 'strike', 'aria-label': `Take ${name} off the slate`, onclick: () => { deed('rub', { at: String(i) }); back(); } }, 'take off')); });
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
     const [will, tries, said] = [this.#will(), this.#tries(true), h('p', { class: 'they-say' }, spec.say(task.d))];
@@ -605,11 +605,11 @@ export class Nights {
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       !task.taken && said, undone, table.el, will.el, tries.el, table.looks,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
-      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...struck), slate.length > 0 && h('p', { class: 'note' }, 'Press one to try it in other words, or to keep it for good.'), shared,
+      slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...struck), shared,
       !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
       drafts.length < MOST && h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e)) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       ...(drafts.length < MOST ? [...this.#withGifts(here), this.#takesUp(here)] : []),
-      h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words. That goes on the slate as well.' : 'The slate is full. Whoever changes one of these now changes it from now on.'), those,
+      h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words, or to change it for good.' : 'The slate is full. Whoever changes one of these now changes it for good.'), those,
       !!task.taken && h('details', { class: 'by-place' }, h('summary', {}, 'What they said'), said),
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
       !!task.taken && h('div', { class: 'row' }, answer('Something else', 'give', () => this.show())), ...this.#backTo(() => this.show()), nails(game, life)), at);
@@ -783,12 +783,12 @@ export class Nights {
     if (life.habits.some((y) => y.id === id && !y.nature)) {
       const { n } = priceOf(life, game.pastimes, { ...x, id: id! });
       const no = sayShort(life, n) || refusal(life, game.pastimes, { ...x, id: id! });
-      return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: { ...x, id: id! } })) { gone(); done(); } } }, `Have it like that from now on${n > 0 ? ` (${n} ennui)` : ''}`),
+      return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: { ...x, id: id! } })) { gone(); done(); } } }, `Keep it for good${n > 0 ? ` (${n} ennui)` : ''}`),
         h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
     }
     const cost = priceOf(life, game.pastimes, x).n;
     const no = sayShort(life, cost) || refusal(life, game.pastimes, x);
-    return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: x })) { gone(); done(); } } }, `Keep it (${cost} ennui)`),
+    return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: x })) { gone(); done(); } } }, `Keep it for good (${cost} ennui)`),
       h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
   }
   /** What had been lent for the last night, for as long as nobody has kept it or let it go. */

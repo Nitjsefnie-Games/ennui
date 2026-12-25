@@ -29,7 +29,7 @@ function known(): Session {
   run(judgeAll(game, session, () => {}));
   return session;
 }
-const ages = (session: Session) => Object.fromEntries(session.life.habits.filter((x) => x.on).map((x) => [x.when.p, ageIn(game, session, x)?.say]));
+const ages = (session: Session) => Object.fromEntries(session.life.habits.filter((x) => x.on).map((x) => [x.when.p, ageIn(game, session, x)]));
 const having = (session: Session, share: number): void => {
   const place = session.life.pastimes.hamlet!;
   const { people } = place.s as { people: unknown[] };
@@ -41,12 +41,12 @@ test('a number is old once a habit of the same place is another one, and once a 
   expect(ages(session)).toEqual({ ember: undefined, hamlet: undefined });
   const [first] = session.life.habits;
   session.send({ do: 'rest', id: first!.id, on: false });
-  expect(ages(session)).toMatchObject({ ember: expect.stringMatching(/^From before “.+” was laid to rest\.$/), hamlet: undefined });
+  expect(ages(session)).toMatchObject({ ember: {}, hamlet: undefined });
   // It is all as it was once that is taken back.
   session.send({ do: 'rest', id: first!.id, on: true });
   expect(ages(session)).toEqual({ ember: undefined, hamlet: undefined });
   having(session, 0.5);
-  expect(ages(session)).toMatchObject({ ember: undefined, hamlet: expect.stringMatching(/^From 5 minutes ago, with \d+ people and not \d+\.$/) });
+  expect(ages(session)).toMatchObject({ ember: undefined, hamlet: {} });
   // Another evening begins, in which the old number stands until it is asked again.
   const hamlet = session.life.habits.find((x) => x.when.p === 'hamlet')!;
   expect(moveOn(game, session)).toBe(true);

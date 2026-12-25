@@ -39,16 +39,13 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
 
 /** So many things stand on the first screen of a phone beside the way to write one. */
 export const FIRST = 2;
-/** From so many habits on all else is behind a door that is shut: with fewer somebody finds their way among them. */
+/** From so many habits on no place is laid out before somebody opens it: with fewer they find their way among those of the page that they come from. */
 const CROWD = 30;
 export const isCrowd = ({ habits }: Pick<Life, 'habits'>): boolean => habits.length >= CROWD;
 /** Whether one of those that stand out wants something of the player: an answer, or that something is done about it. Those that only do the most good want nothing. */
 export const wants = (x: Habit, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): boolean => { const v = verdict(x); return asks(x) || !!v?.blamed || ['rest', 'change', 'redo'].includes(v?.word ?? '') || (!!v && !v.word && doesHarm(v)); };
-/** What the door says: how many more behind it want something. Those that want nothing are not counted for anybody. */
-export const sayDoor = (more: number): string => `All your habits${more > 0 ? `, and ${more} more that ${more === 1 ? 'wants' : 'want'} something of you` : ''}`;
-
-/** All that is folded away in one line: of those that want nothing nobody is told how many there are. `whole` says that there are no others. */
-export const sayFolded = (all: readonly Habit[], whole = false): string => (all.every((x) => !x.on) ? 'Those that rest' : whole ? 'All of them, by place' : 'All the others, by place');
+/** What stands over those that want something and have no room on the first screen. */
+export const sayMore = (more: number): string => `${more} more ${more === 1 ? 'wants' : 'want'} something of you`;
 
 /** Several with which the same is wrong. It is said once, and one press settles it for all of them. */
 export interface Lot {

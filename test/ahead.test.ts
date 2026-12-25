@@ -61,16 +61,16 @@ test('a word is held against the one that somebody had, by what most nights say 
   expect(sayBefore(change(20), '+3')).toBe('Most nights are better like that than as you had it (+3).');
   expect(sayBefore(change(-20), '+3')).toBe('Most nights are worse like that than as you had it (+3).');
   // A little more is no reason to change a word.
-  expect(sayBefore(change(0), '+3')).toBe('It comes to the same as you had it (+3).');
+  expect(sayBefore(change(0), '+3')).toBe('No better and no worse than as you had it (+3).');
   expect(sayBefore(change(0, true), '+3')).toBe('Held against what you had (+3) it goes either way.');
   // One that has no number in the list has none here.
   expect(sayBefore(change(120), '')).toBe('Most nights are better like that than as you had it.');
   // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.
-  expect(sayBefore(change(20), '+4', -1)).toBe('It comes to the same as you had it (+4).');
-  expect(sayBefore(change(20), '+15', 0)).toBe('It comes to the same as you had it (+15).');
+  expect(sayBefore(change(20), '+4', -1)).toBe('No better and no worse than as you had it (+4).');
+  expect(sayBefore(change(20), '+15', 0)).toBe('No better and no worse than as you had it (+15).');
   expect(sayBefore(change(20), '+3', 2)).toBe('Most nights are better like that than as you had it (+3).');
   // Whoever reads two numbers for the same thing is told whether one of them is the better one.
-  expect(sayBefore(change(0), '+7', 2, ['+9', '+7'])).toBe('It comes to the same as you had it: +9, and not +7, is no more than chance.');
+  expect(sayBefore(change(0), '+7', 2, ['+9', '+7'])).toBe('No better and no worse than as you had it: +9, and +7 before, is no more than chance.');
   expect(sayBefore(change(20), '+3', 2, ['+5', '+3'])).toBe('Most nights are better like that than as you had it (+3).');
 });
 

@@ -40,19 +40,17 @@ export function figure(): { el: HTMLElement; draw(number: string, bad?: boolean,
 export type How = 'old' | 'asked' | undefined;
 export const looksLike = (el: HTMLElement, how: How): void => { el.classList.toggle('old', how !== undefined); el.classList.toggle('asked', how === 'asked'); };
 export const howOf = ({ age }: Pick<Verdict, 'age'>): How => (!age ? undefined : age.asked ? 'asked' : 'old');
-/** Why a number is not of now, before anything that it says. */
-export const sayAge = ({ age }: Pick<Verdict, 'age'>): string => (!age ? '' : age.asked ? `${age.say} It is asked again just now.` : age.say);
 /** What stands in the place of a number that nobody knows yet. */
 const NONE = '…';
 /** The number for whoever cannot see it. */
-export const spoken = (number: string, how?: How): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${how ? 'An old number: ' : ''}${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
+export const spoken = (number: string): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
 
 /** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `more` by how much its own number is larger than that one: the two are of other nights, and where they do not say the same nobody is told to believe one of them. `apart` are two numbers that somebody reads there all the same, the one with these words and the one before: whether one of them is the better one is what they want to know. */
 export function sayBefore(change: Odds, had: string, more?: number, apart?: readonly [string, string]): string {
   const was = had && ` (${had})`;
   if (change.torn) return `Held against what you had${was} it goes either way.`;
   // It is about the whole night, whatever has become of the one thing that the habit is for.
-  return change.better === 0 || (more !== undefined && Math.sign(more) !== change.better) ? `It comes to the same as you had it${apart ? `: ${apart[0]}, and not ${apart[1]}, is no more than chance` : was}.` : `Most nights are ${change.better > 0 ? 'better' : 'worse'} like that than as you had it${was}.`;
+  return change.better === 0 || (more !== undefined && Math.sign(more) !== change.better) ? `No better and no worse than as you had it${apart ? `: ${apart[0]}, and ${apart[1]} before, is no more than chance` : was}.` : `Most nights are ${change.better > 0 ? 'better' : 'worse'} like that than as you had it${was}.`;
 }
 /** The same where the one thing that it is for has clearly become better by these words (`good`), or worse, and nights as a whole have not: what makes up for it is named, or somebody believes one of the two and wonders about the other. */
 export function sayEven(had: string, others: readonly string[], good: boolean): string {
@@ -106,7 +104,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
     const same = neither && !other?.differs && !(v.purpose && isOfDays(life, v.purpose));
     const main = [way > 0 ? `It helps${saySure(v)}.` : neither ? changed ? '' : sayNeither(game, life, it, v) : '', !same && (!changed || other?.differs || wished) && facts, untried || (!neither && sayOccasion(game, life, it, v)), wished ? '' : sayNoWish(game, v)].filter(Boolean).join(' ');
     const more = [same && facts, sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)].filter(Boolean).join(' ');
-    tell(v, against && than ? outweighs(than, main) : [wished && !v.wish && sayInstead(game, wished), changed, main, changed ? than.replace(/^It comes/, 'All in all it comes') : than].filter(Boolean).join(' '), more);
+    tell(v, against && than ? outweighs(than, main) : [wished && !v.wish && sayInstead(game, wished), changed, main, changed ? than.replace(/^No better/, 'All in all it is no better') : than].filter(Boolean).join(' '), more);
   };
   if (doesHarm(worth)) say({ ...worth, word: undefined });
   const v = yield* judgeWhole(game, session, habits, it);
@@ -140,8 +138,6 @@ export interface Ahead {
   el: HTMLElement;
   /** What it would do next, what else there is to say of it, and what is the matter, for whoever has had a few wordings turned down. It has its place below the cards. */
   lead: HTMLElement;
-  /** What the numbers are of. */
-  note: HTMLElement;
   /** Tries a habit on the nights to come as it is written among `habits`, or shows what is known of it where nothing has been `changed`. `had` is what the player has of it. */
   live(it: Habit, habits: readonly Habit[], changed: boolean, had?: Habit): void;
   /** Whether it is known by now that it is called and never does anything, neither at night nor in the next minutes. */
@@ -175,7 +171,6 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   // Whatever stands over the cards while they are changed is short, so that a word and its number are in sight together. The rest stands below them.
   const others = h('div', { class: 'other-words' });
   const below = h('div', { class: 'ahead-below' }, soon, others, more, lead, when);
-  const note = h('p', { class: 'note not-yet' }, SCALE);
   const found = () => 'rule:mind.ahead' in session.life.firsts || 'rule:mind.ahead' in session.life.known;
   const tries = h('p', { class: 'note' }, 'The page tries other words on it.');
   let turn = 0;
@@ -199,7 +194,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       waits.remove();
       const number = v ? numberOf(game, v) : '';
       much.draw(number, !!v && isBad(v), v && howOf(v));
-      said.replaceChildren(spoken(number, v && howOf(v)), quoted([v && sayAge(v), ...all].filter(Boolean).join(' ')));
+      said.replaceChildren(spoken(number), quoted(all.filter(Boolean).join(' ')));
     };
     const tellMore = (...all: (string | false | undefined)[]) => {
       further.textContent = quoted(all.filter(Boolean).join(' '));
@@ -213,7 +208,6 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       soon.textContent = '';
       if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
       if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
-      note.classList.remove('not-yet');
       others.replaceChildren();
       moveOn(game, session);
     }
@@ -278,7 +272,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
       }
     })(), alive, OPENED, { each: (_, over) => { ready ||= over; if (waits.isConnected && !again) reword(waits, waiting()); } });
   }
-  return { el, lead: below, note, live: (...all) => live(all), isVain: () => vain };
+  return { el, lead: below, live: (...all) => live(all), isVain: () => vain };
 }
-/** What the numbers are of. */
-export const SCALE = 'A number is how much better most nights that begin like this evening go with a habit than without it. A hundred is a place at its best, from the first moment to the last. All places add up.';
+/** What the numbers are of. It is said once, at the foot of the page of habits. */
+export const SCALE = 'A number is how much better most nights like this one go with a habit than without it. A hundred is a place at its best all night.';

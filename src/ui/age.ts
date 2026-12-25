@@ -1,6 +1,5 @@
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
-import { nameIn, sayTime } from './words.ts';
 
 /**
  * What the number of a habit hangs on, and whether it is still of now. Time by itself hardly moves one: over half an hour of an evening they go up and down by less than chance. What moves them is what else is awake in the same places (without the one that strikes
@@ -14,9 +13,8 @@ export interface Asking {
   beside: string;
   heads: Readonly<Record<string, number>>;
 }
-/** Why a number is not of now, in a sentence. One that is `over` is asked again wherever it is, and any other once somebody sees it. */
+/** That a number is not of now. It only looks like that, since it is asked again: one that is `over` wherever it is, and any other once somebody sees it. */
 export interface Age {
-  say: string;
   over?: true;
 }
 /** For so many seconds an evening is taken for the same one, whatever a hand does in it. */
@@ -71,29 +69,10 @@ export const movedIn = (was: Readonly<Record<string, number>>, now: Readonly<Rec
 
 export const askingOf = (game: Pick<Game, 'pastimes'>, eve: Life, habits: readonly Habit[], x: Habit): Asking => ({ at: eve.now, beside: besideOf(habits, x), heads: headsAt(game, eve, printOf(x).places) });
 
-/** What has become of those beside it, by the first that is another one: `was` are all habits that there were. */
-function sayBeside(game: Game, life: Life, was: readonly Habit[] | undefined, habits: readonly Habit[], x: Habit): string {
-  const [then, now] = [was ? besides(was, x) : [], besides(habits, x)];
-  const isIn = (all: readonly Habit[], y: Habit) => all.some((z) => z.id === y.id);
-  // One that was written for another place has other words, and has neither come nor gone.
-  const stays = (y: Habit) => habits.some((z) => z.id === y.id && z.on) && !!was?.some((z) => z.id === y.id && z.on);
-  const other = [...now, ...then.filter((y) => !isIn(now, y))].filter((y) => stays(y) && cardsOf(was!.find((z) => z.id === y.id)!) !== cardsOf(habits.find((z) => z.id === y.id)!));
-  const [gone, more] = [then.filter((y) => !isIn(now, y) && !stays(y)), now.filter((y) => !isIn(then, y) && !stays(y))];
-  const n = other.length + gone.length + more.length;
-  const name = (y: Habit) => `“${nameIn(game, life, y)}”`;
-  const others = n > 1 ? `, and ${n === 2 ? 'one more change' : `${n - 1} more changes`}` : '';
-  if (!was || n === 0) return 'From before other habits were changed.';
-  return `From before ${other[0] ? `${name(other[0])} had other words` : gone[0] ? `${name(gone[0])} ${habits.some((y) => y.id === gone[0]!.id) ? 'was laid to rest' : 'was gone'}` : `${name(more[0]!)} was ${isIn(was, more[0]!) ? 'awake' : 'there'}`}${others}.`;
-}
-/** Why the number that was asked of that is not of now, beside these `habits`: nothing where it is. `was` are all that there were then, where that is known, and `since` is when a place became another one for good. */
-export function ageOf(game: Game, life: Life, habits: readonly Habit[], x: Habit, of: Asking | undefined, was?: readonly Habit[], since = -Infinity): Age | undefined {
+/** Whether the number that was asked of that is not of now, beside these `habits`: nothing where it is. `since` is when a place became another one for good. */
+export function ageOf(game: Game, life: Life, habits: readonly Habit[], x: Habit, of: Asking | undefined, since = -Infinity): Age | undefined {
   // Of a save from before that was kept nobody knows it.
-  if (!of) return { say: 'From before this page was opened.' };
-  const ago = `From ${sayTime(life.now - of.at)} ago`;
-  if (life.now - of.at > SAME || of.at < since) return { say: `${ago}.`, over: true };
-  if (of.beside !== besideOf(habits, x)) return { say: sayBeside(game, life, was, habits, x) };
-  const moved = movedIn(of.heads, headsAt(game, life, printOf(x).places));
-  if (!moved) return undefined;
-  const [p, key] = moved[0].split('.') as [string, string];
-  return { say: `${ago}, with ${moved[1]} ${game.pastimes.get(p)!.fares!.counted![key]!.many} and not ${moved[2]}.` };
+  if (!of) return {};
+  if (life.now - of.at > SAME || of.at < since) return { over: true };
+  return of.beside !== besideOf(habits, x) || movedIn(of.heads, headsAt(game, life, printOf(x).places)) ? {} : undefined;
 }

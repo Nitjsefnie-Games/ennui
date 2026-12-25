@@ -18,6 +18,7 @@ export interface Bearing {
   nobody?(value: string): boolean;
 }
 
+const ABOUT = 'What this is about';
 const placeIn = (value: string) => value.slice(0, value.indexOf('.'));
 /** Nobody looks for “the number at the Field” under T. */
 const lookedUp = (say: string) => say.replace(/^(the|an?) /i, '');
@@ -30,9 +31,15 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): Shelf
   const rank = (p: string) => (to.places.includes(p) ? to.places.indexOf(p) : to.places.length);
   const places = [...new Set(all.map(([v]) => placeIn(v)))].filter((p) => p !== to.own).sort((a, b) => rank(a) - rank(b));
   const groupOf = ([v]: T) => (to.nobody?.(v) ? 'nobody' : to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : placeIn(v));
-  return ([['about', 'What this is about'], [to.own, to.name(to.own)], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
+  return ([['about', ABOUT], [to.own, to.name(to.own)], ...places.map((p) => [p, to.name(p)] as const), ['nobody', NOBODY_NOW]] as const)
     .map(([key, label]) => ({ label, of: all.filter((x) => groupOf(x) === key).sort((a, b) => lookedUp(a[1]).localeCompare(lookedUp(b[1]), 'en')) }))
     .filter((g) => g.of.length > 0);
+}
+
+/** What of such a list is near to whoever writes: what the habit is about, and the rest of its place. With none of that it is all of it. */
+export function nearOf<T extends Choice>(all: readonly Shelf<T>[], to: Pick<Bearing, 'own' | 'name'>): readonly Shelf<T>[] {
+  const near = all.filter(({ label }) => label === ABOUT || label === to.name(to.own));
+  return near.length > 0 ? near : all;
 }
 
 /** What stands under one heading of a list. */
@@ -71,7 +78,7 @@ export function inSorts(all: readonly Option[], first: string, named: readonly s
   const it = all.find((o) => o.value === first);
   const near = (o: Option) => o === it || (!!it && o.say.includes(it.say)) || (o.value.includes('-') && named.includes(lastWord(o.value)));
   const about = all.filter(near);
-  return [{ label: 'What this is about', of: about.sort((a, b) => Number(b === it) - Number(a === it)) },
+  return [{ label: ABOUT, of: about.sort((a, b) => Number(b === it) - Number(a === it)) },
     ...[...new Set(all.map((o) => o.sort ?? ''))].sort((a, b) => Number(a === NOBODY_NOW) - Number(b === NOBODY_NOW)).map((label) => ({ label, of: all.filter((o) => (o.sort ?? '') === label && !near(o)).sort((a, b) => lookedUp(a.say).localeCompare(lookedUp(b.say), 'en')) }))]
     .filter((g) => g.of.length > 0);
 }

@@ -368,6 +368,11 @@ test('what was tried is called by what was done to the slate that is most like i
   expect(sayTry(game, life, { drafts: [other!, ...two.drafts], struck: [] }, [{ drafts: [other!, ...one.drafts], struck: [] }])).toMatch(/^The air in your hand is under 4 breaths old, and not \d+ breaths? old, in “.+”$/);
   expect(sayTry(game, life, { ...two, struck: [900] }, [none, one, two])).toMatch(/^Without “.+”$/);
   expect(sayTry(game, life, two, [none, { ...two, struck: [900] }])).toMatch(/^With “.+” again$/);
+  // One that has been kept for good since is not done without, and one that rests by now is not there again.
+  const [own, ...others] = life.habits;
+  const kept = { ...life, habits: [{ ...own!, ...one.drafts[0]!, id: own!.id, on: true }, ...others] };
+  expect(sayTry(game, kept, { ...none, struck: [900] }, [{ ...one, struck: [900] }])).toMatch(/^“.+” is yours for good$/);
+  expect(sayTry(game, { ...life, habits: life.habits.map((x) => (x.id === 900 ? { ...x, on: false } : x)) }, two, [none, { ...two, struck: [900] }])).toMatch(/^“.+” rests for good$/);
   // One of two cards that say the same is gone.
   const twice = { drafts: [{ ...careful[3]!, dos: [careful[3]!.dos[0]!, careful[3]!.dos[0]!] }], struck: [] };
   expect(sayTry(game, life, one, [twice])).toMatch(/^“.+” with .+\w$/);
