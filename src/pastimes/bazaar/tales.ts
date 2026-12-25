@@ -649,7 +649,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
 
   // The table across the road, in a later life.
   'begin-again': { say: [() => 'The road, and beside it the table, and on the table a button. Somebody has been sitting here in the meantime. The stool is warm, and it is the right height for you.'] },
-  'over-old-1': { say: [(d) => `There is another table now, across the road, with nobody behind it. A card is pinned to the front: “${d.card}.” It is in your writing. ${Number(d.n) > 0 ? `You kept to it ${d.n} times in another life, and it has not stopped.` : 'You never wrote it. You would have.'}`] },
+  'over-old-1': { say: [(d) => `There is another table now, across the road, with nobody behind it. A card is pinned to the front: “${d.card}.” It is in your writing. ${Number(d.n) > 0 ? `You kept to it ${Number(d.n) === 1 ? 'once' : `${d.n} times`} in another life, and it has not stopped.` : 'You never wrote it. You would have.'}`] },
   'over-old-2': { say: [(d) => `Across the road there is another card up: “${d.card}.” That is one of yours as well. You remember thinking that it was clever.`] },
   'over-old-3': { say: [(d) => `The card across the road is new, and still wet: “${d.card}.” It is what you have only just done. It has been watching you.`] },
   'over-asks-old': { so: (s) => !!s.over?.asks, say: [() => 'All the cards over there have been taken down, and lie on the other table in a row, with a pin beside them. It has run out of things that you have said. It would like to be told something.'] },

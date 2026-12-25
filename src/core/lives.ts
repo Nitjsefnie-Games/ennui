@@ -53,7 +53,7 @@ export function goneThrough({ learnt, now }: Pick<Life, 'learnt' | 'now'>, p: st
 function parting(h: Habit, life: Life): string {
   const most = life.habits.every((x) => x.done <= h.done);
   if (h.done === 0) return 'It was never once asked. It has packed already.';
-  if (most) return `It did it ${h.done} times, and would like to know who is going to do it now.`;
+  if (most) return `It did it ${h.done === 1 ? 'once' : `${h.done} times`}, and would like to know who is going to do it now.`;
   if (life.habits.every((x) => x.id >= h.id)) return 'It was the first. It remembers when you did it all yourself.';
   if (h.nature) return 'You had stopped noticing it. It had noticed that.';
   if (!h.on) return 'It was only resting.';

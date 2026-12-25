@@ -157,7 +157,7 @@ test('where a place has become another one since the evening that is asked about
   session.life = having(Math.floor(all.length / 2), life.now + 600);
   expect(moveOn(game, session)).toBe(true);
   expect(tonight(game, session).now).toBe(session.life.now);
-  expect(sayTurned(session)).toMatch(/^Hamlet, people: \d+ 10 minutes ago, and \d+ now\. Other nights are asked than a while ago\.$/);
+  expect(sayTurned(session)).toMatch(/^Hamlet, people: \d+ now\. It was \d+ when the page had last looked, 10 minutes ago\. Other nights are asked than a while ago\.$/);
   expect(moveOn(game, session)).toBe(false);
 });
 

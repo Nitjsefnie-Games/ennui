@@ -3,6 +3,7 @@ import { fray } from '../core/game.ts';
 import { titleOf } from '../core/habits.ts';
 import { mix } from '../core/rand.ts';
 import { sayIf } from '../core/say.ts';
+import { unquoted } from '../core/vary.ts';
 import type { Ctx, DoCard, Habit, Life, Pastime, Room, Tale, TaleData } from '../core/types.ts';
 
 /**
@@ -118,7 +119,7 @@ const stoppedBy = ({ calls, ifs }: Readonly<Habit>, since: number): boolean => {
 
 /** As much of a story as comes through a wall: which words are lost depends on the moment. */
 export function muffled(text: string, at: number): string {
-  const words = text.replace(/[“”‘’]/g, '').split(' ').map((w, i) => (mix(at, i) % 5 < 2 ? '…' : w));
+  const words = unquoted(text).split(' ').map((w, i) => (mix(at, i) % 5 < 2 ? '…' : w));
   return words.filter((w, i) => w !== '…' || words[i - 1] !== '…').join(' ').replace(/^… /, '…').replace(/ …$/, '…');
 }
 

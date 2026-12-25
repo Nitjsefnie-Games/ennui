@@ -243,7 +243,7 @@ export function moveOn(game: Game, session: Session): boolean {
   if (!moved) return false;
   const [p, key] = moved[0].split('.') as [string, string];
   const { name, fares } = game.pastimes.get(p)!;
-  if (lived.has(old)) turned.set(session, { at: life.now, say: `${name}, ${fares!.counted![key]!.many}: ${moved[1]} ${sayTime(life.now - old.now)} ago, and ${moved[2]} now. ` });
+  if (lived.has(old)) turned.set(session, { at: life.now, say: `${name}, ${fares!.counted![key]!.many}: ${moved[2]} now. It was ${moved[1]} when the page had last looked, ${sayTime(life.now - old.now)} ago. ` });
   over(session, old);
   eves.delete(session);
   if (session.promise) outdated.add(session.promise);
