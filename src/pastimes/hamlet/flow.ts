@@ -48,14 +48,15 @@ export function byHeart(s: Hamlet, habits: readonly Habit[], light = 700): { h: 
   return { h, say: `${who} only half of what they could, and so does everybody else whom it sends.${less > 0 ? ` With all of it ${less === 1 ? 'one bowl more' : `${spelt(less)} bowls more`} would be filled.` : ''}` };
 }
 
-/** The same for whoever has no more room in their head: fewer hands, or in the place of the one that takes most people out of the Field, which has an `id` then. */
+/** So many cards such a habit has: when, and what is done. */
+const CARDS = 2;
+/** The same for whoever has no more room in their head: in the place of the one that takes most people out of the Field, which has an `id` then. */
 function fitting(life: Life, draft: HabitDraft): HabitDraft | undefined {
   const free = mind(life) - cardsHeld(life);
+  if (free >= CARDS) return draft;
   const s = life.pastimes.hamlet!.s as Hamlet;
-  const fits = (room: number): HabitDraft | undefined => (room < 2 ? undefined : { ...draft, dos: draft.dos.slice(0, room - 1) });
   const most = life.habits.filter((h) => h.on && !h.nature && flowed(s, h, 'took') > 0).sort((a, b) => flowed(s, b, 'took') - flowed(s, a, 'took'))[0];
-  const there = most && fits(free + roomFor(life, most));
-  return fits(free) ?? (there && { ...there, id: most.id });
+  return most && free + roomFor(life, most) >= CARDS ? { ...draft, id: most.id } : undefined;
 }
 
 /** Whether there is a habit that does this for that. */

@@ -184,7 +184,7 @@ test('with a wish the page of habits begins with who does most for it, a habit k
 
 test('what a habit does for the wish is asked again where another one is laid to rest beside it, and is what it was once that one is woken', () => {
   const session = opened();
-  session.wants({ p: 'hamlet', part: 'places' });
+  session.wants({ p: 'hamlet', part: 'wood' });
   const read = () => { run(judgeAll(game, session, () => {})); return new Map(session.life.habits.filter((x) => x.on).map((x) => [x.id, verdictOf(game, session, x)!.wish])); };
   const before = read();
   const [some] = [...before].filter(([, wish]) => wish);

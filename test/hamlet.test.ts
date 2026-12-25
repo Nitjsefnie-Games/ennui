@@ -789,7 +789,8 @@ test('of the dead those stay who have been told about', () => {
   const { life, a } = asking();
   const told = tellOf(life, a.id, 902);
   let now = told;
-  for (let i = 0; i < 16; i++) {
+  // One of them at a time, and not every day.
+  for (let i = 0; i < 24; i++) {
     const s = village(now);
     s.people.find((p) => p.id !== a.id && p.trait !== 'goat')!.till = s.day;
     now = watch(now, 20);
