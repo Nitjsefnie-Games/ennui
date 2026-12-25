@@ -176,6 +176,8 @@ export const going = (s: Statute, ctx: Pick<Ctx, 'looked' | 'now'>): boolean => 
 /** Whoever has done all this in another life is told of it in other words. */
 const more = (ctx: Ctx): TaleData => (ctx.again > 0 ? { again: 1 } : {});
 
+/** Seconds of company until somebody asks, if nothing else that takes as much comes between, or nothing where it has not got that far yet. */
+export const asksIn = ({ keep }: Statute): number | undefined => (keep.sat > 0 ? PAUSE - keep.rest : undefined);
 /** One more second with somebody there. `far` says whether the story has got to where somebody could ask. */
 export function thinks(s: Statute, ctx: Ctx, far: boolean) {
   const { keep } = s;

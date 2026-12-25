@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
-import type { Hamlet, Person, Place, Trait } from './rules.ts';
+import { DAY, type Hamlet, type Person, type Place, type Trait } from './rules.ts';
 import { from, is, tell } from './tongue.ts';
 import { sooner, type Queue } from './turn.ts';
 
@@ -115,11 +115,19 @@ export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Pla
 export const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
 /** Whether somebody waits for an answer here, or there is something that takes a great deal and is not settled yet. */
 export const asking = (s: Hamlet): boolean => asked(s) || (matters(s) && !s.bucket.put);
+/** What it waits for as long as nobody has asked for it to be settled: something that has to happen first, or else only so many seconds of company. */
+export function waitsFor(s: Hamlet): string | number {
+  const { sides, n } = s.bucket;
+  return sides.length < 2 ? 'once two of them have fallen out who are not at all alike' : n < QUARRELS ? 'once two of them have fallen out once more' : !s.asks.ever ? 'once somebody down there has asked you about one of the dead'
+    : s.choice !== '' || asked(s) ? 'once they have an answer to what they are asking now' : DAY * (STORY - s.story);
+}
 /** What there is to say of it on a day on which somebody is there. */
-export function matter(s: Hamlet, ctx: Ctx, { comes }: Queue) {
+export function matter(s: Hamlet, ctx: Ctx, { comes, due }: Queue) {
   const { bucket: m } = s;
   if (m.open === 0) {
-    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', s.word.given) || (ctx.again === 0 && s.story < STORY - sooner(s, ctx))) return;
+    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', s.word.given) || (ctx.again === 0 && s.story < STORY - sooner(s, ctx))) return;
+    // Something else is asked just now. It has been told to come, and is the next as soon as that has an answer.
+    if (asked(s) || s.waits !== '' || s.choice !== '') return due('bucket');
     comes('bucket', () => {
       [m.open, m.before] = [s.day, m.n];
       tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });

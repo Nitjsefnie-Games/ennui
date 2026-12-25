@@ -29,6 +29,8 @@ export const scratches = ({ latch }: Cipher): boolean => latch.open >= 0 && !lat
 export const begs = (s: Cipher): boolean => scratches(s) && !s.latch.put && !s.latch.hinged;
 /** What no habit touches. */
 export const reserved = (s: Cipher): number => (scratches(s) && s.latch.put ? HOLDS : 0);
+/** Seconds of company until it scratches, if nothing else that takes as much comes between. */
+export const scratchesIn = ({ latch }: Cipher): number => PAUSE - latch.rest;
 /** One more beat with somebody there. `done`: they have been through all that the wall has to say. */
 export function mews(s: Cipher, ctx: Ctx, ticks: number, done: boolean): void {
   const { latch } = s;

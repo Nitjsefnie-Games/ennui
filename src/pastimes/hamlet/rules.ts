@@ -4,6 +4,8 @@ import { putByElsewhere } from '../gifts.ts';
 import { benchDeeds, benched, benchTales, noBench, sits, type Bench } from './bench.ts';
 import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDays, noCalendar, setAside, takeDays, wonders, type Calendar } from './named.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
+import { earDeeds, earSignals, earTales, gathers, type Ears } from './ears.ts';
+import { pleaDeeds, pleads, pleaTales, type Pleas } from './pleas.ts';
 import { coatDay, coatDeeds, coatTales, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
 import { beside as match, betweenDeeds, betweenTales, courts, meets, single, would, type Courts } from './between.ts';
@@ -214,6 +216,9 @@ export interface Hamlet {
   bench: Bench;
   /** Not there before it has hung by the doors for the first time. */
   coat?: Coat;
+  /** Two who want something in the morning, and whoever has a long story for somebody who is saving. Not there before the first of them have come. */
+  pleas?: Pleas;
+  ears?: Ears;
   /** What came last of all that wants something of a hand. Not there in a save from before anything waited for that. */
   turn?: Turn;
   /** The days of the year that are called after somebody. */
@@ -1561,7 +1566,7 @@ function missing(s: Hamlet): Trait | undefined {
 
 /** Whether one of the stones on the Hill has the same name on it. */
 const named = (s: Hamlet, p: Person) => s.open.includes('hill') && s.dead.some((d) => d.name === p.name) && { stone: 1 };
-function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number, candle = false) {
+export function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number, candle = false) {
   const cast = ctx.roll(20 + turn * 100, 6);
   const trait = cast < 3 ? (cast < 2 ? a : b).trait : (missing(s) ?? BORN[ctx.roll(21, BORN.length)]!);
   const child = join(s, ctx, trait === 'looks' ? 'gentle' : trait, s.day, [a, b], 30 + turn * 100);
@@ -3370,6 +3375,8 @@ export const hamlet: Pastime<Hamlet> = {
     bearsOut(s, ctx);
     sits(s, ctx, due);
     coatDay(s, ctx, due);
+    pleads(s, ctx, due);
+    gathers(s, ctx);
     keepsDays(s, ctx, DAY, counts);
     waitsFor(s, ctx);
     livesBy(s, ctx);
@@ -3411,6 +3418,7 @@ export const hamlet: Pastime<Hamlet> = {
     thins: { say: 'the field begins to give less', shows: ['tired'] },
     tired: { say: 'the field is worn out' },
     ebb: { say: 'nobody has a child any more', part: 'people' },
+    ...earSignals,
     cough: { say: 'someone starts to cough', shows: ['spread'] },
     snow: { say: 'the snow comes', shows: ['froze'] },
     frost: { say: 'winter is a week away', shows: ['froze'] },
@@ -3933,6 +3941,8 @@ export const hamlet: Pastime<Hamlet> = {
     ...bucketDeeds(() => PLACE_SAY),
     ...benchDeeds,
     ...coatDeeds,
+    ...pleaDeeds,
+    ...earDeeds,
     ...betweenDeeds,
     ...dayDeeds,
   },
@@ -4020,5 +4030,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...lifeTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...earTales, ...pleaTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...lifeTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };

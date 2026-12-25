@@ -1,5 +1,6 @@
 import { isDone } from '../core/lives.ts';
-import type { Life, Tick } from '../core/types.ts';
+import type { Life, Pastime, Tick } from '../core/types.ts';
+import { wantsOf } from '../pastimes/wants.ts';
 
 const HOUR = 3600;
 
@@ -20,6 +21,17 @@ export function wondersAt(life: Life, p: string): boolean {
   return (life.finished[p] ?? 0) > 0 || life.past.some((s, i) => i % 2 === 1 && s.from >= place.opened);
 }
 
-/** What a place answers where nothing waits any more. The first one says so in its own words (`over`), and how many `others` are like it. Once that is `known` each other place says it in a few words, or not at all if it has something else to tell (`more`). */
-export const sayOver = (over: string, others: number, known: boolean, more: boolean): string =>
-  (known ? (more ? '' : 'Nobody waits here, either.') : others > 0 ? `${over} Nothing waits to be found here, nor on ${others === 1 ? 'another page' : `${others} other pages`}.` : over);
+/** Whether something can be told there that has never been told to them, in this life or in any before it. */
+const hasUntold = ({ id, tales }: Pick<Pastime, 'id' | 'tales'>, { firsts, known }: Pick<Life, 'firsts' | 'known'>): boolean =>
+  Object.keys(tales).some((kind) => { const name = `tale:${id}.${kind}`; return !(name in firsts || name in known); });
+
+/**
+ * What a place answers whose story has been told. That is no reason to go: it names what is there for its own sake, or is still to come and for what it waits, or else says that there is more. Only somebody who has seen all that it has hears
+ * that it is over (`over`), and of no other place is that ever said here.
+ */
+export function sayMore(spec: Pick<Pastime, 'id' | 'tales'>, life: Life, over: string): string {
+  const { soon, free } = wantsOf(spec.id, life.pastimes[spec.id]!.s);
+  if (soon) return `There is still to come here: ${soon.say}. It comes ${soon.when}.`;
+  if (free) return `There is always something to do here: ${free.say}.`;
+  return hasUntold(spec, life) ? 'Not everything that can happen here has happened yet.' : over;
+}

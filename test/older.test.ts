@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Tale } from '../src/core/types.ts';
 import type { Line } from '../src/twists/telling.ts';
-import { sayOver } from '../src/ui/left.ts';
 import { bestOf } from '../src/ui/older.ts';
 import { sayCost } from '../src/ui/tasks.ts';
 import { sentencesOf } from '../src/ui/words.ts';
@@ -28,12 +27,4 @@ test('what a night took is one line, whatever is known of it', () => {
   expect(sayCost({ habits: 1, cards: 3 })).toBe('One habit, 3 cards.');
   expect(sayCost(undefined, 15)).toBe('15 ennui for it.');
   expect(sayCost(undefined)).toBe('');
-});
-
-test('that nothing waits any more is said once for all places of which it is so', () => {
-  expect(sayOver('Nobody is here.', 5, false, true)).toBe('Nobody is here. Nothing waits to be found here, nor on 5 other pages.');
-  expect(sayOver('Nobody is here.', 0, false, false)).toBe('Nobody is here.');
-  expect(sayOver('Nobody is here.', 5, true, false)).toBe('Nobody waits here, either.');
-  // What a night has left there is told by itself then.
-  expect(sayOver('Nobody is here.', 5, true, true)).toBe('');
 });
