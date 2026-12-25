@@ -727,17 +727,19 @@ test('one habit is better than none, two that work together are better than one,
 
 test('whoever has met the same line-up often enough wins three times running before they stop trying, and anybody else twice', () => {
   const start = its(LONG);
-  const next = (met: number) => {
+  const next = (met: number, recent = [false, true, true, false]) => {
     const life = but(start, (s) => {
       const clan = s.clans.find((c) => c.past && c.banner !== 'light')!;
       Object.assign(clan, { wins: 2, easy: [], met: { 1: { n: met, at: clan.past!.id } }, past: { ...clan.past!, result: { ...clan.past!.result, held: false } } });
-      Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, clans: [clan], relit: false });
+      Object.assign(s, { phase: 'quiet', until: start.now, latest: clan.banner, banner: clan.banner, clans: [clan], relit: false, recent });
     });
     // They have come, and nobody has met them yet.
     return of(pass(life, 1, false)).clans[0]!.wins;
   };
   expect(next(2)).toBe(0);
   expect(next(20)).toBe(2);
+  // Where everybody gets in nobody makes an effort for that.
+  expect(next(20, [false, false, true, false])).toBe(0);
 });
 
 test('nobody prepares for a card that does not say anything any more', () => {
