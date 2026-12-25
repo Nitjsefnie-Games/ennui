@@ -110,6 +110,15 @@ function wrongs(number: string, say: string): string[] {
   if (number !== '' && (way === 0 || onSome || number.startsWith(way > 0 ? '−' : '+'))) all.push('the number says something else');
   if (number === '' && way !== 0 && !onSome) all.push('it is better or worse, and has no number');
   if (!onSome && (say.match(/\b[Bb]etter than|\b[Ww]orse than/g) ?? []).length > 1) all.push('it answers twice');
+  // Where nights come to the same it begins with what became of what it was written for, and what stands behind that goes the other way, or that was nothing.
+  if (/ All in all the night /.test(say)) {
+    const all = [...say.matchAll(/(^|But )(more|fewer) ([^:.]+): (none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/gi)].map(([, before, way, name, now, was]) => {
+      const more = way!.toLowerCase() === 'more';
+      return { before, good: (more ? 1 : -1) * ways.get(name!)! > 0, isSo: n(now!) !== n(was!) && n(now!) > n(was!) === more };
+    });
+    if (all.some((x) => !x.isSo) || (all.length > 1 && all[0]!.before === '' && all[0]!.good === all[1]!.good) || all.length > 2) return [`they do not go together: ${say}`];
+    return [];
+  }
   // Where nights do not agree the others have a sentence of their own.
   for (const part of say.split(/(?<=\.) (?=(?:Better|Worse) on \d)/)) for (const [, before, more, name, now, was] of part.matchAll(/(with |But )(more|fewer) ([^:.]+): (none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/g)) {
     if (n(now!) === n(was!) || (n(now!) > n(was!)) !== (more === 'more')) all.push(`there are not ${more} ${name}`);
@@ -136,6 +145,7 @@ test('the answer to a change is whether it is better than what somebody has, and
       const v: Verdict = { odds: b.odds, minded, purpose, idle: untried !== '', word: 'leave', wish: wish && { ...wish, was: wish.was + 1, now: wish.now + 1 } };
       const { say, rest } = sayThan(game, life, x, v, b, untried, isTheirs);
       if (!say.startsWith('It is called')) wrong.push(...wrongs(wish ? (wish.way > 0 ? '+' : '−') : numberThan(game, b), say));
+      if (!untried && !wish && purpose && purpose.was !== purpose.now && by === 0 && !/^(More|Fewer) times that a draught put it out: /.test(say)) wrong.push(`it does not begin with what it is for: ${say}`);
       if (/undefined|\.\.|, with \.| But \.|  /.test(`${say} ${rest}`)) wrong.push(`${say} ${rest}`);
       // Two numbers of one thing are never of two things: what is wanted is counted beside what they have, and not once more beside nothing.
       if (wish && /with it\b|without it\b/.test(rest)) wrong.push(rest);

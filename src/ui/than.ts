@@ -1,15 +1,16 @@
 import type { Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
-import { SURE, type Odds } from '../core/odds.ts';
+import { inAll, SURE, type Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { asTold, liveUndone, nightAhead, nightsSoFar, oddsBetween, purposeSoFar, sayOccasion, tonight, type Eve, type Minded } from './odds.ts';
-import { AS_IT_IS, countedBy, helps, isApart, isOfDays, nameSubject, sayFirst, sayPurpose, type Purpose } from './purpose.ts';
+import { AS_IT_IS, countedBy, helps, isApart, isCounted, isOfDays, nameSubject, sayFirst, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayTell, tellsOf, UNMET, type Tell } from './tells.ts';
+import { isAfter } from './common.ts';
 import { changesOn, mindedBy, sayHinder, sayLater, sayNoWish, sayUndoes, sayUndone, type Verdict } from './verdict.ts';
 import { keyOfWish, nowOf, numberOfWish, sayMuch, subjectOf, wishBetween, type Wished } from './wish.ts';
-import { capital } from './words.ts';
+import { capital, listed } from './words.ts';
 
 /**
  * What is said of a change before it is kept. Somebody who has put another word on a card asks one thing: whether that is better than what they have. So the first sentence answers that and nothing else, with the one thing that decides it, and one more says what it costs. Whatever else is known
@@ -21,6 +22,10 @@ export interface Between {
   odds: Odds;
   /** What becomes of what the habit is for, of what somebody minds more than any number, of what they want most, and what else is plainly otherwise. */
   purpose?: Purpose | undefined;
+  /** What somebody has tried several others against, where this one waits for something else. */
+  after?: Purpose | undefined;
+  /** Where nights are neither better nor worse by enough to be told in a number: which way they lean all the same, and in what. */
+  lean?: Lean | undefined;
   minded: readonly Minded[];
   wish?: Wished | undefined;
   wanted?: string | undefined;
@@ -29,6 +34,7 @@ export interface Between {
   /** What of it had been said a while ago to be another number as they have it, by its name, and whether that was of other nights. */
   told?: ReadonlyMap<string, Then>;
 }
+interface Lean { way: Odds['better']; changes: Odds['changes'] }
 interface Then { n: number; others: boolean }
 /** Something that there is more or less of for it, and whether that is for the better (1) or for the worse (-1). */
 interface Fact {
@@ -48,11 +54,15 @@ export function* heldAgainst(game: Game, session: Session, habits: readonly Habi
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits }];
-  const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
+  const all = yield* oddsBetween(game, seconds, was, now);
+  const odds = asTold(life, all);
+  const lean = odds.better === 0 && !odds.torn ? { way: all.better, changes: inAll(nightsSoFar(seconds, was, now, all.nights)).changes } : undefined;
+  const chased = isAfter(game, session, it);
+  const after = chased && purposeSoFar(game, seconds, was, now, { when: chased.of, dos: [] });
   const [purpose, minded, wished] = [purposeSoFar(game, seconds, was, now, it), yield* mindedBy(game, seconds, was, now, it.id), yield* wishBetween(game, session, was, now)];
   const wish = wished && from(wished, nowOf(game, session, was, wished));
-  const but = [...(purpose ? countedBy(purpose) : []), ...minded.flatMap((x) => x.of ?? []), ...(session.wish ? countedBy(subjectOf(session.wish)) : [])];
-  const between: Between = { odds, purpose, minded, wish, wanted: session.wish && keyOfWish(session.wish), ...tellsOf(game, life, nightsSoFar(seconds, was, now), it.id, but, (yield* liveUndone(game, seconds, now)).get(it.id)?.acts) };
+  const but = [...(purpose ? countedBy(purpose) : []), ...(after ? countedBy(after) : []), ...minded.flatMap((x) => x.of ?? []), ...(session.wish ? countedBy(subjectOf(session.wish)) : [])];
+  const between: Between = { odds, purpose, after, lean, minded, wish, wanted: session.wish && keyOfWish(session.wish), ...tellsOf(game, life, nightsSoFar(seconds, was, now), it.id, but, (yield* liveUndone(game, seconds, now)).get(it.id)?.acts) };
   const known = told.get(session) ?? told.set(session, new Map()).get(session)!;
   const then = new Map<string, Then>();
   for (const { of, was: n } of factsOf(game, it, between)) if (of && n !== undefined) {
@@ -70,7 +80,7 @@ function counted(many: string, was: number, now: number, there: boolean, then?: 
   return `${now > was ? 'more' : 'fewer'} ${many}: ${often(now, each)}, and ${often(was, now === 0 ? each : '')} as you have it${then ? ` (${often(then.n)} ${then.others ? 'a while ago, on other nights' : 'before your last change'})` : ''}`;
 }
 /** All that speaks for it and against it, what counts most first, and each thing once. */
-function factsOf(game: Game, x: Pick<Habit, 'when' | 'dos'>, { odds, purpose, minded, wish, tells, told }: Between): Fact[] {
+function factsOf(game: Game, x: Pick<Habit, 'when' | 'dos'>, { odds, purpose, after, minded, wish, tells, told }: Between): Fact[] {
   const all: Fact[] = [];
   const add = (way: number, of: readonly string[], say: string, was?: number) => { if (way !== 0 && !all.some((y) => y.of?.some((z) => of.includes(z)))) all.push({ way: way > 0 ? 1 : -1, say, of, ...(was !== undefined && { was }) }); };
   const adds = (way: number, of: readonly string[], many: string, was: number, now: number, there = false) => { if (was !== now) add(way, of, counted(many, was, now, there, told?.get(of.join())), was); };
@@ -79,7 +89,7 @@ function factsOf(game: Game, x: Pick<Habit, 'when' | 'dos'>, { odds, purpose, mi
   // Whoever is lost comes before what it is for.
   const mind = (some: readonly Minded[]) => { for (const { good, of = '', often: n, say } of some) n ? adds(good ? 1 : -1, [of], n.say, n.was, n.now, n.there) : add(good ? 1 : -1, [of], say); };
   mind(minded.filter((y) => y.loss));
-  if (purpose?.differs) adds(helps(game, purpose), countedBy(purpose), named(purpose), purpose.was, purpose.now, purpose.part !== undefined);
+  for (const y of [after, purpose]) if (y?.differs) adds(helps(game, y), countedBy(y), named(y), y.was, y.now, y.part !== undefined);
   mind(minded.filter((y) => !y.loss));
   for (const { of, was, now, way } of tells) if (of !== undefined && way !== 0) { const [p, kind] = of.split(/\.(.*)/s) as [string, string]; adds(way, [of], game.pastimes.get(p)!.tales[kind]!.many!, was, now); }
   const isTold = new Set(all.flatMap((y) => y.of ?? []));
@@ -135,20 +145,35 @@ export function sayThan(game: Game, life: Life, x: Habit, v: Verdict, b: Between
   const isDays = isPlain && !odds.torn && !!purpose && isOfDays(life, purpose);
   const isUnmet = !!b.unmet && !untried && !price && way >= 0;
   const answer = untried && isPlain ? '' : isDays ? sayPurpose(game, life, purpose) : sayAnswer(way, odds, reason, untried ? undefined : price, why);
-  const say = join(answer, untried, isUnmet && UNMET, isPlain && undone, isPlain && occasion, isOwn && own);
+  // But for a card or another habit in its way, which somebody can do something about, whoever has written it against something reads first what became of that: “no better and no worse” over a trouble that has gone down to a third is no answer to them.
+  const aim = way === 0 && !wish && !odds.torn && !untried && !isDays && !why.startsWith(': “') && !occasion ? sayAim(game, life, b, facts, isOwn ? own : '') : '';
+  const say = join(aim || answer, untried, isUnmet && UNMET, isPlain && undone, isPlain && occasion, isOwn && !aim && own);
   // “Grain for fewer of them” tells nobody anything who reads how many days without bread there are.
-  const left = (all: readonly Fact[]) => all.filter((y) => !say.includes(y.say) && (isCounted(y) || !all.some(isCounted))).map((y) => y.say).join('; ');
+  const left = (all: readonly Fact[]) => all.filter((y) => !say.toLowerCase().includes(y.say.toLowerCase()) && (isCounted(y) || !all.some(isCounted))).map((y) => y.say).join('; ');
   const [pros, cons] = [left(good), left(bad)];
   const isAim = !!purpose && facts.some((y) => y.of?.some((z) => countedBy(purpose).includes(z)));
   const rest = join(
     way !== 0 && !wish && !!odds.nights && (odds.nights < SURE ? `So it is on each of ${odds.nights} nights.` : `So it is on ${odds.nights} nights together.`),
     !!wish && odds.better === way && `All in all nights are ${sayBy(odds)}.`,
     pros && `For it: ${pros}.`, cons && `Against it: ${cons}.`,
-    !isDays && !isAim && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither,
-    !why && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`,
+    !isDays && !isAim && !aim && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither,
+    (!why || !!aim) && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`,
     b.unmet && !isUnmet && UNMET, sayLater(v), !isPlain && undone, sayUndoes(game, life, v), !isPlain && occasion,
     sayNoWish(game, { ...b, idle: v.idle }), isTheirs && !v.idle && sayWithout(game, v));
   return { say, rest };
+}
+/** What became of what it was written for, then what else is otherwise and what it is paid for with, and at last what the night comes to. Nothing where nobody counts that. */
+function sayAim(game: Game, life: Life, { purpose, after, lean = { way: 0, changes: [] } }: Between, facts: readonly Fact[], own = ''): string {
+  const of = after?.differs ? after : purpose;
+  if (!of || of.part !== undefined || of.never || of.half || !isCounted(of)) return '';
+  const mine = facts.find((y) => y.of?.some((z) => countedBy(of).includes(z)));
+  const first = mine ? `${capital(mine.say)}.` : sayFirst(game, life, of, AS_IT_IS);
+  const good = mine && mine.way > 0;
+  // What can be counted comes first, and what it goes by where nothing can.
+  const other = facts.find((y) => y !== mine && y.was !== undefined && (!mine || y.way !== mine.way));
+  const cost = good && !other ? sayFor(game, lean.changes, -1, undefined, 2) : [];
+  const leans = lean.way === 0 ? 'comes to the same' : `is a little ${lean.way > 0 ? 'better' : 'worse'} for it`;
+  return join(first, other ? `But ${other.say}.` : cost.length > 0 && `But ${listed(cost)}.`, own, `All in all the night ${leans}.`);
 }
 const sayBy = ({ better, by }: Pick<Odds, 'better' | 'by'>): string => `${better > 0 ? 'better' : 'worse'}, by ${points(by)}`;
 /** How it would be with no such habit at all, for whoever has one: that is what its number in the list is of. Of what is wanted it is only said how much more or less there would be, since how many there are stands there already. */

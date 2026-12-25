@@ -141,7 +141,7 @@ const isEach = (by: readonly number[], way: number): boolean => by.filter((x) =>
  * By how much they go better or worse all together, and in what, down to changes of `MOVED`. A part of a place is only named where it goes that way on each of them, and else the
  * place, where that does. What was named against a number before that was the largest of a dozen things that chance had moved: of 36 five were so on 32 other nights.
  */
-function inAll(nights: readonly (readonly [was: Fare, now: Fare])[]): { by: number; changes: Change[] } {
+export function inAll(nights: readonly (readonly [was: Fare, now: Fare])[]): { by: number; changes: Change[] } {
   const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
   const { p: most } = judge(was, now);
   const isSo = ({ p, key, by }: Pick<Change, 'p' | 'key' | 'by'>) => isEach(nights.map(([a, b]) => { const [x, y] = [a, b].map((z) => (key === undefined ? z.fared[p] : z.parts[p]?.[key])?.[0] ?? 0) as [number, number]; return y - x; }), Math.sign(by));

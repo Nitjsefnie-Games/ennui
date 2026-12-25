@@ -15,6 +15,7 @@ import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, 
 import type { Session } from './session.ts';
 import { sayHadIt } from './since.ts';
 import { spoilt } from './spoilt.ts';
+import { elsewhere, leastOf, sayCommon, triesAt, type Elsewhere } from './common.ts';
 import { abreast, inFrames } from './frames.ts';
 import { isAdvised, isDenied, lasts } from './verdict.ts';
 import { keyOfWish, mayWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
@@ -53,6 +54,8 @@ export interface Weak {
   /** The plainest habit for it, and the best of what has been tried: `null` where nothing did any good, and nothing while that is not known. */
   plain: HabitDraft;
   helps?: Helps | null;
+  /** Where nothing that waits for it did any good: what comes of the same on another occasion, or as another word on a habit that is there. */
+  other?: Elsewhere | undefined;
   /** Where it comes from, where that is another place. */
   cause?: Cause | undefined;
   /** Whose doing most of it is, where that is one of the habits that there are. */
@@ -65,7 +68,7 @@ const lotOf = ({ when, of }: Pick<Weak, 'when' | 'of'>): string => (of ? counted
 const mean = (all: readonly number[]): number => all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length);
 
 /** What has been found out in an evening, by the plainest habit for something, and with which habits that was. */
-const known = new WeakMap<Life, Map<string, { with: string; helps: Helps | null }>>();
+const known = new WeakMap<Life, Map<string, { with: string; helps: Helps | null; other?: Elsewhere | undefined }>>();
 const knownOf = (eve: Life) => known.get(eve) ?? known.set(eve, new Map()).get(eve)!;
 const keyOf = ({ when, ifs, dos }: HabitDraft): string => JSON.stringify([when, ifs, dos]);
 
@@ -212,6 +215,20 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
   return null;
 }
 
+/** What the best of the ways that were tried for something would do about it elsewhere, by their first night. It is asked once in an evening. */
+function* findElsewhere(game: Game, session: Session, of: Subject, plain: HabitDraft, n: number, isRead: boolean): Generator<void, Elsewhere | undefined> {
+  const [{ life }, eve, seconds] = [session, tonight(game, session), nightAhead(session)];
+  const [found, all] = [knownOf(eve), `${livedWith(life.habits)} ${keyOfWish(session.wish)}`];
+  const old = found.get(keyOf(plain));
+  if (old?.with === all && 'other' in old) return old.other;
+  const was: Eve = { life: eve, habits: life.habits };
+  const left = (x: HabitDraft) => { const [[, night] = []] = nightsSoFar(seconds, was, { life: eve, habits: withDraft(life, x) }, 1); return night ? timesOf(game, of, night) : Infinity; };
+  const ways = waysOf(game, life, plain).map((x) => ({ x, n: left(x) })).sort((a, b) => a.n - b.n).map(({ x }) => x.dos);
+  const other = yield* elsewhere(game, session, of, ways, n);
+  if (isRead && old?.with === all) found.set(keyOf(plain), { ...old, other });
+  return other;
+}
+
 /** So many things that go wrong are asked about for whoever has just come back, in so many ways each. */
 const [SOON, PLAINEST] = [3, 8];
 /** The first of the things that nobody sees to, those that go wrong most first, that something can be done about. What that is, and how far one gets with it, is for the page of habits to find: it tries many more ways, and says the better number. */
@@ -286,8 +303,16 @@ export function* weakSpots(game: Game, session: Session, tell: (all: readonly We
     for (const [lot, y] of shown) if (y === x) shown.set(lot, { ...x, whose });
     say(false);
   }
+  // The occasions for something else come last: they are many, and whatever is told before does not wait for them.
+  for (const x of chosen([...shown.values()])) {
+    if (x.helps !== null || !x.of || x.cause) continue;
+    const other = yield* findElsewhere(game, session, x.of, x.plain, x.n!, isRead);
+    if (!other) continue;
+    for (const [lot, y] of shown) if (y === x) shown.set(lot, { ...x, other });
+    say(false);
+  }
   // That nothing helps is said once, and nobody is told of it again.
-  if (isRead) for (const x of chosen([...shown.values()])) if (!x.helps && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
+  if (isRead) for (const x of chosen([...shown.values()])) if (!x.helps && !x.other && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
   say(true);
 }
 
@@ -298,9 +323,10 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
   return `“${what}.”${of ? ` ${nameSubject(game, life, of)}: ${n} a night.` : ''}`;
 }
 /** What is said of it unasked: where it comes from, whose doing it is, and how far the page has got with it. How is for whoever asks, and the number is one to beat: once they have `asked` it stands there with that. */
-export function sayHelp(game: Game, life: Life, { helps: it, cause, whose }: Weak, asked = false): string {
+export function sayHelp(game: Game, life: Life, { helps: it, other, cause, whose }: Weak, asked = false): string {
   return [cause && sayCause(game, cause), whose?.h && `“${nameIn(game, life, whose.h)}” does most towards it: ${times(whose.without)} a night without that.`,
-    it === undefined ? '' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : !asked && `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
+    it === undefined ? '' : it === null && other ? `${asked ? `Nothing that waits for this did any good, but something does ${leastOf(other) === other.own ? 'as another word on a habit that you have' : 'on another occasion'}` : 'Something can be done about it'}: ${times(leastOf(other))}, and not ${times(other.was)}.`
+      : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : !asked && `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
 }
 function sayPar(game: Game, { odds, purpose, wish }: Helps): string {
   if (wish) return sayMuch(game, wish);
@@ -322,6 +348,20 @@ export function sayFound(game: Game, life: Life, { draft, odds, purpose, wish, t
   return `${less.replace(/^./, (x) => x.toUpperCase())} ${better} ${had}`.replace(/ {2,}/g, ' ').trim();
 }
 
+/** What several habits have in common that were tried against one thing, once it is known whether the same does more elsewhere. That takes dozens of nights, and so it is found out for whoever asks. */
+export function* commonTo(game: Game, session: Session, common: NonNullable<ReturnType<typeof triesAt>>): Generator<void, Lead> {
+  const [{ life }, { of, tries }] = [session, common];
+  const found = yield* elsewhere(game, session, of, tries.map((x) => x.draft.dos), tries[0]!.now);
+  if (found) return { say: sayCommon(game, life, common, found) };
+  const plain = answerTo(game, life, of.of, true);
+  const help = plain && (yield* findHelp(game, session, plain));
+  const instead = help?.purpose && isSameCount(help.purpose, of) && helps(game, help.purpose) > 0 && help.purpose.now < tries[0]!.now / 2 ? help.purpose.now : undefined;
+  if (instead !== undefined) return { say: sayCommon(game, life, common, undefined, instead) };
+  yield* liveClosely(game, session);
+  const [lack] = closelyNow(game, session).flatMap(({ lacked }) => Object.entries(lacked)).filter(([key, x]) => key.startsWith(`${of.of.p}.`) && x.when !== undefined && isSameCount(subjectsOf(game, { when: { p: of.of.p, key: x.when }, dos: [] })[0]!, of));
+  return { say: `${sayCommon(game, life, common, undefined)}${lack ? ' It may be something for a hand.' : ''}`, ...(lack && { at: { p: of.of.p, what: lack[1].what } }) };
+}
+
 /** So many wordings have to come to nothing in an evening before somebody is led to what is the matter. */
 const VAIN = 3;
 const vain = new WeakMap<Life, Set<string>>();
@@ -329,6 +369,8 @@ const vain = new WeakMap<Life, Set<string>>();
 export interface Lead {
   say: string;
   write?: HabitDraft;
+  /** Where to look, where no habit does it. */
+  at?: { p: string; what: string };
 }
 /**
  * Hears of a wording that did no good. Once there have been a few, and there is ennui for one that does, it says what is the matter: where that comes from which they are writing about, or what is lacking for the longest and what all habits do about it
