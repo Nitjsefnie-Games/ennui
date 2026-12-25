@@ -126,5 +126,7 @@ export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     (d) => `The emptiest place was ${d.at}, so ${d.who} is there. The emptiest place of all is a bowl, says somebody, and is told to keep out of it.`,
     (d) => `${d.who} has gone to ${d.at}, where there was most room. There is most room wherever nobody needs anybody.`,
     (d) => `Each of the ${d.places} places has its turn, and it was the turn of ${d.at}, and of ${d.who}. The Field has to wait like everybody else. So have those who eat.`,
+    (d) => `“Where nobody is,” ${d.who} was told, and so ${d.who} is at ${d.at}. In the Field there are some already. They are not enough, but they are some.`,
+    (d) => `Somebody has counted the heads at all ${d.places} places, and there are fewest at ${d.at}, so ${d.who} has gone there. Nobody has counted the bowls.`,
   ] },
 };

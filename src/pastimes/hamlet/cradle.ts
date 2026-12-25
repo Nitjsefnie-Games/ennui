@@ -54,6 +54,8 @@ export const cradleTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'cradle-none': { so: (s, { day }) => lately(s, day), many: 'springs with an empty cradle', say: [
     (d) => `The snow has gone. The cradle has been at ${d.who}’s all winter, and nobody came along for it. ${d.why ? `${d.why}. ` : ''}${d.who} has kept onions in it.`,
     (d) => `${d.who} has given the cradle back, dusted, with nobody in it.${d.why ? ` ${d.why}.` : ''} It was nice to have it about, ${d.who} says, and looks at the floor where it had stood.`,
+    (d) => `Nobody has been in the cradle this winter. ${d.why ? `${d.why}. ` : ''}${d.who} has rocked it all the same, in the evenings, so as not to get out of the way of it.`,
+    (d) => `${d.who} had the cradle until the snow went, and has brought it back with a very small mitten in it.${d.why ? ` ${d.why}.` : ''} Nobody has asked, and ${d.who} has taken the mitten out again.`,
   ] },
   'cradle-back': { so: (s, { day }) => s.cradle.who === 0 && (day === undefined || s.day - Number(day) < YEAR / 4), many: 'cradles that were carried back', say: [
     (d) => `${d.who} had the cradle. They have carried it back to the doors, past everybody, and put it down. It went on rocking for a while.`,

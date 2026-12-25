@@ -329,7 +329,7 @@ test('whoever is lost to a habit is counted before anybody has met that, and the
   const v: Verdict = { odds: { better: 0, by: 0, changes: [] }, minded: [lost], idle: false, word: 'leave' };
   const say = (x: Verdict) => sayVerdict(game, life, life.habits[0]!, settled(x));
   expect(say(v)).toMatch(new RegExp(`^Rewrite it, or let it rest\\. People taken along with the rest: ${lost.often!.now} a night with it, and none without it\\.$`));
-  expect(say({ ...v, tired: { at: 0, p: 'hamlet', kind: 'leave-same', d: {}, w: 5, h: 1, card: 1 }, tiredly: 18 })).toContain('Things left twice running, and taken without a word: 18 a night.');
+  expect(say({ ...v, tired: { at: 0, p: 'hamlet', kind: 'leave-same', d: {}, w: 5, h: 1, card: 1 }, tiredly: 18 })).toContain('Things left twice running, and nothing given for them: 18 a night.');
   // Where there is good to be said of it all the same, that has its price.
   expect(say({ ...v, odds: { better: 1, by: 80, changes: [] } })).toMatch(/^Keep it\. .* It has its price\. People taken along with the rest: /);
   expect(say({ ...v, minded: [] })).toMatch(/^Most nights come to the same without it/);

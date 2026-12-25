@@ -928,7 +928,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     if (++s.missed === LEFT_EMPTY) today(s).died.at(-1)!.place = p.at;
     else tell(s, ctx, `yours-${s.missed}`, s.missed === 1 ? LARGE : 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   }
-  else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : how.startsWith('fasted') ? HEAVY : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }),
+  else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : how.startsWith('fasted') ? HEAVY : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }), ...(how === 'taken' && s.gave === 'goat' && { goat: 1 }),
     temper: p.trait, ...more, ...(more && { here: 1, ...(waited >= WAITED && { waited }), ...(s.just.died.length > 1 && { second: 1 }), ...(alive(s, 'candles') && { candle: 1 }), ...(s.grain >= s.people.length * 10 && { bread: 1 }) }) }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
@@ -2887,6 +2887,8 @@ function diedThere(was: Hamlet, s: Hamlet): string | undefined {
   const name = (x: Loss) => late(s, { name: x.who, trait: x.trait });
   return lost.length > 1 ? `${cap(listed(lost.map(name)))} are gone from where you had put them.` : lost[0] && `${cap(name(lost[0]))} has ${lost[0].how}, where you had put them.`;
 }
+/** That there is no goat any more, for whoever had one as they left: it is on cards, and there is nothing else to be seen of it. */
+export const goatGone = (was: Hamlet, s: Hamlet): string | undefined => { const [had, has] = [was, s].map((x) => x.people.some((p) => p.trait === 'goat')); return had && !has ? 'The goat has died, and there is no other one yet.' : undefined; };
 /** What came, while nobody was there, of your word, of whoever has died where a hand had put them, and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
@@ -3257,7 +3259,7 @@ const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (
       const near = s.same % 3 === 0 && s.people.length > 6 && s.people.filter((p) => grown(s, p) && p.trait !== 'goat' && !elsewhere(s, p) && !stays(s, p) && !needed(s, p) && !p.kept && !hasButton(p) && !isSeen(s, p));
       const p = near && near[ctx.roll(49, Math.max(1, near.length))];
       if (p) die(s, ctx, p, 'taken');
-      else tell(s, ctx, 'leave-same', 5, s.same > 2 ? { twice: 1 } : {});
+      else tell(s, ctx, 'leave-same', 5, { ...(gift === 'goat' ? { goat: 1 } : { what: what.replace(/ on the post$/, '') }), ...(s.same > 2 && { twice: 1 }) });
       return false;
     }
     [s.gave, s.same] = [gift, 1];
