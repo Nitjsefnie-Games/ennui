@@ -6,7 +6,7 @@ import { canLookAhead, isForetold } from '../core/evening.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
-import { ahead, howOf, looksLike, ofWhen, SCALE, spoken } from './ahead.ts';
+import { ahead, howOf, looksLike, ofWhen, SCALE } from './ahead.ts';
 import { liveClosely } from './cause.ts';
 import { h, isSeen, reword } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
@@ -17,6 +17,7 @@ import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, FIRST, handsIn, isCrowd, isKnown, latestOf, quietLots, sayMore, sayHand, sayLatest, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { findRests, heapDoor, heapsOf, restsIn, type Heap, type HeapDoor } from './heaps.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
 import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
@@ -37,7 +38,7 @@ import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
 import { BUDGET, inFrames, OPENED } from './frames.ts';
-import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, numberOf, REDO, sayAll, sayForWish, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
 import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
@@ -243,7 +244,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   return [`It is asked ${turn}.`,
     spoil.length > 0 && `When ${names(spoil)} ${spoil.length > 1 ? 'leave' : 'leaves'} it be, it is not asked at all.`,
     leaves(h) ? (lasting ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
-      : spoil.length === 0 && 'What one of them has done the next need not do again, and what two of them would have otherwise is as the last one says.'].filter(Boolean).join(' ');
+      : spoil.length === 0 && 'Where they disagree, the last one has its way.'].filter(Boolean).join(' ');
 }
 
 /** How often a habit has been nudged, and whom it nudges. */
@@ -422,6 +423,39 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   }
   /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
   const chained = !!life.pastimes.nudge;
+  /** Those of a place that do the same thing, each such heap a line that opens and that says which of them nights are no worse without. */
+  const heaps = new Map<string, { p: string; heap: Heap; door: HeapDoor }>();
+  const heapOf = (p: string, heap: Heap): HeapDoor => {
+    const key = `${p} ${heap.key}`;
+    const door = heaps.get(key)?.door ?? heapDoor(session, {
+      row: (x) => (chained ? h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x)) : rows.get(x.id)!.row),
+      rests: (all) => { laysNow(game, session, all); redraw(); },
+      several: (all) => several(all.map((x) => x.id)),
+      wakes: (all) => { session.wake(all); wokeNow(game, session, all); redraw(); },
+    });
+    if (!heaps.has(key)) {
+      stays(`heap ${key}`, door.el).addEventListener('toggle', () => { if (door.el.open) tryHeaps(OPENED); });
+      stays(`heap ${key} rests`, door.resting);
+    }
+    heaps.set(key, { p, heap, door });
+    return door;
+  };
+  /** Says of each heap what is known of it by now. Nothing changes places while somebody reads. */
+  function tellHeaps() {
+    for (const { heap, door } of heaps.values()) if (judges && door.tell(restsIn(game, session, heap, verdict)) && !reading()) door.lay(heap);
+    for (const { p } of places) doors.get(p)!.more.textContent = [...heaps.values()].some((x) => x.p === p && x.door.spares()) ? 'some could rest' : '';
+  }
+  /** Which of a heap could rest is tried once it is known what each of them does: of those in sight first, and of all others when nobody waits for anything. */
+  let heaping = false;
+  function* restsOfHeaps(seen: boolean): Generator<void, void> {
+    const due = () => [...heaps.values()].find(({ heap, door }) => (!seen || isSeen(door.el)) && heap.all.every((x) => !x.on || verdict(x)) && !restsIn(game, session, heap, verdict).over);
+    for (let one = due(); one; one = due()) yield* findRests(game, session, one.heap, verdict, tellHeaps);
+  }
+  function tryHeaps(weight: number) {
+    if (heaping || !judges || heaps.size === 0) return;
+    heaping = true;
+    inFrames((function* (): Generator<void, void> { yield* restsOfHeaps(true); heaping = false; })(), alive, weight);
+  }
   /** Several with which the same is wrong, each such lot with one press for all of them. Those that a place has something to say about come first of all. */
   const aloud = h('div', {});
   /** Those that rest and would help with what is wanted, if they were woken. */
@@ -542,11 +576,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const judged = (x: Habit) => {
     const [at, v] = [rows.get(x.id), verdict(x)];
     const blamed = at && !v?.word ? complainedOf(game, session, x) : '';
-    if (blamed) return at!.line.replaceChildren(quoted(`${blamed} The page tries what is to be done about it.`));
+    if (blamed) return at!.line.replaceChildren(quoted(blamed));
     if (!at || !v) return;
     if (x.done === 0) at.row.querySelector('.its-cards')!.replaceChildren(...brief(x));
-    const number = numberOf(game, v);
-    const much = () => { const el = h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number); looksLike(el, howOf(v)); return el; };
     const but = costs.get(x.id)?.of === costOf(v) ? costs.get(x.id)!.say : '';
     at.row.classList.toggle('good', v.word === 'leave' && weightOf(v) > 0);
     at.row.classList.toggle('harm', isBad(v));
@@ -558,9 +590,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Of one of many that nothing is to be done about the number says enough, but for the best of them. Of any other it is only said where there is something to say.
     const say = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}${but && ` ${but}`}`;
-    at.line.replaceChildren(number && much(), spoken(number), say);
+    const much = (beside: string) => { const number = sayNumber(game, v); if (!number || (v.wish && beside)) return ''; const el = h('b', { class: 'worth-number' }, number); looksLike(el, howOf(v)); return el; };
+    at.line.replaceChildren(much(say), say);
     const twin = v.way && !v.way.child ? twinOf(life, v.way.draft) : undefined;
-    const more = h('div', {}, h('p', {}, number && much(), spoken(number), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: leave(x, () => edit(x, v.way!.at, v.way!.draft)) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
+    const more = h('div', {}, h('p', {}, much(sayVerdict(game, life, x, v, 2)), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: leave(x, () => edit(x, v.way!.at, v.way!.draft)) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
     // Whoever is about to press something there finds it where it was.
     if (at.row.open && more.innerHTML === at.more.innerHTML) return;
@@ -641,6 +674,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       yield* weighs();
       yield* liveClosely(game, session);
       tellAll();
+      yield* restsOfHeaps(false);
     }
     if (nobody) yield* nobody.work;
   })(), alive, BUDGET, { each: (_, over) => { if (news && performance.now() - told >= AGAIN) tellAll(); if (over) watch(); } });
@@ -754,10 +788,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return el;
   };
   const doors = new Map(places.map(({ p }) => {
-    const n = h('small', {});
+    const [n, more] = [h('small', {}), h('small', { class: 'does' })];
     // Those of the page that somebody comes from are what they are looking for, unless there are too many to look through.
-    const door: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(p) || (p === own && !opened.has(`${p}${SHUT}`) && !isCrowd(life)), ontoggle: () => { opened.delete(door.open ? `${p}${SHUT}` : p); opened.add(door.open ? p : `${p}${SHUT}`); } }, h('summary', {}, h('span', {}, game.pastimes.get(p)?.name ?? '', ' ', n)));
-    return [p, { door, n }] as const;
+    const door: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(p) || (p === own && !opened.has(`${p}${SHUT}`) && !isCrowd(life)), ontoggle: () => { opened.delete(door.open ? `${p}${SHUT}` : p); opened.add(door.open ? p : `${p}${SHUT}`); if (door.open) tryHeaps(OPENED); } }, h('summary', {}, h('span', {}, game.pastimes.get(p)?.name ?? '', ' ', n, more)));
+    return [p, { door, n, more }] as const;
   }));
   /** Whatever else wants something of the player than what stands on the first screen. */
   const further = stays(MORE, h('details', { class: 'by-place' }, h('summary', {}), aloud, standOut));
@@ -809,7 +843,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const more = stand!.length > 0 ? 'whatever else' : 'whatever';
     // The best want nothing.
     const isCalm = [...lifted.keys()].every(isPraise);
-    reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying(game, session));
+    reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying);
     tellLots(moves ? found : shown);
     // Whoever has come to stand out, or does no longer, says more or less for it.
     if (moves) for (const x of life.habits) judged(x);
@@ -824,16 +858,22 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       door.hidden = others.length === 0;
       n.textContent = String(others.length);
       for (const el of door.querySelectorAll('h4')) el.remove();
-      const first = chained ? [] : best.filter((x) => others.includes(x));
-      const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(others.filter((x) => !first.includes(x)));
+      const { heaps: mine, alone: single } = heapsOf(game, life, others);
+      for (const [key, x] of heaps) if (x.p === p && !mine.some((y) => `${p} ${y.key}` === key)) { x.door.el.remove(); heaps.delete(key); }
+      const first = chained ? [] : best.filter((x) => single.includes(x));
+      const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(single.filter((x) => !first.includes(x)));
+      door.append(...mine.map((heap) => { const it = heapOf(p, heap); it.lay(heap); return it.el; }));
       // Those that rest stand after all others, or a place of thirty would begin with them.
       door.append(...[...first, ...alone.toSorted((a, b) => Number(b.on) - Number(a.on))].map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)]));
       const together = groups.flat();
       for (const x of others) rows.get(x.id)!.row.classList.toggle('same-occasion', together.includes(x));
       // Whoever has just laid one to rest still has it before them, and so has whoever comes back from its cards.
-      if (others.some((x) => x.id === unfolded || (!laid && x.id === from))) door.open = true;
+      const mineIs = (x: Habit) => x.id === unfolded || (!laid && x.id === from);
+      if (others.some(mineIs)) door.open = true;
+      for (const { all } of mine) for (const x of all) if (mineIs(x) && !chained) for (let up = rows.get(x.id)!.row.parentElement!.closest<HTMLDetailsElement>('details'); up && up !== door; up = up.parentElement!.closest('details')) up.open = true;
     }
     laid = true;
+    tellHeaps();
   }
   const [hits, found, marks] = [h('div', { class: 'by-place' }), h('p', { class: 'note', role: 'status' }), new Set<HTMLElement>()];
   const field = h('input', { type: 'search', 'aria-label': 'Find a habit', placeholder: 'Find one: a word, a place, a name', oninput: () => look(field.value) });

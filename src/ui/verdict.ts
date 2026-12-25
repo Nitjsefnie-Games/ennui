@@ -457,7 +457,7 @@ function keep(session: Session, evening: Life, court: Court): void {
 export const keyOf = ({ id, when, ifs, dos }: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>): string => JSON.stringify([id, when, ifs, dos]);
 /** All habits that are awake, and what is wanted: what is to be done about any of them goes by both. */
 const awakeOf = onceFor((habits: readonly Habit[]) => habits.filter((x) => x.on).map(keyOf).join());
-const allOf = ({ life: { habits }, wish }: Pick<Session, 'life' | 'wish'>): string => `${awakeOf(habits)}${wish ? ` ${keyOfWish(wish)}` : ''}`;
+export const allOf = ({ life: { habits }, wish }: Pick<Session, 'life' | 'wish'>): string => `${awakeOf(habits)}${wish ? ` ${keyOfWish(wish)}` : ''}`;
 /** Has it found out what is to be done about this one, whether or not it does harm: the morning has asked, and nobody is to be told anything else of it. */
 const worn = (x: Habit): number => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
 
@@ -803,6 +803,12 @@ export const idleOnes = (habits: readonly Habit[], verdict: (x: Habit) => Verdic
 /** The number of a habit: what it does good by, or harm where that is worth doing something about. Of any other harm nobody is told. Where it does something for what is wanted, or against it, it is so many more of that, or fewer. */
 export const numberOf = (game: Pick<Game, 'pastimes'>, { odds, word, wish }: Pick<Verdict, 'odds' | 'word' | 'wish'>): string => (wish ? numberOfWish(game, wish) : odds.better > 0 ? `+${points(odds.by)}` : doesHarm({ odds }) && (word === 'rest' || word === 'change') ? `−${points(odds.by)}` : '');
 
+/** The same number with what it counts, where nothing else says that: “9 fewer days without bread”, “Nights better by 7”. */
+export function sayNumber(game: Pick<Game, 'pastimes'>, v: Pick<Verdict, 'odds' | 'word' | 'wish'>): string {
+  const number = numberOf(game, v);
+  return !number ? '' : v.wish ? `${capital(sayMuch(game, v.wish))}.` : `Nights ${number.startsWith('−') ? 'worse' : 'better'} by ${number.slice(1)}.`;
+}
+
 /** Whether that number is one that speaks against it. */
 export const isBad = (v: Pick<Verdict, 'odds' | 'word' | 'wish'>): boolean => (v.wish ? v.wish.way < 0 : v.odds.better < 0 && doesHarm(v) && (v.word === 'rest' || v.word === 'change'));
 
@@ -984,7 +990,8 @@ export function sayInFull(game: Game, life: Life, x: Habit, v: Verdict, most = 0
   const also = most > 0 ? `${undone} ${sayUndoes(game, life, v)}` : '';
   const [noWish, over] = [most > 0 ? sayNoWish(game, v) : '', v.turnedOver ?? ''];
   const said = (): string => {
-    if (v.word === undefined) return doesHarm(v) || !facts ? 'The page tries what is to be done about it.' : `${facts} The page tries what is to be done about it.`;
+    // What is to be done about it is said once there is something: most times it ends in nothing.
+    if (v.word === undefined) return doesHarm(v) ? 'It seems to do harm.' : facts;
     if (v.word === 'rest') return `Let it rest${forWish(game, v)}. ${facts} ${over} ${noWish}\n${also}`;
     if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${v.gains ? ` ${capital(sayMuch(game, v.gains))}, like that.` : v.by ? ` Most nights are better like that, by ${points(v.by)}.` : ''}${v.turned ? ` ${sayTurnedBack(v.turned)}` : ''} ${over} ${most > 0 ? '' : sayLoss(game, x, v)} ${most > 0 ? `${(way === 0 && !v.purpose?.differs) || (way > 0 && doesHarm(v)) ? '' : facts} ${also}` : ''}`;
     const brief = (text: string) => (isQuoted && (v.like ?? 0) > 1 ? text.replace(/: “.*$/s, '.') : text);
@@ -1035,13 +1042,13 @@ export function sayForWish(game: Game, session: Session): string {
   return said || (lotsInTheWay(game, session).length > 0 ? `For ${it} none of them makes a clear difference by itself. Together some do.` : `For ${it} none of them makes a clear difference.`);
 }
 /** What the page is still at once all numbers are known. */
-export const sayTrying = (game: Game, session: Session): string => (session.life.habits.some((x) => x.on && isKnownToHarm(game, session, x)) ? 'The page tries what is to be done about those that do harm.' : 'The page looks whether there is anything to be done about them.');
+export const sayTrying = 'The page looks for anything to be done.';
 /** What a hand would find to do about all of them, in one line. */
 export function sayAll(game: Game, session: Session): string {
   const all = session.life.habits.filter((x) => x.on);
   const known = judgedSoFar(game, session);
   if (known < all.length) return `The page goes through nights like this one, each time without one of them. ${known} of ${all.length}.`;
-  if (!allJudged(game, session)) return sayTrying(game, session);
+  if (!allJudged(game, session)) return sayTrying;
   const verdict = (x: Habit) => verdictOf(game, session, x);
   const count = (word: Word) => all.filter((x) => verdict(x)?.word === word).length;
   const [rest, change, redo] = [count('rest'), count('change'), count('redo')];
