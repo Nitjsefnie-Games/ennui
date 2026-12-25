@@ -10,12 +10,14 @@ import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import { flame } from '../src/pastimes/ember/kinds.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { hung } from '../src/pastimes/hamlet/hung.ts';
-import { candidates, dayOvernight, naming, onShow } from '../src/pastimes/hamlet/named.ts';
+import { candidates, dayOvernight, naming, onShow, strung } from '../src/pastimes/hamlet/named.ts';
 import { tellable, YEAR, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { catOf } from '../src/twists/cat.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayLeft } from '../src/ui/ennui.ts';
+import { sayChosen } from '../src/ui/forlife.ts';
 import { LARGE } from '../src/ui/large.ts';
 
 /** What there is to want for whoever has a great deal of ennui: seen for some time before it can be had, had once, and there from then on, also in the next life. */
@@ -124,17 +126,21 @@ test('a day that has only ever been kept without the player is done once more wh
   life = watch(life, 130, 'hamlet');
   expect(told.filter((t) => t.kind === 'day-seen').map((t) => [t.d.who, t.w >= LARGE])).toEqual([['Isolde', true]]);
   expect([waits(life).length, dayOvernight(hamlet(left), hamlet(life))]).toEqual([0, undefined]);
-  // It is told once, and every year after that it is somebody else who is them.
+  // It is told once, and every year after that it is somebody else who is them, and another number of things hangs there.
   told.length = 0;
-  const by: unknown[] = [];
+  const [by, hangs]: [unknown[], number[]] = [[], []];
   for (let i = 0; i < 3 * YEAR; i++) {
     life = watch(life, 20, 'hamlet');
     const now = onShow(hamlet(life));
-    if (now && now.by !== by.at(-1)) by.push(now.by);
+    if (now && now.by !== by.at(-1)) {
+      by.push(now.by);
+      hangs.push(strung(hamlet(life), now));
+    }
   }
   expect(told.some((t) => t.kind === 'day-seen')).toBe(false);
-  expect(told.filter((t) => t.kind.startsWith('day-') && t.w >= 8).length).toBeGreaterThan(1);
-  expect(by.length).toBeGreaterThan(2);
+  // None of them goes by in silence, whether or not there is anything to eat.
+  expect(told.filter((t) => t.kind.startsWith('day-') && t.w >= 8 && !t.quiet).length).toBe(3);
+  expect(hangs).toEqual([2, 3, 4]);
   // What hangs there is another thing for each temper, and there is more of it in the next year.
   const all = (['thrifty', 'counts', 'afraid', 'hungry', 'gentle', 'sings', 'why', 'tells', 'restless', 'stubborn'] as const).flatMap((x) => [1, 2, 3].map((n) => hung(x, n)));
   expect(new Set(all).size).toBe(all.length);
@@ -159,24 +165,29 @@ test('nobody leaves the list of whom a day can be named for before it has a name
   expect(hamlet(now).calendar).not.toHaveProperty('of');
 });
 
-test('whoever somebody has asked about has a stone for a year, however many die', () => {
+test('whoever somebody has asked about has a stone for a year, however many die and are asked about meanwhile', () => {
   // No habit tells anybody about them.
   let life: Life = { ...old(), habits: [] };
-  const s = hamlet(life);
-  const day = s.day;
-  s.dead = [6, 5, 4, 3, 2, 1].map((i) => ({ id: 9000 + i, name: `Nobody ${i}`, at: 'field', trait: 'why', days: 30, day: day - 40 + i, ...(i === 1 && { asked: day }) }));
-  for (let i = 0; i < YEAR + 12; i++) {
-    // Somebody dies every other day.
+  let was = new Map<number, number>();
+  let asked = 0;
+  for (let i = 0; i < 2 * YEAR; i++) {
+    // Somebody dies every third day.
     const p = hamlet(life).people.find((x) => x.trait !== 'goat' && x.name !== hamlet(life).soul && x.at !== 'edge');
-    if (p && i % 2 === 0) p.till = hamlet(life).day;
+    if (p && i % 3 === 0) p.till = hamlet(life).day;
     life = watch(life, 20, 'hamlet');
-    expect(hamlet(life).dead.length).toBeLessThanOrEqual(9);
-    // Nobody is asked about meanwhile, or their year would begin anew.
-    for (const d of hamlet(life).dead) if (d.id !== 9001) delete d.asked; else d.asked = day;
-    if (hamlet(life).day - day < YEAR - 1) expect(hamlet(life).dead.map((d) => d.id), String(hamlet(life).day - day)).toContain(9001);
+    const { dead, day } = hamlet(life);
+    for (const [id, at] of was) if (day - at < YEAR) expect(dead.map((d) => d.id), `${id}, asked about on ${at}, on ${day}`).toContain(id);
+    was = new Map(dead.flatMap((d) => (d.asked === undefined ? [] : [[d.id, d.asked] as const])));
+    asked = Math.max(asked, was.size);
+    expect(dead.length).toBeLessThanOrEqual(9);
   }
-  expect(hamlet(life).dead.map((d) => d.id)).not.toContain(9006);
-  expect(hamlet(life).dead.map((d) => d.id)).not.toContain(9001);
+  expect(asked).toBeGreaterThan(2);
+});
+
+test('what would be left is said of the choice that is made', () => {
+  expect(sayChosen([93, 75, 105], 101)).toBe('It takes 75 to 105 ennui, and you have 101.');
+  expect([0, 1, 2].map((i) => sayChosen([93, 75, 105], 101, [93, 75, 105][i]))).toEqual([sayLeft(93, 101), sayLeft(75, 101), 'It takes 105 ennui, and you have 101.']);
+  expect(sayChosen([14, 14], 20)).toBe(sayLeft(14, 20));
 });
 
 test('each is spoken of by itself, once nothing else that takes a great deal is open, and only then', () => {

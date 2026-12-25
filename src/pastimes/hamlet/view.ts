@@ -8,7 +8,7 @@ import { minutes } from '../wants.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
 import { hung } from './hung.ts';
-import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, WHO_IS_ON_IT } from './named.ts';
+import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { daysLeft, whyLost } from './craft.ts';
 import { against, goesOn, inTime } from './flow.ts';
@@ -314,7 +314,7 @@ const atMost = (): string => spelt(MOST);
 /** Why somebody who has died is not among those there is something to tell of, for whoever looks for them there. */
 function untellable(s: Hamlet): string {
   const worn = s.deaths - s.dead.length;
-  return `${s.memory.due > 0 ? ` It does not seem to be over with ${s.soul}, and nobody speaks of that yet.` : ''}${worn > 0 ? ` ${worn === 1 ? 'One other name has' : `${capital(spelt(worn))} other names have`} worn off the stones, the oldest first, but none that somebody has asked or heard about lately.` : ''}`;
+  return `${s.memory.due > 0 ? ` It does not seem to be over with ${s.soul}, and nobody speaks of that yet.` : ''}${worn > 0 ? ` ${worn === 1 ? 'One other name has' : `${capital(spelt(worn))} other names have`} worn off the stones. The oldest goes first, and nobody for a year whom somebody has asked about.` : ''}`;
 }
 /** What nobody would know any more, once nobody is told about them. */
 function lostWith(s: Hamlet, d: Dead): string {
@@ -403,6 +403,8 @@ function weather(s: Hamlet): string {
   return `${now}. Snow in ${till === 1 ? 'a day' : `${till} days`}.`;
 }
 
+/** So many letters the morning has for all of that. */
+const ROOM = 180;
 /** What is said of it where nothing waits here any more. */
 const OVER = 'Nobody here is waiting to show you anything, and they get by.';
 
@@ -430,9 +432,13 @@ export const hamletView: View = {
     const [s, heard] = [state(life), overnight(state(life), since)];
     const word = became(state(left), s, [...left.spent.filter((x) => x.at >= since), ...life.spent.filter((x) => x.at > left.now && x.by !== 0)]);
     // What was settled comes before a word, and what still waits after it.
-    const other = dayOvernight(state(left), s) ?? (matters(s) ? (word ?? heard) : (heard ?? word));
+    const other = matters(s) ? (word ?? heard) : (heard ?? word);
     // Whoever has waited comes before both.
-    return [waitedFor(state(left), s), other].filter(Boolean).join(' ') || undefined;
+    const waited = waitedFor(state(left), s);
+    // Where there is no room for all of it, whoever has a word comes before the day that they have kept, and that before a bucket.
+    const ways = [true, false].flatMap((full) => { const day = dayOvernight(state(left), s, full); return [[waited, day, other], [waited, day, word]]; }).concat([[waited, word ?? other]]);
+    const said = ways.map((x) => x.filter(Boolean).join(' '));
+    return (said.find((x) => x.length <= ROOM) ?? said.at(-1)) || undefined;
   },
   kept: (life) => state(life).yours.map(({ at, kind, d, way }) => ({ at, p: 'hamlet', kind, d, ...(way !== undefined && { way }) })),
   nothing: [
@@ -450,7 +456,7 @@ export const hamletView: View = {
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
       want: 'day', deed: 'name', say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
-      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had, and never less than ${LEAST} or more than ${DEAREST}. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why. ${WHO_IS_ON_IT}${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
+      lead: `All of them would hear all of it, for three ennui for each day that somebody had, ${LEAST} at least and ${DEAREST} at most. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why. ${WHO_IS_ON_IT}${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
       choices: dayChoices(s),
       put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by, the least that it takes` },
     }] : [])];
@@ -1086,7 +1092,7 @@ export const hamletView: View = {
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at] + leftAt(at, had)}`);
         put(b.seat, 'd', at !== '' && s.bench.at === at ? SEAT : '');
-        put(b.string, 'd', day && at !== 'edge' ? hung(day.trait, day.n) : '');
+        put(b.string, 'd', day && at !== 'edge' ? hung(day.trait, strung(s, day)) : '');
         const note = at === '' ? '' : caption(s, at, sky());
         const lasts = at === 'field' ? lasting(s, 'grain', sky()[1], sky()[0]) : at === 'wood' ? lasting(s, 'fuel', sky()[1]) : undefined;
         b.note.classList.toggle('short', !!lasts && (lasts.short > 0 || lasts.just || (at === 'field' && bareAfter(s, sky()[0]))));

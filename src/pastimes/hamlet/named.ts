@@ -1,7 +1,8 @@
 import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
-import { FINDINGS, isAble, isHeld, kin, mayStand, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
+import { STRUNG } from './hung.ts';
+import { FINDINGS, isAble, isHeld, kin, LARGE, mayStand, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
 
 /**
@@ -43,8 +44,6 @@ const COUNTS = 600;
 const YEARS = 2;
 /** So many days can have a name. */
 const MOST = 3;
-/** What stands on the page until it has been read (docs/PASTIMES.md). */
-const LARGE = 16;
 export const [LEAST, DEAREST] = [60, 120] as const;
 const EACH = 3;
 /** What it takes: everybody hears of each day that they had, and has questions. */
@@ -63,8 +62,8 @@ export const dayOf = (s: Hamlet, ahead = 0): Named | undefined => s.calendar.day
 const dayIn = (d: Dead): number => (d.day ?? 12) % YEAR;
 /** Of whom there is enough left for a day, each on a day of their own. */
 export const candidates = (s: Hamlet): Dead[] => (s.calendar.of ?? tellable(s)).filter((d) => !s.calendar.days.some((x) => x.on === dayIn(d)));
-/** Who is on it, in one sentence. */
-export const WHO_IS_ON_IT = 'On the list is whoever had a stone when they asked you, nobody leaves it before the day has a name, and whoever dies joins it if nobody on it was like that.';
+/** Who is on it, and for how long. */
+export const WHO_IS_ON_IT = 'On the list is everybody who had a stone when it was begun. Nobody leaves it before the day has a name, and whoever dies is added if nobody on it had the same temper.';
 /** Whoever has a stone when they ask, and then whoever dies and is like nobody on it. */
 function lists(s: Hamlet): void {
   const { calendar: c } = s;
@@ -78,7 +77,11 @@ const isOnNow = (s: Hamlet): Named | undefined => { const x = dayOf(s); return x
 const HANGS = 3;
 /** Whose day can be seen just now: the one that it is, or the one that they have only just been shown. */
 export const onShow = (s: Hamlet): Named | undefined => isOnNow(s) ?? s.calendar.days.find((x) => x.seen !== undefined && s.day - x.seen < HANGS);
-/** One that has been kept, and only ever while nobody was there. */
+/** Years of it since the first one that somebody has seen. */
+const years = (s: Hamlet, { on, seen = s.day }: Named): number => Math.floor((s.day - on) / YEAR) - Math.floor((seen - on) / YEAR);
+/** How many of whatever it is hang on each string: one more every year, and after the last of them they begin again. */
+export const strung = (s: Hamlet, x: Named): number => 1 + years(s, x) % STRUNG;
+/** One that has been kept, and never been shown to anybody. */
 export const unseen = (s: Hamlet): Named | undefined => s.calendar.days.find((x) => !x.old && x.n > 0 && x.seen === undefined);
 
 /** What they do on it, for whoever is about to decide, and what comes of that. */
@@ -157,7 +160,7 @@ const WAYS: Partial<Record<Trait, Way>> = {
     }
     return went;
   } },
-  stubborn: { note: 'On that day everybody would stay where they are, and no habit would get them away from there for a week.', hangs: 'a padlock', scene: 'They look at you, and stay where they are, all of them at once.', came: (n) => `no habit moved anybody for ${some(n, 'week')}`, keep(s) {
+  stubborn: { note: 'On that day everybody would stay where they are, and no habit would get them away from there for a week.', hangs: 'a padlock', scene: 'They look at you, and stay where they are, all of them at once.', came: (n) => `that makes ${some(n, 'week')} in which no habit moves anybody`, keep(s) {
     for (const p of grownUps(s)) if (isAble(s, p) && p.at !== '' && p.name !== s.soul) p.held = Math.max(p.held, s.day + 7);
     return 1;
   } },
@@ -179,17 +182,19 @@ export function awaitsCount(s: Hamlet): void {
     }
   }
 }
+/** Every so many years it is told what the day itself does, and else how they go about it. */
+const OWN = 5;
 /** Somebody else is them every year. */
 function plays(s: Hamlet, x: Named): string {
-  const all = grownUps(s).filter((p) => p.id !== x.by && p.name !== s.soul && isAble(s, p));
+  const all = grownUps(s).filter((p) => p.id !== x.by && ![s.soul, x.who].includes(p.name) && isAble(s, p));
   const p = all[x.n % Math.max(1, all.length)];
   x.by = p?.id ?? 0;
   return p?.name ?? 'Somebody';
 }
-/** It is what somebody has paid for, and the first of it that they see: `late` where it has only ever been kept without them, and is done once more. */
+/** It is what somebody has paid for, and the first of it that they see: `late` where it has been kept so often without being shown to them, and is done once more. It was so also when whoever was them has died meanwhile. */
 function shows(s: Hamlet, ctx: Ctx, x: Named, came: number, late = 0): void {
   x.seen = s.day;
-  tell(s, ctx, 'day-seen', LARGE, { who: x.who, kind: x.trait, by: plays(s, x), ...(late > 0 && { late }), ...(came > 0 && { came }) });
+  tell(s, ctx, 'day-seen', LARGE, { who: x.who, kind: x.trait, by: plays(s, x), whom: '', ...(late > 0 && { late }), ...(came > 0 && { came }) });
 }
 /** One more day of the year, and whatever is on it. `counts`: whether anything of it leaves the village. */
 export function keepsDays(s: Hamlet, ctx: Ctx, ticks: number, counts: boolean): void {
@@ -205,13 +210,13 @@ export function keepsDays(s: Hamlet, ctx: Ctx, ticks: number, counts: boolean): 
       const did = WAYS[now.trait]!.keep(s, ctx, counts);
       now.did = (now.did ?? 0) + did;
       if (there && now.seen === undefined) {
-        if (!now.old) shows(s, ctx, now, did);
+        if (!now.old) shows(s, ctx, now, did || (now.n === 1 ? now.did : 0));
         else {
           now.seen = s.day;
           plays(s, now);
           tell(s, ctx, 'day-old', 13, { who: now.who });
         }
-      } else if (there && kind !== 'bare' && now.n % 3 !== 0) tell(s, ctx, 'day-year', 8, { who: now.who, by: plays(s, now), n: now.n });
+      } else if (there && years(s, now) % OWN !== OWN - 1) tell(s, ctx, 'day-year', 8, { who: now.who, by: plays(s, now), n: now.n });
       else {
         plays(s, now);
         tell(s, ctx, `day-${kind}`, there ? 8 : 4, { who: now.who, ...(now.old && { old: 1 }), ...(IDLE.includes(now.trait) && did === 0 && { none: 1 }) });
@@ -277,13 +282,13 @@ export const isDays = (data: unknown): data is { days: Named[] } => typeof data 
 const isOn = (s: Hamlet, { who }: { who?: string | number }): boolean => dayOf(s)?.who === who;
 const again = (say: (who: string, none: boolean) => string, ...more: ((who: string, none: boolean) => string)[]) => ({ so: isOn, many: 'days with a name', say: [(d: { who?: string | number; none?: string | number }) => say(String(d.who), !!d.none), ...more.map((x, i) => from(2 + i, (d) => x(String(d.who), !!d.none)))] });
 const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${spelt(n)} times`);
-/** What a night has made of one that nobody has seen yet, for the morning after it. */
-export function dayOvernight(was: Hamlet, s: Hamlet): string | undefined {
+/** What a night has made of one that nobody has seen yet, for the morning after it: in `full`, or as briefly as it goes beside something else. */
+export function dayOvernight(was: Hamlet, s: Hamlet, full = true): string | undefined {
   const x = unseen(s);
   if (!x) return undefined;
   const old = was.calendar.days.find((y) => y.on === x.on);
   const [n, did] = [x.n - (old?.n ?? 0), (x.did ?? 0) - (old?.did ?? 0)];
-  return n <= 0 ? undefined : `They have kept ${x.who}’s day ${times(n)} without you${did > 0 ? `: ${WAYS[x.trait]!.came(did)}` : ''}. They would like to show you.`;
+  return n <= 0 ? undefined : `They have kept ${x.who}’s day ${times(n)}${full ? ' without you' : ''}${did > 0 ? `: ${WAYS[x.trait]!.came(did)}` : ''}.${full ? ' They would like to show you.' : ''}`;
 }
 /** Something new to be said of it every year, by people who have never known them. */
 const year = (say: (who: string, by: string, n: number) => string) => (d: { who?: string | number; by?: string | number; n?: string | number }) => say(String(d.who), String(d.by), Number(d.n));
@@ -292,7 +297,7 @@ export const dayTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'day-seen': { say: [({ who, kind, by, late, came }) => {
     const { hangs, scene, came: sum } = (WAYS[kind as Trait] ?? WAYS.hungry)!;
     const all = `All of them have dressed up as ${who}, ${by} most of all, and ${hangs} hangs on a string at every door. ${scene}`;
-    return late ? `${who}’s day has come and gone ${times(Number(late))}, and you were not there. So they have done it once more, on the wrong day, for you. ${all}` : `This is ${who}’s day, and you are there for it. ${all}${came ? ` ${sum(Number(came)).replace(/^./, (x) => x.toUpperCase())}.` : ''}`;
+    return late ? `${who}’s day has come and gone ${times(Number(late))}, and nobody has shown you. So they have done it once more, on the wrong day, for you. ${all}` : `This is ${who}’s day, and you are there for it. ${all}${came ? ` ${sum(Number(came)).replace(/^./, (x) => x.toUpperCase())}.` : ''}`;
   }] },
   'day-year': { so: isOn, many: 'days with a name', say: [
     year((x, b) => `${x}’s day. This year ${b} is ${x}, and has been practising since the last time.`),
@@ -302,7 +307,7 @@ export const dayTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     year((x, b) => `${x}’s day. ${b} has been ${x} since before breakfast, and has been asked to stop when it gets dark.`),
     year((x, b) => `${x}’s day. ${b} is ${x} this year, and has told a child something about you that only ${x} could have known.`),
     year((x, b) => `${x}’s day. Two of them wanted to be ${x} this year. It is ${b}. The other one is being ${x} as well, behind the houses.`),
-    year((x, b, n) => `${x}’s day, which makes ${n} of them. ${b} is ${x}, and has said that it gets easier with every year that nobody knew ${x}.`),
+    year((x, b, n) => `${x}’s day, which makes ${spelt(n)} of them. ${b} is ${x}, and has said that it gets easier with every year that nobody knew ${x}.`),
   ] },
   'day-asked': { stays: nameless, say: [(d) => (d.old
     ? `They have gone through the year, and there is another day on which nothing is. It is not that they mind. But there is ${String(d.old).includes('’s day') ? d.old : `${d.old}’s day`}, and ${d.two ? 'those two have only each other' : 'that one is all by itself'}. They would like you to say who it could be.`
@@ -314,7 +319,7 @@ export const dayTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'day-thrifty': again((x) => `It is ${x}’s day. Nobody has eaten anything. It is all lying there, wrapped up, with string round it, and the string is to be handed back.`, (x) => `${x}’s day. They have sat before their bowls until the evening, and looked at one another, and then put the lids on.`),
   'day-counts': again((x) => `It is ${x}’s day. They have stood in a row and counted each other, and it came out even. Nobody had wanted to be the one who is missing.`, (x) => `${x}’s day. They have counted each other twice, since the first time there was one too many, and nobody has gone home.`),
   'day-afraid': again((x) => `It is ${x}’s day. There is a light in front of every door. Nobody down there is afraid of anything today, and nobody has gone to bed.`, (x) => `${x}’s day. They have put lights along the whole street, as far as the last house, and one after that.`),
-  'day-bare': again((x) => `It is ${x}’s day. There was to be a second helping, and there is hardly enough for a first one. They have all said that they could not eat another thing.`),
+  'day-bare': again((x) => `It is ${x}’s day. There was to be a second helping, and there is hardly enough for a first one. They have all said that they could not eat another thing.`, (x) => `${x}’s day. They have passed the bowls round once more, as one does on it, and nobody has mentioned that they were empty.`, (x) => `${x}’s day. “One more,” they say, and look at the barn, and then they say it more quietly.`),
   'day-hungry': again((x) => `It is ${x}’s day. Everybody has had a second helping, and somebody has set a bowl for ${x}, and somebody has eaten that.`, (x) => `${x}’s day. “One more,” they say to each other, as ${x} is said to have said.`),
   'day-gentle': again((x, none) => `It is ${x}’s day. Nobody has slammed a door. ${none ? 'Everybody is on good terms already, and they have asked one another' : 'Two who could not stand each other have asked'} whether the other one is warm enough.`, (x) => `${x}’s day. Everybody holds things as if they were somebody else’s, and whoever was ill has got up, so as not to be a trouble.`),
   'day-sings': again((x) => `It is ${x}’s day. They have all sung it, with the verse that nobody can reach, and whoever had nobody has stood a little closer to somebody.`, (x) => `${x}’s day. Whoever does not know the words hums. By the end they are all humming.`),

@@ -729,8 +729,8 @@ const STONES = 6;
 /** And where they are washed. */
 const WASHED = 9;
 const REMEMBERED = 3;
-/** Whom somebody has asked about has a stone of their own for a year, so that whoever waits for a winter finds them there. It is no more than two of them, the last ones. */
-const ASKED = 2;
+/** Whom somebody has asked about has a stone of their own for a year, so that whoever waits for a winter finds them there. There are no more evenings in a year on which somebody asks. */
+const ASKED = 5;
 const awaited = (s: Hamlet) => s.dead.filter((d) => d.asked !== undefined && d.told === undefined && s.day - d.asked < YEAR).sort((a, b) => b.asked! - a.asked!).slice(0, ASKED);
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
 /** From so many days on they call it a long life. */
@@ -762,7 +762,7 @@ function occasion(s: Hamlet, p: Person): TaleData {
 /** Whoever has said that somebody is to go without hears what came of it before anything else, also before what was lost with them. */
 const HEAVY = 17;
 /** What somebody has worked towards for long, or will not forget: a handful in an hour (docs/PASTIMES.md). */
-const LARGE = 16;
+export const LARGE = 16;
 const diedAt = (s: Hamlet, p: Person): string => (elsewhere(s, p) ? 'at the shore' : p.at === '' ? 'by the doors' : `at ${PLACE_SAY[p.at]}`);
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const more = heard(ctx) && occasion(s, p);
