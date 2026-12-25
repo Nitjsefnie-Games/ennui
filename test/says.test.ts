@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
@@ -30,11 +30,11 @@ const ways = new Map(pastimes.flatMap((p) => [
   ...Object.entries(p.tales).flatMap(([key, { many }]) => { const way = wayOf(game, p.id, key); return many && way !== 0 ? [[many.toLowerCase(), way] as const] : []; }),
   ...Object.values(p.fares?.counted ?? {}).map(({ many }) => [many.toLowerCase(), 1] as const)]));
 
-interface Pair { name: string; now: number; was: number; /** It stands beside a “but”. */ but: boolean }
+interface Pair { name: string; now: number; was: number; /** It is said that it goes the other way: behind a “but”, or an “although”. */ but: boolean }
 const n = (x: string) => (x === 'none' ? 0 : Number(x));
 /** All that is told with one number for nights with a habit and another without it. */
-const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), and (none|\d+)(?: a night)? without it(?!\. That may be chance)(?=(\. But )?)/g)]
-  .map(([, name, now, was, before]) => ({ name: name!.trim().toLowerCase().replace(/^but /, ''), now: n(now!), was: n(was!), but: name!.trim().startsWith('But ') || !!before }));
+const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), and (none|\d+)(?: a night)? without it(?!\. That may be chance)/g)]
+  .map(({ 1: name, 2: now, 3: was, index }) => ({ name: name!.trim().toLowerCase().replace(/^but /, ''), now: n(now!), was: n(was!), but: name!.trim().startsWith('But ') || say.slice(0, index).includes(', although ') }));
 /** What is wrong with a sentence, for whoever reads it beside its number. */
 function faults(number: string, say: string): string[] {
   const all: string[] = [];
@@ -47,6 +47,7 @@ function faults(number: string, say: string): string[] {
   const each = say.split(/(?<=\.) (?=\p{Lu})/u);
   if (new Set(each).size < each.length) all.push('it is said twice');
   for (const [, name] of say.matchAll(/(?:More|Fewer) ([^.:]+): no clear difference/g)) if (pairs(say).some((x) => x.name === name)) all.push(`${name} is clear, and is not`);
+  if ((up || down) && /That may be chance|, with it or without it/.test(say)) all.push('a figure that may be chance stands with a piece of advice');
   if (/differ too much/.test(say)) all.push('it is said that nothing can be said');
   if (/^(Some nights are better|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
   for (const { name, now, was, but } of pairs(say)) {
@@ -64,8 +65,10 @@ function faults(number: string, say: string): string[] {
 test('whoever reads a sentence that contradicts itself finds that out', () => {
   expect(faults('+5', 'Keep it. Coughs passed on: 2 a night with it, and 29 without it.')).toEqual([]);
   expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it.')).toHaveLength(1);
-  expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it. But without it: less light, by 5.')).toEqual([]);
-  expect(faults('+5', 'Keep it. Without it: less light, by 5. But coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
+  // Whoever reads that takes it for the reason, whatever comes after it.
+  expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it. But without it: less light, by 5.')).toHaveLength(1);
+  expect(faults('+5', 'Keep it. Without it: less light, although something is worse for it. Coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
+  expect(faults('−20', 'Let it rest. Coughs passed on: 29 a night with it, and 31 without it. That may be chance.')).toHaveLength(1);
   expect(faults('+5', 'Let it rest.')).toHaveLength(1);
   expect(faults('', 'Most nights come to the same without it. Coughs passed on: 11 a night with it, and 25 without it.')).toHaveLength(1);
   expect(faults('', 'Some nights are better with it, and some worse. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
@@ -225,6 +228,25 @@ function whole<T>(all: Generator<unknown, T>): T {
     if (done) return value as T;
   }
 }
+test('in all that the saves know of their habits no piece of advice stands beside a figure that speaks against it', () => {
+  const saves = readdirSync(new URL('./saves/', import.meta.url)).map((name) => readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'));
+  let advised = 0;
+  const wrong = saves.flatMap((text) => {
+    const { judged = { worth: [], words: [] } } = JSON.parse(text) as { judged?: { worth: [string, Verdict][]; words: [string, Partial<Verdict>][] } };
+    const [{ life: of }, words] = [read(text, game.pastimes), new Map(judged.words)];
+    return judged.worth.flatMap(([key, worth]) => {
+      const [id, when, ifs, dos] = JSON.parse(key) as [number, Habit['when'], Habit['ifs'], Habit['dos']];
+      const x: Habit = { ...(of.habits.find((y) => y.id === id) ?? fresh(draft, id, 0)), when, ifs, dos };
+      const v = settled({ ...worth, word: 'leave', ...words.get(key) });
+      const all = [0, 2].map((most) => sayVerdict(game, of, x, v, most));
+      if (/^(Keep it|Let it rest|It does harm)/.test(all[0]!)) advised += 1;
+      return all.flatMap((say) => faults(numberOf(game, v), say));
+    });
+  });
+  expect(advised).toBeGreaterThan(20);
+  expect(wrong).toEqual([]);
+});
+
 /** So many habits of each save, with so many other wordings of each. */
 const [HABITS, WORDINGS] = [2, 4];
 

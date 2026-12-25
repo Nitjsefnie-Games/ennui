@@ -40,7 +40,7 @@ import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
 import { BELOW, BUDGET, inFrames, OPENED } from './frames.ts';
-import { allJudged, complainedOf, complaintOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, complainedOf, complaintOf, crossed, harms, ifLaid, ifWithout, isAnyDue, isAstray, isBad, isSettled, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
 import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord, sinceThen } from './words.ts';
@@ -497,31 +497,30 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   let shown: readonly Lot[] = [];
   /** A lot that stands on the first screen takes a line or two there, and opens. */
   const isFirst = ({ key }: Lot) => lifted.has(`lot ${key}`);
-  const lots = new Map<string, { first: boolean; el: HTMLDetailsElement; say: HTMLElement; does: HTMLElement; tells: HTMLElement; only: HTMLElement; spare: HTMLButtonElement; rest: HTMLButtonElement; choose: HTMLButtonElement; row: HTMLElement; read: HTMLDetailsElement; of: Lot }>();
-  /** Those of several without whom nothing is left undone. */
-  const others = (all: readonly Habit[]) => { const only = onlyOnes(life, all).flat(); return all.filter((x) => !only.includes(x)); };
+  const lots = new Map<string, { first: boolean; el: HTMLDetailsElement; say: HTMLElement; does: HTMLElement; tells: HTMLElement; only: HTMLElement; rest: HTMLButtonElement; choose: HTMLButtonElement; row: HTMLElement; read: HTMLDetailsElement; of: Lot }>();
   /** What is the matter and what is to be done about it are one line, which opens. Where the rows of the page have a place of their own, only their names are there, and lead to them. */
   const lotOf = (of: Lot) => {
     const [say, does, tells, rest, choose, read] = [h('span', {}), h('small', {}), h('p', {}), h('button', { class: 'main' }), h('button', {}, 'Leave out some of them'), h('details', { class: 'by-place' }, h('summary', {}, 'Read them'))];
-    // Whose work nobody else does is said before the press, and one press does without them.
-    const [only, spare] = [h('p', { class: 'in-your-name' }), h('button', {})];
-    const row = h('div', { class: 'row' }, rest, spare, choose);
+    // Whose work nobody else does is said before the press.
+    const only = h('p', { class: 'in-your-name' });
+    const row = h('div', { class: 'row' }, rest, choose);
     const write = !!of.write && h('div', { class: 'row' }, h('button', { onclick: () => edit(mine.of.write!) }, 'Write one about that'));
-    const mine = { first: isFirst(of), say, does, tells, only, spare, rest, choose, row, read, of, el: h('details', { class: `by-place lot${isFirst(of) ? ' first-lot' : ''}` }, h('summary', {}, h('span', {}, say, does)), tells, only, row, read, write) };
+    const mine = { first: isFirst(of), say, does, tells, only, rest, choose, row, read, of, el: h('details', { class: `by-place lot${isFirst(of) ? ' first-lot' : ''}` }, h('summary', {}, h('span', {}, say, does)), tells, only, row, read, write) };
     rest.addEventListener('click', () => { laysNow(game, session, mine.of.all); redraw(); });
-    spare.addEventListener('click', () => { laysNow(game, session, others(mine.of.all)); redraw(); });
     choose.addEventListener('click', () => several(mine.of.all.map((x) => x.id)));
     return mine;
   };
   /** What is to be done about several at once is tried on them together, whenever another lot has come to be shown. */
-  const untried = () => shown.find(({ all }) => all.length > 1 && !knownWithout(game, session, all));
+  /** What nights are without all of a lot, once nobody has to ask any more. One that is folded up says no more than that nothing comes of them on nights like this one, and no other evening is asked for that. */
+  const without = ({ all, loud }: Lot) => { const x = knownWithout(game, session, all); return !loud || isSettled(x) ? x : undefined; };
+  const untried = () => shown.find((lot) => lot.all.length > 1 && !without(lot));
   let trying = false;
   function tryLots() {
     if (trying || !judges || !untried()) return;
     trying = true;
     inFrames((function* (): Generator<void, void> {
       for (let lot = untried(); lot; lot = untried()) {
-        yield* ifWithout(game, session, lot.all);
+        yield* (lot.loud ? ifLaid : ifWithout)(game, session, lot.all);
         tellAll();
       }
       trying = false;
@@ -537,7 +536,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         const lot = lots.get(of.key) ?? lotOf(of);
         lots.set(of.key, lot);
         lot.of = of;
-        const those = [...of.all, ...of.good, ...of.also ?? []];
+        const those = [...of.all, ...of.also ?? []];
         const inside = many && !chained && !of.named;
         for (const el of lot.read.querySelectorAll('.named-one')) el.remove();
         lot.read.append(...those.map((x) => (inside ? rows.get(x.id)!.row : h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x), of.does?.has(x.id) ? ' ' : '', of.does?.has(x.id) && h('small', {}, of.does.get(x.id)!)))));
@@ -548,28 +547,23 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else folds.append(lot.el);
       }
     }
-    for (const { say, does, tells, only, spare, rest: all, choose, row, of } of lots.values()) {
-      const without = knownWithout(game, session, of.all);
-      const said = tellLot(game, life, of, without);
+    for (const { say, does, tells, only, rest: all, choose, row, of } of lots.values()) {
+      const nights = without(of);
+      const said = tellLot(game, life, of, nights);
       say.textContent = said.say;
       does.textContent = said.does;
       reword(tells, said.more);
       tells.hidden = tells.textContent === '';
       all.textContent = `Let ${of.all.length === 2 ? 'both' : `all ${of.all.length}`} rest`;
-      all.disabled = !without;
-      const free = others(of.all);
-      only.textContent = harms(without) ? '' : sayOnly(game, life, onlyOnes(life, of.all));
+      all.disabled = !nights;
+      only.textContent = harms(nights) ? '' : sayOnly(game, life, onlyOnes(life, of.all));
       only.hidden = of.all.length < 2 || only.textContent === '';
-      spare.hidden = only.hidden || free.length === 0;
-      spare.textContent = `Let ${free.length === 1 ? 'the other one' : `the other ${free.length}`} rest`;
       // What does harm all together is not offered, but some of them may do without.
-      all.hidden = harms(without);
+      all.hidden = harms(nights);
       // Where it costs a good deal elsewhere to leave all of them out, some of them are to be found that can be spared.
-      const some = harms(without) || (!!without?.wish && without.odds.better < 0);
+      const some = harms(nights) || (!!nights?.wish && nights.odds.better < 0);
       choose.classList.toggle('main', some);
-      // The one after which nothing is left undone is lit.
-      all.classList.toggle('main', !some && spare.hidden);
-      spare.classList.toggle('main', !some && !spare.hidden);
+      all.classList.toggle('main', !some);
       row.hidden = of.all.length < 2;
     }
     tryLots();
@@ -623,7 +617,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // One that says itself what is wrong with it has said all there is to say.
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Of one of many that nothing is to be done about the number says enough, but for the best of them. Of any other it is only said where there is something to say.
-    const full = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}${but && ` ${but}`}`;
+    const full = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, shown.some(({ loud, all, named }) => loud && !named && all.includes(x)))}${but && ` ${but}`}`;
     // What is wanted is named by what comes of it, right after that.
     const say = v.wish ? full.replace(/(Keep it|Let it rest), for [^.]*\./, '$1.') : full;
     const much = (beside: string) => { const number = sayNumber(game, x, v, beside !== ''); if (!number || (v.wish && beside)) return ''; const el = h('b', { class: 'worth-number' }, number); looksLike(el, howOf(v)); return el; };
@@ -842,7 +836,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** Whatever else wants something of the player than what stands on the first screen. */
   const further = stays(MORE, h('details', { class: 'by-place' }, h('summary', {}), aloud, standOut));
   if (nobody) stays(NOBODY, nobody.el);
-  const apart = (x: Habit) => shown.some(({ all, good, named }) => !named && (all.includes(x) || good.includes(x)));
+  const apart = (x: Habit) => shown.some(({ all, named }) => !named && all.includes(x));
   const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
   const nameOnly = (x: Habit) => {
     const say = h('small', {});
@@ -877,7 +871,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (thing || sought !== '') return;
     const known = allJudged(game, session);
     const worn = known ? wornLots(game, session, verdict) : [];
-    const few = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
+    const few = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || (good.includes(x) && !asks(x))));
     const next = few.filter((x) => wants(x, verdict, asks) || undone?.by === x.id);
     const finest = few.filter((x) => !next.includes(x));
     const quiet = chained || !known ? [] : life.habits.filter((x) => x.on && !few.includes(x) && !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
