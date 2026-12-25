@@ -317,7 +317,7 @@ test('one that has been tried keeps its number and its name when a habit of it i
   now = deed(now, 'back', { at: '0' });
   expect(tasksOf(now)!.slate).toEqual({ drafts: [other], struck: [], no: 1, lent: true });
   const { slate } = tasksOf(now)!;
-  now = deed(now, 'tried', { slate: JSON.stringify(slate), came: came(5, 5, 5, 5), say: 'Another name' });
+  now = deed(now, 'tried', { slate: JSON.stringify(slate), came: came(5, 5, 5, 5), say: '' });
   expect(tasksOf(now)!.tries.map((x) => [x.no, x.say, x.drafts.length])).toEqual([[1, '2 and 0', 2], [2, '1 and 0', 1]]);
   // A slate from before that was kept is told by what stands on it.
   now = tried(deed(now, 'note', { at: '0', draft: JSON.stringify(candle('smoke', 'trim', fresher)) }), { drafts: [candle('smoke', 'trim', fresher)], struck: [] }, 6, 6, 6, 6);
