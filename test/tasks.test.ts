@@ -752,6 +752,23 @@ test('a wedding and a list of who has asked are had on those evenings as well', 
   expect(onThePage(town, 'hamlet', 'ask', { by: 'list', ...MEASURED }, [card('hamlet.wish', [`${TASKS}.listed is on`], there), card('hamlet.wish', [], `${TASKS}.enter`)], wishes).filter(Boolean).length).toBeGreaterThanOrEqual(3);
 });
 
+test('what an evening has to be is read as somebody leaves, and not once their habits have been at it', () => {
+  const life = load('v22-pastime-2');
+  const swap = fresh(card('bazaar.comes', [], 'bazaar.swap give=cake who=@any'), 900, life.now);
+  // Somebody brings a ring for the cake, and has not been asked yet.
+  const as = (first: string): Life => {
+    const l = structuredClone({ ...life, habits: [swap] });
+    const s = l.pastimes.bazaar!.s as { n: number; asked: string; table: ({ kind: string; since: number } | null)[]; guests: object[] };
+    Object.assign(s, { asked: '', table: [first, 'egg', 'wool', 'grain', 'milk'].map((kind) => ({ kind, since: s.n })), guests: [{ id: 9999, name: 'Oda', road: 'village', has: 'ring', more: '', want: 'cake', till: s.n + 90, because: '' }] });
+    l.pastimes[TASKS]!.s = { ...tasksOf(l)!, now: { p: 'bazaar', key: 'wedding', d: { n: 0 }, at: l.now, nights: 0 }, tally: null, was: null };
+    return l;
+  };
+  const soon = game.step(game.step(as('cake'), { do: 'leave' }), { do: 'pass', to: life.now + 60 });
+  expect((soon.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] }).table.some((x) => x?.kind === 'ring')).toBe(true);
+  expect(tasksOf(sleep(as('cake')))!.last!.came[0]).toMatchObject({ ok: true });
+  expect(tasksOf(sleep(as('ring')))!.last!.came[0]).toMatchObject({ ok: false });
+});
+
 test('a wedding with a cake and a table with one of each are had in two ways each on those evenings, and not by a plain card', () => {
   const life = load('v22-pastime-2');
   const swap = (who: string, ifs: string[], ...give: string[]) => card('bazaar.comes', ifs, ...give.map((x) => `bazaar.swap give=${x} who=${who}`));
