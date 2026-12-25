@@ -88,7 +88,7 @@ export const wantsHands = (s: Hamlet, light = 700): boolean => empty(s, light) >
 export function sayHelp(s: Hamlet, light: number): string {
   const out = s.people.find((p) => p.at === 'edge' && p.seeks);
   if (out) return `${out.name} has gone to the Edge, and is back in ${inDays(Math.max(1, WALK - (s.day - out.since)))}.`;
-  // Where there is bread for a child it is two for it that are wanting, and that can be seen to today: over 72 villages three evenings with a candle came to 1.4 more of them after six days, and more hands in the Field to 0.4.
+  // Where there is bread for a child it is two for it that are wanting, and that can be seen to today: over 18 villages with four chances each three evenings with a candle came to 1.1 more of them after six days, and more hands in the Field to 0.5.
   const two = lonely(s, light);
   if (two) return sayLonely(two);
   const [help] = helps(s, light);
