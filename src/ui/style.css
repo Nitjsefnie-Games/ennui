@@ -429,11 +429,10 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .wants-you > .row { margin: 8px 0 0; }
 .wants-you > .foremost { margin: 0; padding: 0; border: 0; }
 .part { border-top: 1px solid var(--edge); }
-.part > summary { text-decoration: none; line-height: 1.3; }
+.part > summary { padding: 5px 0; text-decoration: none; line-height: 1.3; }
 .part > summary::after { content: '+'; flex: none; margin-left: auto; padding-left: 0.6em; color: var(--dim); }
 .part[open] > summary::after { content: '−'; }
 .part[open] > summary { color: var(--light); }
-.the-rest > summary { border-top: 1px solid var(--edge); }
 .late-door > summary { text-decoration: none; min-height: 40px; cursor: default; }
 .late-door > summary > * { flex: 1; min-width: 0; }
 .late-door > summary > .cut { overflow: hidden; }
