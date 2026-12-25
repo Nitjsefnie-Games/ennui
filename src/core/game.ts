@@ -37,10 +37,10 @@ export interface Witness {
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   /** A habit is about to look at its cards, and has done nothing yet. `look` gives what each pastime has before it: with that whoever watches can read senses here and in `call`, and so know what this habit has changed. */
   asks?(h: Habit, look: (p: string) => Ctx): void;
-  /** `worth` is what it weighs before a rule of the life has kept it from being said aloud. */
-  tale(t: Tale, worth: number): void;
-  /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. */
-  signal?(at: Tick, p: string, key: string, s: unknown, ctx: Ctx): void;
+  /** `worth` is what it weighs before a rule of the life has kept it from being said aloud, and `name` its kind in full, `pastime.kind`: one that is put together anew each time is looked up far more slowly. */
+  tale(t: Tale, worth: number, name: string): void;
+  /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. `name` is what it is in full, `pastime.key`. */
+  signal?(at: Tick, p: string, key: string, s: unknown, ctx: Ctx, name: string): void;
   /** A card of a habit could not be done, or did no good when it was (`tried`). The state is as it is at that moment, and only to be read. */
   stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
   /** What a hand did cannot be done this time, and what is in the way, where the pastime has a word for it. Only heard of by `along`. */
@@ -159,7 +159,11 @@ class Moment {
   }
   get now() { return this.life.now; }
   get here() { return this.life.here; }
-  get written() { return this.life.habits.reduce((at, h) => Math.max(at, h.made), -1); }
+  get written() {
+    let at = -1;
+    for (const { made } of this.life.habits) if (made > at) at = made;
+    return at;
+  }
   get habits() { return this.life.habits; }
   get folded() { return this.place!.folded; }
   get looked() { return this.life.at === this.id; }
@@ -355,7 +359,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           // Each written out: to spread the one that is mostly not there takes longer than all the rest of it.
           const tale: Tale = how?.quiet ? { at, p: id, kind, d, way, quiet: true, w, h, card } : { at, p: id, kind, d, way, w, h, card };
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
-          witness?.tale(tale, w);
+          witness?.tale(tale, w, name);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
           untold.push(record(life, tale, like.bad, name, !witness, how ? 0 : like.ways, n));
         },
@@ -787,11 +791,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function settle() {
       for (let at = 0; at < queued; at++) {
         const { what, subject: about } = queue[at]!;
-        const { p, key, name } = what;
+        const { p, key, name, home } = what;
         touch(what.home);
         if (!what.met) first('signal', name);
         what.met = true;
-        witness?.signal?.(life.now, p, key, life.pastimes[p]!.s, ctxOf(p));
+        witness?.signal?.(life.now, p, key, home.place.s, home.ctx, name);
         sound(name, about);
         if (++answered > KNOT) {
           first('failure', 'mind.knot');

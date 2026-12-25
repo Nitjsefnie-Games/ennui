@@ -91,8 +91,8 @@ export function createBeside({ pastimes, always, along, offers, look, onlook, ho
     const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
     const see = seeing(kept.seen);
     const watched: Core['along'] = function* (life, stops, witness, asked) {
-      const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string, s: unknown, ctx: Ctx) => {
-        witness.signal?.(at, p, key, s, ctx);
+      const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string, s: unknown, ctx: Ctx, name: string) => {
+        witness.signal?.(at, p, key, s, ctx, name);
         const { senses } = pastimes.get(p)!;
         const saw: Record<string, Value> = {};
         for (const k in senses) saw[k] = senses[k]!.read(s, ctx);
