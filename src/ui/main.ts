@@ -2168,6 +2168,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(ease ? [ease] : [])], lacks.filter(isAbout).map(sayLacking), [...(against ? [thing.el] : []), ...lossOf(lost), ...alsoLacking(), ...(lent ? [lent] : [])]) : lacks.length + (lost ? 1 : 0) > 0 && part('worst', 'What is wrong now', h('section', { class: 'foremost worst' }, ...lossOf(lost), ...alsoLacking(), lent)),
     best && outcome('What went best', best, 'best', [], [praise!]),
   ];
+  // Behind all else it is one press away already.
+  if (finest && later) finest.open = true;
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
   const firsts = mine ? all.lines.filter((x) => x.first && !isLead(x.t) && ![worst, best].some((m) => m?.kinds.includes(`${x.t.p}.${x.t.kind}`))).slice(0, 1) : [];
   const sentences = (first?.sentences ?? []).filter((t) => !isLead(t));
@@ -2423,7 +2425,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     plainly && lines.length > 0 && part('lines', 'What happened', ...linesOf()),
     fresh.length > 0 && part('news', `What is new in ${inPlaces([...further(front.news, beside), ...better, ...firsts.map((x) => x.t), ...front.sentences])}`, ...fresh),
     !lead && !said && news.length + paid.length + better.length + sentences.length + lines.length === 0 && h('p', {}, rest.length > 0 ? 'What happened has been told before, and the rest was not much.' : 'Nothing happened. It took its time about it.'),
-    h('details', { class: 'the-rest' }, h('summary', {}, 'All else of the night'),
+    h('details', { class: 'part the-rest' }, h('summary', {}, 'All else of the night'),
       ...toFriends(further(sentences, front.sentences)), ...lasting(further(news.filter((t) => !isLead(t)), front.news)), later && (finest || mine.finest), ...(plainly ? [] : linesOf()), howItStands(story),
       // What does harm is named before anything that nobody has done.
       mine.count, ...(keyed ? more : []), hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
