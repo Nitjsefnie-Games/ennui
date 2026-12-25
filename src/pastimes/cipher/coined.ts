@@ -1,4 +1,5 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
+import { lacking } from '../gifts.ts';
 import { byHand, HOUR, yes } from '../tongue.ts';
 import { falls, wordsFor } from './heard.ts';
 import type { Cipher } from './rules.ts';
@@ -51,10 +52,12 @@ export interface Coined {
   heard: number;
   /** Of which of them it has been told within the last hour what they come to, and when, as `Voice.company` has it. */
   said: Partial<Record<Coin, number>>;
+  /** When, in seconds of company, a new one last brought any ennui, or -1 once it has been said that they do not any more. */
+  pays: number;
 }
 /** What two signs come to. */
 export type Coin = Made | Idea;
-export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0, said: {} });
+export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0, said: {}, pays: -1 });
 
 /** So many of these words there are at a time. Whichever nobody has had a use for goes first. */
 export const ROOM_FOR = 5;
@@ -152,6 +155,20 @@ export function tellsOf(s: Cipher, ctx: Ctx, w: Coin, weight: number, d: TaleDat
   const of = isIdea(w) ? 'idea' : 'coin';
   speak(s, ctx, right ? 'coin-right' : fresh ? of : `${of}-known`, weight, { ...d, ...yes({ hand, tried: hand && s.coined.want?.tries.includes(w) }) });
 }
+/** Seconds of company after which nobody remembers that the last one did. */
+const FORGETS = 600;
+/** A new word is worth something for as long as somebody has not enough for what they want, and a few times running. Once it is not any more that is said, by what is behind it. */
+function spent(s: Cipher, ctx: Ctx): string {
+  const { coined } = s;
+  const lacks = lacking(ctx, ctx.ennui) > 0;
+  if (lacks && ctx.world('stale', 0) <= ctx.now) {
+    coined.pays = s.time;
+    return '';
+  }
+  const told = coined.pays < 0 || s.time - coined.pays > FORGETS;
+  coined.pays = -1;
+  return told ? '' : lacks ? 'row' : 'enough';
+}
 /** Two signs have gone down through the crack, one on top of the other. */
 export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   const { coined } = s;
@@ -159,12 +176,13 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
   const { want } = coined;
   const known = coined.tried.includes(w);
   if (!known) coined.tried.push(w);
+  if (!known && isIdea(w) && ctx.habit === 0) s.longing.made = { w, at: s.time };
   const by = isIdea(w) ? undefined : shows(s, ctx, w);
   const right = want?.w === w;
   keeps(s, ctx, w, right || !want);
   ctx.first('rule', `word-${w}`);
   // What somebody has found is worth more than that it was not what was wanted: the page says that where the riddle stands.
-  tellsOf(s, ctx, w, right ? 14 : ctx.habit === 0 ? 12 : 3, { w, by: by ?? '', ...early(s) }, known, right);
+  tellsOf(s, ctx, w, right ? 14 : ctx.habit === 0 ? 12 : 3, { w, by: by ?? '', ...early(s), ...yes({ spent: !known && byHand(s, ctx) && spent(s, ctx) }) }, known, right);
   if (right) {
     Object.assign(coined, { want: null, found: coined.found + 1, at: coined.time, night: coined.nights });
     coined.vogue = { d: w, left: VOGUE };
@@ -307,7 +325,8 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number, ready: boolean):
   // What somebody has named for a night goes before any other riddle, and the one that there was until then comes round again.
   const lacks = coined.want?.w === 'name' ? undefined : wordsFor(ctx).find((w) => !coined.tried.includes(w));
   if (lacks && coined.want?.w !== lacks) return asks(s, ctx, lacks);
-  if (coined.want || nameless) return undefined;
+  // While somebody in the yard wants something nobody asks another riddle.
+  if (coined.want || nameless || s.longing.on) return undefined;
   const next = nextWant(s);
   if (since < PAUSE && coined.found > 0 && coined.nights <= coined.night && !next?.leads) return undefined;
   if (!next) return undefined;

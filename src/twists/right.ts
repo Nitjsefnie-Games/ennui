@@ -181,6 +181,7 @@ export const right: Room<Right> = {
     [s.now, s.waits] = [[], []];
   },
 
+  gives: { stale: ({ eager = 0 }) => eager - (ROW - 1) * SOON },
   signals: {}, senses: {}, deeds: {},
   tales: {
     spoilt: { say: [

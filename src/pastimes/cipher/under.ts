@@ -17,18 +17,18 @@ const WHY: Readonly<Record<Pile['top'][number]['why'], (x: Pile['top'][number]) 
   alike: ({ n }) => `One of ${n} that are the same but for one word.`,
   never: () => 'Has never done anything.',
 };
-/** What is on each of the heaps, what is said of a line from there, and what somebody will have of it. */
-const HEAPS: Readonly<Record<Good, readonly [chip: string, says: string, more: string]>> = {
-  light: ['light', 'It is good for the light.', 'With one of these there will be something to read by.'],
-  back: ['come back', 'It calls somebody back.', 'These call somebody back who has gone, or has dozed off.'],
-  stay: ['stay', 'It keeps somebody there.', 'Somebody is told not to do something. As a rule it is leaving.'],
-  wakes: ['wake', 'It wakes everybody.', 'Whoever sings wakes everybody.'],
-  tames: ['less', 'It is good against too much of something.', 'These make something smaller, or send it away.'],
-  stones: ['stones', 'It has to do with the stones.', 'These have to do with the stones, and with the shelf.'],
-  none: ['nothing', 'It does the yard neither good nor harm.', 'These would do the yard neither good nor harm. They look well.'],
-  harm: ['harm', 'There will be less of the yard for it.', 'With one of these there will be less of the yard.'],
+/** What is on each of the heaps, as whoever looks for that would say it, and what is said of a line from there. */
+const HEAPS: Readonly<Record<Good, readonly [wants: string, says: string]>> = {
+  light: ['Something to read by', 'It is good for the light.'],
+  back: ['Whoever goes is called back', 'It calls somebody back.'],
+  stay: ['Somebody is told to stay', 'It keeps somebody there.'],
+  wakes: ['Nobody sleeps for long', 'It wakes everybody.'],
+  tames: ['Less of what there is too much of', 'It is good against too much of something.'],
+  stones: ['Something about the stones', 'It has to do with the stones.'],
+  none: ['Neither good nor harm, but it looks well', 'It does the yard neither good nor harm.'],
+  harm: ['Less of a yard', 'There will be less of the yard for it.'],
 };
-export interface Laid { good: Good | 'top' | ''; wall: boolean }
+export interface Laid { good: Good | ''; wall: boolean }
 export const newPile = (): Laid => ({ good: '', wall: false });
 
 export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw: () => void): HTMLElement {
@@ -43,11 +43,9 @@ export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw:
   for (const x of lying) { const good = goodFor(inFewWords(x)); heaps.set(good, [...(heaps.get(good) ?? []), x]); }
   // Whatever has been of most use up there lies highest, and what is the same twice over lies there once.
   for (const [x, all] of heaps) if (x !== 'top') heaps.set(x, all.toSorted((a, b) => b.done - a.done).filter((a, i, some) => some.findIndex((b) => b.name === a.name && sayCarved(inFewWords(b)) === sayCarved(inFewWords(a))) === i));
-  const order = (['top', ...GOODS] as const).filter((x) => (heaps.get(x)?.length ?? 0) > 0);
-  const good = laid.good !== '' && order.includes(laid.good) ? laid.good : order[0];
-  const card = (x: Habit) => {
+  const card = (x: Habit, top: boolean) => {
     const line = sayCarved(inFewWords(x));
-    const why = good === 'top' ? first.find((y) => y.h === x) : undefined;
+    const why = top ? first.find((y) => y.h === x) : undefined;
     const say = why ? `${WHY[why.why](why)} ${HEAPS[goodFor(inFewWords(x))][1]}` : line;
     return h('button', { class: 'scrap', 'data-at': `carve-${x.id}`, 'aria-disabled': String(full), 'aria-label': `Have “${called(x)}” cut. ${say}`, onclick: () => (full ? host.hinder(FULL) : host.deed('carve', { habit: `h${x.id}` })) }, h('b', {}, called(x)), h('small', {}, say));
   };
@@ -70,8 +68,9 @@ export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw:
       h('summary', { 'data-at': 'wall' }, lines.length === 0 ? 'Nothing of yours stands on it yet' : `On it: ${lines.length} of yours, and room for ${PLACES - lines.length === 0 ? 'no more' : `${PLACES - lines.length} more`}`), ...mine,
       h('p', { class: 'groove' }, h('span', { class: 'read' }, 'You do not go.'), h('small', {}, ' It has always been there.')),
       h('p', { class: 'groove open' }, lines.length === 0 ? 'Whoever says nothing gets what there would have been in any case. Once one of yours stands here, there will be a yard again.' : 'It goes along by itself. Once you have read a line there, it is kept, for as long as you like.')),
-    lying.length > 0 && h('div', { class: 'heaps', role: 'group', 'aria-label': 'What lies there to be cut, by what it would be good for' }, ...order.map((x) =>
-      h('button', { class: 'chip', 'data-at': `heap-${x}`, 'aria-pressed': String(good === x), onclick: () => { laid.good = x; redraw(); } }, x === 'top' ? 'on top' : HEAPS[x][0], h('small', {}, ` ${heaps.get(x)!.length}`)))),
-    !!good && h('div', { class: 'scraps', role: 'group', 'aria-label': 'What lies there to be cut' }, h('p', { class: 'note' }, good === 'top' ? 'What is it to be good for, there? These lie on top.' : HEAPS[good][2]), ...heaps.get(good)!.map(card)),
+    first.length > 0 && h('div', { class: 'scraps', role: 'group', 'aria-label': 'What lies on top, to be cut' }, h('p', { class: 'note' }, 'What would you like to have there? These lie on top.'), ...heaps.get('top')!.map((x) => card(x, true))),
+    // Everything else lies closed, by what somebody would be looking for, and one heap is open at a time.
+    ...GOODS.filter((x) => heaps.has(x)).map((x) => h('details', { class: 'grooves', open: laid.good === x, ontoggle: (e: Event) => { const { open } = e.currentTarget as HTMLDetailsElement; if (open === (laid.good === x)) return; laid.good = open ? x : ''; redraw(); } },
+      h('summary', { 'data-at': `heap-${x}` }, h('span', {}, HEAPS[x][0], h('small', {}, ` ${heaps.get(x)!.length}`))), ...(laid.good === x ? heaps.get(x)!.map((y) => card(y, false)) : []))),
     h('div', { class: 'laid foot' }, h('button', { class: 'main', 'data-at': 'climb', onclick: () => host.deed('climb') }, 'Climb back up')));
 }
