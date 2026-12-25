@@ -34,8 +34,9 @@ const didTo = (name: string, how: How): string => (how === 'instead' ? `chose ${
 /** One habit that somebody changed before they left, by its `name`, and what it did in the night: that is known at once. Nothing is said of what it did where nobody has written that down. */
 export const sayRule = (name: string, how: How, called?: number, did = 0): string =>
   `You ${didTo(name, how)}.${called === undefined ? '' : did > 0 ? ` It did something ${times(did)}` : called > 0 ? ` It was called ${times(called)} and did nothing` : ' Nothing called it'}`;
-/** What is said of its worth after that, and `harm` is in what it did some: “less light”. */
-export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>, harm = ''): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', which helps on some nights, and does harm on others' : ', and it comes to much the same' : `, and did ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}${odds.better < 0 && harm ? `: ${harm}` : ''}`);
+/** What is said of its worth after that, and `harm` is in what it did some: “less light”. Where that is of a change it says with what it is compared (`than`): the habit can be good all the same. */
+export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>, harm = '', than = ''): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', which helps on some nights, and does harm on others' : than ? `, and it comes to the same ${than}` : ', and it comes to much the same'
+  : than ? `, and is ${odds.better > 0 ? 'better' : 'worse'} than ${than} by about ${points(odds.by)}${odds.better < 0 && harm ? `: ${harm}` : ''}` : `, and did ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}${odds.better < 0 && harm ? `: ${harm}` : ''}`);
 /** So much more or less of something, by itself and as a share of the larger number, makes another evening of it. */
 const [OTHERWISE, SHARE] = [4, 0.25];
 /** Where the number of a habit is clearly another than the one that it had on the evening before the night (`then`): that one, and how much of what it is for there was for it to do on nights like that one, where that is what has changed. */
@@ -243,10 +244,10 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const [of] = subjectsOf(game, x);
     const aim = aimed || (v.wish ? (than ? `${capital(sayMuch(game, v.wish)).replace(/(, by \d+)$/, '$1,')} than ${than}.` : sayWished(game, life, v.wish)) : v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose).replace(/ without it\./, than ? ` ${than}.` : '$&') : '');
     // Where there is no room for what is clear nobody is told that it goes either way: behind the line it says what is.
-    const worth = asked?.did[x.id] && !v.wish && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v, harmIn(game, x, v)) : '';
-    // No number is cut off by a long name.
+    const worth = asked?.did[x.id] && !v.wish && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v, harmIn(game, x, v), than) : '';
+    // No number is cut off by a long name. One that was there before is told with what was done to it, since the number is of that.
     if (label) {
-      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? ''}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
+      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? (than ? `, ${KIND[how]}` : '')}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
       return;
     }
     const [short, did] = [`You ${didTo(name, how)}.`, sayRule(name, how, asked && (asked.called[x.id] ?? 0), asked?.did[x.id]).replace(/\.$/, '')];
