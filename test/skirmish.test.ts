@@ -977,7 +977,7 @@ test('nobody studies a line-up that somebody gets past, nor one that nobody is t
   const other = but(start, (s) => { s.recent = [false, true]; });
   expect(of(watched(other, 10)).banner).not.toBe('spectacles');
   // Whoever has just gone is still taken for somebody who is there for half a minute.
-  const alone = but(start, (s) => { s.until = start.now + 60; });
+  const alone = { ...start, here: start.now - 60 };
   expect(of(pass(alone, 2 * 86_400, false)).clans.some((c) => c.banner === 'spectacles')).toBe(false);
 });
 
