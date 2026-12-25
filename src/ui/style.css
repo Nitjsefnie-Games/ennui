@@ -465,6 +465,9 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .first-lot > summary { border-top: 0; line-height: 1.35; font-size: 0.94rem; }
 .weak { display: grid; gap: 6px; }
 .nobody-sees .weak { margin-bottom: 10px; }
+/* It goes on in the line of the heading, which takes less room than a line of its own. */
+.nobody-sees .first-of-them { font-size: 0.86rem; color: var(--dim); }
+.nobody-sees[open] .first-of-them { display: none; }
 .weak small:empty { display: none; }
 .weak > .wide { margin-top: 0; }
 #game .weak > .ask-how { justify-self: start; min-height: 40px; padding: 0 0.2em; background: none; border: 0; color: var(--dim); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 4px; }

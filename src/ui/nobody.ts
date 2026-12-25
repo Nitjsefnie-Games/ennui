@@ -348,7 +348,7 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
   const rows = new Map<string, Row>();
-  const hint = h('small', { class: 'does' });
+  const hint = h('span', { class: 'first-of-them' });
   let risen: HTMLElement | undefined;
   /** What the page would do about it waits until somebody asks, or has tried something themselves. */
   const draw = (row: Row) => {
