@@ -29,6 +29,8 @@ const LONG = 90;
 const LONGEST = 7;
 /** Seconds for which an order that has lost a sign is shown over the yard. */
 const NEWS = 90;
+/** So many who have left are called with one word. */
+const MANY = 3;
 const isNews = (s: Cipher): boolean => !!s.broken && s.time - s.broken.at < NEWS;
 /** Who asks for something where the player lays out signs: somebody in the yard, whoever has a riddle, and whoever waits for a habit. */
 type Asks = 'on' | 'riddle' | 'habit';
@@ -133,6 +135,7 @@ export const cipherView: View = {
     let chalk: Sign | undefined;
     /** What is laid out down there. */
     const heaps = newPile();
+    let opened = heaps.good;
     let drawn = '';
     let before = '';
     /** How far down each page was when it was last left. */
@@ -176,11 +179,15 @@ export const cipherView: View = {
       return h('div', { class: 'frieze' }, h('div', { class: 'picture' }, el, ...hollows(s)), broken(s));
     };
     /** Whoever has left can be told to come where they stood, by whoever has the words for that. */
-    const hollows = (s: Cipher): HTMLElement[] => YARD.flatMap((w: Body, i) => {
-      if (s.yard[w].n > 0 || !s.words.includes(w)) return [];
-      const signs = wordsOf(clause(w, 'come'), s.tongue).map((x) => s.signs.find((sign) => readAs(s.gloss, sign) === x));
-      return signs.some((x) => x === undefined) ? [] : [h('button', { class: 'hollow', 'data-at': `call-${w}`, style: `left: ${(((4 + i * 48) * 100) / WIDTH).toFixed(2)}%`, 'aria-label': `${cap(the(w))} has left. Say: ${the(w)}, come`, onclick: () => host.deed('speak', { who: `=${signs.join(' ')}`, does: 'name', whom: 'none' }) }, h('span', {}, 'call'))];
-    });
+    const hollows = (s: Cipher): HTMLElement[] => {
+      const all = YARD.flatMap((w: Body, i) => {
+        if (s.yard[w].n > 0 || !s.words.includes(w)) return [];
+        const signs = wordsOf(clause(w, 'come'), s.tongue).map((x) => s.signs.find((sign) => readAs(s.gloss, sign) === x));
+        return signs.some((x) => x === undefined) ? [] : [h('button', { class: 'hollow', 'data-at': `call-${w}`, style: `left: ${(((4 + i * 48) * 100) / WIDTH).toFixed(2)}%`, 'aria-label': `${cap(the(w))} has left. Say: ${the(w)}, come`, onclick: () => host.deed('speak', { who: `=${signs.join(' ')}`, does: 'name', whom: 'none' }) }, h('span', {}, 'call'))];
+      });
+      const come = s.signs.find((x) => readAs(s.gloss, x) === 'come');
+      return all.length < MANY || !come ? all : [...all, h('button', { class: 'hollow all', 'data-at': 'call-all', onclick: () => host.deed('speak', { who: `=${come}`, does: 'name', whom: 'none' }) }, h('span', {}, 'Call them all: “come”'))];
+    };
     /** The order that has lost a sign, with what it said and what it says now, for as long as that is news. After that it can still be put right beside the stone. */
     const broken = (s: Cipher) => !!s.broken && isNews(s) && h('div', { class: 'broken' }, h('p', {}, h('s', {}, sayReading(s, s.broken.nail.row).replace(/\.$/, '')), ' has lost a sign. ', h('b', {}, `Now: ${s.broken.now.length === 0 ? 'nothing.' : sayReading(s, s.broken.now)}`)),
       h('button', { 'data-at': 'mend', onclick: () => host.deed('mend') }, 'Put it back'));
@@ -469,6 +476,10 @@ export const cipherView: View = {
           const line = (main.querySelector('.room') ?? main.querySelector('.floor') ?? main.querySelector('.own') ?? main.children[s.lines.at(-1) ?? 0]) as HTMLElement | undefined;
           if (line) main.scrollTop = line.offsetTop - main.offsetTop - (main.clientHeight - line.offsetHeight) / 2;
         }
+        // Whoever has opened a heap wants to see what lies in it.
+        const heap = under && heaps.good !== opened ? main.querySelector<HTMLElement>('details[open] > .scrap')?.parentElement : undefined;
+        opened = heaps.good;
+        if (heap) main.scrollTop = heap.offsetTop - main.offsetTop;
         // What it says is there before the focus goes back to it.
         more?.look();
         before = here;
