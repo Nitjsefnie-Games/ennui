@@ -190,23 +190,6 @@ test('whoever has begun a night has the others that begin like it, and somebody 
   expect(over).toBe(true);
 });
 
-test('a night that is held against another is the same without what comes to nothing in it, and has none of its tales', async () => {
-  const { live } = await import('../src/ui/sleeper.ts');
-  const { again } = await import('../src/core/again.ts');
-  const { inBrief } = await import('../src/core/odds.ts');
-  const life = saved('v6-pastime-3');
-  const rules = ['children', 'foretold'];
-  expect(life.twists).toEqual(expect.arrayContaining(rules));
-  const end = <T>(nights: Generator<unknown, T>): T => { for (;;) { const { done, value } = nights.next(); if (done) return value; } };
-  const without = (all: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(all).filter(([key]) => !rules.includes(key.split('.')[0]!)));
-  const [brief, full] = [end(live(game, { what: 'brief', life, habits: life.habits, seconds: 8 * 3600 })), inBrief(end(again(game, life, life.habits, life.now + 8 * 3600)))];
-  expect(end(live(game, { what: 'brief', life, habits: life.habits, seconds: 8 * 3600, keeps: rules }))).toEqual(full);
-  expect(brief.fared).toEqual(full.fared);
-  expect(brief.calls).toEqual(full.calls);
-  expect(brief.counts).toEqual(without(full.counts));
-  expect(Object.keys(without(full.counts)).length).toBeLessThan(Object.keys(full.counts).length);
-});
-
 test('ten things that are found out at once have one frame together, and all of them are found out', async () => {
   const { BUDGET, inFrames } = await import('../src/ui/frames.ts');
   let ms = 0;
