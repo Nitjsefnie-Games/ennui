@@ -22,5 +22,6 @@ export function below(n: number, a: number, b: number, c?: number, d?: number): 
   let h = stir(stir(0x9e3779b9, a), b);
   if (c !== undefined) h = stir(h, c);
   if (d !== undefined) h = stir(h, d);
-  return (h >>> 0) % n;
+  // What is left of so large a number is a fraction to the engine, whatever it comes to, and so would be every field that it is added to.
+  return ((h >>> 0) % n) | 0;
 }
