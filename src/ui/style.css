@@ -475,6 +475,8 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .heap > summary, .heap > .by-place > summary { line-height: 1.3; }
 .heap > p { margin: 4px 0 8px; font-size: 0.92rem; }
 .heap > div > .habit { margin-left: 0; }
+.heap > .spare:not(:empty) { border-left: 2px solid var(--light); padding-left: 10px; margin-bottom: 10px; }
+.heap > .spare > p { margin: 6px 0; font-size: 0.92rem; }
 .heap h4 { margin: 14px 0 6px; font-weight: normal; color: var(--light); }
 .lot > p { margin: 4px 0 8px; font-size: 0.92rem; }
 /* Most evenings are told in one line, and it is over everything else: a second one is there only when it is needed. */

@@ -37,7 +37,7 @@ import { CAT, catOf, under } from '../twists/cat.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
-import { BUDGET, inFrames, OPENED } from './frames.ts';
+import { BELOW, BUDGET, inFrames, OPENED } from './frames.ts';
 import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
@@ -303,7 +303,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (!athome(life, habit)) return [away(habit)];
     // What its name says already is not said again. Of several things that it does all are told, in their order.
     const [name, first] = [nameIn(game, life, habit).toLowerCase(), habit.ifs.length + 1];
-    const news = (at: number) => { const say = sayCard(game, life, habit, at).replace(/^When /, 'when '); return (at >= first && habit.dos.length > 1) || !name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? say : ''; };
+    const news = (at: number) => { const say = sayCard(game, life, habit, at).replace(/^When /, 'when '); return (at >= first && habit.dos.length > 1) || !name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? (at >= first && habit.dos.length === 1 && say.toLowerCase().startsWith(`${name} `) ? say.slice(name.length + 1) : say) : ''; };
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => news(at)).filter(Boolean);
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
     const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. A card is ${FRAY[worn]}` : '');
@@ -423,12 +423,19 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   }
   /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
   const chained = !!life.pastimes.nudge;
+  /** Rows under each other: whoever waits for the same thing as others stands with them, and what that is is said once. Those that rest stand after all others, or a place of thirty would begin with them. */
+  const laidOut = (all: readonly Habit[], first: readonly Habit[] = []): HTMLElement[] => {
+    const { alone, groups } = byOccasion(all.filter((x) => !first.includes(x)));
+    const together = groups.flat();
+    for (const x of all) rows.get(x.id)!.row.classList.toggle('same-occasion', together.includes(x));
+    return [...[...first, ...alone.toSorted((a, b) => Number(b.on) - Number(a.on))].map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)])];
+  };
   /** Those of a place that do the same thing, each such heap a line that opens and that says which of them nights are no worse without. */
   const heaps = new Map<string, { p: string; heap: Heap; door: HeapDoor }>();
   const heapOf = (p: string, heap: Heap): HeapDoor => {
     const key = `${p} ${heap.key}`;
     const door = heaps.get(key)?.door ?? heapDoor(session, {
-      row: (x) => (chained ? h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x)) : rows.get(x.id)!.row),
+      rows: (all) => (chained ? all.map((x) => h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x))) : laidOut(all)),
       rests: (all) => { laysNow(game, session, all); redraw(); },
       several: (all) => several(all.map((x) => x.id)),
       wakes: (all) => { session.wake(all); wokeNow(game, session, all); redraw(); },
@@ -653,7 +660,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         if (how !== old.get(x.id)) judged(x);
         old.set(x.id, how);
       }
-      if (!isAnyDue(game, session, sees)) return;
+      // Another evening has other nights, also for what could rest.
+      if (!isAnyDue(game, session, sees)) return tryHeaps(BELOW);
       busy = true;
       inFrames((function* (): Generator<void, void> { yield* judgeAll(game, session, heard, own, sees); yield* weighs(); })(), alive, OPENED, { each: (_, over) => { if (news && performance.now() - told >= AGAIN) tellAll(); if (over) busy = false; } });
     }, 1000);
@@ -860,13 +868,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { heaps: mine, alone: single } = heapsOf(game, life, others);
       for (const [key, x] of heaps) if (x.p === p && !mine.some((y) => `${p} ${y.key}` === key)) { x.door.el.remove(); heaps.delete(key); }
-      const first = chained ? [] : best.filter((x) => single.includes(x));
-      const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(single.filter((x) => !first.includes(x)));
       door.append(...mine.map((heap) => { const it = heapOf(p, heap); it.lay(heap); return it.el; }));
-      // Those that rest stand after all others, or a place of thirty would begin with them.
-      door.append(...[...first, ...alone.toSorted((a, b) => Number(b.on) - Number(a.on))].map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)]));
-      const together = groups.flat();
-      for (const x of others) rows.get(x.id)!.row.classList.toggle('same-occasion', together.includes(x));
+      door.append(...(chained ? others.map((x) => rows.get(x.id)!.row) : laidOut(single, best.filter((x) => single.includes(x)))));
       // Whoever has just laid one to rest still has it before them, and so has whoever comes back from its cards.
       const mineIs = (x: Habit) => x.id === unfolded || (!laid && x.id === from);
       if (others.some(mineIs)) door.open = true;
