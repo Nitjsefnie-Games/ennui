@@ -33,7 +33,7 @@ const ways = new Map(pastimes.flatMap((p) => [
 interface Pair { name: string; now: number; was: number; /** It stands beside a “but”. */ but: boolean }
 const n = (x: string) => (x === 'none' ? 0 : Number(x));
 /** All that is told with one number for nights with a habit and another without it. */
-const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it(?!\. That may be chance)(?=(\. But )?)/g)]
+const pairs = (say: string): Pair[] => [...say.matchAll(/([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), and (none|\d+)(?: a night)? without it(?!\. That may be chance)(?=(\. But )?)/g)]
   .map(([, name, now, was, before]) => ({ name: name!.trim().toLowerCase().replace(/^but /, ''), now: n(now!), was: n(was!), but: name!.trim().startsWith('But ') || !!before }));
 /** What is wrong with a sentence, for whoever reads it beside its number. */
 function faults(number: string, say: string): string[] {
@@ -110,10 +110,12 @@ function wrongs(number: string, say: string): string[] {
   if (number !== '' && (way === 0 || onSome || number.startsWith(way > 0 ? '−' : '+'))) all.push('the number says something else');
   if (number === '' && way !== 0 && !onSome) all.push('it is better or worse, and has no number');
   if (!onSome && (say.match(/\b[Bb]etter than|\b[Ww]orse than/g) ?? []).length > 1) all.push('it answers twice');
-  for (const [, before, more, name, now, was] of say.matchAll(/(with |But )(more|fewer) ([^:.]+): (none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/g)) {
+  // Where nights do not agree the others have a sentence of their own.
+  for (const part of say.split(/(?<=\.) (?=(?:Better|Worse) on \d)/)) for (const [, before, more, name, now, was] of part.matchAll(/(with |But )(more|fewer) ([^:.]+): (none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/g)) {
     if (n(now!) === n(was!) || (n(now!) > n(was!)) !== (more === 'more')) all.push(`there are not ${more} ${name}`);
     const good = (more === 'more' ? 1 : -1) * ways.get(name!)!;
-    if (!(good > 0 === (before === 'But ' ? way < 0 : way >= 0))) all.push(`${more} ${name} is no ${before === 'But ' ? 'price' : 'reason'}`);
+    const goes = part.startsWith('Better') ? 1 : part.startsWith('Worse') ? -1 : 0;
+    if (!(good > 0 === (before === 'But ' ? goes < 0 : goes >= 0))) all.push(`${more} ${name} is no ${before === 'But ' ? 'price' : 'reason'}`);
   }
   return all.map((x) => `${x}: ${number} ${say}`);
 }
@@ -125,15 +127,19 @@ test('the answer to a change is whether it is better than what somebody has, and
   const x = fresh(draft, 900, 0);
   const people = { of: { p: 'hamlet', key: '' }, part: 'people', steady: true, never: false, differs: true };
   const wishes = [undefined, { ...people, was: 9, now: 11, way: 1 as const, by: 2 }, { ...people, was: 11, now: 9, way: -1 as const, by: 2 }];
-  const splits = [undefined, [6, 1], [1, 6], [3, 3], [5, 0]].map((y) => y && { better: { n: y[0]!, by: 20, changes: [] }, worse: { n: y[1]!, by: -20, changes: [] } });
+  const splits = [undefined, [6, 1], [1, 6], [3, 3], [5, 0]].map((y) => y && { better: { n: y[0]!, by: 20, changes: [{ p: 'hamlet', key: 'grain', by: 60, gone: false }] }, worse: { n: y[1]!, by: -20, changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } });
+  const way = ({ better, worse }: { better: { n: number }; worse: { n: number } }) => (worse.n > better.n ? -1 : 1);
   const [wrong, long]: [string[], string[]] = [[], []];
   for (const wish of wishes) for (const by of [58, 12, 0, NaN, -12, -58]) for (const minded of [[], [minds(true)], [minds(false)]]) for (const purpose of [undefined, ...[[9, 2], [2, 9], [5, 5]].map(([was, now]) => counts('ember', 'draught', 'blown', was!, now!))])
     for (const split of Number.isNaN(by) ? splits : [undefined]) for (const [untried, isTheirs] of [['', true], ['', false], ['It is called once a night, and never does anything.', true]] as const) {
       const b: Between = { odds: Number.isNaN(by) ? { ...odds(0), torn: true, nights: 8, ...(split && { split }) } : { ...odds(by), nights: 4 }, minded, purpose, wish, tells: [], wanted: wish && 'part hamlet.people' };
-      const v: Verdict = { odds: b.odds, minded, purpose, idle: untried !== '', word: 'leave' };
+      const v: Verdict = { odds: b.odds, minded, purpose, idle: untried !== '', word: 'leave', wish: wish && { ...wish, was: wish.was + 1, now: wish.now + 1 } };
       const { say, rest } = sayThan(game, life, x, v, b, untried, isTheirs);
       if (!say.startsWith('It is called')) wrong.push(...wrongs(wish ? (wish.way > 0 ? '+' : '−') : numberThan(game, b), say));
       if (/undefined|\.\.|, with \.| But \.|  /.test(`${say} ${rest}`)) wrong.push(`${say} ${rest}`);
+      // Two numbers of one thing are never of two things: what is wanted is counted beside what they have, and not once more beside nothing.
+      if (wish && /with it\b|without it\b/.test(rest)) wrong.push(rest);
+      if (split && (way(split) > 0 ? split.better : split.worse).n > 0 && !/^(It is called|\w+ than what you have on \d of 8 nights, with )/.test(say)) wrong.push(`no reason: ${say}`);
       if (say.split(' ').length > 60) long.push(say);
     }
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
@@ -145,8 +151,8 @@ test('why nothing comes of a change, that nights do not agree on it, and what ha
   const same: Between = { odds: { ...odds(0), nights: 4 }, minded: [], tells: [] };
   const v: Verdict = { odds: same.odds, minded: [], idle: false, word: 'leave', acts: { asked: 160, did: 4, nights: 4, idle: 2, calling: 4, held: { card: 1, n: 150 } } };
   expect(sayThan(game, life, x, v, same).say).toMatch(/^No better and no worse than what you have: “if .+” holds it back, 38 of the 40 times a night that it is called\.$/);
-  const torn: Between = { ...same, odds: { ...odds(0), torn: true, nights: 8, split: { better: { n: 2, by: 20, changes: [] }, worse: { n: 5, by: -20, changes: [] } } } };
-  expect(sayThan(game, life, x, { ...v, odds: torn.odds }, torn).say).toBe('Worse than what you have on 5 of 8 nights, and better on 2.');
+  const torn: Between = { ...same, odds: { ...odds(0), torn: true, nights: 8, split: { better: { n: 2, by: 20, changes: [{ p: 'hamlet', key: 'grain', by: 60, gone: false }] }, worse: { n: 5, by: -20, changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } } } };
+  expect(sayThan(game, life, x, { ...v, odds: torn.odds }, torn).say).toBe('Worse than what you have on 5 of 8 nights, with less light. Better on 2, with grain for more of them in the Hamlet.');
   const blown = counts('ember', 'draught', 'blown', 19, 6);
   const then = (others: boolean): Between => ({ ...same, odds: { ...odds(58), nights: 4 }, purpose: blown, told: new Map([['ember.blown', { n: 28, others }]]) });
   expect([true, false].map((others) => sayThan(game, life, x, v, then(others)).say)).toEqual([
