@@ -94,7 +94,7 @@ export function sends(s: Hamlet, light: number, ennui = 0): Remedy[] {
       guess: to === 'edge' ? `It takes ${spelt(WALK)} days, and nobody can be called back. ${kinOut(s) ? 'Whoever comes along comes hungry.' : comesBack(s)}`
         : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}`, ...(to === 'edge' && { cost: `${big(WALK)} days, and nobody can be called back.` }) }));
   // There is room for three, and what they lack most comes first.
-  return (lacksPairs(s) && pairs.length > 0 ? pairs : [...(helpsToLie(s, light) ? [lieDown(s)] : []), ...hands, ...pairs]).slice(0, 3);
+  return (lacksPairs(s) && pairs.length > 0 ? pairs : [...(helpsToLie(s, light) ? [lieDown(s, light)] : []), ...hands, ...pairs]).slice(0, 3);
 }
 
 /** Said of whoever has just been sent somewhere. */
@@ -108,5 +108,5 @@ export function eases(s: Hamlet, at: string, light: number, bleak: number, ennui
     if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies until it is black.' }];
     return key === 'put' && p ? [{ key, args, say, guess, done: sayWent(p, (other?.at ?? args.to) as Place) }] : [];
   });
-  return all.filter((x, i) => all.findIndex((y) => y.args.to === x.args.to) === i);
+  return all.filter((x, i) => all.findIndex((y) => y.key === x.key && y.args.to === x.args.to) === i);
 }

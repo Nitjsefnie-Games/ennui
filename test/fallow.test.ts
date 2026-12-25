@@ -105,7 +105,12 @@ test('of more hands and a day with none one is said, wherever somebody looks', (
   // Where they would go without over it that is not what helps.
   const poor = { ...s, grain: 90 };
   expect(helpsToLie(poor)).toBe(false);
-  expect(sayField(poor)).toMatch(/no bread for one\.$/);
+  expect(sayField(poor)).toMatch(/that has to wait: today there is no bread for one\.$/);
+  expect(sayField(poor)).not.toMatch(/not more hands/);
+  expect(plight(poor)!.why).toMatch(/more should dig, and the soil will want a rest the sooner\.$/);
+  // A hand can do it all the same, and has read what comes of it.
+  const said = questions(poor, 'field', 700, 0);
+  expect(said.map((x) => x.key)).not.toContain('lie');
 });
 
 test('whoever has let it lie by hand can go on with a habit, once the soil goes again', () => {
@@ -155,6 +160,9 @@ test('nobody is named as the reason for a long winter with whom back in their pl
   Object.assign(p, { at: 'hill' });
   s.vow.fed = [{ id: p.id, at: 'field' }];
   expect(broke(s)).toBe('N0 is not at the Field any more');
+  // Whoever has let it lie since then reads that it was that.
+  const rests = village(lie(town([...of('field', 5), ...of('hill', 5)], 13, { grain: 300, soil: 700 })));
+  expect(rests.vow.took).toBe('the Field has been left alone');
 });
 
 test('a village from before the Field could lie digs on, and can let it lie', () => {

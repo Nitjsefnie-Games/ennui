@@ -156,7 +156,7 @@ export function plight(s: Hamlet, light = 700, ennui = 0): Said | undefined {
     case 'bread': {
       // Of what the soil lacks and what the bowls lack it is one that matters more today, and that is said.
       if (lies(s)) return { heads, why: `The Field has ${restLeft(s)} to itself, and gives more after that.`, done: true };
-      if (helpsToLie(s, light)) return { heads, why: 'Bread for a child is rare, and the soil gives less every day. It wants a day with nobody in it, and not more hands.', done: false, way: lieDown(s) };
+      if (helpsToLie(s, light)) return { heads, why: 'Bread for a child is rare, and the soil gives less every day. It wants a day with nobody in it, and not more hands.', done: false, way: lieDown(s, light) };
       const field = helps(s, light).find((x) => x.to === 'field');
       const way = all.find((x) => x.args.to === 'field');
       if (!field || !way) return isManned(s, it) ? answer : undefined;

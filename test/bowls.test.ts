@@ -8,7 +8,7 @@ import { asleep, BARN, CRAFT_SAY, crafts, fewer, folk, hamlet, HUNGERED, isAble,
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { remedies } from '../src/pastimes/hamlet/short.ts';
 import { mourned, noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
-import { empty, heads, laid, later, moved, table, wears, ways, without } from '../src/pastimes/hamlet/table.ts';
+import { empty, heads, laid, later, moved, table, wayOut, wears, without } from '../src/pastimes/hamlet/table.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -453,15 +453,16 @@ test('what the bowls say of the next year is so if everybody stays, and so is wh
     const s = village(worn(n));
     expect(table(s).full).toBeGreaterThan(later(s).full);
     expect(Math.abs(lived(s) - later(s).full), `${n} in the Field`).toBeLessThan(1.7);
-    const [rest, more] = ways(s);
+    // Of the two that is said which comes first, and what is said of it is so.
+    const poor = { ...s, grain: 20 };
+    const [rest, more] = [wayOut(s), wayOut(poor)];
     expect([rest!.to, more!.to]).toEqual(['rest', 'field']);
-    expect(rest!.full).toBeGreaterThan(later(s).full);
-    expect(more!.full).toBeGreaterThan(later(s).full);
-    const some = moved(s, s.people.filter((p) => p.at !== 'field').slice(0, more!.n), 'field');
-    expect(later(some).full).toBe(more!.full);
+    for (const x of [rest, more]) expect(x!.full).toBeGreaterThan(later(s).full);
+    expect(later(moved(poor, s.people.filter((p) => p.at !== 'field').slice(0, more!.n), 'field')).full).toBe(more!.full);
     const [first, second] = laid(s);
     expect(first).toMatch(/^(Five|Seven|Nine) dig, and .* bowls are filled for seventeen of them\. Next year it is /);
-    expect(second).toMatch(/^With a day to itself whenever .* it would be .* With .* more in the Field it would be /);
+    expect(second).toMatch(/^With a day to itself whenever it begins to give less it would be \w+\.$/);
+    expect(laid(poor)[1]).toMatch(/^With \w+ more in the Field it would be \w+, out of grey soil\.$/);
   }
 });
 

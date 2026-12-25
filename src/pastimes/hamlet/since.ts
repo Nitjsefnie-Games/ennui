@@ -106,7 +106,7 @@ export function weigh(s: Hamlet, light?: number): string {
     case 'mouths': return none > 0 ? `Nobody has a child until a bowl is over, and ${bowls(none)} ${none === 1 ? 'stays' : 'stay'} empty all the same.` : table(s, light).full > people.length ? 'Every bowl is filled, and one is over, so there can be a child again.' : 'Every bowl is filled, and none is over, so nobody has a child.';
     case 'hands': {
       const dig = people.filter((p) => p.at === 'field' && isAble(s, p)).length;
-      return `${dig === 0 ? 'Nobody digs' : dig === 1 ? 'One of them digs' : `${cap(spelt(dig))} of them dig`} now, ${still}.${dig > 0 && soilGoes(s).six < 0 && s.soil > WORN ? ' The soil wears out, and never has a day to itself.' : ''}`;
+      return `${dig === 0 ? 'Nobody digs' : dig === 1 ? 'One of them digs' : `${cap(spelt(dig))} of them dig`} now, ${still}.${dig > 0 && soilGoes(s).six < 0 && s.soil > WORN ? ' The soil wears out under it.' : ''}`;
     }
     case 'goat': return `It brings five sacks whenever the grain runs low. That is ${people.length <= 5 ? 'a day' : people.length <= 12 ? 'half a day' : 'a third of a day'} for all of them, ${still}.`;
   }

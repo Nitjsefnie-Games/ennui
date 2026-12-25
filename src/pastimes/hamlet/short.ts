@@ -145,7 +145,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
   const sent: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}`, ...(left && { cost: left.trim() }) }] : [];
-  const all = [...(at === 'field' && helpsToLie(s, light) ? [lieDown(s)] : []), ...sent];
+  const all = [...(at === 'field' && helpsToLie(s, light) ? [lieDown(s, light)] : []), ...sent];
   // In autumn it can be said beforehand, and nobody has to go without bread altogether.
   if (early && season(s.day) === 2 && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', cost: 'Each day of it makes every one of them a day older.', ...(s.without.who === 'all' && { on: true as const }) }];
   // Nobody is told to go without while there is something for some days yet, unless somebody has been.
