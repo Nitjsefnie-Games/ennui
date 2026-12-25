@@ -138,9 +138,15 @@ test('two who came as one and were sent home leave something, once, and it is ma
   expect(s.line).toHaveLength(s.people.length);
   // It is by the wall, and nobody has to have it.
   expect(keptOn(s.people, s.line)).toBeUndefined();
-  // Those two have left what they had to leave, and others can be asked once each of them has been here again.
+  // Those two have left what they had to leave, and others can be asked once that has been on the cloth for a visit.
   expect(askable(s)).toEqual([]);
-  const later = but(next, (x) => { for (const c of x.clans) if (c.past && c.banner !== 'both') c.past.id = x.raids + 1; });
+  const visit = (on: boolean) => but(next, (x) => {
+    const { past } = x.clans.find((c) => c.past && c.banner !== 'both')!;
+    Object.assign(past!, { id: x.raids + 1, people: structuredClone(x.people), ours: x.line.map((p) => ({ ...p })) });
+    past!.ours.at(-1)!.on = on;
+  });
+  expect(askable(of(visit(false)))).toEqual([]);
+  const later = visit(true);
   const pairs = askable(of(later));
   expect(pairs.length).toBeGreaterThan(0);
   expect(pairs.map(([a, b]) => keepOf(a, b))).not.toContain(what);
