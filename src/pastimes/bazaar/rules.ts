@@ -57,7 +57,7 @@ const CARAVAN = 72;
 const NIGHT = 60;
 /** Beats in which nothing leaves the table after which nothing goes there any more: whoever comes sees that, and it is said again after as many. */
 const STILL = 6;
-/** Beats that are an hour with nobody there, or a little more: a multiple of those. */
+/** Long beats that are an hour, or a little more: a multiple of those. */
 const AN_HOUR = 24;
 /** Beats the goat stays. */
 const GOAT = 60;
@@ -1582,7 +1582,7 @@ export const bazaar: Pastime<Bazaar> = {
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
     if (s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
       ctx.signal('still');
-      if (stood(s) % AN_HOUR === 0 && !watched(ctx)) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
+      if (stood(s) % AN_HOUR === 0 && seconds >= LONG) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
     }
     if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {
