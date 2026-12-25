@@ -21,7 +21,8 @@ import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
-import { between, brink, due, withAll, other, sayWish, settling, spoils, STEPS, storyOf, waiting, wishOf, type Between, type Which } from './sides.ts';
+import { bent, deals, guarded, sayTurn, theirLine, turnings } from './rival.ts';
+import { allSaid, between, brink, due, withAll, other, sayWish, settling, spoils, STEPS, storyOf, waiting, walled, wishOf, type Between, type Which } from './sides.ts';
 import { closes, STAYS } from './street.ts';
 import { WANTS } from './wants.ts';
 import { ACTS, cap, EXCEPT, isCoined, keyOf, kindOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
@@ -50,7 +51,7 @@ const EACH = 600;
 /** An order that says nothing about what stands in it, and is the same each time that it is drawn. */
 const shuffled = (x: string): number => [...x].reduce((n, c) => mix(n, c.charCodeAt(0)), 0);
 
-type Chosen = { at: 'who'; i: number } | { at: 'word'; law: number; kind: Kind; other?: boolean } | { at: 'more'; law: number } | { at: 'petition' } | { at: 'day' } | { at: 'answered' } | { at: 'head'; law?: number } | { at: 'stay' } | { at: 'customs' } | { at: 'won'; all: readonly string[] } | { at: 'side'; x: Which } | { at: 'dare' } | { at: 'coins'; told?: string };
+type Chosen = { at: 'who'; i: number } | { at: 'word'; law: number; kind: Kind; other?: boolean } | { at: 'more'; law: number } | { at: 'petition' } | { at: 'day' } | { at: 'answered' } | { at: 'head'; law?: number } | { at: 'stay' } | { at: 'customs' } | { at: 'won'; all: readonly string[] } | { at: 'side'; x: Which; wall?: true } | { at: 'dare' } | { at: 'coins'; told?: string };
 
 const SHORT: Record<Outcome['end'], string> = { wrong: 'got round it', without: 'is stopped', stuck: 'is stuck', turnips: 'has turnips', fine: '', back: 'made up for it' };
 /** What has stayed of a quarrel, and because of whom. */
@@ -282,9 +283,10 @@ export const statuteView: View = {
           const means = countsAs(draft, l[w.kind]).length;
           const open = chosen.at === 'word' && chosen.law === l.id && chosen.kind === w.kind;
           const other = real && real[w.kind] !== l[w.kind];
+          const off_ = w.kind !== 'why' && l[w.kind] !== '' && !countsAs(draft, l[w.kind]).includes(l[w.kind]) && !isCoined(l[w.kind]);
           const el = h('button', {
-            class: ['word', about && (slip ? 'slips' : 'fits'), open && 'open', other && 'other'].filter(Boolean).join(' '), 'data-key': `w-${l.id}-${w.kind}`, 'aria-pressed': String(open),
-            'aria-label': `${w.text}${means > 1 ? `, which means ${means} things` : ''}${slip ? '. They got past this word' : ''}`, onclick: () => pick(open ? rests(s) : { at: 'word', law: l.id, kind: w.kind }),
+            class: ['word', off_ && 'turned', guarded(s, { do: 'count', atom: l[w.kind], word: l[w.kind], on: false }) && l.id === theirLine(s)?.id && 'held', about && (slip ? 'slips' : 'fits'), open && 'open', other && 'other'].filter(Boolean).join(' '), 'data-key': `w-${l.id}-${w.kind}`, 'aria-pressed': String(open),
+            'aria-label': `${w.text}${means > 1 ? `, which means ${means} things` : ''}${off_ ? ', and not that' : ''}${slip ? '. They got past this word' : ''}`, onclick: () => pick(open ? rests(s) : { at: 'word', law: l.id, kind: w.kind }),
           }, w.text, means > 1 && h('sup', { 'aria-hidden': 'true' }, String(means)));
           el.style.setProperty('--n', String(n));
           return h('span', {}, ' ', el, w.after ?? '', line[n + 1]?.kind === 'why' && ',');
@@ -536,8 +538,8 @@ export const statuteView: View = {
       const other = chosen.at === 'word' && !!chosen.other;
       const tab = (to: boolean, say: string) => h('button', { 'data-key': `tab-${to}`, 'aria-pressed': String(other === to), onclick: () => pick({ at: 'word', law: law.id, kind, other: to }) }, say);
       const more = kind === 'why' || kind === 'when' || others.length > 0;
-      const tabs = s.counts && h('div', { class: 'tabs2' }, tab(false, 'what it means'), more && tab(true, 'another word'));
-      if (s.counts && !other) return [tabs || '',
+      const tabs = s.counts && h('div', { class: 'tabs2' }, tab(false, 'what it means'), more && !guarded(s, { do: 'strike', law: law.id }) && tab(true, 'another word'));
+      if (s.counts && !other) return [tabs || '', guarded(s, { do: 'count', atom: word, word, on: false }) ? h('p', { class: 'theirs' }, `Somebody else has a finger on “${text}”, and nobody can say that it is not that.`) : '',
         h('p', { class: 'dim' }, kind === 'who' ? 'Who counts as somebody: ' : `What counts as ${kind === 'why' ? sayAtom(word) : `“${text}”`}: `, hands(law)),
         h('div', { class: 'means' }, ...atoms.map((a) => {
           const on = means.includes(a);
@@ -567,6 +569,11 @@ export const statuteView: View = {
         ...known(s, kind).filter((a) => kind !== 'why' || EXCEPT.includes(a)).map((a) => offer(s, { do: 'word', law: law.id, kind, to: a }, sayWord(a)))));
       // What was said when they wrote it can be read again here, before anything that can be done about it.
       const said = law.id === s.theirs && [1, 2, 5].includes(s.end) ? tales[`hand${s.end}`]?.say[0]!({ law: sayLaw(law) }) : undefined;
+      const q = s.sides.open;
+      if (q?.mine && law === theirLine(s)) {
+        const it = between(s, q.mine);
+        return [h('p', { class: 'theirs' }, `“${sayLaw(law)}.” ${q[other(q.mine)].who} has written that, so that ${q[q.mine].who} does not get what ${q[q.mine].who} waits for.`), ...(it ? aboutWall(s, q.mine, it) : [])];
+      }
       return [
         said ? h('p', { class: 'theirs' }, said) : h('p', { class: 'did' }, `${sayLaw(law)}.`), nextOff(s, law),
         s.how === 'names' && h('div', { class: 'means' }, ...s.last.cast.map((p, i) => { const on = !!law.names?.includes(p.name); const el = h('button', { 'data-key': `n-${i}`, 'aria-pressed': String(on), onclick: () => (on ? does('unname', { who: `p${i}` }) : does('name', { who: `p${i}`, line: `L${law.id}` })) }, h('i', { 'aria-hidden': 'true' }, on ? '✓' : '+'), p.name); boards.set(el, named(s, p.name, on ? undefined : law)); return el; })), add('when'), add('why'),
@@ -693,16 +700,39 @@ export const statuteView: View = {
       const nights = it.nights ? `It has not occurred to ${name} yet: that takes ${many(it.nights)} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
       // The nearest way of doing it may be forbidden as well, where another one is open that is further off.
       const shut = it.shut ? ` ${drawn ? `${cap(sayDoing(it.shut.way))} is forbidden` : `Nor may ${name} do it`}: “${sayLaw(it.shut.laws[0]!)}.”${counting(s, it.shut.laws[0]!, it.shut.way)}` : '';
+      const but = it.wall?.law.must ? 'But for what they all have to do: ' : '';
       switch (it.why) {
         case 'done': { const off = spoils(s, x); return `By this board ${name} would do it${off ? `, but not tomorrow: “${sayLaw(off)}” has its day off then` : ''}.`; }
         case 'law': return `${name} may not: “${sayLaw(law!)}.”${counting(s, law!, way)}`;
-        case 'nearer': return drawn ? `${went(it.p, it.o)} ${cap(countdown(n))}.${shut}` : `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}${shut}`;
+        case 'wall': return `Nothing would come to ${name} sooner any more. But “${sayLaw(it.wall!.law)}.”`;
+        case 'nearer': return drawn ? `${but}${went(it.p, it.o)} ${cap(countdown(n))}.${shut}` : `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}${shut}`;
         case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} would come to ${name} before that${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'}` : ''}.${shut}` : `Nothing would come to ${name} sooner any more. ${nights}`;
       }
     }
+    /** The line of the other one: what its words could be made to mean instead, and what it would be wiped out for. */
+    function aboutWall(s: Statute, x: Which, it: Between): (Node | string)[] {
+      const q = s.sides.open!;
+      const [law, r, { held, no }] = [theirLine(s)!, q[other(x)].who, q.chalk!];
+      const line = (say: string) => h('p', {}, h('i', { class: 'theirs' }, `“${sayLaw(law)}.” `), say);
+      const off = bent(s);
+      if (off) return [line(`That is ${r}’s, and it says so still. ${off.as ? `But ${midway(`, ${sayCount(off.as, off.word, true)}`).slice(2)}${countsAs(s, off.word).includes(off.word) ? '' : `, and ${sayAtom(off.word)} is not`}.` : ''} ${off.seen ? `Tonight ${r} sets that right.` : `That holds for tomorrow. In the night after it ${r} sets it right.`}`)];
+      const all = turnings(s).map((turn) => ({ turn, say: sayTurn(s, turn) })).sort((a, b) => shuffled(a.say) - shuffled(b.say));
+      const { common, own } = previews(s, all.map(({ turn }) => ({ x: turn, would: without(wouldStep(s, turn), it.i) })));
+      const finger = held && !law.must ? ` Just now ${r} has a finger on “${held === 'act' ? sayAct(law.act, law.thing) : sayWord(law.thing)}”.` : '';
+      return [line(law.must ? `That is ${r}’s, and only ${r} strikes it out. As long as they all have to do that, nobody does anything of their own. But you say what is what. What would nobody mind having to do?` : `That is ${r}’s, and only ${r} strikes it out. But you say what is what. What does it forbid instead?`),
+        h('div', { class: 'acts thoughts' }, ...all.map(({ turn, say }) => {
+          const come = comesOfStep(s, x, turn);
+          // That what the line forbids comes in is what all of them are for.
+          const head = sayComes({ ...come, lets: come.lets.filter((w) => w.act !== law.act || w.thing !== law.thing) });
+          const else_ = own.get(turn);
+          return h('button', { 'data-key': `turn-${turn.word}-${turn.to}`, onclick: () => does('turn', { word: turn.word, to: turn.to }) }, `${say}.`, head && h('small', {}, `${head}.`), else_ ? h('small', { class: hurt(s, turn).length > 0 ? 'worse' : undefined }, else_) : '');
+        }), deals(s) ? h('button', { 'data-key': 'deal', onclick: () => does('deal', {}) }, `Let ${r} have the next of it, for the line`, h('small', {}, `${r} wipes it out, and writes no other before ${q[x].who} has got this. ${r} has ${NUM[q[other(x)].step + 1]} of three then, and does that once.`)) : ''),
+        ...(common && common !== SAME ? [h('p', { class: 'dim' }, sayCommon(common))] : []),
+        h('p', { class: 'dim' }, `${r} comes by every night with a lamp. What you make of it holds for tomorrow, and in the night after that ${r} sets it right${law.must ? `, and will not hear of it again${no.length > 0 ? `, as with ${list(no.map(sayAtom))}` : ''}` : held ? '' : ', and leaves a finger on the word'}.${finger}`)];
+    }
     /** What can be said about it, in no order that would give anything away, and who else would be the worse for it. Which of it does more than it should is for whoever reads it to say. */
     function nearing(s: Statute, x: Which, it: Between): (Node | string)[] {
-      if (it.why === 'done' || (it.why === 'nights' && it.sooner.length === 0)) return [];
+      if (it.why === 'done' || (it.why === 'nights' && it.sooner.length === 0)) return bent(s) ? aboutWall(s, x, it) : [];
       const { fresh, wrong, been, out } = advice(s, x);
       const q = s.sides.open!;
       const button = (step: Step, ...small: (Node | string)[]) => h('button', { 'data-key': `n-${JSON.stringify(step.moves)}`, onclick: () => { for (const m of step.moves) { const { key, args } = deedOf(m, it.i); does(key, args); } } }, ...small);
@@ -717,9 +747,10 @@ export const statuteView: View = {
         const back = it.why === 'law' ? been.slice(0, 1) : [];
         // What becomes of whoever is waited for stands on the sheet.
         const { common, own } = previews(s, all.map(({ step }) => ({ x: step, would: without(wouldStep(s, step), it.i) })));
+        const wall = it.wall && walled(it) ? h('div', { class: 'acts' }, h('button', { 'data-key': 'to-wall', onclick: () => pick({ at: 'side', x, wall: true }) }, `Do something about ${q[other(x)].who}’s line …`, h('small', {}, `“${sayLaw(it.wall.law)}.” That is in the way as well.`))) : '';
         return [h('p', {}, back.length + all.length > 1 ? ask : 'There is one thing to be done about it:', common && common !== SAME && h('span', { class: 'dim' }, ` ${sayCommon(common)}`)),
           // First what it comes to, then how that is said about the board, and then what it costs.
-          h('div', { class: 'acts thoughts' }, ...back.map(again), ...all.map(({ step, say, come }) => { const head = sayComes(come); const else_ = own.get(step); return button(step, head || say, head && h('small', {}, `${say}.`), else_ ? h('small', { class: hurt(s, step).length > 0 ? 'worse' : undefined }, else_) : ''); })), free];
+          h('div', { class: 'acts thoughts' }, ...back.map(again), ...all.map(({ step, say, come }) => { const head = sayComes(come); const else_ = own.get(step); return button(step, head || say, head && h('small', {}, `${say}.`), else_ ? h('small', { class: hurt(s, step).length > 0 ? 'worse' : undefined }, else_) : ''); })), wall, free];
       }
       return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${owes(s) ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
         h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(again)), free];
@@ -747,8 +778,11 @@ export const statuteView: View = {
       if (s.end > 0 && s.end < 7) return [h('p', { class: `did side-${x}` }, `${who} ${wants}.`), h('p', {}, 'While there is a line on the board that is not yours, the two of them wait.')];
       const { help, mine: ours } = q;
       const reason = h('p', { class: 'quip' }, `${why}${step === 0 ? ' It does not count if they have to.' : ''}`);
-      const drawn = mine && it && help?.x !== x ? sheetOf(s, x, it) : '';
-      const now = h('p', { class: 'now' }, it ? missingWords(s, x, it, drawn !== '') : 'Nobody knows yet who that could be.');
+      // Their line is read alone, whether there is anything else in the way or not.
+      const wall = mine && it && help?.x !== x && theirLine(s) && (it.why === 'wall' || (chosen.at === 'side' && chosen.wall)) ? [...aboutWall(s, x, it), it.why === 'wall' || it.why === 'done' ? '' : h('div', { class: 'acts' }, h('button', { 'data-key': 'from-wall', onclick: () => pick({ at: 'side', x }) }, `What else comes to ${it.p.name} first …`))] : undefined;
+      const drawn = mine && !wall && it && help?.x !== x ? sheetOf(s, x, it) : '';
+      const soon = mine && it && allSaid(s) ? ' There is nothing left to say, so it is getting light by itself.' : '';
+      const now = h('p', { class: 'now' }, it ? `${missingWords(s, x, it, drawn !== '')}${soon}` : 'Nobody knows yet who that could be.');
       // What is done as a favour comes in any case. How soon, the other one's friends do not hide.
       const y = ours && other(ours);
       const theirs = !y || q.put || mine ? '' : h('p', { class: `who-${y}` }, help?.x === y ? `${help.who} will do it for ${q[y].who} tomorrow, as a favour.` : `${q[y].who} is going from door to door, and will have somebody who does it ${morning(due(q))}, as a favour.`);
@@ -762,7 +796,7 @@ export const statuteView: View = {
         // What sitting between them comes to is read before it is done.
         ...(brink(s) ? [stays, h('div', { class: 'acts' }, h('button', { 'data-key': 'settle', class: 'main', 'aria-disabled': String(!enough), onclick: () => (enough ? does('settle', {}) : host.hinder(`It takes ${n} ennui to sit between them until it is light, and there is less than that.`)) }, `Sit between them until it is light (${n} ennui)`),
             put || !enough ? h('button', { 'data-key': 'promise', onclick: () => does('promise', { when: put ? 'not' : 'soon' }) }, put ? 'Do not have them wait for that' : 'Say that you will, and have them wait') : '')] : []),
-        ...(mine ? [now, drawn, ...(it && help?.x !== x ? nearing(s, x, it) : []), favour, it?.why === 'done' && spoils(s, x) ? nextOff(s) : '', reason, h('p', { class: 'dim' }, `${who} ${wants}.`), brink(s) ? '' : stays]
+        ...(mine ? [...(wall ?? [now, drawn, ...(it && help?.x !== x ? nearing(s, x, it) : [])]), favour, it?.why === 'done' && spoils(s, x) ? nextOff(s) : '', reason, h('p', { class: 'dim' }, `${who} ${wants}.`), brink(s) ? '' : stays]
           : [h('div', { class: 'acts' }, h('button', { 'data-key': `mine-${x}`, class: q.mine ? '' : 'main', onclick: () => does('side', { who: x }) }, `Take ${who}’s side${q.mine ? ' instead' : ''}`)), brink(s) ? '' : stays, theirs, reason, now]),
         h('p', { class: 'dim' }, mine ? 'You are on this side, so nobody is the worse for what they wait for, and it is no matter for the law.' : `${had && had.how === x ? 'It is like that now. ' : ''}Whose side you take is no secret. It can be changed.`),
       ];

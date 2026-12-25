@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Args, Life, Pastime } from '../src/core/types.ts';
+import { statute, valid, type Statute } from '../src/pastimes/statute/rules.ts';
+import { sayLaw } from '../src/pastimes/statute/law.ts';
+import { bent, deals, noChalk, theirLine, turnings } from '../src/pastimes/statute/rival.ts';
+import { between, goal, minds, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
+import { QUARRELS } from '../src/pastimes/statute/stories.ts';
+import { fits } from '../src/pastimes/statute/street.ts';
+
+/** From the second quarrel on the other one has chalk as well, and what they write is got past by what its words mean. */
+
+const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
+const of = (life: Life) => life.pastimes.statute!.s as Statute;
+const from = read(readFileSync(new URL('./saves/v13-pastime-6.json', import.meta.url), 'utf8'), game.pastimes).life;
+const tries = (life: Life, key: string, args: Args = {}): Life => game.step(life, { do: 'deed', p: 'statute', key, args });
+const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, ...(here && { here }) });
+
+/** One of the twelve who can wait for something, who has got something already, with somebody against them, and everything that would come first closed to whoever would do it. */
+function board(key: string, x: Which, step: number, more: (s: Statute) => void = () => {}): Life {
+  const life = structuredClone(from);
+  const s = of(life);
+  const q = { key, a: { who: 'Ann', step: 0 }, b: { who: 'Ben', step: 0 }, mine: '' as const, put: false, round: 0, since: s.day, rush: 0, said: 0, at: 0, tried: [], chalk: noChalk(false) };
+  q[x].step = step;
+  Object.assign(s, { how: '', petition: null, reader: '', unread: false, told: 0, hand: -99, due: 9999, customs: [], amends: [], street: [], laws: [] });
+  Object.assign(s.sides, { open: q, ends: { [key === 'night' ? 'table' : 'night']: { how: 'a', a: 'Cid', b: 'Dan', n: 1 } } });
+  for (const p of s.cast) { delete p.for; delete p.dares; }
+  Object.assign(s.cast.find((p) => p.want !== 'kid' && p.want !== 'goat')!, { for: x, want: QUARRELS[key]![x].theme, wit: 96 });
+  s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark: false, shy: false, keen: false, still: false };
+  more(s);
+  minds(s);
+  return tries(life, 'side', { who: x });
+}
+/** Forbids whatever would come before it, each by a line of its own. */
+function closed(life: Life): Life {
+  const next = structuredClone(life);
+  const s = of(next);
+  for (let n = 0; n < 60; n++) {
+    const [way] = between(s, s.sides.open!.mine as Which)!.sooner;
+    if (!way) break;
+    s.laws = [...s.laws, { id: 900 + n, must: false, who: way.who, act: way.act, thing: way.thing, when: way.when, why: '', by: 'you', made: 0, used: 9999 }];
+  }
+  s.room = 99;
+  return next;
+}
+const all = Object.keys(QUARRELS).flatMap((key) => (['a', 'b'] as const).flatMap((x) => [1, 2].map((step) => ({ key, x, step }))));
+
+test('in the first quarrel nobody but you writes anything, and from the second on the other one does once yours has got something', () => {
+  expect(theirLine(of(board('night', 'a', 0)))).toBeUndefined();
+  const s = of(board('night', 'a', 1));
+  const law = theirLine(s)!;
+  expect(law).toMatchObject({ by: 'them' });
+  expect(between(s, 'a')!.wall?.law).toEqual(law);
+  const first = board('night', 'a', 1, (s) => { delete s.sides.open!.chalk; });
+  expect(theirLine(of(first))).toBeUndefined();
+  expect(of(pass(tries(first, 'morning'), 9)).sides.open?.chalk).toBeUndefined();
+});
+
+test('nobody else changes that line or strikes it out, and it takes none of your room', () => {
+  const life = board('asking', 'a', 1);
+  const s = of(life);
+  const { id } = theirLine(s)!;
+  for (const [key, args] of [['strike', { law: `L${id}` }], ['change', { at: `L${id}:act`, to: 'act:take' }], ['change', { at: `L${id}:when`, to: 'when:dusk' }]] as const) expect(tries(life, key, args), key).toBe(life);
+  expect(valid(s, { do: 'strike', law: id })).toBe(false);
+});
+
+test('whoever has the last word on what a word means gets past it, whatever it is that somebody waits for', () => {
+  for (const { key, x, step } of all) {
+    const life = closed(board(key, x, step));
+    const s = of(life);
+    const say = `${key}.${x} ${step}`;
+    if (!between(s, x)!.wall || between(s, x)!.why !== 'wall') { expect(between(s, x)!.why, say).toMatch(/done|nights/); continue; }
+    const turns = turnings(s);
+    expect(turns.length, say).toBeGreaterThan(1);
+    for (const { word, to } of turns) {
+      const next = of(tries(life, 'turn', { word, to }));
+      expect(between(next, x)!.wall, say).toBeUndefined();
+      expect(sayLaw(theirLine(next)!)).toBe(sayLaw(theirLine(s)!));
+    }
+  }
+});
+
+test('what has been made of it holds for a day, and is set right in the night after that, with a finger on it', () => {
+  let life = board('memory', 'a', 1);
+  const [turn] = turnings(of(life));
+  life = tries(life, 'turn', { word: turn!.word, to: turn!.to });
+  expect(bent(of(life))).toMatchObject({ seen: false });
+  life = pass(tries(life, 'morning'), 4);
+  if (of(life).sides.open!.a.step > 1) return;
+  expect(bent(of(life))).toMatchObject({ seen: true });
+  life = pass(tries(pass(life, 8), 'morning'), 4);
+  const s = of(life);
+  expect(bent(s)).toBeUndefined();
+  expect(s.sides.open!.chalk!.held).toBe(turn!.word);
+  const it = theirLine(s)![turn!.word];
+  expect(tries(life, 'uncount', { what: it, as: it })).toBe(life);
+  // The other word is free, and once they have had to see to that one, this one is again.
+  expect(turnings(s).every((t) => t.word !== turn!.word)).toBe(true);
+  expect(turnings(s).length).toBeGreaterThan(0);
+});
+
+test('they wipe it out for the next thing that they wait for, once, and never for the last', () => {
+  const life = board('board', 'b', 1);
+  const next = of(tries(life, 'deal'));
+  expect(next.sides.open).toMatchObject({ a: { step: 1 }, b: { step: 1 } });
+  expect(theirLine(next)).toBeUndefined();
+  // Nor do they write another one before that has been got.
+  expect(theirLine(of(pass(tries(tries(life, 'deal'), 'morning'), 9)))).toBeUndefined();
+  expect(deals(of(board('board', 'b', 2, (s) => { s.sides.open!.a.step = 2; })))).toBe(false);
+  expect(deals(of(board('board', 'b', 2, (s) => { s.sides.open!.chalk!.let = 1; })))).toBe(false);
+});
+
+test('when it is over the board is yours again, and every word on it means itself', () => {
+  let life = closed(board('night', 'b', 2, (s) => { s.sides.open!.a.step = 2; }));
+  const { id } = theirLine(of(life))!;
+  const [turn] = turnings(of(life));
+  if (turn) life = tries(life, 'turn', { word: turn.word, to: turn.to });
+  const s = of(tries({ ...life, ennui: 900 }, 'settle'));
+  expect(s.sides.open).toBeNull();
+  expect(s.laws.some((l) => l.id === id)).toBe(false);
+  expect(s.amends.some((a) => a.atom === a.word)).toBe(false);
+});
+
+test('whoever changes sides has the one that they leave against them', () => {
+  const life = board('sending', 'a', 1, (s) => { s.sides.open!.b.step = 1; });
+  const was = theirLine(of(life))!;
+  const s = of(tries(life, 'side', { who: 'b' }));
+  const law = theirLine(s)!;
+  expect(s.laws.some((l) => l.id === was.id)).toBe(false);
+  const way = goal(s, 'b')!;
+  expect(fits(wishOf(s.sides.open!, 'b'), way)).toBe(true);
+  expect([law.act, law.thing]).toEqual([way.act, way.thing]);
+});
+
+test('a quarrel from before anybody else had chalk goes on without it, and the next one has it', () => {
+  const life = structuredClone(from);
+  expect(of(life).sides.open!.chalk).toBeUndefined();
+  let next = tries(life, 'side', { who: 'a' });
+  for (let k = 0; k < 6 && of(next).sides.open; k++) {
+    for (const key of ['hear', 'refuse', 'hire', 'heed']) next = tries(next, key);
+    next = pass(tries(next, 'morning'), 9);
+    expect(of(next).sides.open?.chalk).toBeUndefined();
+  }
+});
