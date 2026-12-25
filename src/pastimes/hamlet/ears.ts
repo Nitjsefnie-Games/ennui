@@ -12,7 +12,7 @@ import { isFresh, isThere } from './turn.ts';
 export interface Ears {
   /** By `company`, when they came last. */
   at: number;
-  /** Who is waiting to begin, or 0 once they have been listened to. */
+  /** Who is waiting to begin, nobody (0), or -1 on the day on which somebody has been listened to. */
   who: number;
 }
 /** Seconds of company between two times, and for which they wait. */
@@ -30,8 +30,8 @@ const isTelling = (s: Hamlet): boolean => teller(s) !== undefined;
 /** One more day. */
 export function gathers(s: Hamlet, ctx: Ctx): void {
   const { ears } = s;
-  if (ears && ears.who !== 0 && (!isThere(ctx) || s.company - ears.at >= WAIT)) ears.who = 0;
-  if (!isThere(ctx) || s.choice !== '' || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui) === 0) return;
+  if (ears && ears.who !== 0 && (ears.who < 0 || !isThere(ctx) || s.company - ears.at >= WAIT)) ears.who = 0;
+  if (!isThere(ctx) || s.choice !== '' || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui, true) === 0) return;
   // First those whose like has been listened to least often.
   const often = (p: Person) => s.told[kindOf(p.trait)]?.[0] ?? 0;
   const [p] = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p) && !standing(s).some((x) => x.who === p.id)).sort((a, b) => often(a) - often(b) || a.id - b.id);
@@ -56,7 +56,7 @@ export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     act(s, { who = '' }, ctx) {
       const p = pick(s, who, ctx)!;
       if (ctx.habit === 0) s.hand = ctx.now;
-      s.ears!.who = 0;
+      s.ears!.who = -1;
       s.grain = Math.max(0, s.grain - EATEN);
       // Whoever has been listened to has forgotten what else they wanted.
       Object.assign(p, { asked: 0, sulks: false });

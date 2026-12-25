@@ -7,7 +7,7 @@ import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../co
 export const RIGHT = 'right';
 /** So much of it is in that. A habit from a blank page takes twice as much, so nobody lives on writing them. */
 export const PAYS = 5;
-/** And in whatever is new to somebody who has put something by, or has half of what something takes that they could have, and not enough for it yet: they would rather be there already. */
+/** And in whatever is new to somebody who has put something by, and has not enough for it yet (see `lacking`): they would rather be there already. */
 export const EAGER = 3;
 /** That is so for so many new things in a row, wherever they are, and after that once in so many seconds: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
 export const [ROW, SOON] = [5, 60] as const;

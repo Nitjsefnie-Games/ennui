@@ -4002,6 +4002,7 @@ export const hamlet: Pastime<Hamlet> = {
   gives: {
     asking: (s) => asking(s) || wonders(s),
     offered: (s) => isFresh(s, true),
+    telling: (s) => (s.ears?.who ?? 0) !== 0,
     priced: (s) => [...(hangs(s) ? [wearing(s)] : []), ...atDoors(s).map(priceOf)],
     owed: (s) => putBy(s) + setBy(s) + setAside(s),
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),

@@ -141,7 +141,7 @@ test('whoever saves for something and has too little is told long stories, each 
     const { ennui } = life;
     life = does(life, 'heed', { who: `p${p!.id}` });
     // The first is new, and the more of them somebody has listened to the more there is in it.
-    expect(life.ennui - ennui).toBeGreaterThanOrEqual(i === 0 ? 0 : 1);
+    expect(life.ennui - ennui).toBeGreaterThanOrEqual(i === 0 ? 3 : 1);
     expect(teller(village(life))).toBeUndefined();
   }
   expect(new Set(heard).size).toBe(4);
