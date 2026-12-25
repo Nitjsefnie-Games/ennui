@@ -657,7 +657,7 @@ export class Nights {
       if (this.#isDue) this.#told = this.#evening;
       this.#promises(now);
       const [n, before] = [goodOf(now.tried), off ? goodOf(was!.tried) : 0];
-      el.textContent = `${lent}Tonight: ${sayDo(now.tried)}${off ? (n === before ? ', as before' : `, and not ${before}: ${off}`) : ''}`;
+      el.textContent = `${lent}Tonight: ${sayDo(now.tried)}${off ? (n === before ? ', as before' : `, and not ${before}: ${off}`) : now.since ? `. ${now.since.replace(/\.$/, '')}` : ''}`;
       if (n === now.tried.length || this.#old.length === 0) return;
       const said = `${el.textContent}.`;
       el.textContent = `${said} The page tries what you had tried before`;
@@ -703,7 +703,7 @@ export class Nights {
     const { drafts, struck: out, lent } = this.#slate;
     const places = placesIn(spec.needs(task.d));
     // Where it is known already what is to be lent, the four are of tonight: whoever comes back to it reads of one evening.
-    if (task.taken && this.#isDone && this.#solved?.slate !== this.#print && this.#benchNow().life !== this.#opens().life) this.#takeOn(this.#opens());
+    if (task.taken && this.#isDone && !(this.#solved?.slate === this.#print && this.#asked8.get(this.#printWith(this.#slate))) && this.#benchNow().life !== this.#opens().life) this.#takeOn(this.#opens());
     const table = this.#table();
     this.told();
     const without = (x: Habit) => !x.nature && h('button', { class: 'strike', 'aria-label': `Try it without “${nameIn(game, life, x)}”`, onclick: () => { this.#take(); deed('strike', { id: String(x.id) }); back(); } }, 'without');
@@ -713,7 +713,9 @@ export class Nights {
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
       const by = all.length > 0 ? inTheWay(game, life, spec.needs(task.d), all)?.by : undefined;
-      const mine = mayHave().filter((x) => (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
+      // Whoever changes what the slate goes by stands above, and once is enough.
+      const above = new Set(all.length < OTHERS ? [] : othersOn(all, life.habits, drafts.map(placeOf)).some.map((x) => x.x.id));
+      const mine = mayHave().filter((x) => !above.has(x.id) && (did.has(x.id) || places.includes(placeOf(x)))).sort((a, b) => Number(b.id === by) - Number(a.id === by) || (did.get(b.id) ?? 0) - (did.get(a.id) ?? 0));
       const row = (x: Habit) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`),
         h('small', {}, all.length === 0 ? '…' : did.has(x.id) ? `${capital(times(Math.max(1, Math.round(did.get(x.id)! / all.length))))} a night` : 'Never on such a night')),
         without(x));
@@ -843,8 +845,9 @@ export class Nights {
       const since = yield* this.#sinceThen(now);
       if (this.#isDue) this.#told = this.#evening;
       this.#promises(now);
-      const [good, four] = [goodOf(now.tried), Array.from({ length: OTHERS }, (_, i) => this.#known.get(this.#keyOf(i, now.habits))).filter((x) => !!x)];
-      if (four.length === OTHERS && this.#isAstray(now, four)) { this.#takeOn(now); tell(); }
+      // Tonight can be known before the four are.
+      const [good, four] = [goodOf(now.tried), yield* this.#nights(now.habits, () => {})];
+      if (this.#isAstray(now, four)) { this.#takeOn(now); tell(); }
       const isAll = four.every((x) => isMet(x.came));
       answer.classList.toggle('all-met', good === SURE);
       // Those that the four above are among stand first.
