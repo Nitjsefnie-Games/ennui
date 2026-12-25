@@ -504,7 +504,7 @@ export function looksInto(game: Game, session: Session, x: Habit): void {
 /** Has the page say of one what the morning has just said that is to be done about it, for as long as there are the same habits: whoever goes from there to its cards is told nothing else. */
 export function advises(game: Game, session: Session, x: Habit, found: Found): void {
   looksInto(game, session, x);
-  courtOf(game, session).given.set(`${keyOf(x)} ${allOf(session)}`, found);
+  courtOf(game, session).given.set(`${keyOf(x)} ${allOf(session)}`, { ...found, ahead: true });
 }
 const givenTo = (game: Game, session: Session, x: Habit): Found | undefined => courtOf(game, session).given.get(`${keyOf(x)} ${allOf(session)}`);
 /** Those of which it takes more nights to say what is to be done: whoever is asked about, the worst, and the one that is worn the most. */

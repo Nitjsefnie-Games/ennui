@@ -413,7 +413,8 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     const then = cure.wakes ? habits.map((x) => (x.id === cure.draft.id ? { ...x, on: true } : x)) : withDraft(session.life, cure.draft);
     const [was, now]: [Eve, Eve] = [{ life, habits }, { life, habits: then }];
     let odds: Told = { ...asTold(session.life, yield* oddsBetween(game, seconds, was, now)), wish: yield* wishBetween(game, session, was, now) };
-    if (cure.wakes && !odds.wish && odds.better > 0) odds = yield* ifSure(game, session, habits, then, odds);
+    // One to write is held to the other evenings like one to wake: it is offered as something that makes most nights better.
+    if (!odds.wish && odds.better > 0) odds = yield* ifSure(game, session, habits, then, odds);
     const idle = !cure.wakes && isMostlyIdle(seconds, now, session.life.nextHabit);
     const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
     // What makes no difference is no cure either, nor is what goes either way and does nothing for what it is for.
