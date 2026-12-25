@@ -409,9 +409,16 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
       () => 'They have begun to guess, behind the wall, what you will make of it. Somebody small has won.',
     ),
   ] },
+  mended: { many: 'signs that were put back', say: [
+    (d) => `The sign hangs in its place again, and the order says what it said.${d.n ? ' Whoever had left on the word of the rest is back, and acts as though it had only been to the corner.' : ''}`,
+    (d) => `You have pressed it on with your thumb. It holds. ${d.n ? 'They come back in, one after the other, and nobody asks who had sent them away.' : 'They have all heard the difference, and nobody mentions it.'}`,
+    has('row', (d) => `“${d.row}.” That is how it goes, and how it always went. ${d.n ? 'Those who had taken it differently are standing in their places again.' : 'The other version is not going to be spoken of.'}`),
+  ] },
   fell: { bad: true, many: 'signs that fell off an order', say: [
     (d) => `A sign has worn off one of the orders on the nail. It now says: ${d.now} It has been said so often that nobody notices the difference, except by what happens.`,
     from(2, (d) => `One of the orders has lost a sign, and nobody has said so to the others on their nails. What it says now is this: ${d.now}`),
+    has('was', (d) => `“${d.was}.” That has hung on its nail until just now. A sign has fallen off, and what is left of it says: ${d.now} They go by what is written.`),
+    when((d, { nth }) => !!d.was && nth > 1, (d) => `Something small has dropped on the floor. It was a sign, out of “${d.was}”. The rest is still an order: ${d.now}`),
   ] },
   law: { many: 'things that are so since you have said it', say: [
     () => 'It does not happen. It goes on not happening. You hang the words on a nail, and from now on they are so.',

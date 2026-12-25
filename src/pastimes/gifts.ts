@@ -75,6 +75,8 @@ export interface Gifts {
   served: number;
   /** Whether the cat has been let out, in this life or in one before. */
   loose: boolean;
+  /** Until when nothing new is in the way of what somebody wants, since there has been too much of it. No place gives it: it is asked of the life itself. */
+  stale: number;
   /** The dead language of pastime 7 in this life: which sign is which word, and the slips the player has hung under them. */
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }

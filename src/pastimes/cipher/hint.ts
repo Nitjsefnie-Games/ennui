@@ -4,6 +4,8 @@ import { inTheWay, isWornOut, PLACES } from './below.ts';
 import { chiselled, DEAREST, office } from './chisel.ts';
 import { reading, type Cipher, type Entry } from './rules.ts';
 import { canLay } from './coined.ts';
+import { wants } from './longing.ts';
+import { allOf } from './plots.ts';
 import { clause, isIdea, isJoined, isThing, partsOf, readAs, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
 import { isBody, lit, twin, apply, up, well, YARD } from './yard.ts';
 
@@ -110,6 +112,13 @@ function asks(s: Cipher, ctx: Ctx): Move {
 function words(s: Cipher, ctx: Ctx): Move {
   const { want, name, met, tried } = s.coined;
   const down = (...all: readonly Word[]): Move => ({ key: 'ask', args: { who: `=${all.map((w) => s.signs.find((x) => s.gloss[x] === w)).join(' ')}`, does: 'name', whom: 'none' } });
+  // Somebody in the yard would like something, and any word will do that is good for that.
+  const asked = wants(s);
+  if (asked) {
+    const some = allOf(asked.ask.kind).filter((w) => !asked.got.includes(w) && partsOf(w).every((x) => s.signs.some((y) => s.gloss[y] === x)));
+    const w = some[ctx.roll(13, Math.max(1, some.length))];
+    if (w) return { key: 'lay', args: { who: down(...partsOf(w))!.args!.who! } };
+  }
   if (want?.w === 'name') return down('moon', 'fire');
   if (want) {
     const [a, b] = partsOf(want.w);

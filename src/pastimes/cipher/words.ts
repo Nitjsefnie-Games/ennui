@@ -8,6 +8,12 @@ import { sayIt, sayOut, the, type Idea, type Made, type Thing, type Word } from 
 /** What is told of the words that there were none for. */
 
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+/** That there is no more ennui in new words, and why. It goes with the last of them, so that nothing talks over it. */
+const SPENT: Readonly<Record<string, string>> = {
+  row: ' They have written that one down without looking up. For a minute there is no ennui in new words.',
+  enough: ' You have enough by now for what you want, and so there is no ennui in new words.',
+};
+const spent = (d: TaleData): string => SPENT[String(d.spent)] ?? '';
 const idea = (d: TaleData): string => IDEAS[String(d.w)]?.tells ?? 'So there is a word for that.';
 const W = (d: TaleData): string => cap(d.w ? sayIt(d.w as Word) : 'somebody');
 const by = (d: TaleData): string => (d.by ? the(d.by as Thing) : d.early ? 'somebody behind the wall' : 'somebody down there');
@@ -147,7 +153,7 @@ export const coinedTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
   'word-said': { many: WORDS, say: [
     (d) => `“${W(d)}.” So that is what it comes to, the one on top of the other: ${by(d)} has done it before you had got to the end. ${d.early ? 'Behind the wall' : 'Below the floor'} somebody has stopped carving, to listen.`,
   ] },
-  coin: { many: WORDS, say: [made] },
+  coin: { many: WORDS, say: [(d) => `${made(d)}${spent(d)}`] },
   'all-found': { say: [(d) => `Behind the wall they have all of it now: ${d.words}. They have said it to each other once, rather fast. The rest of it is for the night, and nothing for a hand.`] },
   'coin-known': { many: WORDS, say: [
     (d) => `“${W(d)}.” They have that one, they say. ${By(d)} does it again, and is a little bored by it.`,
@@ -158,7 +164,7 @@ export const coinedTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
     has('tried', (d) => `“${W(d)}.” ${By(d)} has shown them that already, they say, and it was not that.`),
     has('tried', (d) => `“${W(d)}.” They look from ${by(d)} to you. It has been no before, and it has stayed no.`),
   ] },
-  idea: { many: WORDS, say: [(d) => `“${W(d)}.” ${idea(d)}`] },
+  idea: { many: WORDS, say: [(d) => `“${W(d)}.” ${idea(d)}${spent(d)}`] },
   'idea-known': { many: WORDS, say: [
     (d) => `“${W(d)}.” They have that one, they say, and look for it, and hold it up.`,
     (d) => `“${W(d)}.” It has not changed since the last time.`,
@@ -194,7 +200,7 @@ export const coinedTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
     (d) => `Somebody has scratched “${sayIt(d.w as Word)}” into the wall with a fingernail. It is spelled as you had it.`,
     (d) => `Two of them are talking, back there, and “${sayIt(d.w as Word)}” comes up as if it had always been a word.`,
   ] },
-  'coin-right': { many: WORDS, say: [(d) => `“${W(d)}.” ${(rights[String(d.w)] ?? (() => 'That was it.'))(d)}`] },
+  'coin-right': { many: WORDS, say: [(d) => `“${W(d)}.” ${(rights[String(d.w)] ?? (() => 'That was it.'))(d)}${spent(d)}`] },
   // How near a wrong one comes is said where the riddle stands. These are in the stories of older saves.
   ...Object.fromEntries(['head', 'tail', 'turned', 'near', 'other'].map((x): [string, TaleSpec] => [`coin-${x}`, { many: WORDS, say: [made] }])),
   want: { many: 'things that there was no word for', say: [(d) => asks[String(d.w)] ?? 'There is something down there that there is no word for.'] },
