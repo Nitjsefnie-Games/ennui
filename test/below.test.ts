@@ -331,3 +331,22 @@ test('the page says of the floor what is so', () => {
   expect(sayFloor(of(life))).toMatch(/light in it/);
   expect(sayCarved({ when: clause('bird', 'go'), then: clause('me', 'sing') })).toBe('Each time the bird goes, you sing.');
 });
+
+test('a yard that has emptied is told of once by whoever is behind the wall, and so is the way down where nobody has been for long, also in a save that does not say since when', () => {
+  const empty = altered(old(), (s) => { for (const w of ['cat', 'tree', 'wind', 'water'] as const) Object.assign(s.yard[w], { n: 0, awake: false }); });
+  const count = (life: Life, kind: string) => (`rule:cipher.${kind}` in life.firsts ? 1 : 0);
+  const full = pass(altered(old(), (s) => { for (const w of ['wind', 'moon', 'water'] as const) Object.assign(s.yard[w], { n: 1 }); }), 30);
+  expect(count(full, 'hollow-yard')).toBe(0);
+  // Whoever has only just come looks round first.
+  expect(count(pass(empty, 30), 'hollow-yard')).toBe(0);
+  const later = pass(empty, 90);
+  expect(count(later, 'hollow-yard')).toBe(1);
+  expect(count(later, 'way-down')).toBe(0);
+  const been = altered(below(), (s) => { s.below.down = false; });
+  expect(of(been).below.went).toBe(of(been).time);
+  expect(count(pass(been, 300), 'way-down')).toBe(0);
+  const friends = altered(been, (s) => { delete s.below.went; });
+  expect(count(pass(friends, 400), 'way-down')).toBe(1);
+  // Nobody is told of it who is not there.
+  expect(count(pass(friends, 3600, false), 'way-down')).toBe(0);
+});
