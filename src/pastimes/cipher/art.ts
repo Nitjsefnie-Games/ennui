@@ -61,7 +61,7 @@ export function traceArt(d: Single, at: number, it: It, moon: boolean, nth: numb
   return `<path class="trace t${nth}" transform="translate(${4 + at * 48} ${y})" d="${TRACES[d]}"/>`;
 }
 /** A slip of paper in the hands of whoever has been given something. */
-export const heldArt = (at: number): string => `<path class="held" transform="translate(${30 + at * 48} 82) rotate(-9)" d="M0 0H15V11H0ZM3 4H12M3 7H9"/>`;
+export const heldArt = (at: number, { up }: It): string => `<path class="held" transform="translate(${30 + at * 48} ${up ? 42 : 82}) rotate(-9)" d="M0 0H15V11H0ZM3 4H12M3 7H9"/>`;
 /** Whoever carves, with their elbows on the edge of the crack. */
 export const carverArt = (at: number): string => `<g class="carver" transform="translate(${4 + at * 48} 62)"><path class="body" d="M6 40Q7 25 17 23H31Q41 25 42 40Z"/><path class="body" d="M24 4A9.500 10 0 1 0 24 24A9.500 10 0 1 0 24 4"/><path class="line" d="M14 11Q24 1 34 11M20 19Q24 21 28 19M3 40H15M33 40H45M45 40L52 22M49 20L55 24"/><circle class="eye" cx="20.500" cy="14" r="1.800"/><circle class="eye" cx="27.500" cy="14" r="1.800"/></g>`;
 

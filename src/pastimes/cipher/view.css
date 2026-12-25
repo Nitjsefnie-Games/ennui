@@ -263,7 +263,6 @@
 [data-pastime='cipher'] .slab .below-laid p { margin: 0; font-size: 0.86rem; line-height: 1.2; }
 [data-pastime='cipher'] .slab .found { width: 100%; min-height: 44px; border: 0; background: none; color: var(--dim); font-size: 0.84rem; text-decoration: underline; text-underline-offset: 0.25em; }
 [data-pastime='cipher'] .slab .below-laid .found { flex: 1; }
-[data-pastime='cipher'] .slab .write { min-height: 40px; margin: 3px 0 0 8px; padding: 0 9px; border: 1px solid var(--light); border-radius: 3px; font-size: 0.82rem; }
 [data-pastime='cipher'] .slab .came p { margin: 6px 0; font-size: 0.9rem; }
 [data-pastime='cipher'] .slab .came summary { min-height: 44px; display: flex; align-items: center; }
 [data-pastime='cipher'] .slab .heap { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--edge); }

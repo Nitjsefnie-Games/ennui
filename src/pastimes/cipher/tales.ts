@@ -414,7 +414,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     (d) => `You have pressed it on with your thumb. It holds. ${d.n ? 'They come back in, one after the other, and nobody asks who had sent them away.' : 'They have all heard the difference, and nobody mentions it.'}`,
     has('row', (d) => `“${d.row}.” That is how it goes, and how it always went. ${d.n ? 'Those who had taken it differently are standing in their places again.' : 'The other version is not going to be spoken of.'}`),
   ] },
-  fell: { bad: true, many: 'signs that fell off an order', say: [
+  fell: { bad: true, many: 'signs that fell off an order', help: (s) => ((s as Cipher).broken ? '' : undefined), say: [
     (d) => `A sign has worn off one of the orders on the nail. It now says: ${d.now} It has been said so often that nobody notices the difference, except by what happens.`,
     from(2, (d) => `One of the orders has lost a sign, and nobody has said so to the others on their nails. What it says now is this: ${d.now}`),
     has('was', (d) => `“${d.was}.” That has hung on its nail until just now. A sign has fallen off, and what is left of it says: ${d.now} They go by what is written.`),
