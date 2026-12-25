@@ -56,6 +56,18 @@ test('deeds that share what they need are asked it once for all, and count as me
   expect(life.firsts).toMatchObject({ 'deed:shy.first': 5, 'deed:shy.second': 5, 'deed:shy.late': 7 });
 });
 
+test('what a pastime gives can be read from the moment in which it opens, also by whoever has asked for it before', () => {
+  const plain = { v: 1, signals: {}, senses: {}, deeds: {}, tales: {} };
+  const asks: Pastime<{ saw: string[] }> = {
+    ...plain, id: 'asks', no: 1, name: 'Asks', begin: () => ({ saw: [] }),
+    beat: (s, ctx) => (s.saw.push(ctx.world('lamp', 'dark')), s.saw.length === 3 && ctx.crack(), 1),
+  };
+  const lamp: Pastime<null> = { ...plain, id: 'lamp', no: 2, name: 'Lamp', begin: () => null, beat: () => 100, gives: { lamp: () => 'lit' } };
+  const both = createGame([asks, lamp] as unknown as Pastime[]);
+  const life = both.step(both.begin(1), { do: 'pass', to: 5 });
+  expect((life.pastimes.asks!.s as { saw: string[] }).saw).toEqual(['dark', 'dark', 'dark', 'lit', 'lit']);
+});
+
 test('what one pastime reads of another within a moment does not depend on where a step begins', () => {
   const jar: Pastime<{ inside: { n: number } }> = {
     id: 'jar', no: 1, name: 'Jar', v: 1, begin: () => ({ inside: { n: 0 } }), beat: (_, ctx) => (ctx.folded || ctx.crack(), 10_000),
