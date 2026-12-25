@@ -26,12 +26,14 @@ export interface Chalk {
   had: string[];
   /** The word of it that they have a finger on. They have the chalk in the other hand. */
   held?: Kind;
-  /** What they have said since that the word does not mean, whoever says it. */
+  /** The last few things that they have said the word does not mean, whoever says it. */
   no: string[];
   /** They have been let have something, once, and how much yours had got by then: they write nothing more against the next of it. */
   let?: number;
 }
 export const noChalk = (must: boolean): Chalk => ({ line: 0, at: 0, no: [], had: [], ...(must && { must }) });
+/** So many of those they remember: there are not many things that nobody minds. */
+const RECALLS = 3;
 /** What a line of theirs can be made to say something else by. */
 const WORDS = ['act', 'thing'] as const;
 
@@ -60,12 +62,12 @@ function rights(s: Statute, word: string) {
   s.amends = s.amends.filter((a) => a.word !== word || a.atom !== word);
   s.asis = false;
 }
-/** The word of it that does not mean what they have written, and what it means instead. */
-export function bent(s: Statute): { word: string; as: string } | undefined {
+/** The word of it that does not mean what they have written, and what it means instead. `vain` says that everybody has to do something all the same that somebody minds. */
+export function bent(s: Statute): { word: string; as: string; vain?: true } | undefined {
   const law = theirLine(s);
-  if (!law || !idle(s, law)) return undefined;
+  if (!law || !(idle(s, law) || turnedOf(s, law).length > 0)) return undefined;
   const word = law[turnedOf(s, law)[0] ?? 'thing'];
-  return { word, as: s.amends.findLast((a) => a.word === word && a.on)?.atom ?? '' };
+  return { word, as: s.amends.findLast((a) => a.word === word && a.on)?.atom ?? '', ...(!idle(s, law) && { vain: true }) };
 }
 /** Their line goes, and its words mean themselves again. What else they have come to mean stays, as everything does that is said. */
 export function rubs(s: Statute) {
@@ -93,13 +95,15 @@ function chore(s: Statute, ctx: Ctx, mine: Which): Pick<Law, 'act' | 'thing'> | 
   }
   return undefined;
 }
+/** Whether somebody looks at that page, whom they could write it for. */
+export const watched = (ctx: Ctx): boolean => ctx.looked && ctx.now - ctx.here <= ALONE;
 /** They write a line against the next thing that yours waits for, where there is none that is about it, or none any more. */
 export function chalks(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
   const c = q?.chalk;
   if (!q || !c) return;
   const { mine } = q;
-  const waits = mine && ctx.looked && ctx.now - ctx.here <= ALONE && q[mine].step > 0 && q[mine].step < STEPS && c.let !== q[mine].step && !(s.end > 0 && s.end < 7) && !s.last.still;
+  const waits = mine && watched(ctx) && q[mine].step > 0 && q[mine].step < STEPS && c.let !== q[mine].step && !(s.end > 0 && s.end < 7) && !s.last.still;
   const law = theirLine(s);
   // Whoever it is about has to be on it.
   const names = s.how !== 'names' ? {} : { names: (c.must ? s.cast : s.cast.filter((p) => p.for === mine)).map((p) => p.name) };
@@ -113,7 +117,7 @@ export function chalks(s: Statute, ctx: Ctx) {
   const way = waits ? must ?? goal(s, mine) : undefined;
   if (!waits || !way) return;
   [c.line, c.at, c.who] = [s.nextLaw++, q[mine].step, mine];
-  if (must) c.had = [...c.had, must.act];
+  if (must) { c.had = [...c.had, must.act]; delete c.held; }
   s.laws = [...s.laws, { id: c.line, must: !!must, who: 'who:grown', act: way.act, thing: way.thing, when: '', why: '', by: 'them', made: s.day, used: s.day, ...names }];
   s.asis = false;
   ctx.first('rule', must ? 'chalk-must' : 'chalk');
@@ -130,7 +134,7 @@ export function keptBusy(s: Statute, ctx: Ctx) {
 export function comesBy(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
   const [c, law] = [q?.chalk, theirLine(s)];
-  if (!q?.mine || !c || !law || !idle(s, law)) return;
+  if (!q?.mine || !c || !law || !bent(s)) return;
   const r = q[other(q.mine)].who;
   const [k] = turnedOf(s, law);
   for (const w of turnedOf(s, law)) rights(s, law[w]);
@@ -142,25 +146,30 @@ export function comesBy(s: Statute, ctx: Ctx) {
   // Whatever it was that nobody minded doing it to is not that any more.
   const was = s.amends.findLast((a) => a.word === law.thing && a.on);
   if (!was) return;
-  c.no = [...c.no, was.atom];
-  s.amends = s.amends.filter((a) => a !== was);
+  c.no = [...c.no, was.atom].slice(-RECALLS);
+  s.amends = s.amends.filter((a) => a.word !== law.thing || !a.on);
   s.asis = false;
   speak(s, ctx, 'righted', 8, { r, what: sayCount(was.atom, law.thing, false) });
 }
 /** Yours has got the next of it, although a line of theirs said that nobody may. */
 export function outread(s: Statute, ctx: Ctx, x: Which) {
   const [q, law] = [s.sides.open!, theirLine(s)];
-  if (!law || x !== q.mine || !bent(s)) return;
+  if (!law || x !== q.mine || !idle(s, law)) return;
   // They know that trick by now, and are not going to have it played on the next line.
   const [k] = turnedOf(s, law);
-  if (law.must) q.chalk!.no.push(bent(s)!.as);
+  if (law.must) q.chalk!.no = [...q.chalk!.no, bent(s)!.as].slice(-RECALLS);
   else if (k) q.chalk!.held = k;
   ctx.first('rule', 'outread');
   speak(s, ctx, law.must ? 'outdone' : 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast.find((p) => p.for === x)?.name ?? 'Somebody' });
 }
 
 export interface Turn extends Step { word: Kind; to: string }
-const movesOf = (s: Statute, word: string, to: string): Move[] => [...(meanings(s)(word, to) ? [] : [{ do: 'count' as const, atom: to, word, on: true }]), { do: 'count', atom: word, word, on: false }];
+/** The word means that, and not itself any more, nor what else it had been made to mean where everybody has to do it to the least of all that counts. */
+const movesOf = (s: Statute, word: string, to: string): Move[] => {
+  const means = meanings(s);
+  const others = theirLine(s)?.must ? countsAs(s, word).filter((a) => a !== to && a !== word) : [];
+  return [...(means(word, to) ? [] : [{ do: 'count' as const, atom: to, word, on: true }]), ...[...others, ...(means(word, word) ? [word] : [])].map((atom) => ({ do: 'count' as const, atom, word, on: false }))];
+};
 /** “A letter is a bed, and a bed is not.” */
 export const sayTurn = (s: Statute, { word, to }: Pick<Turn, 'word' | 'to'>): string => { const it = theirLine(s)![word]; return `${sayCount(to, it, true)}, and ${sayAtom(it)} is not`; };
 /** Whether what everybody has to do could be that, and nobody would mind it, or not. */
@@ -169,7 +178,7 @@ const mild = (s: Statute, law: Law, thing: string): boolean => !harms(wayOf(`who
 function turns(s: Statute, word: string, to: string): word is (typeof WORDS)[number] {
   const law = theirLine(s);
   const k = word as Kind;
-  return !!law && WORDS.includes(k as 'act') && !turnedOf(s, law).includes(k) && kindOf(to) === k && to !== law[k] && !isCoined(to) && (s.words.includes(to) || (law.must && k === 'thing' && mild(s, law, to))) && movesOf(s, law[k], to).every((m) => !guarded(s, m as Edit));
+  return !!law && WORDS.includes(k as 'act') && (law.must ? !idle(s, law) && !meanings(s)(law[k], to) : !turnedOf(s, law).includes(k)) && kindOf(to) === k && to !== law[k] && !isCoined(to) && (s.words.includes(to) || (law.must && k === 'thing' && mild(s, law, to))) && movesOf(s, law[k], to).every((m) => !guarded(s, m as Edit));
 }
 const lot = (x: string, n: number): number => [...x].reduce((m, c) => mix(m, c.charCodeAt(0)), n);
 /** So many words are tried for each of theirs, and so many are offered. */

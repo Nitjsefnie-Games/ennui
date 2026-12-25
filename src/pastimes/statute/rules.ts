@@ -7,7 +7,7 @@ import {
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
 import { away, challenges, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
-import { chalks, guarded, keptBusy, ours, rivalDeeds, rivalTales, theirLine } from './rival.ts';
+import { chalks, guarded, keptBusy, ours, rivalDeeds, rivalTales, rubs, theirLine, watched } from './rival.ts';
 import { allSaid, begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
@@ -550,6 +550,8 @@ function dawn(s: Statute, ctx: Ctx) {
   const idea = seen && !s.last.still ? occurs(s) : undefined;
   if (idea) { const p = s.cast.find((q) => q.name === idea.name && q.for); if (p) p.wit = Math.max(p.wit, idea.wit); }
   if (!seen) s.alone += 1;
+  // What somebody has written for whoever looks is not there where nobody does.
+  if (!watched(ctx)) rubs(s);
   // The board does not dry until somebody is there to see it.
   if ((s.end === 6 && !seen) || waits(s) === 'still') {
     if (s.alone === 1 && !here(ctx)) ctx.tell('kept-waiting', 12);
@@ -660,7 +662,7 @@ function dawn(s: Statute, ctx: Ctx) {
 }
 
 /** Whether anything about this day is for somebody who is there to decide. */
-function nothingLeft(s: Statute): boolean {
+export function nothingLeft(s: Statute): boolean {
   if (s.last.fest || theirs(s) || s.petition || s.dares.open || waits(s)) return false;
   return s.sides.open ? allSaid(s) : !retold(s).some(bad);
 }
@@ -897,8 +899,7 @@ function ring(s: Statute, ctx: Ctx) {
     // What was done because nobody could read the board is not a matter of words.
     if (unread(s.last, o)) return;
     // Nor is a line that nobody but somebody else can do anything about.
-    if (o.law !== undefined && o.law === theirLine(s)?.id && o.end !== 'wrong' && !o.less) return;
-    if (o.made && o.law === theirLine(s)?.id) return;
+    if (o.law !== undefined && o.law === theirLine(s)?.id) return;
     if (o.end === 'without') ctx.signal('without', about);
     else if (o.end === 'stuck' || o.made || o.less) ctx.signal('clash', about);
     else if (o.end === 'wrong' && o.law !== undefined && o.misses.length === 0) { if (s.how === 'names') ctx.signal('other', about); }
@@ -921,7 +922,8 @@ function bring(s: Statute, ctx: Ctx) {
   const add = (by: string, edit: Edit) => { if (valid(s, edit)) found.push({ by, edit, day: s.day }); };
   all.forEach((o, i) => {
     const p = s.last.cast[i]!;
-    const law = lawOf(s, o.law);
+    // Nobody asks you about a line that is not yours to change.
+    const law = o.law === theirLine(s)?.id ? undefined : lawOf(s, o.law);
     if (unread(s.last, o)) return;
     if (o.end === 'wrong' && !o.made) {
       const k = o.misses[0];

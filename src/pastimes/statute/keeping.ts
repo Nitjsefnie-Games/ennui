@@ -155,13 +155,13 @@ const away = (s: Statute): boolean => (s.end > 0 && s.end < 9) || s.last.still;
 /** Whether somebody has asked, and it has not been said yet how the board is to be read. */
 export const wondered = (s: Statute): boolean => s.keep.open > 0 && (s.how ?? '') === '';
 /** Whether that can be seen to as things stand. */
-export const ready = (s: Statute): boolean => wondered(s) && (s.keep.told > 0 || (!away(s) && s.laws.length >= LINES));
+export const ready = (s: Statute): boolean => wondered(s) && (s.keep.told > 0 || (!away(s) && ours(s).length >= LINES));
 /** Whether anybody else had better not ask for such a thing now. */
 export const asks = (s: Statute): boolean => ready(s) && !s.keep.put && s.keep.rest < POLITE;
 /** How many things the words on a board have come to mean, beside themselves. */
 const grown = (s: Board): number => [...new Set(s.laws.flatMap((l) => KINDS.map((k) => l[k]).filter(Boolean)))].reduce((n, word) => n + countsAs(s, word).length - 1, 0);
 /** What all of it takes: more, the more there is to know by heart. */
-export const whole = (s: Statute): number => (s.keep.told > 0 ? s.keep.takes : Math.min(DEAREST, LEAST + Math.floor(grown(s) / WORDY)));
+export const whole = (s: Statute): number => (s.keep.told > 0 ? s.keep.takes : Math.min(DEAREST, LEAST + Math.floor(grown({ ...boardOf(s), laws: ours(s) }) / WORDY)));
 const upTo = (s: Statute, hours: number): number => Math.floor((whole(s) * hours) / HOURS);
 export const share = (s: Statute): number => upTo(s, s.keep.told + 1) - upTo(s, s.keep.told);
 export const rest = (s: Statute): number => whole(s) - upTo(s, s.keep.told);
@@ -191,7 +191,7 @@ export function thinks(s: Statute, ctx: Ctx, far: boolean) {
     keep.rest += 1;
     return;
   }
-  if (!far || away(s) || s.laws.length < LINES) return;
+  if (!far || away(s) || ours(s).length < LINES) return;
   keep.sat += 1;
   // Whoever is asked for something else, or saves for two things, is not asked for this, and whoever will not settle something for long enough is asked all the same.
   keep.rest = busyElsewhere(ctx, 'wondering') ? 0 : keep.rest + 1;
