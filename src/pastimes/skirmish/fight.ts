@@ -503,11 +503,12 @@ export function fight(ours: readonly Post[], theirs: readonly Post[], far = fals
     }
     odd = false;
     const had = spot < 0 ? -1 : grid[spot]!;
+    const lay = had < 0 ? 0 : all[had]!.down;
     let fate = perform(i, act, dy);
     if (spot >= 0 && !end) {
       const j = grid[spot]!;
       // From a doormat one is shoved out of the door as well as onto it.
-      if (thing === 'mat' && act === 'shove' && had >= 0 && had !== i && fate !== 'braced' && fate !== 'many' && !all[had]!.gone) fate = comes(had, true, fate);
+      if (thing === 'mat' && act === 'shove' && had >= 0 && had !== i && !all[had]!.gone && (j !== had || all[had]!.down > lay)) fate = comes(had, true, fate);
       else if (j >= 0 && j !== had) fate = comes(j, act === 'shove' && j !== i, fate);
       // It goes across the whole row, and nobody falls over it twice.
       if (thing === 'laces') for (const o of all) if (o.spent === 0 && !o.gone && o.y === kept!.y && o.y !== rows[all.indexOf(o)]) {

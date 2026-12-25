@@ -76,6 +76,8 @@ export function paired(s: Skirmish, ctx: Ctx, bands: readonly Clan[], add: () =>
     it = { ...yet, line, n };
     break;
   }
+  // Where nothing makes them one they come all the same, and leave what they have to leave.
+  it ??= yet;
   if (!it) return undefined;
   const clan = old ?? add();
   clan.line = it.line;

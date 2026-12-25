@@ -1195,7 +1195,7 @@ const again = (s: Skirmish) => {
 /** Whether a hand has just been at it. What it did is not undone behind its back. */
 const busy = (s: Skirmish, ctx: Ctx) => ctx.habit !== 0 && ctx.now < s.hand + BUSY;
 /** The same for whatever has them stand otherwise, and also for as long as those are there for whom a hand has just worked it out, or who have asked the player something. */
-const fixed = (s: Skirmish, ctx: Ctx) => busy(s, ctx) || (ctx.habit !== 0 && (s.asks || (s.phase === 'edge' && !!worked(s, s.banner))));
+const fixed = (s: Skirmish, ctx: Ctx) => busy(s, ctx) || (ctx.habit !== 0 && s.phase === 'edge' && (s.asks || !!worked(s, s.banner)));
 /** Nobody goes through an old visit any more. What was changed on the way is still not undone at once. */
 function close(s: Skirmish, ctx: Ctx) {
   if (s.plan) s.hand = Math.min(s.hand, ctx.now - BUSY / 2);
@@ -1732,7 +1732,7 @@ export const skirmish: Pastime<Skirmish> = {
     two: {
       say: 'ask {pair} for the same evening', handOnly: true, light: true,
       slots: [{ name: 'pair', options: (s) => askable(s).map(([a, b]) => ({ value: pairKey(a, b), say: `${BANNER_SAY[a]} and ${BANNER_SAY[b]}` })) }],
-      can: (s, { pair }) => s.phase === 'quiet' && !s.relit && !laid(s) && askable(s).some(([a, b]) => pairKey(a, b) === pair),
+      can: (s, { pair }) => s.phase === 'quiet' && !s.relit && !laid(s) && s.rush.length === 0 && askable(s).some(([a, b]) => pairKey(a, b) === pair),
       act(s, { pair = '' }, ctx) {
         idles(s, false);
         arrive(s, ctx, pair.split('+') as [Banner, Banner]);
