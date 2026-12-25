@@ -32,6 +32,6 @@ const hasUntold = ({ id, tales }: Pick<Pastime, 'id' | 'tales'>, { firsts, known
 export function sayMore(spec: Pick<Pastime, 'id' | 'name' | 'tales'>, life: Life, over: string): string {
   const { soon, free } = wantsOf(spec.id, life.pastimes[spec.id]!.s);
   if (soon) return `There is still to come here: ${soon.say}. It comes ${soon.when}.`;
-  if (free) return `There is always something to do here: ${free.say}.`;
+  if (free) return `There is always something to do here: ${free.say}. ${free.more}`;
   return hasUntold(spec, life) ? `Not everything that can happen in the ${spec.name} has happened yet.` : over;
 }

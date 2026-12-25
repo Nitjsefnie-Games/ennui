@@ -71,13 +71,13 @@ export interface Wants {
   all: Want[];
   soon?: Soon | undefined;
   /** Something to do there that takes no ennui and brings none, for whoever looks for something to do, by the same kind of key: nobody would find it in any list of what pays. */
-  free?: { key: string; say: string } | undefined;
+  free?: { key: string; say: string; /** What it is like, for whoever asks. */ more: string } | undefined;
 }
 /** What anything large takes that is still to come, wherever it is. */
 export const LARGE = [36, 120] as const;
 
 /** When something comes that waits for `what`: so many seconds of company, or for something to happen. */
-const comes = (what: string | number): Pick<Soon, 'when' | 'in'> => (typeof what === 'string' ? { when: what } : what > 0 ? { when: `in about ${minutes(what)}, not counting those when you are away`, in: what } : { when: 'as soon as nothing else that takes as much waits for an answer', in: 0 });
+const comes = (what: string | number): Pick<Soon, 'when' | 'in'> => (typeof what === 'string' ? { when: what } : what > 0 ? { when: `in about ${minutes(what)} of being here`, in: what } : { when: 'as soon as nothing else that takes as much waits for an answer', in: 0 });
 /** One that is only named once somebody knows what it is. */
 const one = (key: string, n: number, say: string, known: boolean, put = false): Want => ({ key, n, ...(known && { say }), ...(put && { put }) });
 
@@ -90,8 +90,9 @@ function hung(s: Hamlet): Pick<Soon, 'when' | 'in'> {
   const { few, n, soon, late } = hangsIn(s);
   if (few) return comes('once there are four of them');
   if (late <= 0) return comes(0);
-  const night = s.coat ? 'when you have been away for a night, or ' : '';
-  return { when: `${night}${soon > 0 ? `in about ${minutes(soon)} if you have ${n} ennui by then, and in about ${minutes(late)} if not` : `as soon as you have ${n} ennui, and otherwise in about ${minutes(late)}`}`, in: Math.max(0, soon) };
+  const night = s.coat ? 'after a night, or ' : '';
+  const longer = minutes(late).replace(/ minutes?$/, '');
+  return { when: `${night}${soon > 0 ? `in about ${minutes(soon)} if you have ${n} ennui, or else in ${longer}` : `as soon as you have ${n} ennui, or else in about ${minutes(late)}`}`, in: Math.max(0, soon) };
 }
 const days = (n: number): string => (n > 1 ? `${n} days` : 'a day');
 /** When somebody who has the player's word is to be told about: once they are dead, and then until a certain day. */
@@ -103,7 +104,7 @@ function wordDue(s: Hamlet): string {
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   ember: (s: Ember) => ({ soon: s.end.open === 0 ? { n: tallow(s), say: 'something that you have prevented every evening so far', ...comes(s.met.people ? endIn(s) : 'once somebody has been seen on the wall') }
     : s.kind !== '' && willCome(s) ? { n: OPENS, say: 'something that has been on its way for longer than you have lived here', ...comes(s.box.open < 0 ? 'once you have found out what is under your chair' : letterIn(s)) } : undefined,
-  free: s.hall.open ? { key: 'hands', say: `to hold up your hands before the candle${s.lit ? '' : ', once it burns'}. Whoever sits on the wall down there ${s.hall.plays > 0 ? 'has not seen everything yet, and gasps, and laughs, and yawns' : 'is looking at them, and is waiting for something to come of it'}` } : undefined, all: [
+  free: s.hall.open ? { key: 'hands', say: `to hold up your hands before the candle${s.lit ? '' : ', once it burns'}`, more: `Whoever sits on the wall down there ${s.hall.plays > 0 ? 'has not seen everything yet, and gasps, and laughs, and yawns' : 'is looking at them, and is waiting for something to come of it'}.` } : undefined, all: [
     ...(ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put, s.end.put)] : []),
     ...(sealed(s) ? [{ ...one('letter', OPENS, 'to open the letter under the door', true, s.post.put), ...(isWet(s) && { due: `The ink is wet for ${minutes(driesIn(s))} yet.` }) }] : []),
     ...(keeps(s).length > 0 ? [one('box', burning(s.box), 'to part with something that you have kept in a box, and to see what that changes here', true)] : []),
