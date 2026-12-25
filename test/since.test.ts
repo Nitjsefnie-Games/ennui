@@ -188,8 +188,10 @@ test('whether tonight will do is told by how many of the nights would, and by wh
   expect(sayTonight(needs, many(night(3, 0, 0, 1200), night(3, 0, 0, 7200)))).toContain('gone 20 minutes to 2 hours too soon');
   expect(sayTonight(needs, many(night(3, 0, 0, 20)))).toContain('gone 1 minute too soon on 1 of them.');
   // One that was none is held against others from the same evening.
-  expect(sayWhyNot(game, night(18, 1, 9), many(night(13)))).toMatch(/^It was bad luck\. Of eight other nights from that evening seven would have been what they wanted\. .+: 9 that night, and \d on the others\.$/);
-  expect(sayWhyNot(game, night(18, 1, 4), many(...[14, 15, 16, 17, 18].map((n) => night(n, 1, 4))))).toBe('Of eight other nights from that evening three would have been what they wanted.');
+  const luck = sayWhyNot(game, night(18, 1, 9), many(night(13)));
+  expect(luck.say).toBe('It was bad luck. Of eight other nights from that evening seven would have been what they wanted.');
+  expect(luck.more).toMatch(/^.+: 9 that night, and \d on the others\.$/);
+  expect(sayWhyNot(game, night(18, 1, 4), many(...[14, 15, 16, 17, 18].map((n) => night(n, 1, 4))))).toEqual({ say: 'Of eight other nights from that evening three would have been what they wanted.', more: '' });
 });
 
 test('a night that was judged in the words of an older version is not told in those of this one', () => {
