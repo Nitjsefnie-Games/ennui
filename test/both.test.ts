@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { nameOf, titleOf } from '../src/core/habits.ts';
+import { keepable } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
 import { bazaarView } from '../src/pastimes/bazaar/view.ts';
@@ -15,7 +16,7 @@ import { sayNotYet } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { Theirs } from '../src/ui/theirs.ts';
 import { advises, doesHarm, numberOf, sayAlso, sayVerdict, side, verdictOf, type Verdict } from '../src/ui/verdict.ts';
-import { asNamed, asWritten, nameIn } from '../src/ui/words.ts';
+import { asNamed, asWritten, nameIn, sayAsOf, sayNever } from '../src/ui/words.ts';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -122,6 +123,16 @@ test('one that has been rewritten in the first evening says so as well, and how 
   expect(says({ ...now, habits: [{ ...now.habits[0]!, heard: 2 }] })).toBe('Has not done anything yet since you rewrote it');
   const again = wrote({ ...now, habits: [{ ...now.habits[0]!, heard: 2, done: 2 }] }, 'smoke');
   expect(read(write({ wall: 0, life: again }), game.pastimes).life.habits[0]!.before).toBe(9);
+});
+
+test('one that has been rewritten is not said never to have done anything, nor what it did in one night to have been done in the words of the next day', () => {
+  expect([sayNever({}), sayNever({ before: 0 }), sayNever({ before: 4 })]).toEqual(['has never done anything', 'has never done anything', 'has done nothing since you rewrote it']);
+  expect([{ made: 5 }, { made: 5, before: 4 }, { made: 100, before: 4 }].map((x) => sayAsOf(x, 100))).toEqual(['', ', as you have it now', ', as you had it then']);
+  const { life } = page('v25-second-morning');
+  const x = life.habits.find((y) => y.done > 0)!;
+  const leaves = (over: Partial<Habit>) => keepable({ ...life, habits: [{ ...x, heard: 0, done: 0, ...over }] }, game.pastimes).find((k) => k.kind === 'habit')!.parting;
+  expect(leaves({})).toMatch(/never once asked/);
+  for (const over of [{ heard: 3 }, { before: 0 }, { before: 9 }]) expect(leaves(over)).not.toMatch(/never once asked/);
 });
 
 test('that a habit has done something for the first time is not said where it had done it before it was rewritten, also once the page has been closed', () => {
