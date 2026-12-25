@@ -14,7 +14,7 @@ import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
 import { isOpen, PAYS, RIGHT, rightOf } from '../twists/right.ts';
-import { loanOf, staysIn, TASKS, tasksOf, wasLent } from '../twists/tasks.ts';
+import { lentTonight, loanOf, staysIn, TASKS, tasksOf, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
@@ -55,10 +55,11 @@ import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayAtTop, sayBr
 import type { Became, Sheet } from '../core/save.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
-import { proofOf, sayProven, wantedBy, type Proof } from './blame.ts';
+import { proofOf, sayLoan, sayProven, wantedBy, type Proof } from './blame.ts';
 import { wholeRows } from './beyond.ts';
-import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
-import { foremost, inFront, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
+import { isSeenTo, sayDone } from './done.ts';
+import { behindIt, doerOf, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
+import { foremost, inFront, sayBoth, sayDoer, sayKeeps, sayVainly, thatNight, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -82,7 +83,7 @@ import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames, OPENED } from './frames.ts';
 import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
-import { EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
+import { answersPress, EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -390,6 +391,7 @@ root.addEventListener('click', (e) => {
     const long = 1200 + (name.length + text.length) * 35;
     cut = Math.max(0, quiet - performance.now());
     const line = aloud(text, long);
+    aside = false;
     line.insertBefore(h('small', {}, ` ${sayPressed(name, text)} `), line.querySelector('.before-that'));
     fitVoice();
     answer = line;
@@ -437,7 +439,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${rightOf(session.life)?.eager !== eager ? 'and not there yet' : sayTired(felt(session.life, `${p}.${key}`))}`);
   // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
-  if (did) acted = performance.now();
+  if (did) [acted, actedOn] = [performance.now(), p];
   if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));
   // What a hand does is answered at once, but only an answer cuts another line short.
   const news = takeIn();
@@ -621,7 +623,7 @@ function refresh() {
   tellRight();
   takeIn();
   // What they have worked for goes before all that the page has to say of habits.
-  if (!unsaid().some((t) => answers.has(t) || earned.has(t))) for (const tell of [() => tellSpent(DEAR), tellVows, tellFirst, tellUndone]) tell();
+  if (!unsaid().some((t) => answers.has(t) || earned.has(t) || comesOf.has(t))) for (const tell of [() => tellSpent(DEAR), tellVows, tellFirst, tellUndone]) tell();
   tellPlenty();
   speak();
   tellSpent();
@@ -918,6 +920,12 @@ function takeIn(): Tale[] {
     if (t.p === 'foretold' && t.kind === 'crossed') answers.add(t);
     // How something has ended that they took part in, or what they had worked for here, is the next thing that they read: talk gives way to it.
     if (brief && (session.theirs.of(t)?.out || (earned.has(t) && t.p === shown))) quiet = 0;
+    // A press is answered on its page before anything of another one is said, or goes on being said. So is whatever is part of a story there.
+    if (answersPress(t, { on: actedOn, at: shown, ago: performance.now() - acted })) {
+      comesOf.add(t);
+      if (t.w >= STORY) answers.add(t);
+    }
+    if (aside && t.p === shown && (comesOf.has(t) || t.w >= STORY)) quiet = 0;
   }
   waiting.push(...all);
   return all;
@@ -969,6 +977,12 @@ const isGone = (t: Tale): boolean => !whenever.has(t) && !kept.has(t) && !sessio
 const truths = new WeakMap<Element, { so(): boolean; until: number }>();
 /** When a hand has last done something: what it has seen to is gone at once. */
 let acted = -Infinity;
+/** On which page that was. */
+let actedOn = '';
+/** What came of the last press a moment after it. */
+const comesOf = new WeakSet<Tale>();
+/** Whether the line that is being said is about something else than the page that they are on. */
+let aside = false;
 /** What has been done is not said to be still open, nor what is over to go on. */
 function takesBack() {
   const now = performance.now();
@@ -1024,8 +1038,8 @@ function speak() {
     // It may take the place of a large thing, which is there again after it. Two that have come of one press, or that nobody has pressed for, are one after the other.
     : atOnce(t) && !(stays(t) && lines.top && ((lines.under && !answers.has(t)) || (lines.top.tale && atOnce(lines.top.tale)))) ? AT_ONCE
     // One large thing after the other, and until there has been time to read it only what answers a press is said beside it.
-    : lines.top && !resting() && (stays(t) || !(lines.top.stands.rested || answers.has(t) || earned.has(t))) ? Infinity
-    : turnOf({ large: stays(t), earned: earned.has(t), help: !here(t) && !!helpOf(t), here: here(t), grave: t.w >= GRAVE, silent: performance.now() - lastSaid >= SILENT }));
+    : lines.top && !resting() && (stays(t) || !(lines.top.stands.rested || answers.has(t) || earned.has(t) || comesOf.has(t))) ? Infinity
+    : turnOf({ large: stays(t), earned: earned.has(t), answers: comesOf.has(t), help: !here(t) && !!helpOf(t), here: here(t), grave: t.w >= GRAVE, silent: performance.now() - lastSaid >= SILENT }));
   const { next: tale, rest = [] } = nextOf(waiting, turn, isDue) ?? {};
   if (!tale) return;
   leaves([tale, ...rest]);
@@ -1063,6 +1077,7 @@ function speak() {
     waiting.push(tale);
   } else if (stays(tale)) stand(text, of, ask || undefined, tale, was?.stands);
   else aloud(text, long, of, ask || undefined, mine, answers.has(tale) ? undefined : tale);
+  aside = !here(tale);
   if (tale.p === TASKS && tale.kind === 'agreed') { voice.lastElementChild!.append(goodShoes()); fitVoice(); }
   if (tale.p === 'foretold') crossesOut(voice.lastElementChild as HTMLElement, String(as.d.text), tale.kind === 'crossed');
   if (mine) theirMoment = quiet;
@@ -1201,6 +1216,7 @@ function sayAgain(was: NonNullable<ReturnType<typeof unread.beside>>) {
   if (was.tale) missed.reads(was.tale);
   hush();
   aloud(was.text, was.long, was.of, was.ask);
+  aside = false;
 }
 
 /** Whoever presses a line that says what has just gone wrong wants to know what would have stopped it. */
@@ -1228,6 +1244,7 @@ function aloud(text: string, long: number, of: HTMLElement | false = false, ask?
   if (was) line.append(' ', h('button', { class: 'before-that', 'aria-label': 'Hear again what was said before that', onclick: () => sayAgain(was) }, 'And before that?'));
   voice.append(line);
   whose();
+  aside = true;
   quiet = performance.now() + long;
   lastSaid = quiet;
   const said = { text, long, of, ask, until: quiet };
@@ -1731,8 +1748,9 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wa
     const all = life.habits.filter((x) => x.when.p === when.p && x.when.key === when.key);
     const mine = all.filter((x) => x.on);
     const stuck = mine.find(stop);
+    const seen = mine.find((x) => sayDone(game, session, x) !== '');
     // Too long ago to know what stopped it, or told already.
-    if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
+    if (!stuck && mine.length > 0 && !seen) return [];
     if (stuck && told.includes(stuck.id)) return [];
     // One that does it already and waits for something else is named, and whoever has only just had it wait for that is not sold what they have taken away.
     const other = doesElsewhere(life, draft);
@@ -1740,7 +1758,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wa
     if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason.tell);
     const say = `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${n} times nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}${(was[0]?.[name] ?? 0) >= NAGGING ? `, and ${was[0]![name]} the night before` : ''}.`;
     const what = stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, why && stop(stuck)! > stuck.ifs.length ? reason.el : undefined)
-        : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
+        : seen ? h('p', { class: 'note' }, wayIn(`“${nameIn(game, life, seen)}”`, () => edit(seen, -1, back, back)), ` waits for that, and ${quoted(sayDone(game, session, seen))}.`)
           : all[0] ? asleep(all[0], back)
           : other ? h('div', {}, behind(other, 0, `“${nameIn(game, life, other)}” does what there is to do about it, and waits for something else:`, back, leave), other.made < session.night()!.to && seeTo(draft, back, leave))
           : seeTo(draft, back, leave);
@@ -1866,7 +1884,7 @@ function byHandNow(m: Pick<Outcome, 'p' | 'kinds' | 'line'>): HTMLElement | unde
   return el;
 }
 /** Whose doing the worst of it was, and what there is to do about it, which takes a moment to find: `ask` is given the habit, and says whether what it hears has gone to the `top` of the sheet, or whether something else might help more. */
-function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow: () => Remedy, does: (say: string, key: string, input: Input, undo: Input) => () => void, back: () => void): { who: (string | HTMLElement)[]; els: HTMLElement[]; wait?: { h: Habit; card: number; tell(say: string): void } | undefined; prove?: { habits: readonly Habit[]; cleared: boolean; by?: Habit; known?: { rests?: Habit }; found(proof: Proof): boolean }; ask?: { h: Habit; shared: boolean; found(doer: Doer | undefined): void; tell(answer: Answer): boolean; over(by: Habit): void } } {
+function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow: () => Remedy, does: (say: string, key: string, input: Input, undo: Input) => () => void, back: () => void): { who: (string | HTMLElement)[]; els: HTMLElement[]; wait?: { h: Habit; card: number; tell(say: string): void } | undefined; prove?: { habits: readonly Habit[]; changes: boolean; cleared: boolean; by?: Habit; known?: { rests?: Habit }; found(proof: Proof): boolean }; ask?: { h: Habit; shared: boolean; found(doer: Doer | undefined): void; tell(answer: Answer): boolean; over(by: Habit): void } } {
   const { life } = session;
   const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
   const x = life.habits.find((y) => y.id === id);
@@ -1876,10 +1894,11 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow:
   const card = t?.card ?? m.card ?? 0;
   const deed = x.dos[card - x.ifs.length - 1];
   const [name, { name: called, link }] = [`“${nameIn(game, life, x)}”`, linkTo(x, () => edit(x, card, back, back))];
-  const since = !x.on || x.made >= night.to;
+  const since = isSeenTo(session, night, x);
+  const seen = since ? ` It ${quoted(sayDone(game, session, x))}.` : '';
   const holds = !since && card > 0 && card <= x.ifs.length ? `${capital(sayCard(game, life, x, card))}` : '';
-  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : t?.asked ? 'was asked about it.' : 'had this to do with it.'}`);
-  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : t?.asked && deed ? ` “${capital(sayCard(game, life, x, card))}” did no good.` : ''}${behindIt && ` ${behindIt}`}`];
+  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayKeeps(game, m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : t?.asked ? 'was asked about it.' : 'had this to do with it.'}`);
+  const who = [...link, `${say.slice(called.length)}${seen || (holds ? ` “${holds}” held it back.` : t?.asked && deed ? ` “${capital(sayCard(game, life, x, card))}” did no good.` : '')}${behindIt && ` ${behindIt}`}`];
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
   // What would have done it is said by the answer below.
   const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };
@@ -1887,17 +1906,33 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow:
   const mine = session.left!.habits.find((y) => y.id === x.id);
   const shared = isShared(game, m) && !!mine && !x.nature && !since;
   const list = h('div', {});
-  // Whoever did it last is not to blame for it where it would have been as bad without them.
-  const whose = shared || (mine && m.vain === undefined && !!t && !holds) ? lateFold('The page looks for whose doing that was.', 'whose two all', list) : undefined;
-  const prove: ReturnType<typeof blamed>['prove'] = whose && { habits: shared ? [] : [mine!], cleared: false, found(proof: Proof): boolean {
+  // Whoever did it last is not to blame for it where it would have been as bad without them. Of whoever was there against it, and did nothing wrong, it is asked what was otherwise that night.
+  const otherwise = !!loanOf(session.left) || changed(session.left!.habits, session.tried ?? {}).length > 0;
+  const whose = shared || (mine && m.vain === undefined && (t ? !holds : !m.less && otherwise)) ? lateFold('The page looks for whose doing that was.', 'whose two all', list) : undefined;
+  /** What was lent for that night did it, or what was left out for it: that is over, and nothing is to be done about any habit. */
+  const ofLoan = (proof: Proof): boolean => {
+    const left = session.left!;
+    const { struck } = loanOf(left)!;
+    whose!.tell(quoted(sayProven(sayLoan(game, left), proof)), true);
+    const [lent, out] = [left.habits.filter((y) => wasLent(left, y.id)), left.habits.filter((y) => struck.includes(y.id))];
+    list.replaceChildren(h('ul', {}, ...lent.map((y) => h('li', {}, `“${nameIn(game, left, y)}” was lent.`)), ...out.map((y) => { const own = life.habits.find((z) => z.id === y.id); return h('li', {}, own ? wayIn(`“${nameIn(game, left, y)}”`, () => edit(own, -1, back, back)) : `“${nameIn(game, left, y)}”`, ' was left out.'); })));
+    prove!.cleared = true;
+    thing.none(`That was for the one night, and is over.${lentTonight(life) ? ' What is lent for tonight is on its slate.' : ''}`);
+    return true;
+  };
+  const prove: ReturnType<typeof blamed>['prove'] = whose && { habits: shared || !t ? [] : [mine!], changes: !shared, cleared: false, found(proof: Proof): boolean {
+    if (proof.lent) return ofLoan(proof);
     const { h: by, c } = proof.by ?? {};
+    // Nobody has found anything: the one that is there against it is all there is to name.
+    if (!t && !c && !by && !proof.all) { whose.tell(say + seen, true); list.replaceChildren(h('ul', {}, h('li', {}, wayIn(name, () => edit(x, card, back, back))))); return false; }
     prove!.cleared = !proof.by && !proof.all && !proof.once && !shared;
     // Where many had a hand in it, and nothing that was won or chosen did it, it is asked which of them did most.
     if (!c && shared) return false;
     const now = by && life.habits.find((y) => y.id === by.id);
-    const done = by && (proof.how === 'rest' || proof.how === 'forgotten' ? !!now?.on : proof.how ? !now?.on || now.made >= night.to : since);
+    // One that was laid to rest or forgotten in the evening is so still, unless it is awake again.
+    const done = by && ((proof.how !== 'rest' && proof.how !== 'forgotten') || now?.on) ? sayDone(game, session, by) : '';
     const how = by && changed(session.left!.habits, session.tried ?? {}).find((y) => y.id === by.id)?.how;
-    whose.tell(`${quoted(sayProven(c ? c.say : !by ? name : proof.how ? sayName(game, life, by) : sinceWhen(sayName(game, life, by), by, how, night.to), proof))}${done ? ' You have done something about it since.' : ''}`, true);
+    whose.tell(`${quoted(sayProven(c ? c.say : !by ? name : proof.how ? sayName(game, life, by) : sinceWhen(sayName(game, life, by), by, how, night.to), proof))}${done && ` It ${quoted(done)}.`}`, true);
     // It may have been taken down since, or something else hangs there.
     const there = !!c && !!game.pastimes.get(m.p)!.chosen?.(life.pastimes[m.p]!.s).some((y) => y.key === c.key);
     list.replaceChildren(...(c ? [h('p', {}, c.does, ...(there && c.at ? [' ', wayIn('Look at it.', () => leaveFor(m.p, c.at))] : []))] : [h('ul', {}, h('li', {}, by && proof.how ? now ? wayIn(quoted(sayName(game, life, by)), () => edit(now, -1, back, back)) : quoted(sayName(game, life, by)) : wayIn(name, () => edit(x, card, back, back))))]));
@@ -1926,7 +1961,7 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow:
     whose!.tell(all, true);
   }, over(by: Habit) {
     const now = is(by);
-    const say = `You have done something about that since${now ? `, with “${nameIn(game, life, now)}”` : ''}.`;
+    const say = quoted(`${sayName(game, life, by)}, which had a hand in it, ${sayDone(game, session, by)}.`);
     if (now) thing.tell([say], 'Look at it', () => edit(now, -1, back, back));
     else thing.none(say);
   }, tell(answer: Answer) {
@@ -2163,7 +2198,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       const name = x?.by && quoted(sayName(game, session.life, x.by));
       if (x) wanted.adds(quoted(x.brief(name ?? '')), ...(now ? [wayIn(name!, () => edit(now, -1, back, back)), '. '] : []), ...(x.full ? [x.full] : []));
     }
-    const chosen = !!blame?.prove && blame.prove.found(yield* proofOf(game, session, book, worst!, blame.prove.habits));
+    const chosen = !!blame?.prove && blame.prove.found(yield* proofOf(game, session, book, worst!, blame.prove.habits, blame.prove.changes));
     const { rests } = blame?.prove?.known ?? {};
     const woken = rests && (rests.nature || cardsHeld(session.life) + roomFor(session.life, rests) <= mind(session.life)) ? yield* ifWoken(game, session, rests, worst!.kinds) : undefined;
     if (just?.at === 'against') { /* What has been done about it is all there is to say. */ }

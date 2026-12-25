@@ -222,6 +222,13 @@ export function inFront(news: readonly Tale[], sentences: readonly Tale[], waite
 /** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
   `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;
+/** The same of what went wrong all the same: whoever is there against it, or for it, did not manage it that night. */
+export function sayKeeps({ pastimes }: Pick<Game, 'pastimes'>, { less, proven, kinds: [kind = ''] }: Pick<Outcome, 'less' | 'proven' | 'kinds'>): string {
+  if (less) return 'did that less often';
+  const dot = kind.indexOf('.');
+  const isBad = pastimes.get(kind.slice(0, dot))?.tales[kind.slice(dot + 1)]?.bad === true;
+  return `${isBad ? (proven ? 'keeps that down on most nights' : 'is there against that') : proven ? 'sees to that on most nights' : 'is there for that'}, and it was not enough that night`;
+}
 /** What a habit has to do with what came of a night, as far as that is known. */
 export const sayShare = ({ line, less, proven }: Pick<Outcome, 'line' | 'less' | 'proven'>): string => (line ? 'did that' : less ? 'did that less often' : proven ? 'sees to that' : 'is there for that');
 /** Whose doing it was that something went well: of the one that was behind it, or else the one that sees to it, and how many of those changed in the evening are for the same. */

@@ -16,9 +16,10 @@ import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, sayWake, type Answers } f
 import { find } from './find.ts';
 import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
+import { isHeard, sees as seesTold } from './heard.ts';
 import { hasMany, keepIt } from './kept.ts';
 import { byOccasion, FIRST, handsIn, isCrowd, isKnown, isLatest, latestOf, quietLots, sayCause, sayMore, sayHand, sayLatest, sayOwn, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
-import { findRests, heapDoor, heapsOf, restsIn, UNKNOWN, type Heap, type HeapDoor } from './heaps.ts';
+import { findRests, heapDoor, heapsOf, sayCount, restsIn, UNKNOWN, type Heap, type HeapDoor } from './heaps.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
 import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
@@ -39,11 +40,12 @@ import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
 import { BELOW, BUDGET, inFrames, OPENED } from './frames.ts';
-import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, complainedOf, complaintOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, REDO, sayAll, sayForWish, sayNumber, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
 import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { lookThrough, whole } from './whole.ts';
+import { readingTime } from './worked.ts';
 import { goThrough, sayAsked, times, type Book } from './worth.ts';
 
 const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
@@ -60,6 +62,17 @@ function record({ ifs, wear }: Pick<Habit, 'ifs'> & Partial<Habit>, at: number):
     return worn > 0 ? `${at > ifs.length ? 'did some good' : 'said yes'} ${often(w.base)} when you wrote it, and ${often(w.now)} these days` : '';
   if (at > ifs.length) return only ? '' : 'has never done any good';
   return only ? 'has never once said no' : 'has never once said yes';
+}
+
+/** Which card of a habit answers otherwise than when it was written, the one that has moved the most: how often by now, and how often then. Nothing where none does. */
+export function sayWorn(game: Game, life: Life, habit: Habit): string {
+  const { ifs, dos, wear } = habit;
+  const off = (i: number) => (fray(habit, i) > 0 ? Math.abs(wear[i]!.now - wear[i]!.base) : 0);
+  const i = wear.reduce((a, _, b) => (off(b) > off(a) ? b : a), 0);
+  if (!wear[i] || off(i) === 0) return '';
+  const [now, then] = [often(wear[i].now), often(wear[i].base)];
+  const card = `“${capital(sayCard(game, life, habit, i + 1))}”`;
+  return i < ifs.length ? `${card} is so ${now} these days, and was ${then}` : `${dos.length > 1 ? card : 'It'} does some good ${now} these days, and did ${then}`;
 }
 
 /** One card of a habit, as words. */
@@ -208,6 +221,8 @@ let sought = '';
 const opened = new Set<string>();
 const [MORE, NOBODY, SHUT] = [' more', ' nobody', ' shut'];
 const FEW = 4;
+/** Milliseconds after which it is looked again what is in sight. */
+const TICK = 1000;
 /** So many new words are named, and the rest counted: they stand on the first screen. */
 const SOME = 2;
 
@@ -313,8 +328,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       return isNamed || name.includes(say.replace(/[“”‘]/g, '').toLowerCase()) ? '' : say.toLowerCase().startsWith(begins) ? say.slice(begins.length) : say;
     };
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => news(at)).filter(Boolean);
-    const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
-    const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? (many ? '' : '. Resting') : habit.nature ? '. Second nature: it takes no room' : worn > 0 ? '. Things have changed since' : '');
+    const worn = habit.on && !habit.nature ? sayWorn(game, life, habit) : '';
+    const more = (habit.done === 0 && !habit.nature && !inVain(life, habit, session) ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : '') + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? (many ? '' : '. Resting') : habit.nature ? '. Second nature: it takes no room' : worn && `. ${worn}`);
     if (!many) return [(capital(said.join(', ')) + more).replace(/^\. /, '')];
     // Where all of them wait for the same thing that is said once, above them.
     const [when, rest] = [capital(news(0)), said.filter((x) => !x.startsWith('when '))];
@@ -836,6 +851,26 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return el;
   };
   const sayWants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : inVain(life, x, session) ? `${capital(sayInVain(session, x))}. ` : asksFor(x));
+  /** What had been read when this page was laid out: whatever somebody reads on it stays before them. */
+  const then: Pick<Session, 'life' | 'said'> = { life, said: session.said };
+  /** Whether all that one wants is that somebody hears what its place says of it, and they have. */
+  const isRead = (x: Habit): boolean => {
+    const tale = complaintOf(game, session, x);
+    return !!tale && isHeard(then, x, tale) && !astray.includes(x) && !inVain(life, x, session) && !sad.includes(x) && undone?.by !== x.id && !['rest', 'change'].includes(verdict(x)?.word ?? '');
+  };
+  /** What stands on the first screen of that is read there, whatever the page is still finding out. */
+  const reads = () => {
+    const at = setInterval(() => { if (!alive()) clearInterval(at); else if (!document.hidden) readsOn(); }, TICK);
+  };
+  const readsOn = () => {
+    for (const [key, el] of lifted) {
+      const lot = shown.find((x) => key === `lot ${x.key}` && !x.named);
+      const those = (lot ? lot.all : life.habits.filter((x) => key === `h${x.id}`)).flatMap((x) => { const tale = complaintOf(game, session, x); return tale ? [{ x, tale }] : []; });
+      if (!isSeen(el)) continue;
+      const long = readingTime(el.querySelector('summary')?.textContent?.length ?? 0, false);
+      for (const { x, tale } of those) seesTold(session, x, tale, TICK, long);
+    }
+  };
   /** Puts those that want something where they are seen at once, and all others in their place. Nothing moves while somebody reads one of them. */
   function arrange() {
     // Those that have a hand in one thing are laid out by `tellHands`, and there is nothing else on that page. Whoever looks for one has those that they have found, and each of them is in one place only.
@@ -854,7 +889,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       [stand, best, knew] = [next, finest, known];
       const row = (x: Habit) => (chained ? names.get(x.id)?.el ?? nameOnly(x) : rows.get(x.id)!.row);
       const lifting = (all: readonly Habit[]) => all.map((x) => ({ key: `h${x.id}`, el: () => row(x) }));
-      const calls = [...lifting(stand), ...found.filter((x) => x.loud).map((x) => ({ key: `lot ${x.key}`, el: () => h('div', {}) }))];
+      const loud = (all: readonly Lot[]) => all.map((x) => ({ key: `lot ${x.key}`, el: () => h('div', {}) }));
+      const lots = found.filter((x) => x.loud);
+      const calls = [...lifting(stand.filter((x) => !isRead(x))), ...loud(lots.filter((x) => x.named || !x.all.every(isRead)))];
       // What stands there already stays for as long as it wants something, so that nothing changes places under a finger.
       // A night that is asked for has its place before theirs, once all of it is known.
       const praised = calls.length === 0 && (known || !judges) ? lifting(best) : [];
@@ -864,7 +901,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       for (const { key, el } of praised) lifts(key, el());
       for (const x of [...stand, ...best]) rows.get(x.id)!.row.classList.remove('same-occasion');
       standOut.replaceChildren(...stand.filter((x) => !lifted.has(`h${x.id}`)).map(row));
-      const more = calls.filter((x) => !lifted.has(x.key)).length;
+      const more = [...stand.map((x) => `h${x.id}`), ...lots.map((x) => `lot ${x.key}`)].filter((key) => !lifted.has(key)).length;
       further.hidden = more === 0;
       further.firstElementChild!.textContent = sayMore(more);
     }
@@ -873,7 +910,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const [far, awake] = [judgedSoFar(game, session), life.habits.filter((x) => x.on).length];
     const more = stand!.length > 0 ? 'whatever else' : 'whatever';
     // The best want nothing.
-    const isCalm = [...lifted.keys()].every(isPraise);
+    const isCalm = [...lifted.keys()].every(isPraise) && further.hidden;
     reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying(game, session));
     tellLots(moves ? found : shown);
     // Whoever has come to stand out, or does no longer, says more or less for it.
@@ -887,7 +924,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { p, all } of places) {
       const [{ door, n }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x) && !lifted.has(`h${x.id}`) && !apart(x))];
       door.hidden = others.length === 0;
-      n.textContent = others.length === 1 ? '1 habit' : `${others.length} habits`;
+      n.textContent = sayCount(others);
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { heaps: mine, alone: single } = heapsOf(game, life, others);
       for (const [key, x] of heaps) if (x.p === p && !mine.some((y) => `${p} ${y.key}` === key)) { x.door.el.remove(); heaps.delete(key); }
@@ -937,10 +974,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const x of life.habits) rowOf(x);
     arrange();
     folds.prepend(...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
+    reads();
   }
   if (judges) tellAll();
   const awake = life.habits.filter((x) => x.on).length;
-  const notes = [h('p', { class: 'note' }, `${awake === 1 ? 'Your habit takes' : `Your ${awake} habits take`} ${cardsHeld(life)} of the ${mind(life)} cards that you can keep in mind.`)];
+  const notes = [h('p', { class: 'note' }, `${awake === 1 ? 'Your habit takes' : `Your ${awake} habits take`} ${cardsHeld(life)} of the ${mind(life)} cards that you can keep in mind.${awake < life.habits.length ? ` ${life.habits.length - awake} more ${life.habits.length - awake === 1 ? 'is' : 'are'} at rest.` : ''}`)];
   const quote = (some: readonly string[]) => some.map((x) => `“${x}”`).join(', ');
   const page = h('div', { class: 'all-habits' });
   /** What they were writing when they closed the page over it: the last of it, and all that is older behind a line of its own. */

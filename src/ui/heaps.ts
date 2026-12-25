@@ -171,6 +171,11 @@ export interface HeapDoor {
   /** Whether it is known that any of them could rest. */
   spares(): boolean;
 }
+/** How many habits there are in a place. Those at rest are counted by themselves, or the places add up to more than there are. */
+export function sayCount(all: readonly Pick<Habit, 'on'>[]): string {
+  const [awake, rest] = [all.filter((x) => x.on).length, all.filter((x) => !x.on).length];
+  return [...(awake > 0 ? [`${awake} ${awake === 1 ? 'habit' : 'habits'}`] : []), ...(rest > 0 ? [`${rest} at rest`] : [])].join(', ');
+}
 /** A heap as one line that opens. */
 export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
   const [name, n, does, says] = [h('span', {}), h('small', {}), h('small', { class: 'does', role: 'status' }), h('p', {})];
@@ -194,7 +199,7 @@ export function heapDoor(game: Game, session: Session, hands: Hands): HeapDoor {
       laid = rests.all;
       const [awake, asleep] = [heap.all.filter((x) => x.on), heap.all.filter((x) => !x.on)];
       name.textContent = heap.say;
-      n.textContent = `${heap.all.length} habits`;
+      n.textContent = sayCount(heap.all);
       stay.replaceChildren(...hands.rows(awake.filter((x) => !isIn(laid, x))));
       spare.replaceChildren(...hands.rows(awake.filter((x) => isIn(laid, x))));
       others.hidden = laid.length === 0 || stay.childElementCount === 0;
