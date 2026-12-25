@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { setBack } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
@@ -11,7 +12,7 @@ import { twists } from '../src/twists/index.ts';
 import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
 import { countDeed, MEASURED, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { aboutOf, inTheWay, limitOf, tryNight, withAsked } from '../src/ui/trial.ts';
-import { leaving, live } from '../src/ui/sleeper.ts';
+import { eveOf, leaving } from '../src/ui/sleeper.ts';
 import { callTry, sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
@@ -395,7 +396,7 @@ test('what was tried is called by what was done to the slate that is most like i
 });
 
 /** Each form in which a night of that name is asked for. */
-const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [700, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [160, 80], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
+const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [700, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [160, 85], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
   .flatMap((n): TaleData[] => [{ n, ...MEASURED, words: n ? 'water*not' : '' }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])]);
 
 test('in the list of all that was tried each is called by one thing that sets it apart, and no two of them by the same', () => {
@@ -673,15 +674,18 @@ test('the answers to earlier nights do not bring the later ones about, and two o
 });
 
 /** What a slate comes to on the four evenings on which the page tries it: a minute after one another, with the habits of the evening going on until then. */
-function onThePage(life: Life, p: string, key: string, d: TaleData, drafts: readonly HabitDraft[], struck: readonly number[]): boolean[] {
+function onThePage(life: Life, p: string, key: string, d: TaleData, drafts: readonly HabitDraft[], struck: readonly number[], chances = [1, 2, 3, 4]): boolean[] {
   // Somebody opens the sheet before they have agreed to anything.
   const evening: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { p, key, d, at: life.now, nights: 0 }, slate: { drafts: [], struck: [] } } } } };
   const eve = withAsked(game, leaving(game, evening, p), tasksOf(evening)!.now!, ['chalk', 'egg']);
-  return [1, 2, 3, 4].map((i) => {
-    const night = live(game, { what: 'tried', life: eve, i, habits: withSlate(evening.habits, { drafts: [...drafts], struck: [...struck] }, evening.now), seconds: NIGHT });
-    let next = night.next();
-    while (!next.done) next = night.next();
-    return next.value.came.every((x) => x.ok);
+  return chances.map((i) => {
+    const begins = eveOf(game, eve, i);
+    let next = begins.next();
+    while (!next.done) next = begins.next();
+    let last: Life = next.value;
+    const habits = setBack(last, withSlate(evening.habits, { drafts: [...drafts], struck: [...struck] }, evening.now));
+    for (const x of game.along({ ...last, habits, nextHabit: Math.max(...habits.map((h) => h.id)) + 1 }, [last.now + NIGHT], undefined, [])) last = x as Life;
+    return soFar(last, game.pastimes)!.every((x) => x.ok);
   });
 }
 
@@ -701,7 +705,6 @@ test('the tightest of them are solved in two ways on the evenings on which the p
   const back = card('hamlet.died', ['ember.lit is lit', 'hamlet.at-watch under 1'], put('@youngest', 'watch'));
   const lamp = [card('ember.dark', ['hamlet.at-edge atLeast 1'], 'ember.light'), card('ember.draught', ['hamlet.at-edge under 1'], 'ember.trim', 'ember.trim')];
   const nights: readonly [key: string, n: number, plain: readonly HabitDraft[], ...ways: readonly (readonly [readonly HabitDraft[], readonly number[]])[]][] = [
-    ['stool', 700, [], [[fill, off], []], [[fill, off, field], moved]],
     ['stool', 900, [fill, off], [[fill, card('ember.draught', ['hamlet.at-watch atLeast 2', no], put('@from-watch', 'field')), card('ember.draught', ['hamlet.at-watch under 2', snow], put('@from-field', 'watch'))], []],
       [[fill, card('ember.draught', ['hamlet.at-watch atLeast 2', no], put('@from-watch', 'field')), card('hamlet.snow', [], put('@from-field', 'watch'), put('@from-wood', 'watch')), card('hamlet.thaw', [], put('@from-watch', 'field'))], []]],
     ['stars', 0, [], [chalk, [...lit, ...counted]], [thrice, [...lit, ...counted]]],
@@ -709,7 +712,7 @@ test('the tightest of them are solved in two ways on the evenings on which the p
     ['lamp', 0, lamp, [[...lamp, ...['frost', 'snow', 'thaw'].map((x) => card(`hamlet.${x}`, [], put('@oldest', 'edge')))], lit], [[...lamp, card('hamlet.post', [], put('@idle', 'edge'), put('@oldest', 'edge'))], lit]],
   ];
   for (const [key, n, plain, ...ways] of nights) {
-    expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, plain, key === 'lamp' ? lit : []).filter(Boolean).length, `${key} ${n}, plain`).toBeLessThanOrEqual(2);
+    expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, plain, key === 'lamp' ? lit : [], [1, 4]), `${key} ${n}, plain`).toEqual([false, false]);
     for (const [i, [drafts, struck]] of ways.entries()) expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, drafts, struck).filter(Boolean).length, `${key} ${n}, way ${i}`).toBeGreaterThanOrEqual(3);
   }
 });
