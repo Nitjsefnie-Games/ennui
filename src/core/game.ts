@@ -4,7 +4,7 @@ import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isJustBack, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { titles } from './vary.ts';
-import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
+import { closeStory, keepLast, LATELY, newStory, record, sayTale, type Stood } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
 
 export { fresh } from './habits.ts';
@@ -37,6 +37,8 @@ export interface Witness {
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   /** A habit is about to look at its cards, and has done nothing yet. `look` gives what each pastime has before it: with that whoever watches can read senses here and in `call`, and so know what this habit has changed. */
   asks?(h: Habit, look: (p: string) => Ctx): void;
+  /** Nobody asks this life for its story afterwards, only for its tales as they are told: they are counted, and nothing else is kept of them. */
+  unkept?: true;
   /** `worth` is what it weighs before a rule of the life has kept it from being said aloud, and `name` its kind in full, `pastime.kind`: one that is put together anew each time is looked up far more slowly. */
   tale(t: Tale, worth: number, name: string): void;
   /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. `name` is what it is in full, `pastime.key`. */
@@ -131,6 +133,8 @@ interface Meaning {
   /** Whether any of the deeds leaves something be. */
   leaves: boolean;
   own: boolean;
+  /** Whether a rule has asked it, so that its words are known. */
+  worded: boolean;
 }
 
 /** Who is doing what just now: a habit with one of its cards, or else a hand, and what the signal being answered is about. */
@@ -202,12 +206,21 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     /** When each of those that are open beats next, in their order. Whoever changes that, or opens another, says so with `moved`: to ask each of them every time takes longer than their beats. */
     let nexts: Tick[] = [];
     let moved = true;
-    /** What has been read through `world` since the state last changed. */
-    const gifts = new Map<string, unknown>();
+    /** What has been read through `world`, and when: what is not of this moment is forgotten, and that is over whenever the state changes. To clear a list each time takes longer than to read from it. */
+    const gifts = new Map<string, { of: number; gift: unknown }>();
+    let moment = 0;
     let gifted = false;
     function forgetGifts() {
-      gifts.clear();
+      moment += 1;
       gifted = false;
+    }
+    function keepGift(key: string, gift: unknown) {
+      const known = gifts.get(key);
+      if (known) {
+        known.of = moment;
+        known.gift = gift;
+      } else gifts.set(key, { of: moment, gift });
+      gifted = true;
     }
     /**
      * The last signals of a stretch of time, each written over the one so many before it, and the last tales. The life gets them when it is
@@ -222,12 +235,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     /** The page on which that was. */
     let spoiltOn = '';
     const untold: Tale[] = [];
+    let spoken = 0;
     let passing = false;
     const homes = new Map<string, Home>();
     /** What the cards of each habit are about, by its number: to look it up by the habit itself takes ten times as long, and is done at every call. */
     const meant: (Meaning | undefined)[] = [];
-    /** Habits that a rule has asked, and whose words are known. */
-    const worded = new Set<Habit>();
 
     const opened = () => placesOf(life).flatMap((id) => homeOf(id) ?? []);
     /** Nothing while it has not opened. What has opened is there for good. */
@@ -250,9 +262,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const s = (home.place.s = copy(home.place.s));
       home.own = true;
       // What others have read of it in this moment hangs on this one from now on, or it would depend on where a step begins whether they see what becomes of it.
-      if (gifted) for (const [key, gift] of gifts) {
-        const give = typeof gift === 'object' ? home.spec.gives?.[key] : undefined;
-        if (give) gifts.set(key, give(s));
+      if (gifted) for (const [key, known] of gifts) {
+        const give = known.of === moment && typeof known.gift === 'object' ? home.spec.gives?.[key] : undefined;
+        if (give) known.gift = give(s);
       }
     }
     /** The story that goes on, for whoever adds to it. */
@@ -293,7 +305,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (ctx) return ctx;
       const { no, tales, asks } = pastimes.get(id)!;
       /** Each kind of tale that has been told: its full name, and what `record` wants to know of it. */
-      const told = new Map<string, { name: string; bad: boolean; ways: number }>();
+      const told = new Map<string, { name: string; bad: boolean; ways: number; stood: Stood }>();
       /** As what each word was last met. */
       const known = new Map<string, FirstKind>();
       /** `first` for this pastime, without building the full name of what is long known. */
@@ -328,7 +340,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           let like = told.get(kind);
           if (!like) {
             const spec = tales[kind];
-            told.set(kind, (like = { name: `${id}.${kind}`, bad: !!spec?.bad, ways: spec?.many ? spec.say.length : 1 }));
+            told.set(kind, (like = { name: `${id}.${kind}`, bad: !!spec?.bad, ways: spec?.many ? spec.say.length : 1, stood: { story: undefined, at: -1 } }));
             first('tale', like.name);
           }
           const { name } = like;
@@ -369,8 +381,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (asked) tale.asked = true;
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
           witness?.tale(tale, w, name);
-          if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
-          untold.push(record(life, tale, like.bad, name, !witness, how ? 0 : like.ways, n));
+          if (witness?.unkept) {
+            story.counts[name] = n;
+            return;
+          }
+          untold[spoken++ % LATELY] = record(life, tale, like.bad, name, !witness, how ? 0 : like.ways, n, like.stood);
         },
         first: meet,
         spend: (n: number, what: string) => {
@@ -382,12 +397,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           // It belongs to no place.
           if (key === 'reserved') return (isJustBack(life) ? life.ennui : reserved(life)) as T;
           const known = gifts.get(key);
-          if (known !== undefined) return known as T;
+          if (known?.of === moment && known.gift !== undefined) return known.gift as T;
           for (const { place, give } of givers.get(key) ?? giversOf(key)) {
             if (place.s === undefined) continue;
             const gift = give(place.s);
-            gifts.set(key, gift);
-            gifted = true;
+            keepGift(key, gift);
             return gift as T;
           }
           return otherwise;
@@ -458,9 +472,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const h = habitOf(life, of);
         if (!h?.on) return false;
         // Its signal no longer says that there is something to do, so its cards need the words for that.
-        if (!worded.has(h)) {
+        const cards = meaning(h);
+        if (!cards.worded) {
           for (const c of h.dos) for (const key of pastimes.get(c.p)?.deeds[c.key]?.about ?? []) first('sense', `${c.p}.${key}`);
-          worded.add(h);
+          cards.worded = true;
         }
         const { actor, card, astray, subject } = doing;
         // Mostly nothing of it is any different, and to write down again what is there already takes time as well.
@@ -468,7 +483,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         doing.card = 0;
         doing.astray = false;
         if (subject !== about) doing.subject = about;
-        const did = answer(h, true).length > 0;
+        const did = answer(h, true, cards).length > 0;
         if (actor) doing.actor = actor;
         doing.card = card;
         doing.astray = astray;
@@ -498,6 +513,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         twin.twists = twin.twists.filter((x) => x !== id);
         const seen: ReturnType<Mind['ahead']> = [];
         run(twin, {
+          unkept: true,
           call() {},
           tale(tale) { if (tale.w >= worth && pastimes.get(tale.p)!.no > 0) seen.push({ tale, text: sayTale(tale, pastimes), bad: !!pastimes.get(tale.p)!.tales[tale.kind]?.bad }); },
         }, true).pass(life.now + seconds);
@@ -588,8 +604,12 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
     /** The life gets the last of both, the signals newest first. */
     function remember() {
-      if (untold.length > 0) life.lately = [...life.lately, ...untold].slice(-LATELY);
-      untold.length = 0;
+      if (spoken > 0) {
+        // Of more than there is room for the oldest stands where the next would.
+        const from = spoken > LATELY ? spoken % LATELY : 0;
+        life.lately = [...life.lately, ...untold.slice(from), ...untold.slice(0, from)].slice(-LATELY);
+      }
+      untold.length = spoken = 0;
       const mine: Life['heard'] = [];
       for (let i = sounded - 1; i >= 0 && mine.length < HEARD; i--) {
         const { own, ...x } = last[i % HEARD]!;
@@ -656,7 +676,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const deed = spec?.deeds[card.key];
         return { home: homeOf(card.p), leave: isLeave(card), deed: deed && ableOf(deed), read: spec?.senses[card.key]?.read };
       };
-      return (meant[h.id] = { h, ifs: h.ifs.map(of), dos: h.dos.map(of), leaves: leaves(h), own: false });
+      return (meant[h.id] = { h, ifs: h.ifs.map(of), dos: h.dos.map(of), leaves: leaves(h), own: false, worded: false });
     }
 
     /** Whoever is called writes down how that went. */
@@ -776,12 +796,12 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const card = h.dos[i]!;
         const { home, deed, leave } = dos[i]!;
         if (deed?.aside) {
-          some ??= h.dos.slice(0, i);
+          some ??= before(h.dos, i);
           continue;
         }
         doing.card = h.ifs.length + i + 1;
         const done = leave ? leaveBe(card) : home && deed && perform(home, deed, card.args);
-        if (done === undefined) some ??= h.dos.slice(0, i);
+        if (done === undefined) some ??= before(h.dos, i);
         else some?.push(card);
         const good = done === true;
         // What means nothing to whoever is there has not failed them.
@@ -878,11 +898,13 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (;;) {
         if (moved) nexts = going.map((home) => home.place.next);
         moved = false;
+        // At hand, or each look at it would fetch the list anew.
+        const all = nexts;
         let whose = 0;
-        let least = nexts[0]!;
+        let least = all[0]!;
         let second = to;
-        for (let i = 1; i < nexts.length; i++) {
-          const next = nexts[i]!;
+        for (let i = 1; i < all.length; i++) {
+          const next = all[i]!;
           if (next < least) {
             if (least < second) second = least;
             least = next;
@@ -900,7 +922,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const at = place.next;
           life.now = at;
           if (gifted) forgetGifts();
-          const ticks = Math.max(1, beat(s, ctx));
+          const said = beat(s, ctx);
+          const ticks = said > 1 ? said : 1;
           place.next = at + (at - here > DESERTED ? slower * ticks : ticks);
           if (queued > 0) settle();
         } while (place.next < soonest);
@@ -1290,6 +1313,9 @@ function habitOf({ habits }: Life, id: number): Habit | undefined {
   for (const h of habits) if (h.id === id) return h;
   return undefined;
 }
+
+/** So many of them, in a new list. Mostly it is none. */
+const before = (dos: readonly DoCard[], n: number): DoCard[] => (n === 0 ? [] : dos.slice(0, n));
 
 const newestOf = (life: Life): string => life.deal.findLast((id) => life.pastimes[id])!;
 

@@ -378,8 +378,9 @@ export const NOBODY_NOW = 'Nobody, at the moment';
  */
 export function titleOf(pastimes: ReadonlyMap<string, Pastime>, h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, life?: Life): string {
   const waits = pastimes.get(h.when.p)?.signals[h.when.key]?.say ?? '';
+  // Most are not even as long.
+  if (h.name === UNNAMED || (h.name.length === waits.length && h.name.toLowerCase() === waits.toLowerCase())) return nameOf(pastimes, h, life);
   const kept = nameOf(pastimes, h);
-  if (h.name === UNNAMED || h.name.toLowerCase() === waits.toLowerCase()) return nameOf(pastimes, h, life);
   return h.name.startsWith(kept) ? nameOf(pastimes, h, life) + h.name.slice(kept.length) : h.name;
 }
 /** Whether it still goes by what its deed would be called with other choices: nobody gave it that name, and a card has been changed since. It goes through all of them, so it is nothing for every beat. */
