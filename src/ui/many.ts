@@ -7,7 +7,7 @@ import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
-import { complaintsIn, doesHarm, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
+import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime, sayWhen, sentencesOf } from './words.ts';
 import { isSameAsWish, sayWanted, sayWished, subjectOf } from './wish.ts';
@@ -28,8 +28,6 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
   return [...new Set([
     ...awake.filter(asks),
     ...toDo(awake, verdict),
-    // That one does harm is known with its number, and what is to be done about it only after all others.
-    ...known.filter(({ v }) => !v.word && doesHarm(v)).sort((a, b) => weightOf(a.v) - weightOf(b.v)).map(({ x }) => x),
     ...awake.filter((x) => verdict(x)?.blamed),
     ...awake.filter((x) => undone?.by === x.id),
     // Which are the best is known once all of them are.
@@ -42,8 +40,8 @@ export const FIRST = 2;
 /** From so many habits on no place is laid out before somebody opens it: with fewer they find their way among those of the page that they come from. */
 const CROWD = 30;
 export const isCrowd = ({ habits }: Pick<Life, 'habits'>): boolean => habits.length >= CROWD;
-/** Whether one of those that stand out wants something of the player: an answer, or that something is done about it. Those that only do the most good want nothing. */
-export const wants = (x: Habit, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): boolean => { const v = verdict(x); return asks(x) || !!v?.blamed || ['rest', 'change', 'redo'].includes(v?.word ?? '') || (!!v && !v.word && doesHarm(v)); };
+/** Whether one of those that stand out wants something of the player: an answer, or that something is done about it. That one may do harm is told once it is known what is to be done about that, since most times it is nothing. Those that only do the most good want nothing. */
+export const wants = (x: Habit, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): boolean => { const v = verdict(x); return asks(x) || !!v?.blamed || ['rest', 'change', 'redo'].includes(v?.word ?? ''); };
 /** What stands over those that want something and have no room on the first screen. */
 export const sayMore = (more: number): string => `${more} more ${more === 1 ? 'wants' : 'want'} something of you`;
 
