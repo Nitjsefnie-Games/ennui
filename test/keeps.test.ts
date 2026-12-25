@@ -4,7 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Habit, Life } from '../src/core/types.ts';
 import { fight, KEEPS, type Act, type Check, type Keep, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
-import { isKeep, KEEP_NAME, KEEP_RULE, keepOf, keptOn, twoIn } from '../src/pastimes/skirmish/keeps.ts';
+import { isKeep, isSeen, KEEP_NAME, KEEP_RULE, keepOf, keptOn, twoIn } from '../src/pastimes/skirmish/keeps.ts';
 import { askable } from '../src/pastimes/skirmish/pair.ts';
 import { unless, would } from '../src/pastimes/skirmish/reckon.ts';
 import { against, clanOf, lastOf, nightArg, skirmish, willful, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
@@ -188,6 +188,28 @@ test('each of them has a name, a rule and a tale, and goes on through a night an
   }
 });
 
+test('what has been left is nobody: not whoever stands before the candle, nor anybody who goes along into another life', () => {
+  const life = but(things('mat'), (s) => {
+    for (const p of s.line) if (p.on && p.x === 2) p.on = false;
+    Object.assign(s.line[0]!, { on: true, x: 2, y: 3 });
+    Object.assign(s.line.at(-1)!, { on: true, x: 2, y: 4 });
+    s.nights = [{ ...s.nights[0]!, line: structuredClone(s.line) }];
+  });
+  expect(skirmish.deeds.tell!.touches!(of(life), { who: '@middle', what: 'do:shove' }, game.look(life, 'skirmish'))).toMatchObject([{ what: 's0' }]);
+  const night = skirmish.memories!.offer(of(life)).find((x) => x.key.startsWith('n'))!;
+  const { line } = night.data as { line: Skirmish['line'] };
+  expect(line.map((p) => p.on)).toEqual(of(life).line.map((p, i) => p.on && !isKeep(of(life).people[i]!.trait)));
+});
+test('what is told of it the first time is what has happened', () => {
+  const { turns } = met('soup', 2, 3, [post(3, 3, waits)], [post(4, 0, waits)]);
+  const [ours, theirs] = [turns.find((t) => t.kept)!, met('soup', 2, 3, [], [post(2, 0, walks)]).turns.find((t) => t.kept)!];
+  expect([isSeen('soup', ours, false), isSeen('soup', theirs, true)]).toEqual([false, true]);
+  // Whoever is shoved off the doormat has not wiped their feet.
+  const shoved = met('mat', 1, 3, [post(1, 4, order('before', 'shove'))], [post(1, 1, walks)]).turns.filter((t) => t.kept);
+  expect(shoved.length).toBeGreaterThan(0);
+  expect(shoved.some((t) => isSeen('mat', t, t.who > 0))).toBe(false);
+});
+
 const habit = (id: number, key: string, dos: Habit['dos'], ifs: Habit['ifs'] = []): Habit => ({ id, name: `Habit ${id}`, on: true, made: 0, when: { p: 'skirmish', key }, ifs, dos, wear: [...ifs, ...dos].map(() => ({ n: 0, base: 0, now: 0 })), heard: 0, done: 0, calls: [] });
 const does = (key: string, args: Args = {}) => ({ p: 'skirmish', key, args });
 test('what they ask waits for a hand, and no habit answers it before that has been there', () => {
@@ -218,7 +240,10 @@ test('a habit that lets them come does not shut out those after it, and the last
   expect(Object.keys(of(next).uses)).toContain(nightArg(b));
   expect(Object.keys(of(next).uses)).not.toContain(nightArg(a));
   const past = of(life).clans.find((c) => c.past)!.past!;
-  expect(would(life, past)).toMatchObject({ who: { id: 2 }, undone: 1 });
+  expect(would(life, past)).toMatchObject({ who: { id: 2 }, many: 2 });
+  // Whoever tells one of them something after that has it.
+  const third = but(life, (_, l) => { l.habits.push(habit(3, 'edge', [does('place', { who: 's1', to: 'c03' })])); });
+  expect(would(third, past)).toMatchObject({ who: { id: 3 }, many: 3 });
   const other = but(life, (s) => { s.line[0] = { ...s.line[0]!, on: false }; });
   expect(unless(other, past)).toContain('“Habit 2” has the last word');
   // One alone has nobody to have the last word against.

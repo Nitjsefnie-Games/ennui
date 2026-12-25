@@ -49,7 +49,7 @@ const SOLID: ReadonlySet<Keep> = new Set(['plant', 'soup', 'roast', 'doll', 'bel
 const EATS = 2;
 const RIDES = 3;
 /** Whoever has come to lie in a bed does not count the turns, and whoever has had their laces tied together needs longer to get up. */
-export const ASLEEP = 99;
+const ASLEEP = 99;
 const TIED = 4;
 
 export type Fate = 'done' | 'nothing' | 'blocked' | 'moved' | 'toppled' | 'both' | 'braced' | 'many' | 'gone' | 'tripped' | 'over' | 'hit' | 'candle' | 'up' | 'lies';

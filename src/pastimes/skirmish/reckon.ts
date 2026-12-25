@@ -7,10 +7,10 @@ const mine = (p: string) => p === 'skirmish';
 const MOVES = new Set(['stand', 'place', 'tell', 'same', 'flip', 'rest']);
 /** What is signalled before a visit begins, in that order. */
 const BEFORE = ['quiet', 'like', 'edge'];
-/** Who has the last word in how everybody is to stand, and how many before that have had theirs for nothing. */
+/** How many have a say in how everybody is to stand, and who has the last word. */
 interface Say {
-  who?: Habit;
-  undone: number;
+  who?: Habit | undefined;
+  many: number;
 }
 /** The habits that have their say before a visit begins. */
 export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.when.p) && BEFORE.includes(h.when.key));
@@ -23,11 +23,10 @@ export const asked = (life: Life) => life.habits.filter((h) => h.on && mine(h.wh
 function answered(life: Life, past: Past, calm: boolean): (Pick<Skirmish, 'line' | 'people'> & Say) | undefined {
   const real = life.pastimes.skirmish!.s as Skirmish;
   const all = asked(life);
-  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return { line: real.line, people: real.people, undone: 0 };
+  if (!all.some((h) => h.dos.some((d) => mine(d.p) && MOVES.has(d.key)))) return { line: real.line, people: real.people, many: 0 };
   const s = structuredClone(real);
-  const say: Say = { undone: 0 };
-  /** Those who have told somebody something since everybody was last put somewhere. */
-  let since = new Set<Habit>();
+  /** Those who have told anybody anything, in their order. */
+  const said = new Set<Habit>();
   Object.assign(s, { hand: -BUSY, dark: false, asks: false });
   s.plan = null;
   // What yours would like is nothing that a habit goes by.
@@ -45,9 +44,8 @@ function answered(life: Life, past: Past, calm: boolean): (Pick<Skirmish, 'line'
         if (!mine(p)) continue;
         if (!MOVES.has(deed) || !skirmish.deeds[deed]!.can(s, args, ctx)) continue;
         skirmish.deeds[deed]!.act(s, args, ctx);
-        // Whoever has everybody stand somewhere undoes what the others before that have done.
-        if (deed === 'stand') [say.who, say.undone, since] = [h, say.undone + [...since].filter((x) => x !== h).length, new Set()];
-        since.add(h);
+        said.delete(h);
+        said.add(h);
       }
     }
     return true;
@@ -57,7 +55,7 @@ function answered(life: Life, past: Past, calm: boolean): (Pick<Skirmish, 'line'
   const clan = clanOf(s, past.banner)!;
   [clan.line, clan.was] = [structuredClone(past.theirs), shape(past.theirs)];
   if (past.banner === 'match' && !hear('like')) return undefined;
-  return hear('edge') ? { line: s.line, people: s.people, ...say } : undefined;
+  return hear('edge') ? { line: s.line, people: s.people, who: [...said].at(-1), many: said.size } : undefined;
 }
 
 export interface Would extends Partial<Say> {
@@ -83,15 +81,15 @@ export function would(life: Life, past: Past): Would {
   const at = s.phase === 'quiet' && !s.noticed ? answered(life, past, false) : after;
   const kept = ({ line, people }: Pick<Skirmish, 'line' | 'people'>) => against({ ...s, people: [...people] }, past, line);
   if (!after || !at || kept(after) !== kept(at)) return { holds: against(s, past), by: 'unsure', sure };
-  return { ...(after.who && { who: after.who }), undone: after.undone, holds: kept(after), by: same(after.line, s.line) && after.people.every((p, i) => p.rested === s.people[i]!.rested) ? '' : 'habit', sure };
+  return { who: after.who, many: after.many, holds: kept(after), by: same(after.line, s.line) && after.people.every((p, i) => p.rested === s.people[i]!.rested) ? '' : 'habit', sure };
 }
 
 const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** What there is to add where somebody works out how that visit would have gone: that it is not how they are going to stand. */
 export function unless(life: Life, past: Past): string {
-  const { holds, by, who, undone = 0 } = would(life, past);
+  const { holds, by, who, many = 0 } = would(life, past);
   // Where several have had their say it is the last of them that counts.
-  if (by === 'habit' && who && undone > 0) return ` But ${undone === 1 ? 'two' : NUMBER[undone + 1] ?? undone + 1} of your habits have them stand otherwise. “${who.name}” has the last word${holds ? ', and that is enough as well' : ''}.`;
+  if (by === 'habit' && who && many > 1) return ` But ${NUMBER[many] ?? many} of your habits have them stand otherwise. “${who.name}” has the last word${holds ? ', and that is enough as well' : ''}.`;
   return by === '' ? '' : by === 'unsure' ? ' Unless a habit of yours puts them elsewhere.' : by === 'hand' ? ' But you had worked out something else for these, and that is how they will stand.'
     : holds ? ' Your habits have a way of their own, and that is enough as well.' : ' But your habits will have them stand otherwise.';
 }
