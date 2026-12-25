@@ -1,3 +1,4 @@
+import { cardsHeld, mind, roomFor } from '../../core/habits.ts';
 import type { Habit, HabitDraft, Life } from '../../core/types.ts';
 import { isAble, isTold, lacks, lasting, listed, season, spelt, wise, type Hamlet } from './rules.ts';
 import { empty } from './table.ts';
@@ -36,26 +37,48 @@ export function against(s: Hamlet, habits: readonly Habit[]): string {
   return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.one ? `${put.who} has` : 'others have'} put ${spelt(put.n)} there`}.`;
 }
 
-/** The habit whose words they know by heart, where some of those who dig were sent there by them: of several with the same words the one that has said them most. With what that costs, for whoever asks why so few bowls are filled. */
+/** The habit whose words they know by heart, where some of those who dig were sent there by it, with what that costs: of several with the same words the one that has sent most of them. Once it says something else nobody has to be told. */
 export function byHeart(s: Hamlet, habits: readonly Habit[]): { h: Habit; say: string } | undefined {
   if (!wise(s)) return undefined;
   const dig = s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p));
-  const half = dig.filter(isTold).length;
-  const says = habits.filter((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put' && `${d.args.who}|${d.args.to}` === s.rule));
-  const [h] = says.sort((a, b) => b.done - a.done);
-  if (!h || half === 0) return undefined;
-  const who = half === dig.length ? (half === 1 ? 'The one who digs does' : half === 2 ? 'Both of those who dig do' : `All ${spelt(half)} who dig do`) : `${cap(spelt(half))} of the ${spelt(dig.length)} who dig ${half === 1 ? 'does' : 'do'}`;
-  return { h, say: `${who} half of what they could, since they have heard the same for ${spelt(s.years)} years. Whoever is told in other words does all of it.` };
+  const sent = (h: Habit) => dig.filter((p) => isTold(p) && p.by === h.id).length;
+  const says = habits.filter((h) => h.on && sent(h) > 0 && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put' && `${d.args.who}|${d.args.to}` === s.rule)).sort((a, b) => sent(b) - sent(a) || b.done - a.done);
+  const half = says.reduce((n, h) => n + sent(h), 0);
+  const [h] = says;
+  if (!h) return undefined;
+  const who = half < dig.length ? `${cap(spelt(half))} of the ${spelt(dig.length)} who dig ${half === 1 ? 'does' : 'do'}` : half === 1 ? 'The one who digs does' : half === 2 ? 'Both who dig do' : `All ${spelt(half)} who dig do`;
+  return { h, say: `${who} only half of what they could until it says something else.` };
 }
 
-/** Whatever waits for one of these is asked while something still grows. */
-const IN_TIME = ['scant', 'bowl'];
-/** What a habit begins with that sees to it in time, where there is not enough and none does: while something still grows, and not once there is nothing. */
-export function inTime(life: Life): HabitDraft | undefined {
+/** How many people one has taken out of the Field within a year, as it is written now. */
+const took = (s: Hamlet, h: Habit): number => [s.flow.now[h.id], s.flow.last[h.id]].reduce((n, x) => n + (x?.made === h.made ? x.took : 0), 0);
+/** The same for whoever has no more room in their head: fewer hands, or in the place of the one that takes most people out of the Field, which has an `id` then. */
+function fitting(life: Life, draft: HabitDraft): HabitDraft | undefined {
+  const free = mind(life) - cardsHeld(life);
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('signal:hamlet.scant' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && IN_TIME.includes(h.when.key))) return undefined;
+  const fits = (room: number): HabitDraft | undefined => (room < 2 ? undefined : { ...draft, dos: draft.dos.slice(0, room - 1) });
+  const most = life.habits.filter((h) => h.on && !h.nature && took(s, h) > 0).sort((a, b) => took(s, b) - took(s, a))[0];
+  const there = most && fits(free + roomFor(life, most));
+  return fits(free) ?? (there && { ...there, id: most.id });
+}
+
+/** Whether there is a habit that does this for that. */
+const does = (life: Life, when: string, is: (d: HabitDraft['dos'][number]) => boolean): boolean => life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === when && h.dos.some((d) => d.p === 'hamlet' && is(d)));
+/** Whether somebody is called to the Field from some other place for an empty bowl. */
+const calls = (life: Life): boolean => does(life, 'bowl', (d) => d.key === 'put' && !!d.args.who?.startsWith('@from-') && d.args.to === 'field');
+/** Whether any habit sees to it while something still grows, by soup or by hands for the Field: one that does something else on the same occasion sees to something else. */
+export const inTimeAlready = (life: Life): boolean => ['scant', 'bowl'].some((when) => does(life, when, (d) => d.key === 'thin' || (d.key === 'put' && ['field', '@missed'].includes(d.args.to ?? ''))));
+/**
+ * What a habit begins with that sees to it in time, where there is not enough: while something still grows, and not once there is nothing. That somebody or other is sent to the Field for it is not enough, or there would be
+ * enough. Where bowls stay empty year in, year out it is hands from everywhere, and where they are filled and it is only the winter it is soup: over eight villages with four nights each the first left most of twenty
+ * hungry on 23 to 37 days of a hundred and the second on 46 to 60, and most of twelve on 24 to 28 and 18 to 22.
+ */
+export function inTime(life: Life, light = 700): HabitDraft | undefined {
+  const s = life.pastimes.hamlet!.s as Hamlet;
   if (!lacks(s).some((x) => x.key === 'grain') && !(season(s.day) >= 2 && lasting(s, 'grain')!.short > 0)) return undefined;
-  return { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] };
+  const hands = goesOn(life, light);
+  if (hands || !('signal:hamlet.scant' in life.firsts) || does(life, 'scant', (d) => d.key === 'thin') || (empty(s, light) > 0 && calls(life))) return hands;
+  return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] });
 }
 
 /** From so many places somebody is called: in 36 villages that were getting fewer there were 1.6 more of them for it in the second year and 1.2 in the third, when nothing was left of what a hand had done once. */
@@ -63,8 +86,8 @@ const CALLS = 3;
 /** What a habit begins with that goes on with what a hand can only do once, where more of them are wanted in the Field and no habit sees to it. */
 export function goesOn(life: Life, light: number): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('signal:hamlet.bowl' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'bowl') || empty(s, light) === 0 || !helps(s, light).some((x) => x.to === 'field')) return undefined;
+  if (!('signal:hamlet.bowl' in life.firsts) || calls(life) || empty(s, light) === 0 || !helps(s, light).some((x) => x.to === 'field')) return undefined;
   const at = (x: string) => s.people.filter((p) => p.at === x && isAble(s, p)).length;
   const from = s.open.filter((x) => x !== 'edge' && x !== 'field').sort((a, b) => at(b) - at(a)).slice(0, CALLS);
-  return { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: from.map((x) => ({ p: 'hamlet', key: 'put', args: { who: `@from-${x}`, to: 'field' } })) };
+  return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: from.map((x) => ({ p: 'hamlet', key: 'put', args: { who: `@from-${x}`, to: 'field' } })) });
 }

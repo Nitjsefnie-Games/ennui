@@ -242,7 +242,11 @@ function show(id: string, about?: string) {
   instance = pages[id]!.mount(stage, { ...(about && { about }), life: () => asNamed(game, session.life), deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
     habits: (what, name) => handKey({ p: id, what, name }), harm, ebb, hinder: (why) => { hindered = why; },
-    beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
+    beside: () => game.look(session.life, id).beside, write: (draft) => {
+      const mine = session.life.habits.find((x) => x.id === draft.id);
+      // One of theirs keeps the name that they gave it, and what else it could say is only a beginning.
+      edit(mine ?? { ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close(), undefined, undefined, undefined, mine && mine.dos !== draft.dos ? draft : undefined);
+    } });
   // Whatever it shows is there from the first moment, and not a frame later: on a slow phone that would be an empty page.
   instance.draw(asNamed(game, session.life), performance.now());
   drawn = '';

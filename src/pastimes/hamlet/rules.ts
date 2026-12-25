@@ -1504,8 +1504,8 @@ function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number, candle =
 function arrivals(s: Hamlet, ctx: Ctx) {
   const comer = s.day <= 10 && FIRST_COMERS.find(([day, trait]) => day === s.day && !(ctx.again > 0 && WAITING.includes(trait)));
   const n = s.people.length;
-  // Nobody comes back in the morning to many fewer than they left. The last quarter of them only come to where there is something to eat, or more would go hungry with every one that does.
-  const few = n < 5 || (n < 8 && s.day % 4 === 0 && !crowdedOut(s, ctx)) || (overnight(ctx) && n < Math.min(s.were, MOST) && (n * 4 < s.were * 3 || s.grain >= n * 10));
+  // Nobody comes back in the morning to many fewer than they left. The last quarter of them only come to where there is bread for one more until the snow goes, or a village of twenty on grey soil would be kept hungry by whoever takes the place of the dead.
+  const few = n < 5 || (n < 8 && s.day % 4 === 0 && !crowdedOut(s, ctx)) || (overnight(ctx) && n < Math.min(s.were, MOST) && (n * 4 < s.were * 3 || feedsOne(s)));
   if (n < 7 && s.day > 20 && s.day % 3 === 0) {
     ctx.first('sense', 'people');
     ctx.signal('few');

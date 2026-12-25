@@ -81,10 +81,12 @@ const STRETCHES = 3;
  * Whether the soil would be worse with every year under those who dig there now: seven on grey soil fill fewer bowls than four on black. While it is black nobody has to think of that yet, and once it is grey there is
  * nothing left to spare: then only more hands bring in more.
  */
-const wearing = (s: Hamlet): boolean => s.soil < GOOD && s.soil >= GREY && STRETCHES * soilGoes(s).six + SNOW * turns(s, true, 0) < 0;
+const wearing = (s: Hamlet, rested: number): boolean => rested <= RESTED && s.soil < GOOD && s.soil >= GREY && STRETCHES * soilGoes(s).six + SNOW * turns(s, true, 0) < 0;
 const [GREY, GOOD] = [600, 900];
+/** So many bowls are filled by as many as can dig on black soil and leave it black: four of them. Where there are more to be filled it takes many hands, and the soil is grey under them. */
+const RESTED = 12;
 /** Whether it is the Field that they are missed in: more hands there would fill a bowl, or have one over (`over`), and not only for a year or two. */
-export const starved = (s: Hamlet, light?: number, over = 0): boolean => { const { full, mouths, barn } = table(s, light); return full < mouths + over && !barn && !wearing(s); };
+export const starved = (s: Hamlet, light?: number, over = 0): boolean => { const { full, mouths, barn, wood } = table(s, light); return full < mouths + over && !barn && !wearing(s, mouths + over - wood); };
 /** Where one more of them does the most: where bread is made until a bowl is over, or whoever falls ill in autumn is an empty bowl in winter, then where there is nobody, and then wherever there are fewest. */
 export function missed(s: Hamlet, light?: number): Place {
   const n = (at: Place) => s.people.reduce((sum, p) => sum + Number(p.at === at && isAble(s, p)), 0);
