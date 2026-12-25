@@ -1022,15 +1022,15 @@ export function breadIn(s: Hamlet, light = 700, from = 0): number | undefined {
 const DAILY = { grain: 10, fuel: 7 } as const;
 /** Days after the snow has gone that belong to the winter for whoever reads that it lasts. */
 const SPROUTS = 3;
-/** Goes through the days until so many after the snow, with everybody where they stand now, and says what there is on each. */
-function* wintered(s: Hamlet, bleak: number, light: number, after = 0): Generator<Store> {
+/** Goes through the days until so many after the snow, with everybody where they stand now, and shows what there is on each, until that is enough. */
+function wintered(s: Hamlet, bleak: number, light: number, enough: (store: Store) => boolean | void, after = 0): void {
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
   // One day is like another, but for those that are holy and those in bed, and for whoever gets up meanwhile.
   const down = s.people.some((p) => (p.at === 'field' || p.at === 'wood') && (p.hurt > s.day || p.ill > s.day));
   const [plain, holy, end] = [hands(s, 13), hands(s, 12), s.day - (s.day % YEAR) + YEAR + after];
   for (let day = s.day + 1; day < end; day++) {
     store = aDay(s, store, day, asleep(s, day) ? NOBODY_UP : down ? hands(s, day, day) : day % 6 === 0 ? holy : plain, light, bleak);
-    yield store;
+    if (enough(store)) return;
   }
 }
 /**
@@ -1040,17 +1040,21 @@ function* wintered(s: Hamlet, bleak: number, light: number, after = 0): Generato
 function lacking(s: Hamlet, of: 'grain' | 'fuel', least = 0, bleak = 0, light = 700): number | undefined {
   if (season(s.day) < 2) return undefined;
   let [short, last] = [0, s[of]];
-  for (const store of wintered(s, bleak, light)) {
-    if (store[of] < least) [short, store[of]] = [short + least - store[of], least];
+  wintered(s, bleak, light, (store) => {
+    if (store[of] < least) {
+      short += least - store[of];
+      store[of] = least;
+    }
     last = store[of];
-  }
+  });
   return short || least - last;
 }
 /** Whether there is none in the first days after the snow, although it lasts until then: what is dug by those who are there now is not enough from the first day on. */
 export function bareAfter(s: Hamlet, light = 700): boolean {
   if (season(s.day) < 2) return false;
-  for (const { grain } of wintered(s, 0, light, SPROUTS)) if (grain < s.people.length * DAILY.grain) return true;
-  return false;
+  let bare = false;
+  wintered(s, 0, light, ({ grain }) => (bare = grain < s.people.length * DAILY.grain), SPROUTS);
+  return bare;
 }
 /** Days for which something has to be left over, or it is only just enough: in 41 autumns of old saves that were to last by that little, 16 of 22 ended with somebody going without, and 6 of the 19 others. */
 const TIGHT = 2;
@@ -1364,7 +1368,8 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
 /** Whether two people take to each other. Fixed by who they are, so it can be learnt. */
 export function suits(a: Pick<Person, 'trait'>, b: Pick<Person, 'trait'>): boolean {
   if (a.trait === b.trait) return false;
-  return (TRAITS.indexOf(a.trait) * 7 + TRAITS.indexOf(b.trait) * 7 + TRAITS.indexOf(a.trait) * TRAITS.indexOf(b.trait)) % 5 !== 2;
+  const [i, j] = [TRAITS.indexOf(a.trait), TRAITS.indexOf(b.trait)];
+  return (i * 7 + j * 7 + i * j) % 5 !== 2;
 }
 const sayPlace = (at: Place): string => PLACE_SAY[at];
 /** Whether the sky is out. */
@@ -2181,6 +2186,8 @@ function errands(s: Hamlet, ctx: Ctx) {
   home(s, ctx);
 }
 
+/** Put together once: a name that is new each time is looked up far more slowly, and this is told five thousand times in a month. */
+const HINT = Object.fromEntries(FINDINGS.map(({ craft }) => [craft, `hint-${craft}`])) as Record<Craft, string>;
 function finds(s: Hamlet, ctx: Ctx) {
   const all = known(s);
   for (const f of FINDINGS) {
@@ -2198,7 +2205,7 @@ function finds(s: Hamlet, ctx: Ctx) {
       // Long enough to have had the idea oneself.
       if (s.day % 6 !== 0 || !ripe(s, f, -GOSSIP)) continue;
       const place = f.at.find((x) => s.open.includes(x));
-      if (idler && place) tell(s, ctx, `hint-${f.craft}`, 6, { who: idler.name, at: PLACE_SAY[place], ...(staffed(s, place) && { others: 1 }) });
+      if (idler && place) tell(s, ctx, HINT[f.craft], 6, { who: idler.name, at: PLACE_SAY[place], ...(staffed(s, place) && { others: 1 }) });
       continue;
     }
     const days = (s.brewing[f.craft] = (s.brewing[f.craft] ?? 0) + 1);
