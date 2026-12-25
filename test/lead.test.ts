@@ -49,6 +49,10 @@ test('no morning begins as the one before it did, or with what went wrong and ha
     sleep(session);
     const lead = leadOf(game, session, []);
     if (!lead) continue;
+    const name = `${lead.t!.p}.${lead.t!.kind}`;
+    const night_ = session.night()!;
+    // What goes on all night is news only the first time.
+    if (night_.counts[name]! > 9) expect(session.life.firsts[`tale:${name}`]).toBeGreaterThan(night_.from);
     const { bad, stale } = game.pastimes.get(lead.p)!.tales[lead.t!.kind]!;
     expect(!bad || stale).toBe(true);
     expect(said).not.toContain(lead.say);

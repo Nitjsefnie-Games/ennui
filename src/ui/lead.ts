@@ -26,6 +26,8 @@ const [TALKED, OWN, NEW] = [13, 10, 4];
 const [SOMEBODY, SOMETHING] = [14, 6];
 /** What weighs less than this nobody would tell a friend. */
 const LEAST = 5;
+/** What happens more often than this in a night goes on all the time, and is news only once in a life. */
+const OFTEN = 9;
 
 /** What takes ennui is something to do, and no news of the night. */
 const isOwed = ({ say }: Pick<Became, 'say'>): boolean => /\d+ ennui/.test(say);
@@ -41,7 +43,7 @@ function spokenOf({ pastimes }: Pick<Game, 'pastimes'>, life: Life, { d, h }: Ta
 
 /**
  * The most telling sentence of a night. First comes what is about the player's own doing or somebody they know: that people talk of a habit of theirs, what became of whom they had to do with (`became`), what came of something that they had set going, what a habit did for the first time. Then what has never been before in
- * this life. What was told of one of the last nights is not telling, nor is what went wrong, which has its own place, unless it is that somebody has seen through a habit. Nothing where there is nothing.
+ * this life. What was told of one of the last nights is not telling, nor what goes on all night, nor is what went wrong, which has its own place, unless it is that somebody has seen through a habit. Nothing where there is nothing.
  */
 export function leadOf(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'life' | 'left' | 'night' | 'theirs'>, became: readonly Became[]): Lead | undefined {
   const [{ life, theirs }, night] = [session, session.night()!];
@@ -52,6 +54,7 @@ export function leadOf(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'lif
     if (!t || !spec || t.w < LEAST || (spec.bad && !spec.stale)) return [];
     const name = `tale:${t.p}.${t.kind}`;
     const isNew = !(name in life.known) && (life.firsts[name] ?? 0) > night.from;
+    if (!isNew && (night.counts[`${t.p}.${t.kind}`] ?? 0) > OFTEN) return [];
     // What came of something that was sent somewhere is expected, also the first time.
     const isBack = theirs.sent.some((x) => x.told && isSame(x.told, t));
     const own = spec.stale ? TALKED : isBack || (isNew && t.h > 0) ? OWN : 0;
