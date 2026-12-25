@@ -44,6 +44,8 @@ const SAVOUR = 8;
 const GRAND = 20;
 /** Beats after which whoever has not answered to a stone is told of it once more. */
 const AGAIN = 10;
+/** Beats, five minutes of them, after which a stone with something new on it calls again: nothing else comes until somebody has seen to it, and they may have been elsewhere. */
+const STILL_NEW = 100;
 /** Beats a stone lies in front of somebody before it is put on the shelf. */
 const LYING = 40;
 /** And when something new is waiting for its place. */
@@ -990,7 +992,7 @@ function deliver(s: Cipher, ctx: Ctx) {
     const { news } = s.bed;
     const fresh = s.gone && here(ctx);
     // A habit that was written, woken or let back in since hears of it as well.
-    if (s.rang <= ctx.written || (news ? s.lying === AGAIN * 2 : s.lying % AGAIN === 0) || (news && !s.gone && !here(ctx))) ring(s, ctx);
+    if (s.rang <= ctx.written || (news ? s.lying === AGAIN * 2 || s.lying % STILL_NEW === 0 : s.lying % AGAIN === 0) || (news && !s.gone && !here(ctx))) ring(s, ctx);
     if (news && here(ctx)) return;
     if (s.lying < (alone(ctx) ? SELDOM : isDue(s, ctx) ? PRESSED : LYING) && !fresh) return;
     const old = s.bed;

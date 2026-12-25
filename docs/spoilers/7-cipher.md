@@ -16,7 +16,7 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   apart, for whoever has noticed it, or else saying one of them alone. Slips can be hung at any time, from a stone, the wall, the book or one's own
   words, also under signs of the wall that no stone has had yet. `hint.ts` holds a solver that finds every word from what the page shows of
   what was said and what came of it, and the tests play it through three dozen languages.
-- **What is new waits.** A stone with a new sign, hand or form on it is left alone by every habit while somebody is there.
+- **What is new waits.** A stone with a new sign, hand or form on it is left alone by every habit while somebody is there. Nothing else comes until it has been seen to, so it calls again every five minutes.
 - **Four things to do with a stone:** say it, shelve it (the shelf holds four, and the oldest says itself on the way down), send it
   back (only what can be read can be refused, and the next ones are cut deeper and want worse things), and later turn it round or read one word on it for another.
 - **The yard** has a few rules of its own: large water puts the fire out unless that is in the air, a strong wind blows it out unless

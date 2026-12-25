@@ -207,6 +207,22 @@ test('no habit takes a stone with something new on it while somebody is there, a
   expect(of(pass(say1, 60, false)).bed?.id).not.toBe(id);
 });
 
+test('a stone with something new on it calls for whoever is there every five minutes, for as long as nobody sees to it', () => {
+  let life = play(1, (s) => s.step > step('wind') && !s.bed);
+  while (!of(life).bed?.news) life = pass(life, BEAT);
+  const { id } = of(life).bed!;
+  const from = life.now;
+  const called: number[] = [];
+  for (let i = 0; i < 330; i++) {
+    life = pass(life, BEAT);
+    called.push(...life.heard.filter((x) => x.key === 'cipher.stone' && x.at > life.now - BEAT).map((x) => Math.round((x.at - from) / 60)));
+  }
+  expect(of(life).bed?.id).toBe(id);
+  // And whenever there is light to read it by again.
+  expect(called).toEqual(expect.arrayContaining([1, 5, 10, 15]));
+  expect(called.length).toBeLessThan(8);
+});
+
 test.each(['eat', 'revenge'])('whoever takes their time over the stone “%s” finds everybody still there', (id) => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     let life = play(seed, (s) => s.step === step(id) && !s.bed);
