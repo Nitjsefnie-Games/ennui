@@ -370,9 +370,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (key === 'reserved') return (isJustBack(life) ? life.ennui : reserved(life)) as T;
           const known = gifts.get(key);
           if (known !== undefined) return known as T;
-          for (const { place, spec } of going) {
-            const give = spec.gives?.[key];
-            if (!give || place.s === undefined) continue;
+          for (const { place, give } of givers.get(key) ?? giversOf(key)) {
+            if (place.s === undefined) continue;
             const gift = give(place.s);
             gifts.set(key, gift);
             gifted = true;
@@ -505,12 +504,20 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
     let going = opened();
     let rules = ruling();
+    /** Of those that are open, who gives what others read through `world`, once it has been asked for: to look for it in all of them each time takes longer than the answer. */
+    const givers = new Map<string, readonly { place: Home['place']; give: NonNullable<Pastime['gives']>[string] }[]>();
+    function giversOf(key: string) {
+      const all = going.flatMap(({ place, spec }) => { const give = spec.gives?.[key]; return give ? [{ place, give }] : []; });
+      givers.set(key, all);
+      return all;
+    }
 
     function open(id: string) {
       const spec = pastimes.get(id)!;
       life.pastimes[id] = { v: spec.v, opened: life.now, folded: false, next: life.now + 1, s: undefined };
       if (!always.includes(id)) first('pastime', id);
       going = opened();
+      givers.clear();
       meant.length = 0;
       moved = true;
       soonest = Math.min(soonest, life.now + 1);
