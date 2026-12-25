@@ -2,6 +2,7 @@ import type { Beside, Lived, Tick } from '../../core/types.ts';
 import { changesOf, readingOf, wallWith, waysOf, type Way } from './deal.ts';
 import { asked, does, effect, glance, holds, live, STEP, withWay, type Card, type Evening } from './hour.ts';
 import { refuses } from './own.ts';
+import { tries, UNREAD, type Understudy } from './rules.ts';
 
 /**
  * Where to look, for somebody who has tried several things that led nowhere: the fox, who likes it dark as well, sits down on the picture at the minute with which it would begin. Later it looks at what decides it there.
@@ -27,6 +28,14 @@ export const turnedBy = (tried: number): number => Math.max(0, Math.ceil((tried 
 export const foxAt = (tried: number): 'away' | 'sits' | 'looks' => (tried > LOOKS ? 'looks' : tried > COMES ? 'sits' : 'away');
 /** What a change to a card is about: another number is no other thing. */
 export const aboutOf = (id: number, key: string): string => `${id} ${key.startsWith('>') ? key : key.replace(/\.[^.]*$/, '')}`;
+
+/** The evenings that can be in the way of a card, as far as the player knows them. Whoever has a card in their own hand can have it tried on fewer of them. */
+export const inTheWay = (s: Pick<Understudy, 'book' | 'unread' | 'pens' | 'doubt'>): Evening[] => s.book.filter((e, i) => i >= tries(s, s.pens > 0) && !(s.unread && e.n === UNREAD));
+/** The page that is turned over next, of those that do not lie open: the one that shows up what hangs there, or the one on which the fox sits, or the latest. Never the one that nobody has shown to the player. */
+export function toTurn({ book, unread }: Pick<Understudy, 'book' | 'unread'>, isOpen: (i: number) => boolean, showsUp: (e: Evening) => boolean, sits?: number): number | undefined {
+  const shut = book.map((_, i) => i).filter((i) => !isOpen(i) && !(unread && book[i]!.n === UNREAD)).reverse();
+  return shut.find((i) => showsUp(book[i]!)) ?? shut.find((i) => i === sits) ?? shut[0];
+}
 
 /** Which of the things that have been tried on a card do nothing for tonight with any number, or are shown up by one of these evenings with each that does. */
 export function hopeless(beside: Beside, e: Evening, book: readonly Evening[], wall: readonly Card[], h: Card, tried: ReadonlySet<string>): ReadonlySet<string> {

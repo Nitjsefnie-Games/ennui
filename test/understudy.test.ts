@@ -17,7 +17,7 @@ import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
 import { backsOf, doorOf, isFirstHere, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { earns, left, QUESTIONS } from '../src/pastimes/understudy/self.ts';
-import { aboutOf, COMES, foxAt, hopeless, LOOKS, spotIn, spotOf, turnedBy } from '../src/pastimes/understudy/spot.ts';
+import { aboutOf, COMES, foxAt, hopeless, inTheWay, LOOKS, spotIn, spotOf, toTurn, turnedBy } from '../src/pastimes/understudy/spot.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { fooledWith, sayGrey, sayPage } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
@@ -1000,6 +1000,22 @@ test('after that a page of their book lies open for whoever tries on, and then a
   expect([LOOKS + 1, LOOKS + 2, LOOKS + 3, LOOKS + 4].map(turnedBy)).toEqual([0, 1, 1, 2]);
 });
 
+test('what is grey goes by the evenings on which a card would be tried: fewer of them for whoever has one in their hand', () => {
+  const life = evenings.find((l) => at(l).book.length === PAGES && !isWhose(l))!;
+  const { book } = at(life);
+  const of = (pens: number, doubt: number) => inTheWay({ book, unread: false, pens, doubt });
+  expect([of(0, 0), of(1, 0), of(1, 1), of(1, PAGES)]).toEqual([book, [], book.slice(-1), book]);
+});
+
+test('the page that is turned over is the one that is in the way, or the one on which the fox sits, and each only once', () => {
+  const { book } = at(evenings.find((l) => at(l).book.length === PAGES)!);
+  const s = { book, unread: false };
+  expect(toTurn(s, () => false, (e) => e === book[0], 1)).toBe(0);
+  expect(toTurn(s, () => false, () => false, 1)).toBe(1);
+  expect(toTurn(s, (i) => i === 1, () => false, 1)).toBe(2);
+  expect(toTurn(s, () => true, () => true)).toBeUndefined();
+});
+
 describe('how a card has failed', () => {
   const said = (life: Life, e: Evening, wall: readonly Card[], id: number, next: Card[], goal = ANY_TIME) => {
     const [was, night] = [live(beside(life), e, wall), live(beside(life), e, wall, next)];
@@ -1021,7 +1037,7 @@ describe('how a card has failed', () => {
         expect(chain.id).toBe(h.id);
         expect(says.length).toBeLessThanOrEqual(2);
         expect(says[0]).toContain(`${nameOn(next, h.id, [h.id], 'your')} `.replace(/^./, chain.how === 'waits' ? 'Y' : 'y'));
-        if (chain.gave) expect(chain.gave.at).toBeGreaterThanOrEqual(chain.at);
+        if (chain.gave) expect(chain.gave.at).toBeGreaterThanOrEqual(chain.what?.key === 'out' ? chain.what.by : chain.at);
       }
     }
     expect(ends.size).toBeGreaterThan(2);
@@ -1234,6 +1250,10 @@ describe('no evening is like the one before', () => {
     const shows = (e: Evening, w: { id: number; key: string }) => !holds(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, w)));
     const astray = wall.flatMap((h) => waysOf(beside(life), tonight!, wall, h).map((w) => ({ id: h.id, key: w.key, kind: w.kind })))
       .find((w) => !at(life).known.some((k) => k.id === w.id && k.kind === w.kind) && does(tonight!.goal, effect(live(beside(life), tonight!, wall), live(beside(life), tonight!, wall, changed(life, tonight!, wall, w)))) && shows(book.at(-1)!, w) && !book.slice(0, -1).some((e) => shows(e, w)))!;
+    // Whoever is stuck there is not led to it: nothing goes grey for that page, and it is not turned over.
+    expect(inTheWay({ ...at(life), pens: 0 })).toEqual(book.slice(0, -1));
+    expect(hopeless(beside(life), tonight!, inTheWay({ ...at(life), pens: 0 }), wall, wall.find((c) => c.id === astray.id)!, new Set([aboutOf(astray.id, astray.key)])).size).toBe(0);
+    expect(toTurn(at(life), (i) => i < book.length - 1, () => true, book.length - 1)).toBeUndefined();
     const found = slip(life, astray);
     expect(at(found)).toMatchObject({ unread: false, slipped: { end: 'caught', page: book.length - 1 } });
     expect(at(on(answered(life)))).toMatchObject({ unread: false });

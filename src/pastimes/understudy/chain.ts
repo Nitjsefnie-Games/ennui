@@ -61,7 +61,10 @@ export function chainOf(was: Lived, night: Lived, wall: readonly Card[], next: r
   /** Whether that card would have said no then in any case: then it has nothing to do with it. */
   const always = (b: Blame) => { const c = wall.find((x) => x.id === cardOf(b)); return !!c && b.why === 'refused' && asked(was, c).some((saw) => saw.at === b.at && refuses(c, saw)); };
   const later = why.filter((b) => b.at > turn.at && b.why !== 'out' && !(b.why === 'nobody' && b.key === 'draught') && !always(b));
-  const gave = later.find((b) => !FOLLOWS.includes(b.why)) ?? later[0];
+  const last = later.find((b) => !FOLLOWS.includes(b.why)) ?? later[0];
+  // Of what gives way as it goes out nothing comes after that: it is told before it, or not at all.
+  const atOnce = !!last && !FOLLOWS.includes(last.why) && out !== undefined && Math.abs(last.at - out) <= 2 * STEP;
+  const gave = atOnce && out - turn.at <= SOON ? undefined : last;
   if (out !== undefined && out - turn.at <= SOON && (!gave || gave.at >= out)) return { ...turn, what: { key: 'out', by: out }, ...(gave && { gave }) };
   const by = gave?.at ?? fails;
   // What was there to be seen just before.
@@ -69,8 +72,8 @@ export function chainOf(was: Lived, night: Lived, wall: readonly Card[], next: r
   const isOther = (x: ReturnType<typeof now>) => Math.abs(x.now - x.was) > ALIKE;
   const [wick, wax] = [now('wick'), now('wax')];
   const wants = gave?.key === 'wick' ? wick : gave?.key === 'wax' || gave?.key === 'low' || gave?.why === 'empty' || gave?.why === 'drown' ? wax : undefined;
-  const what: Chain['what'] = wants && isOther(wants) ? wants : gave && out !== undefined && out <= by ? { key: 'out', by: out } : [wax, wick].filter(isOther).sort((a, b) => Math.abs(b.now - b.was) - Math.abs(a.now - a.was))[0] ?? (out === undefined ? undefined : { key: 'out', by: out });
-  return { ...turn, ...(what && { what }), ...(gave && { gave }) };
+  const what: Chain['what'] = wants && isOther(wants) ? wants : gave && !atOnce && out !== undefined && out <= by ? { key: 'out', by: out } : [wax, wick].filter(isOther).sort((a, b) => Math.abs(b.now - b.was) - Math.abs(a.now - a.was))[0] ?? (out === undefined ? undefined : { key: 'out', by: out });
+  return { ...turn, ...(what && { what }), ...(gave && !(atOnce && what?.key === 'out') && { gave }) };
 }
 /** Within so many seconds of what a card has not done it goes out for that. */
 const SOON = 90;

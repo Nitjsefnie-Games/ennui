@@ -132,7 +132,7 @@ export function lines(pick: (k: Sense, key: string) => void, shut: (why: string)
         row.classList.toggle('changed', OPS.some((op) => line.hangs[op] !== ''));
         const { say } = turn(line);
         read.textContent = line.read || say;
-        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}, ${SPOKEN[say] ?? 'nothing can be done here'}${line.pale ? ', can do nothing tonight' : ''}`);
+        name.setAttribute('aria-label', `${NAMES[k]}${line.read ? ` ${line.read}` : ''}, ${SPOKEN[say] ?? 'nothing can be done here'}${line.pale ? ', of no use tonight' : ''}`);
         paintLine(canvas, k, lanes, line.marks, { left: hemAt(line, 'atLeast'), right: hemAt(line, 'under') }, line.pale);
         OPS.forEach((op, i) => {
           const one = sliders[i]!;
