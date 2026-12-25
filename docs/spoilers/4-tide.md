@@ -12,8 +12,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     What has been put somewhere stays in the hand, so that it can be moved on until it stands right.
   - *What would come of it* is there as well: the way that those who cross the shore would take then, and in words whether the water would go over a heap. A square on which nothing would come of it is crossed out, with the reason below the chart.
   - The squares in which something was done stay marked for six seconds. A mouse shows its square before it is pressed, and the arrow keys theirs.
-  - *A stroke does one thing.* A full bucket turns the hand to heaping once the stroke is over, and an empty one to digging, and says so. A hand that was turned like that does not take back what it did in the
-    last six seconds: whoever draws the same line again is told that the bucket is full. Whoever has pressed “Heap” means it.
+  - *A stroke does what the hand is for,* and only a hand changes that. When the bucket is full or empty the page says so, and so does the tool when it is pressed once more.
+  - *Carrying takes no time.* A press on the bucket empties it into the sea, or fills it from there, and a habit can do the same. What is dug can still be of use somewhere: roots are only to be had that way.
   - *To and fro is worth nothing.* There is no ennui in digging out what a hand has heaped up since the water was last out, in filling up what it has dug, or in moving the same thing a second time.
 - **Three rules for every cell:** water runs down, running water carries ground along and lays it down where it slows, and
   ground that is too steep slides. Channels wander, silt up, break out and leave islands without being told to. Shallow

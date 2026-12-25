@@ -4,12 +4,12 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
-import { beside, chart, drawn, lapse, takesBack, type Box, type Fields, type Mark } from './chart.ts';
+import { beside, chart, drawn, lapse, type Box, type Fields, type Mark } from './chart.ts';
 import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
 import { shy, STAYS, STILL } from './friend.ts';
 import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
-import { afloat, crossing, HELD, high, KINDS, lost, NONE, road, river, ROOM, sayFloods, sea, seaDoes, SPACE, SPADEFULS, standing, TAKES, TIDE, tideNo, wanting, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
+import { afloat, crossing, FEW, HELD, high, KINDS, lost, NONE, road, river, ROOM, sayFloods, sea, seaDoes, SPACE, SPADEFULS, standing, TAKES, TIDE, tideNo, wanting, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
 
@@ -24,6 +24,16 @@ const [RESTS, SHOWN, BRIEFLY] = [400, 6000, 3000] as const;
 const SHAKES = 4;
 /** So far over the edge of a square, in squares, a finger is still on it: it rolls as it is lifted. */
 const EDGE = 0.2;
+
+/** What is said where there is no room for more, or nothing left, and where there is. */
+const FULL = 'The bucket is full. Heap some of it up, or press the bucket, and the sea takes it.';
+const EMPTY = 'The bucket is empty. Dig somewhere, or press the bucket, and it is filled from the sea.';
+/** What a hand is for already, for whoever presses that once more. */
+const HELD_FOR: Readonly<Record<Tool, (n: number) => string>> = {
+  dig: (n) => `Your hand is for digging. There is room in the bucket for ${FEW[ROOM - n]} more.`,
+  heap: (n) => `Your hand is for heaping things up. There ${n === 1 ? 'is one spadeful' : `are ${FEW[n]} spadefuls`} in the bucket.`,
+  ...Object.fromEntries(TOOLS.map((key) => [key, () => `You have the ${key} in your hand. It goes where you press on the shore.`])) as Record<(typeof TOOLS)[number], () => string>,
+};
 
 function svg(f: Figure, box = '-3 -1 30 27'): SVGSVGElement {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -183,8 +193,6 @@ export const tideView: View = {
     let turned = false;
     let size = 30;
     let tool: Tool = 'dig';
-    /** The bucket has changed it, and no hand. */
-    let itself = false;
     let asked: Kind | 'march' | undefined;
     /** There was no nest any more at the last look. */
     let bereft = false;
@@ -207,7 +215,7 @@ export const tideView: View = {
     const eyes = new Map<string, [number, number]>();
 
     /** What a finger is on, and nothing is done there before it is lifted: every square of the way that it has been drawn, or one, where it is there to aim. */
-    let aim: { cells: number[]; last: number; one: boolean; none: string; out: boolean; rested: boolean | undefined; from: { ms: number; x: number; y: number }; x: number; y: number; finger: boolean } | undefined;
+    let aim: { cells: number[]; last: number; one: boolean; out: boolean; rested: boolean | undefined; from: { ms: number; x: number; y: number }; x: number; y: number; finger: boolean } | undefined;
     /** There has been another size since it came down. */
     let resized = false;
     const fit = () => {
@@ -269,15 +277,11 @@ export const tideView: View = {
       else eyes.set(tool, spot(i));
       return true;
     }
-    /** A hand that the bucket has turned does not take back what it has just done. */
-    const undoes = (i: number): string => (!itself || !takesBack(marks, i, tool) ? ''
-      : tool === 'heap' ? 'You have only just dug there. Heap it up somewhere else, or press “Heap” if you mean it.' : 'You have only just heaped that up. Dig somewhere else, or press “Dig” if you mean it.');
     /** Why nothing would come of what is in the hand there, once so many spadefuls more have been taken or put down. */
     function hinders(s: Tide, i: number, more = 0): string {
-      if (tool === 'dig' && s.bucket.length + more >= ROOM) return 'The bucket is full. Some of it has to be heaped up first.';
-      if (tool === 'heap' && s.bucket.length <= more) return more > 0 ? 'There is no more than that in the bucket.' : 'The bucket is empty. Something has to be dug first.';
+      if (tool === 'dig' && s.bucket.length + more >= ROOM) return FULL;
+      if (tool === 'heap' && s.bucket.length <= more) return more > 0 ? 'There is no more than that in the bucket.' : EMPTY;
       if (tool !== 'dig' && tool !== 'heap' && s[tool] === i) return 'That is where it is already.';
-      if (undoes(i)) return undoes(i);
       return i >= SEA ? 'That is the sea. It keeps nothing that it is given.' : i === s.stone ? 'The stone lies there, and does not move over.' : '';
     }
     /** What would come of it, or has: where they would get to then, and that a heap is not to be seen. */
@@ -289,27 +293,17 @@ export const tideView: View = {
         tool === 'heap' && s.water[i]! > 2 ? (as ? 'The water would still go over it.' : 'The water still goes over it.') : '',
       ].filter(Boolean).join(' ');
     }
+    /** Whether the hand has nothing more to do what it is for with, and where there is more. */
+    const spent = (s: Tide): string => (tool === 'dig' && s.bucket.length >= ROOM ? FULL : tool === 'heap' && s.bucket === '' ? EMPTY : '');
     /** Does it in all of these squares, and says why where nothing came of it. */
     function does(s: Tide, cells: readonly number[], last: number): boolean {
       const why = cells.includes(last) ? '' : hinders(s, last, cells.length);
       const did = cells.filter(touch).length > 0;
       const now = state(host.life());
-      const text = did ? comes(now, last) : why || hinders(now, last) || 'Nothing came of that.';
+      // The hand goes on being for what it was, and hears it when that is over.
+      const text = did ? [comes(now, last), spent(now)].filter(Boolean).join(' ') : why || hinders(now, last) || 'Nothing came of that.';
       note = { text, did, till: performance.now() + (did || ask.childElementCount === 0 ? SHOWN : BRIEFLY) };
       return did;
-    }
-    /** A full bucket wants emptying, and an empty one filling. */
-    function turn() {
-      const { bucket } = state(host.life());
-      const was = tool;
-      if (tool === 'dig' && bucket.length >= ROOM) tool = 'heap';
-      else if (tool === 'heap' && bucket === '') tool = 'dig';
-      if (tool !== was) {
-        itself = true;
-        const said = tool === 'heap' ? 'The bucket is full. Your hand is for heaping now.' : 'The bucket is empty. Your hand is for digging now.';
-        note = { text: note?.did && note.text ? `${note.text} ${said}` : said, did: false, till: performance.now() + (ask.childElementCount === 0 ? SHOWN : BRIEFLY) };
-      }
-      show();
     }
 
     /** The square under a mouse that is not pressed. */
@@ -338,7 +332,7 @@ export const tideView: View = {
     function goesOn(to: number) {
       const s = state(host.life());
       const can = (i: number, after: number) => hinders(s, i, after) === '';
-      aim!.cells = aim!.none ? [] : aim!.one ? [to].filter((i) => can(i, 0)) : drawn(aim!.cells, aim!.last, to, can);
+      aim!.cells = aim!.one ? [to].filter((i) => can(i, 0)) : drawn(aim!.cells, aim!.last, to, can);
       aim!.last = to;
     }
     over.addEventListener('pointerdown', (e) => {
@@ -350,7 +344,7 @@ export const tideView: View = {
       if (i < 0) return;
       const r = frame.getBoundingClientRect();
       const [x, y] = [e.clientX - r.left, e.clientY - r.top];
-      aim = { cells: [], last: i, one: tool !== 'dig' && tool !== 'heap', none: undoes(i), out: false, rested: e.pointerType === 'mouse' ? false : undefined, from: { ms: e.timeStamp, x, y }, x, y, finger: e.pointerType !== 'mouse' };
+      aim = { cells: [], last: i, one: tool !== 'dig' && tool !== 'heap', out: false, rested: e.pointerType === 'mouse' ? false : undefined, from: { ms: e.timeStamp, x, y }, x, y, finger: e.pointerType !== 'mouse' };
       note = undefined;
       goesOn(i);
       cursor = i;
@@ -380,16 +374,15 @@ export const tideView: View = {
     const lift = (e: PointerEvent) => {
       held = undefined;
       if (!aim || !e.isPrimary) return;
-      const { cells, last, out, none } = aim;
+      const { cells, last, out } = aim;
       aim = undefined;
       hover = e.pointerType === 'mouse' && !out ? last : NONE;
       if (resized) fit();
       if (e.type === 'pointerup' && !out) {
         cursor = last;
-        if (none) note = { text: none, did: false, till: performance.now() + SHOWN };
-        else does(state(host.life()), cells, last);
-        turn();
-      } else show();
+        does(state(host.life()), cells, last);
+      }
+      show();
     };
     over.addEventListener('pointerup', lift);
     over.addEventListener('pointercancel', lift);
@@ -412,14 +405,10 @@ export const tideView: View = {
         const s = state(host.life());
         then = ` ${hinders(s, cursor) || comes(would(s, tool, [cursor]), cursor, 'Then')}`;
       } else if (e.key === 'Enter' || e.key === ' ') {
-        const used = tool;
         const s = state(host.life());
         const did = does(s, hinders(s, cursor) ? [] : [cursor], cursor);
-        const came = note!.text;
-        turn();
         const { bucket } = state(host.life());
-        const next = tool === used ? '' : `, and your hand is for ${tool === 'dig' ? 'digging' : 'heaping'} now`;
-        said = `${!did ? came : `${used === 'dig' ? 'Dug' : used === 'heap' ? 'Heaped' : `The ${used} is here now`}. ${came}`} ${bucket.length} of ${ROOM} in the bucket${next}. `;
+        said = `${!did ? '' : `${tool === 'dig' ? 'Dug' : tool === 'heap' ? 'Heaped' : `The ${tool} is here now`}. `}${note!.text} ${bucket.length} of ${ROOM} in the bucket. `;
       } else return;
       e.preventDefault();
       keys = true;
@@ -430,15 +419,24 @@ export const tideView: View = {
 
     const button = (key: Tool, say: string) => h('button', { 'data-tool': key, onclick: () => {
       const { bucket } = state(host.life());
-      if (key === 'dig' && bucket.length >= ROOM) return host.hinder('The bucket is full. Some of it has to be heaped up first.');
-      if (key === 'heap' && bucket === '') return host.hinder('The bucket is empty. Something has to be dug first.');
-      [tool, itself, note] = [key, false, undefined];
+      const was = tool;
+      [tool, note] = [key, undefined];
+      const says = spent(state(host.life())) || (was === key ? HELD_FOR[key](bucket.length) : '');
+      // Where that stands there already the page has nothing new to show for the press.
+      if (was === key) host.hinder(says);
+      if (says) note = { text: says, did: false, till: performance.now() + (ask.childElementCount === 0 ? SHOWN : BRIEFLY) };
       // Whoever has been asked after is what the spade is for.
       if ((key !== 'dig' && key !== 'heap') || tells(state(host.life()))) asked = undefined;
       show();
     } }, say);
     const loads = h('div', {}, ...Array.from({ length: ROOM }, () => h('i')));
-    const pail = h('div', { class: 'pail', 'aria-hidden': 'true' }, loads, svg({ ink: BUCKET }, '0 0 38 46'));
+    /** It goes to the sea and back. What is in it stays there, and there is as much there as anybody wants. */
+    const pail = h('button', { class: 'pail', onclick: () => {
+      const { bucket } = state(host.life());
+      host.deed(bucket === '' ? 'fill' : 'tip');
+      note = state(host.life()).bucket === bucket ? undefined : { text: bucket === '' ? 'The bucket is full of sand from the sea.' : 'The bucket is empty. The sea has it now.', did: true, till: performance.now() + SHOWN };
+      show();
+    } }, loads, svg({ ink: BUCKET }, '0 0 38 46'));
     const dig = button('dig', 'Dig');
     const heap = button('heap', 'Heap');
     const things = Object.fromEntries(TOOLS.map((key) => {
@@ -489,8 +487,9 @@ export const tideView: View = {
       // The otter may have it by now.
       if (tool !== 'dig' && tool !== 'heap' && s[tool] === NONE) [tool, aim] = ['dig', undefined];
       for (const [key, el] of [['dig', dig], ['heap', heap], ...TOOLS.map((k) => [k, things[k]] as const)] as const) set(el, 'aria-pressed', String(tool === key));
-      set(dig, 'aria-disabled', String(s.bucket.length >= ROOM));
-      set(heap, 'aria-disabled', String(s.bucket === ''));
+      set(pail, 'aria-label', `The bucket, ${s.bucket.length} of ${ROOM} in it. ${s.bucket === '' ? 'Fill it from the sea' : 'Empty it into the sea'}`);
+      dig.classList.toggle('idle', s.bucket.length >= ROOM);
+      heap.classList.toggle('idle', s.bucket === '');
       set(heap, 'aria-label', `Heap, ${s.bucket.length} in the bucket`);
       [...loads.children].forEach((x, i) => { x.className = i >= s.bucket.length ? '' : s.bucket[i] === 'r' ? 'full roots' : 'full'; });
       for (const key of TOOLS) {
@@ -558,7 +557,7 @@ export const tideView: View = {
       const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, dark);
       trouble = guest && (asked === 'march' || s.folk[asked!]?.at !== guest.at) ? guest.at : NONE;
       if (note && performance.now() > note.till) note = undefined;
-      const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : aim.none ? aim.none : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
+      const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
       // What is to be decided is not covered for what can be seen on the chart.
       const now = aims ?? (note?.did && answers.length > 0 ? undefined : note?.text || (hover >= 0 && answers.length === 0 ? hinders(s, hover) : ''));
       says.parentElement!.classList.toggle('aims', !!now);
