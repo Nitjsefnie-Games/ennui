@@ -5,9 +5,9 @@ export interface Answer { value: string; say: string; then: string; not?: boolea
 
 /**
  * The keys for a choice that holds for a life. They come where a moment before there was something to go on with, so a press on one of them only chooses it,
- * however often it is pressed: what says it is a key of its own, below all of them.
+ * however often it is pressed: what says it is a key of its own, below all of them. `picks` hears which one is chosen.
  */
-export function forLife(answers: readonly Answer[], looks: string, says: (value: string) => void, quotes = false): HTMLElement[] {
+export function forLife(answers: readonly Answer[], looks: string, says: (value: string) => void, quotes = false, picks?: (value: string) => void): HTMLElement[] {
   let chosen: Answer | undefined;
   const say = h('button', { class: 'for-life', disabled: true, 'data-key': 'for-life', onclick: () => { if (chosen) says(chosen.value); } }, answers.length > 1 ? 'Choose one of these first' : 'Choose this first');
   const all = answers.map((x) => {
@@ -17,6 +17,7 @@ export function forLife(answers: readonly Answer[], looks: string, says: (value:
       el.focus({ preventScroll: true });
       for (const y of all) y.setAttribute('aria-pressed', String(y === el));
       say.disabled = !!x.not;
+      picks?.(x.value);
       say.textContent = `So be it: ${quotes ? `“${x.say}.”` : x.say}`;
     } }, h('b', {}, quotes ? `“${x.say}.”` : `${x.say}.`), ' ', h('small', {}, x.then));
     return el;
