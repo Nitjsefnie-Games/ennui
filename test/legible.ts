@@ -128,6 +128,8 @@ export function unreadable(): Line[] {
       const over = new Map<Element, number>();
       let asked = 0;
       for (let x = box.left + 2; x < box.right - 1; x += step) for (const y of [box.top + 1, middle, box.bottom - 1]) {
+        // What is out of the window is hidden by nothing.
+        if (y < shown.top || y > shown.bottom) continue;
         asked++;
         const top = document.elementFromPoint(x, y);
         if (!top || top.contains(el) || el.contains(top)) continue;

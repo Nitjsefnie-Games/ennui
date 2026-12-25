@@ -266,6 +266,9 @@ test('whoever comes back to the sheet reads which try is on, how it stands, and 
   expect(look()).not.toContain(' ago it was ');
   page.life = { ...page.life, now: page.life.now + 120, habits: page.life.habits.map((x) => (x.id === 902 ? { ...x, on: false } : x)) };
   expect(look()).toMatch(/Try 1\. .*Tonight: \d of 8 nights would do\. .*2 minutes ago it was [78] of 8: “.+” rests since\./);
+  // The evening goes on: the four are of the new one, whatever they had been when it was solved.
+  page.life = game.step(page.life, { do: 'pass', to: page.life.now + 1500, here: true, at: 'ember' });
+  expect(look()).toMatch(/Four of tonight’s eight.*Tonight: \d of 8 nights would do\./);
 });
 
 test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
