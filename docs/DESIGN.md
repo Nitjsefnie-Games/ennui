@@ -42,7 +42,8 @@ A change that breaks one of these is wrong, however good it is otherwise.
    a consequence, never as the reward.
 2. **No waiting walls.** When the player wants to act, there is something worth deciding. Time passing is never the
    only way forward.
-3. **The player's rules do the work.** Every action a hand can do, a Habit can do, through the same code. The game
+3. **The player's rules do the work.** Every action a hand can do, a Habit can do, through the same code. A page
+   where habits do all the rest may keep one thing for the hand, if what they do is what it is made of. The game
    never sells a ready-made "auto" button.
 4. **Nothing runs untouched forever.** The world drifts, so a Habit that was good goes stale, slowly and visibly,
    and the Chronicle shows where. It degrades to "less good", never to "you lost everything".
