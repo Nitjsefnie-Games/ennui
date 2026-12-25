@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
+import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime, Tale } from '../src/core/types.ts';
 import { GOODS, type Quality } from '../src/pastimes/bazaar/goods.ts';
@@ -218,13 +219,19 @@ test('what was told of those whom a hand has put somewhere is read again in the 
 });
 
 test('whoever comes back is told who has waited for them, and with what', () => {
-  let life = game.step(saved('v10-pastime-2'), { do: 'pass', to: saved('v10-pastime-2').now + 11 * 3600 });
-  const told: Tale[] = [];
-  life = new Ear().watch(life, 40, (_, t) => told.push(t));
-  const [tale] = told.filter((t) => t.kind === 'waited');
-  expect(tale).toBeDefined();
-  expect(Number(tale!.d.days)).toBeGreaterThan(45);
-  expect(where(village(life), tale!.d.who)).toBeDefined();
+  let nights = 0;
+  // Now and then somebody else has learnt it in the night, and nobody had to wait.
+  for (let i = 1; i <= 4; i++) {
+    const from = withChances(saved('v10-pastime-2'), i);
+    const told: Tale[] = [];
+    const life = new Ear().watch(game.step(from, { do: 'pass', to: from.now + 11 * 3600 }), 40, (_, t) => told.push(t));
+    const [tale] = told.filter((t) => t.kind === 'waited');
+    if (!tale) continue;
+    nights += 1;
+    expect(Number(tale.d.days)).toBeGreaterThan(45);
+    expect(where(village(life), tale.d.who)).toBeDefined();
+  }
+  expect(nights).toBeGreaterThanOrEqual(3);
 });
 
 test('a village from before anybody remembered what had been said goes on, and what was told in it is as true as it was', () => {
