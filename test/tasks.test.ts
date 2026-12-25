@@ -4,6 +4,7 @@ import { setBack } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
+import { cardsIn, MOST_CARDS } from '../src/core/habits.ts';
 import type { Habit, HabitDraft, IfCard, Life, Need, TaleData } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -641,15 +642,17 @@ test('the answers to earlier nights do not bring the later ones about, and two o
   const left = (what: string, ...ifs: string[]) => card('hamlet.post', ifs, `hamlet.leave-${what}`);
   const [spring, autumn] = ['hamlet.season is spring', 'hamlet.season is autumn'];
   const lamp = [...unlit.filter((x) => x.when.key !== 'draught'), card(dark, ['hamlet.at-edge atLeast 1'], 'ember.light'), card('ember.draught', ['hamlet.at-edge under 1'], ...snip)];
-  const thirteen = (...more: string[]) => [card('ember.draught', [still, marks('under', 10)], ...snip, mark, ...more), card('ember.smoke', [still, marks('atLeast', 10), marks('under', 15)], ...snip, mark, mark, ...more)];
+  const thirteen = [card('ember.draught', [marks('under', 10)], ...snip, mark), card('ember.smoke', [marks('atLeast', 10), marks('under', 15)], ...snip, mark, mark)];
+  // With the timer on each of them there is no room for the marks as well: they are made as it rings.
+  const heard = [light, card(rings, [marks('atLeast', 10)], mark), card(rings, [], 'ember.light', mark), card('ember.draught', [still, marks('under', 10)], ...snip, turn(300)), card('ember.smoke', [still, marks('atLeast', 10), marks('under', 15)], ...snip, turn(300))];
   const knocks = (when: string) => [...unlit, light, waits, card(when, [still, marks('under', 2)], ...snip, mark, turn(300)), card(when, [still, marks('atLeast', 2)], ...snip, wipe, turn(1200))];
   const both = card('ember.low', [], 'ember.feed', 'ember.trim');
   const swap = card('hamlet.grown', [], put('@from-watch', 'field'), put('@it', 'watch'));
   const fill = card('ember.draught', ['hamlet.at-watch under 1'], put('@from-field', 'watch'));
   const off = card('ember.draught', ['hamlet.at-watch atLeast 2'], home);
   const nights: readonly [p: string, key: string, d: Record<string, number>, earlier: readonly HabitDraft[][], ...ways: readonly HabitDraft[][]][] = [
-    ['ember', 'thirteen', { n: 13, long: 1 }, [[...bare, everybody[0]!, ...thirteen()]],
-      [...unlit, light, waits, ...thirteen(turn(300))],
+    ['ember', 'thirteen', { n: 13, long: 1 }, [[...bare, everybody[0]!, ...thirteen]],
+      [...unlit, ...heard],
       [...unlit, light, waits, card('hamlet.snow', [], ...snip, turn(300)), card('hamlet.thaw', [marks('under', 3)], ...snip, mark, turn(300))]],
     ['ember', 'four', { n: 4 }, [careful, careful.filter((x) => x.when.key !== 'smoke')],
       [careful[0]!, both, careful[3]!, careful[4]!], [careful[0]!, careful[2]!, careful[3]!, card('ember.door', [], 'ember.shield', 'ember.trim')]],
@@ -667,6 +670,8 @@ test('the answers to earlier nights do not bring the later ones about, and two o
     ['hamlet', 'lamp', { n: 1 }, [[...lamp, card('hamlet.died', ['hamlet.at-edge under 1'], put('@oldest', 'edge'))], [...lamp, card('hamlet.post', [], put('@idle', 'edge'), put('@oldest', 'edge'))]],
       [...lamp, card('hamlet.died', [no, 'hamlet.season isNot autumn'], put('@oldest', 'edge'))], [...lamp, card('hamlet.thaw', [], put('@oldest', 'edge')), card('ember.smoke', ['hamlet.season is summer', 'hamlet.at-edge under 1'], put('@oldest', 'edge')), card('ember.smoke', [spring], put('@oldest', 'edge'))]],
   ];
+  // And each of them can be written.
+  for (const x of nights.flatMap(([, , , , ...ways]) => ways.flat())) expect(cardsIn(x), x.name).toBeLessThanOrEqual(MOST_CARDS);
   for (const [p, key, { n, ...more }, earlier, ...ways] of nights) {
     for (const [i, some] of [fed, ...earlier].entries()) for (const met of comes(life, p, key, n!, some, more)) expect(met, `${key} ${n}, earlier ${i}`).toContain(false);
     for (const [i, way] of ways.entries()) expect(isWay(life, p, key, n!, way, more), `${key} ${n}, way ${i}`).toBe(true);
