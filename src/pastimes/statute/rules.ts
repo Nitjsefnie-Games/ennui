@@ -7,7 +7,7 @@ import {
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
 import { away, challenges, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
-import { chalks, comesBy, guarded, keptBusy, ours, rivalDeeds, rivalTales, theirLine } from './rival.ts';
+import { chalks, guarded, keptBusy, ours, rivalDeeds, rivalTales, theirLine } from './rival.ts';
 import { allSaid, begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
@@ -558,7 +558,6 @@ function dawn(s: Statute, ctx: Ctx) {
   }
   // What was waited for yesterday is waited for no more, and the next thing is.
   if (s.sides.open || s.wish.length > 0) minds(s);
-  comesBy(s, ctx);
   const asked = asking(s);
   s.day += 1;
   s.asis = true;

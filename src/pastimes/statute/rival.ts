@@ -12,7 +12,7 @@ import { isCoined, kindOf, sayAtom, sayCount, type Kind } from './words.ts';
 /**
  * From the second quarrel on the one whose side you have not taken has chalk as well. Once yours has got something they write a line against the next of it, which is theirs: nobody else can change it or
  * strike it out. In every other quarrel it says that nobody may, and in the ones between that everybody has to do something else first, which keeps people from anything of their own. It is kept to the letter,
- * and what a word means is for you to say. So it can be made to speak of something else, for as long as it takes them to notice. They come by every night with a lamp, set right what they find, and leave a
+ * and what a word means is for you to say. So it can be made to speak of something else, for a day. They come by every evening, set right what they find, and leave a
  * finger on it. Or they can be let have something for it. While nobody looks they have nobody to write it for.
  */
 export interface Chalk {
@@ -22,8 +22,6 @@ export interface Chalk {
   /** It says that everybody has to, and what they have had everybody do already. */
   must?: true;
   had: string[];
-  /** It did not say what they had meant when they last came by: if it still does not on the next night they set it right. */
-  seen?: true;
   /** The word of it that they have a finger on. They have the chalk in the other hand. */
   held?: Kind;
   /** What they have said since that the word does not mean, whoever says it. */
@@ -60,12 +58,12 @@ function rights(s: Statute, word: string) {
   s.amends = s.amends.filter((a) => a.word !== word || a.atom !== word);
   s.asis = false;
 }
-/** What it says that it is not what they have written, and whether they have seen that and set it right tonight. */
-export function bent(s: Statute): { word: string; as: string; seen: boolean } | undefined {
+/** The word of it that does not mean what they have written, and what it means instead. */
+export function bent(s: Statute): { word: string; as: string } | undefined {
   const law = theirLine(s);
   if (!law || !idle(s, law)) return undefined;
   const word = law[turnedOf(s, law)[0] ?? 'thing'];
-  return { word, as: s.amends.findLast((a) => a.word === word && a.on)?.atom ?? '', seen: !!s.sides.open!.chalk!.seen };
+  return { word, as: s.amends.findLast((a) => a.word === word && a.on)?.atom ?? '' };
 }
 /** Their line goes, and its words mean themselves again. What else they have come to mean stays, as everything does that is said. */
 export function rubs(s: Statute) {
@@ -75,7 +73,7 @@ export function rubs(s: Statute) {
     s.laws = s.laws.filter((l) => l !== law);
     s.asis = false;
   }
-  if (c) { [c.line, c.no] = [0, []]; delete c.seen; }
+  if (c) c.line = 0;
 }
 /** What everybody could have to do that keeps whoever it is from anything else: something that somebody is the worse for, and that no line forbids. What they are after themselves comes first, and it is a word that still means one thing: they would like to be understood. */
 function chore(s: Statute, mine: Which): Pick<Law, 'act' | 'thing'> | undefined {
@@ -121,14 +119,11 @@ export function keptBusy(s: Statute, ctx: Ctx) {
   ctx.first('failure', 'kept-busy');
   speak(s, ctx, 'obeyed', 7, { r: q[other(q.mine)].who, o: q[q.mine].who, law: sayLaw(law) });
 }
-/** It is night, and they come by with a lamp. What they see for the first time they only shake their heads at. */
+/** It is evening, and they come by, and set right what does not say what they have written. */
 export function comesBy(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
   const [c, law] = [q?.chalk, theirLine(s)];
-  if (!q?.mine || !c || !law) return;
-  if (!idle(s, law)) { delete c.seen; return; }
-  if (!c.seen) { c.seen = true; return; }
-  delete c.seen;
+  if (!q?.mine || !c || !law || !idle(s, law)) return;
   const r = q[other(q.mine)].who;
   const [k] = turnedOf(s, law);
   for (const w of turnedOf(s, law)) rights(s, law[w]);
@@ -137,17 +132,22 @@ export function comesBy(s: Statute, ctx: Ctx) {
     speak(s, ctx, 'righted', 8, { r, what: sayCount(law[k!], law[k!], true) });
     return;
   }
-  // Whatever it was that nobody minded doing is not that any more.
-  const was = s.amends.filter((a) => a.word === law.thing && a.on).at(-1);
+  // Whatever it was that nobody minded doing it to is not that any more.
+  const was = s.amends.findLast((a) => a.word === law.thing && a.on);
   if (!was) return;
   c.no = [...c.no, was.atom];
   s.amends = s.amends.filter((a) => a !== was);
+  s.asis = false;
   speak(s, ctx, 'righted', 8, { r, what: sayCount(was.atom, law.thing, false) });
 }
 /** Yours has got the next of it, although a line of theirs said that nobody may. */
 export function outread(s: Statute, ctx: Ctx, x: Which) {
   const [q, law] = [s.sides.open!, theirLine(s)];
   if (!law || x !== q.mine || !bent(s)) return;
+  // They know that trick by now, and are not going to have it played on the next line.
+  const [k] = turnedOf(s, law);
+  if (law.must) q.chalk!.no.push(bent(s)!.as);
+  else if (k) q.chalk!.held = k;
   ctx.first('rule', 'outread');
   speak(s, ctx, 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast.find((p) => p.for === x)?.name ?? 'Somebody' });
 }

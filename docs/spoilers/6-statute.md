@@ -63,8 +63,8 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
       it was, and speaks of something else. Whoever picks well has it forbid what would have come sooner, and has a word less to say.
     - *In the ones between that it says that everybody has to:* “Everybody falls in a soup.” Then they all do, one after the other, and nobody does anything of their own. It has to be made into something that nobody minds: *a river is a soup, and
       a soup is not*. What belongs to nobody will do, and a hen will not. They choose a thing for it that still means only itself.
-    - *They come by every night with a lamp.* What they see for the first time they shake their heads at, and on the night after that they set it right: “A bed is a bed.” Then they keep a finger on that word, and have only the one to
-      spare, so it is the turn of the other word. Of what everybody has to do it to, they will not hear of the same thing twice. So whoever turns a line too early has done it for nothing, and whoever does it on the last evening is through before anybody has noticed.
+    - *What is made of it holds for one day.* They come by every evening and set it right: “A bed is a bed.” Then they keep a finger on that word, also on their next line, and have only the one to
+      spare, so it is the turn of the other word. Of what everybody has to do it to they will not hear of the same thing twice. So whoever turns a line before all else is seen to has done it for nothing, unless it takes away something that would have come sooner, and does not come before that evening.
     - *Or they are let have the next of what they wait for themselves*, and wipe it out for that, and write no other before yours has got this. They do that once, and never for the last of it.
     - A line with a word that does not mean itself stands on the board with that word upside down, and the word that has a finger on it has one beside it.
     - While nobody looks there is no such line: they have nobody to write it for. So no night is any worse for it, and no habit is told of what it does.
