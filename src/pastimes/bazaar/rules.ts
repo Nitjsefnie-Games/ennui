@@ -384,7 +384,12 @@ export const served = (s: Bazaar, g: Pick<Guest, 'want'>): boolean => s.table.so
 /** For how many beats nothing has left the table, once something has. */
 const stood = (s: Bazaar): number => (s.gone.at < 0 ? 0 : s.n - s.gone.at);
 /** Whether it is not to be had, as nobody is there but the habits, and none of them touches it. Nobody comes all that way for such a thing. */
-const outOfReach = (s: Bazaar, place: number): boolean => !s.eyes && aside(s).includes(place);
+function outOfReach(s: Bazaar, place: number): boolean {
+  // What is set `aside` for somebody who looks is none of it, and to put all of that together for each thing on the table takes long.
+  if (s.eyes) return false;
+  const t = s.table[place];
+  return !!t?.mine || justGot(s, t) || (s.snatch !== null && pledged(s).includes(place));
+}
 /** Whether nothing goes there any more, and nobody looks. */
 const atRest = (s: Bazaar): boolean => !s.eyes && stood(s) >= STILL;
 /** Whether somebody stands before this already and is not given it. */
@@ -1586,7 +1591,7 @@ export const bazaar: Pastime<Bazaar> = {
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
     // Where no habit gives anything away there is nobody to say it to.
-    if (isTended(ctx) && s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
+    if (stood(s) > 0 && stood(s) % STILL === 0 && s.swaps > 8 && s.guests.some((g) => !g.yours) && free(s) < PLACES && isTended(ctx)) {
       ctx.signal('still');
       // In the first hour that nobody is there beats are still short.
       if (stood(s) % AN_HOUR === 0 && ctx.now - ctx.here >= 2 * HOUR) tell(s, ctx, 'still', 3, so.still(s, s.n - AN_HOUR), 'still');
