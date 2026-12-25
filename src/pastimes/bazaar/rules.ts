@@ -55,6 +55,10 @@ const RUBBISH: readonly Kind[] = ['button', 'jar', 'boot', 'smell'];
 const CARAVAN = 72;
 /** Beats into an absence after which it is told what the rules have been trading: two and a half hours. */
 const NIGHT = 60;
+/** Beats after which it is said that nothing goes any more, and again after as many. */
+const STILL = 6;
+/** Beats that are an hour with nobody there, or a little more: a multiple of those. */
+const AN_HOUR = 24;
 /** Beats the goat stays. */
 const GOAT = 60;
 
@@ -377,8 +381,10 @@ export const useful = (s: Bazaar, kind: Kind) => kind !== s.dud && GOODS[kind].i
 /** What somebody who stands there is after, in words. */
 export const sayWish = (g: Pick<Guest, 'want' | 'yours' | 'letter'>): string => (g.yours && !isWay(g.yours) ? `to come back with ${sayWant(g.yours)}` : byLetter(g, sayWant(g.want)));
 export const served = (s: Bazaar, g: Pick<Guest, 'want'>): boolean => s.table.some((t) => t !== null && fits(s, t.kind, g.want));
+/** Whether it is not to be had, as nobody is there but the habits, and none of them touches it. Nobody comes all that way for such a thing. */
+const outOfReach = (s: Bazaar, place: number): boolean => !s.eyes && aside(s).includes(place);
 /** Whether they can be served without taking what somebody sits waiting for, or what else is kept while somebody looks. */
-export const easy = (s: Bazaar, g: Pick<Guest, 'want'> & Partial<Pick<Guest, 'has' | 'more'>>): boolean => !unwelcome(s, g) && s.table.some((t, i) => t !== null && fits(s, t.kind, g.want) && !kept(s, i) && !(isAbout(s) && helps(s, i)));
+export const easy = (s: Bazaar, g: Pick<Guest, 'want'> & Partial<Pick<Guest, 'has' | 'more'>>): boolean => !unwelcome(s, g) && s.table.some((t, i) => t !== null && fits(s, t.kind, g.want) && !kept(s, i) && !outOfReach(s, i) && !(isAbout(s) && helps(s, i)));
 /** Whether habits leave somebody to the hand because of what they bring: what was left here cannot bear it, and has peace so far. */
 const unwelcome = (s: Bazaar, { has = '', more = '' }: Partial<Pick<Guest, 'has' | 'more'>>): boolean => s.eyes && [has, more].some((k) => k !== '' && disturbedBy(s, k));
 function deal(s: Bazaar, ctx: Ctx, d: Omit<Deal, 'no' | 'habit'>) {
@@ -531,7 +537,7 @@ function wish(s: Bazaar, ctx: Ctx, name: string, road: Road, own: Kind | ''): [W
 const FIRST_COMERS: readonly [Kind, Want][] = [['thread', 'bright'], ['candle', 'soft'], ['egg', 'bright'], ['needle', 'food']];
 
 /** What lies there that somebody wants and nobody sits waiting for. */
-const isSpare = (s: Bazaar, i: number): boolean => { const t = s.table[i]; return !!t && useful(s, t.kind) && !kept(s, i); };
+const isSpare = (s: Bazaar, i: number): boolean => { const t = s.table[i]; return !!t && useful(s, t.kind) && !kept(s, i) && !outOfReach(s, i); };
 const spare = (s: Bazaar): Kind[] => s.table.flatMap((t, i) => (isSpare(s, i) ? [t!.kind] : []));
 
 /** What the stranger who is `own`-handed has to want so that the table can answer at least one of those who stand there. */
@@ -1284,6 +1290,12 @@ const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: nu
   '@old': { say: 'whatever has lain there longest', from: 'voice-sits', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
   '@rest': { say: 'something that no card of yours names', from: 'wedding', ok: (s, i, ctx) => !isNamed(s.table[i]!.kind, ctx) },
 };
+/** Those of them that can be said by now. */
+const meanings = (s: Bazaar): Option[] => Object.entries(GIVES).filter(([, g]) => done(s, g.from)).map(([value, { say }]) => ({ value, say }));
+/** Whether a card that says this means what lies there. */
+const isMeant = (s: Bazaar, what: string, place: number, ctx: Ctx): boolean => (GIVES[what] ? GIVES[what].ok(s, place, ctx) : s.table[place]!.kind === what);
+/** Where the first of what it means lies that may be left on the road, or -1. */
+const leavable = (s: Bazaar, what = '', ctx: Ctx): number => { const no = held(s, ctx); return s.table.findIndex((t, i) => t && isMeant(s, what, i, ctx) && !no.includes(i)); };
 /** Whether a card of any habit in force says its name, whatever that card is about. */
 const isNamed = (kind: string, ctx: Ctx): boolean => ctx.habits.some((h) => h.on && (h.ifs.some((c) => c.p === 'bazaar' && (c.key === `n-${kind}` || c.v === kind))
   || h.dos.some((d) => d.p === 'bazaar' && Object.values(d.args).some((x) => x === kind || x === `@has-${kind}`))));
@@ -1388,6 +1400,9 @@ function crowdedOut(s: Bazaar): string {
   const most = lying(s).find((k) => count(s, k) > PLACES / 2);
   return most && free(s) === 0 ? `, and ${['three', 'four', 'all'][count(s, most) - 3]} of its five places were taken by ${GOODS[most].many}` : '';
 }
+/** Why nothing on the table is what a card means by this. */
+const noneSuch = (s: Bazaar, give: string): string => (lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike'
+  : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give) + crowdedOut(s));
 /** Why nobody gets anything, as `match` goes about it. */
 function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
   const [give, who] = [args.give ?? '', whom(args)];
@@ -1395,11 +1410,11 @@ function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
   const there = s.guests.filter((g) => reaches(who, g, ctx));
   if (there.length === 0) return notThere(s, who, ctx);
   if (ctx.habit !== 0 && there.every((g) => unwelcome(s, g))) return 'what was left here could not have borne what they had brought';
-  const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i, ctx) : t.kind === give) ? [t.kind] : []));
-  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give) + crowdedOut(s);
+  const things = s.table.flatMap((t, i) => (t && isMeant(s, give, i, ctx) ? [t.kind] : []));
+  if (things.length === 0) return noneSuch(s, give);
   // Somebody would have taken it, had it not gone out of fashion.
   if (s.dud !== '' && things.includes(s.dud) && there.some((g) => GOODS[s.dud as Kind].is.includes(g.want as Quality))) return `nobody wanted ${GOODS[s.dud].say} any more`;
-  const no = held(s, ctx).find((i) => (GIVES[give] ? GIVES[give].ok(s, i, ctx) : s.table[i]!.kind === give) && there.some((g) => takes(s, g, s.table[i]!.kind)));
+  const no = held(s, ctx).find((i) => isMeant(s, give, i, ctx) && there.some((g) => takes(s, g, s.table[i]!.kind)));
   if (no !== undefined) return upTo(s, no);
   const [one, more] = there;
   return `${more ? 'none of them wanted' : `${midway(one!.name)} wanted ${sayWish(one!)}, and not`} ${GIVES[give] ? 'any of that' : GOODS[give as Kind].say}`;
@@ -1555,6 +1570,11 @@ export const bazaar: Pastime<Bazaar> = {
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
+    const stood = s.n - s.gone.at;
+    if (s.swaps > 8 && stood > 0 && stood % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
+      ctx.signal('still');
+      if (stood % AN_HOUR === 0 && !watched(ctx)) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
+    }
     if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {
       x.ready = false;
@@ -1578,6 +1598,7 @@ export const bazaar: Pastime<Bazaar> = {
     sits: { say: 'someone sits down', once: true, shows: ['gaveup'] },
     ready: { say: 'someone can be given all they need', once: true, shows: ['gaveup'] },
     bare: { say: 'a place on the table stays empty' },
+    still: { say: 'nothing goes at the table any more', shows: ['still'] },
     turns: { say: 'the fish begins to turn', shows: ['smell'] },
     eaten: { say: 'something has been eaten' },
     goat: { say: 'the goat is back' },
@@ -1659,7 +1680,7 @@ export const bazaar: Pastime<Bazaar> = {
         {
           name: 'give',
           options: (s, forHabit) => (forHabit
-            ? [...Object.entries(GIVES).filter(([, g]) => done(s, g.from)).map(([value, { say }]) => ({ value, say })), ...kinds(s)]
+            ? [...meanings(s), ...kinds(s)]
             : lying(s).map((k) => ({ value: k, say: GOODS[k].say }))),
         },
         {
@@ -1914,13 +1935,20 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     drop: {
-      say: 'leave {what} on the road', light: true, called: ({ what = '' }) => `leave ${GOODS[what as Kind]?.say ?? 'something'} on the road`,
-      slots: [{ name: 'what', options: (s, forHabit) => (roadside(s) ? forHabit ? kinds(s) : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
-      can: (s, args, ctx) => roadside(s) && has(s, args.what as Kind) && !held(s, ctx).includes(s.table.findIndex((t) => t?.kind === args.what)),
-      because: (s, { what = '' }, ctx) => (roadside(s) ? (held(s, ctx).includes(s.table.findIndex((t) => t?.kind === what)) ? upTo(s, s.table.findIndex((t) => t?.kind === what)) : lacks(what)) : 'you had not thought of the road yet'),
-      touches: (_, { what = '' }) => [{ what, say: 'left it on the road' }],
+      say: 'leave {what} on the road', light: true, called: ({ what = '' }) => `leave ${GIVES[what]?.say ?? GOODS[what as Kind]?.say ?? 'something'} on the road`,
+      slots: [{ name: 'what', options: (s, forHabit) => (roadside(s) ? forHabit ? [...meanings(s).filter((x) => x.value !== '@fit'), ...kinds(s)] : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
+      can: (s, args, ctx) => roadside(s) && leavable(s, args.what, ctx) >= 0,
+      because(s, { what = '' }, ctx) {
+        if (!roadside(s)) return 'you had not thought of the road yet';
+        const place = s.table.findIndex((t, i) => t && isMeant(s, what, i, ctx));
+        return place >= 0 ? upTo(s, place) : noneSuch(s, what);
+      },
+      touches(s, { what = '' }, ctx) {
+        const place = leavable(s, what, ctx);
+        return what in GOODS || place >= 0 ? [{ what: what in GOODS ? what : s.table[place]!.kind, say: 'left it on the road' }] : [];
+      },
       act(s, args, ctx) {
-        leftLying(s, ctx, s.table.findIndex((t) => t?.kind === args.what));
+        leftLying(s, ctx, leavable(s, args.what, ctx));
         ready(s, ctx);
         return true;
       },
