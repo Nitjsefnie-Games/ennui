@@ -1,6 +1,5 @@
 import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { lacking } from '../gifts.ts';
-import { asked } from './bucket.ts';
 import { standing } from './pleas.ts';
 import { find, grown, listens, nobody, who as pick, whoCan, type Hamlet, type Person, type Trait } from './rules.ts';
 import { HOUR, tell } from './tongue.ts';
@@ -32,7 +31,7 @@ export const isTelling = (s: Hamlet): boolean => tellers(s).length > 0;
 export function gathers(s: Hamlet, ctx: Ctx): void {
   const { ears } = s;
   if (ears && ears.all.length > 0 && (!isThere(ctx) || s.company - ears.at >= WAIT)) ears.all = [];
-  if (!isThere(ctx) || s.choice !== '' || s.waits !== '' || asked(s) || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui) === 0) return;
+  if (!isThere(ctx) || s.choice !== '' || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui) === 0) return;
   // First those whose like has been listened to least often, and no two who would tell the same.
   const often = (p: Person) => s.told[kindOf(p.trait)]?.[0] ?? 0;
   const all = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p) && !standing(s).some((x) => x.who === p.id)).sort((a, b) => often(a) - often(b) || a.id - b.id);
