@@ -756,7 +756,12 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])
-    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), ...(x.fresh && !isKnownWay(`${shown} ? ${x.want}`) && { fresh: x.fresh }), ...(x.first && { first: true as const }), go: () => { if (x.once) doDeed(shown, x.deed, { ...x.choices[0]!.args }); else decide(shown, x); } });
+    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), ...(x.fresh && !isKnownWay(`${shown} ? ${x.want}`) && { fresh: x.fresh }), ...(x.first && { first: true as const }), go: () => {
+      const name = `${shown} ? ${x.want}`;
+      if (x.fresh && !isKnownWay(name)) session.saying(`way ${name}`);
+      if (x.once) doDeed(shown, x.deed, { ...x.choices[0]!.args });
+      else decide(shown, x);
+    } });
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Folded, givesWay, oneOf, sayRest, unsettled } from '../src/ui/fold.ts';
+import { Folded, givesWay, LOOKED, oneOf, sayRest, Stood, unsettled } from '../src/ui/fold.ts';
 
 test('what does not belong to a question gives it its room on a phone, and is back as soon as nothing is open', () => {
   const rows = new Folded();
@@ -41,9 +41,21 @@ test('what nobody has ever had before them is behind nothing but what somebody i
   const of = (begun: number, unseen: 'way' | 'offer' | undefined, called: number) => oneOf({ begun, unseen, called, ways: 3, offers: 2, deeds: 1 });
   expect([of(0, 'way', 1), of(0, 'offer', 1), of(1, 'offer', 0), of(0, undefined, 1), of(0, undefined, 0)]).toEqual(['way', 'offer', 'way', 'way', 'offer']);
   // And where there is another one of these meanwhile the line says what it is.
-  expect([sayRest(5, 2, ['the bucket']), sayRest(1, 1, ['the coat']), sayRest(5, 0, ['the bucket', 'the bench']), sayRest(7, 0, ['a', 'b', 'c'])]).toEqual([
-    '5 things can wait, one new: the bucket', 'One thing can wait, one new: the coat', '5 things can wait, 2 new: the bucket and the bench', '7 things can wait, 3 new: a, b …',
+  expect([sayRest(5, 0, ['the bucket']), sayRest(1, 0, ['the coat']), sayRest(5, 0, ['the bucket', 'the bench']), sayRest(7, 0, ['a', 'b', 'c']), sayRest(5, 2, ['the bucket'])]).toEqual([
+    '5 things can wait, one new: the bucket', 'One thing can wait, one new: the coat', '5 things can wait, 2 new: the bucket and the bench', '7 things can wait, 3 new: a, b …', '5 things can wait, 3 new: the bucket …',
   ]);
+});
+
+test('what is new has been seen once it has stood there for a while, and one that has begun to goes on before another', () => {
+  const stood = new Stood();
+  expect(stood.first(['the coat', 'the bucket'])).toBe('the coat');
+  expect(stood.passes(['the bucket'], 1000)).toEqual([]);
+  expect(stood.first(['the coat', 'the bucket'])).toBe('the bucket');
+  // Whoever has not looked at the page for an hour has seen nothing of it.
+  expect(stood.passes(['the bucket'], 3_600_000)).toEqual([]);
+  let looks = 0;
+  while (stood.passes(['the bucket'], 1000).length === 0) looks += 1;
+  expect(looks).toBeGreaterThan(LOOKED / 1000 / 2);
 });
 
 test('whoever has had all of them back has chosen with the next press, and a question in their place folds them up as well', () => {

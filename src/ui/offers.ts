@@ -73,6 +73,9 @@ export function fitted({ say, note, brief = note }: Pick<Offer, 'say' | 'note' |
   return { say: ended(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
 }
 
+/** What kind of thing is on offer, whatever it takes just now and whomever it is about: by that it is known whether anybody has ever had the like before them. */
+export const kindOf = ({ key, p }: Pick<Offer, 'key' | 'p'>): string => key.trim().split(' ').slice(0, p === '' ? 1 : key.includes(' ? ') ? 3 : 2).join(' ');
+
 /** One row of the same height whatever is on offer: the newest, and a way to all the others. */
 export class Offers {
   readonly #newest = h('button', { class: 'newest', onclick: () => this.#press() });
@@ -106,8 +109,8 @@ export class Offers {
   }
 
   /** How much is on offer, how much of it nobody has been told of, and what of it nobody has ever had before them, the first of them in front. */
-  get rest(): { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined } {
-    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.flatMap(({ key, fresh }) => (fresh ? [{ key, name: fresh }] : [])), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
+  get rest(): { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined; kinds: readonly string[] } {
+    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.flatMap(({ key, fresh }) => (fresh ? [{ key, name: fresh }] : [])), front: this.#newest.hidden ? undefined : this.#all[0]?.key, kinds: this.#all.filter((o) => !o.fresh).map(kindOf) };
   }
 
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */
