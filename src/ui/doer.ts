@@ -108,8 +108,8 @@ export const isLeftOver = (p: string) => (nights: readonly (readonly [now: Fare,
 /** So many of all of them are asked on more nights than have been lived to find out what each is worth. */
 const BORNE = 3;
 /**
- * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 128 bad things in 33 saves that had somebody behind them it misses none, and of 151 that it names somebody for
- * 141 are borne out by eight nights of another evening.
+ * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 138 bad things in 35 saves that had somebody behind them it misses none, and of 167 that it names somebody for
+ * 155 are borne out by eight nights of another evening.
  */
 export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
