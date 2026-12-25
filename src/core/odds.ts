@@ -96,15 +96,24 @@ export const inBrief = ({ fared, parts, wrongs, counts, signals, unanswered, cam
 
 /** So many times more or less often something has to happen in all of the nights together, by such a share of how often it does, and so much more than chance alone brings about, to be worth a word: what stood out by less than that on four nights was as often gone on the next eight. */
 const MORE = { times: 4, share: 0.25, chance: 2.5 };
+/** How many times more than what chance alone would make of nights that are as far apart as these. */
+export function plainness(by: readonly number[]): number {
+  const more = by.reduce((sum, y) => sum + y, 0) / Math.max(1, by.length);
+  return Math.abs(more) / (Math.sqrt(by.reduce((sum, y) => sum + (y - more) ** 2, 0) / (by.length - 1) / by.length) || 1e-9);
+}
+/** So many times more it has to be before the one thing of a hundred that stands out the most is told: the luckiest of so many goes the same way on four nights by chance as well. */
+const PLAIN = 4;
+const isPlain = (times: readonly (readonly [was: number, now: number])[]): boolean => [0, 1].some((k) => times.every((x) => x[k] === 0)) || plainness(times.map(([a, b]) => b - a)) >= PLAIN;
 /**
- * What happens more often on every one of these nights, or less often on every one, for a change: whichever stands out the most, and how often on average. The night to come had
- * more of it, or less, as well in 80 of 100 changes in first evenings, and the opposite in 11, also where nobody could say whether the night was any better for it.
+ * What happens more often on every one of these nights, or less often on every one, for a change: whichever stands out the most, and how often on average, where that is plain. Of 227 changes
+ * told of by three evenings of players 21 of 100 were none on 32 other nights before that was asked, and with it 6 of 100 are, with nearly all of those that are so.
  */
 export function moreOf(nights: readonly (readonly [was: Pick<Brief, 'counts'>, now: Pick<Brief, 'counts'>])[], may: (key: string) => boolean, share = MORE.share): { key: string; was: number; now: number } | undefined {
   const keys = new Set(nights.flatMap((x) => x.flatMap(({ counts: all }) => Object.keys(all))));
   const all = [...keys].flatMap((key) => {
-    const { much, ...x } = standsOut(nights.map(([a, b]) => [a.counts[key] ?? 0, b.counts[key] ?? 0] as const), share);
-    return much > 0 && may(key) ? [{ key, ...x, much }] : [];
+    const times = nights.map(([a, b]) => [a.counts[key] ?? 0, b.counts[key] ?? 0] as const);
+    const { much, ...x } = standsOut(times, share);
+    return much > 0 && isPlain(times) && may(key) ? [{ key, ...x, much }] : [];
   }).sort((a, b) => b.much - a.much);
   return all[0] && { key: all[0].key, was: all[0].was, now: all[0].now };
 }
@@ -126,11 +135,22 @@ function asOne(nights: readonly Fare[]): Fare {
   return { fared, parts: Object.fromEntries(Object.keys(fared).map((p) => [p, all((x) => x.parts[p])])), wrongs: { length: nights.reduce((sum, x) => sum + x.wrongs.length, 0) } };
 }
 
-/** By how much they go better or worse all together, and in what, down to changes of `least`. */
+/** Whether nights go this `way` in something one by one, all but one of eight, and not only all together. */
+const isEach = (by: readonly number[], way: number): boolean => by.filter((x) => x * way <= 0).length <= Math.floor(by.length / SURE);
+/**
+ * By how much they go better or worse all together, and in what, down to changes of `least`. A part of a place is only named where it goes that way on each of them, and else the
+ * place, where that does. What was named against a number before that was the largest of a dozen things that chance had moved: of 36 five were so on 32 other nights.
+ */
 export function inAll(nights: readonly (readonly [was: Fare, now: Fare])[], least = MOVED): { by: number; changes: Change[] } {
   const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
+  const { p: most } = judge(was, now);
+  const isSo = ({ p, key, by }: Pick<Change, 'p' | 'key' | 'by'>) => isEach(nights.map(([a, b]) => { const [x, y] = [a, b].map((z) => (key === undefined ? z.fared[p] : z.parts[p]?.[key])?.[0] ?? 0) as [number, number]; return y - x; }), Math.sign(by));
   // The morning after most nights is no one morning.
-  return { by: gain(was, now), changes: changes(was, now, judge(was, now).p, least).map((x) => ({ ...x, gone: false })) };
+  const all = changes(was, now, most, least).map((x) => ({ ...x, gone: false }));
+  const named = all.flatMap(({ key, ...place }): Change[] => (key !== undefined && isSo({ ...place, key }) ? [{ ...place, key }] : place.p !== most && isSo(place) ? [place] : []));
+  const whole = gains(was, now).find((x) => x.p === most);
+  if (whole && Math.abs(whole.by) >= least && isSo(whole) && !named.some((x) => x.p === most)) named.push({ ...whole, gone: false });
+  return { by: gain(was, now), changes: named.sort((x, y) => Math.abs(y.by) - Math.abs(x.by)) };
 }
 
 type Pairs = readonly (readonly [was: Fare, now: Fare])[];

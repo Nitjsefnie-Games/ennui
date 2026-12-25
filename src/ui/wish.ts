@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
-import { OTHERS, SURE, type Odds } from '../core/odds.ts';
+import { OTHERS, plainness, SURE, type Odds } from '../core/odds.ts';
 import type { Wish } from '../core/save.ts';
 import type { Habit, Life, Story } from '../core/types.ts';
 import { h } from './dom.ts';
@@ -92,8 +92,6 @@ export function* wishBetween(game: Game, session: Session, was: Eve, now: Eve): 
 }
 type Nights = readonly (readonly [was: Parameters<typeof timesOf>[2], now: Parameters<typeof timesOf>[2]])[];
 const differences = (game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights): number[] => nights.map(([a, b]) => timesOf(game, x, b) - timesOf(game, x, a));
-/** How many times more than what chance alone would make of nights that are as far apart as these. */
-export const plainness = (by: readonly number[]): number => { const more = mean(by); return Math.abs(more) / (Math.sqrt(by.reduce((sum, y) => sum + (y - more) ** 2, 0) / (by.length - 1) / by.length) || 1e-9); };
 /** The same of nights that have been lived, as far as nothing speaks against it yet. */
 export function weigh(game: Pick<Game, 'pastimes'>, x: Subject, nights: Nights): Wished | undefined {
   const by = differences(game, x, nights);
@@ -138,12 +136,15 @@ export const sayInstead = (game: Pick<Game, 'pastimes'>, x: Wished): string =>
 export const isSameAsWish = (x: Wished | undefined, of: readonly string[]): boolean => !!x && of.some((y) => countedBy(x).includes(y));
 
 /** What became in the night of what had been wanted in the evening, where nobody can say how many there are of it at this moment: against the night before, and against the same night without what was changed in the evening, once it has been lived again. */
-export function wantedLast(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'wished' | 'night'>, last?: Pick<Story, 'counts'>): { el: HTMLElement; tell(book: Pick<Book, 'was' | 'undone'>): void } | undefined {
+export function wantedLast(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'wished' | 'night'>, last?: Pick<Story, 'counts'>): { el: HTMLElement; tell(book: Pick<Book, 'was' | 'undone'>): void; adds(whose: string, ...inside: (string | HTMLElement)[]): void } | undefined {
   const { wished } = session;
   const night = session.night();
   if (!wished || !night) return undefined;
-  const line = lateFold(sayWantedLast(game, wished, night, last), 'wanted-last two all');
-  return { el: h('section', { class: 'foremost' }, line.el), tell(book) { if (book.was) line.tell(sayWantedLast(game, wished, night, last, book), false); } };
+  const behind = h('p', {});
+  const line = lateFold(sayWantedLast(game, wished, night, last), 'wanted-last two three all', behind);
+  let [say, whose] = ['', ''];
+  const draw = () => line.tell(`${say} ${whose}`.trim(), behind.childNodes.length > 0);
+  return { el: h('section', { class: 'foremost' }, line.el), tell(book) { if (book.was) { say = sayWantedLast(game, wished, night, last, book); draw(); } }, adds(more, ...inside) { whose = more; behind.replaceChildren(...inside); draw(); } };
 }
 /** “You wanted fewer coughs passed on: 19 last night, and 14 without your changes.” The night before stands there for as long as that is not known. */
 export function sayWantedLast(game: Pick<Game, 'pastimes'>, wished: Wish, night: Pick<Story, 'counts'>, last?: Pick<Story, 'counts'>, { was, undone }: Pick<Book, 'was' | 'undone'> = {}): string {

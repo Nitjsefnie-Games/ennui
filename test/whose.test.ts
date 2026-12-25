@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 import { again, type Night } from '../src/core/again.ts';
+import { undoAll } from '../src/core/evening.ts';
 import { createGame, fresh, type Game } from '../src/core/game.ts';
 import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
-import { proofOf, sayProven, type Proof } from '../src/ui/blame.ts';
+import { proofOf, sayProven, wantedBy, type Proof } from '../src/ui/blame.ts';
+import { isTheirDoing } from '../src/ui/doer.ts';
 import { Ebbs, sayBehind, sayNobody, sayTried, waning, whoseEbb, type Behind } from '../src/ui/ebb.ts';
 import type { Session } from '../src/ui/session.ts';
 import type { Book } from '../src/ui/worth.ts';
@@ -157,4 +159,36 @@ test('several habits that each do a little are found together', () => {
   expect(who.length).toBeGreaterThan(0);
   expect(who.map((y) => y.h!.name)).toContain('send');
   expect(more).toBeGreaterThanOrEqual(0.5);
+});
+
+test('something is the doing of a habit only where nights with it and without it say so by more than chance', () => {
+  const nights = (was: number[], without: number[]) => was.map((n, i) => [n, without[i]!] as const);
+  // Days without bread on eight nights of a player, with their changes and without: that one of them had six and none is chance.
+  expect(isTheirDoing(nights([6, 13, 20, 1, 0, 0, 1, 3], [0, 22, 8, 0, 0, 6, 3, 2]))).toBe(false);
+  expect(isTheirDoing(nights([9, 13, 20, 8, 7, 9, 11, 3], [2, 5, 8, 0, 1, 6, 3, 4]))).toBe(true);
+  // What there never is without it is its doing where it is so on half of the nights, and a little more is nobody's.
+  expect(isTheirDoing(nights([1, 0, 1, 1, 0, 1, 0, 1], Array<number>(8).fill(0)))).toBe(true);
+  expect(isTheirDoing(nights([1, 0, 0, 0, 0, 0, 0, 1], Array<number>(8).fill(0)))).toBe(false);
+  expect(isTheirDoing(nights(Array<number>(8).fill(14), Array<number>(8).fill(13)))).toBe(false);
+});
+
+test('what became of what somebody wanted most is laid to the change that did most of it, and to none where that night was chance', () => {
+  const wished = { p: 'inn', tale: 'plate' };
+  const ask = (life: Life, tried: Session['tried'], on = game) => {
+    const { session, book } = morning(life);
+    const undone = whole<Night>(again(on, life, undoAll(life.habits, tried!), session.night()!.to));
+    return whole(wantedBy(on, { ...session, tried }, { ...book, was: whole<Night>(again(on, life, life.habits, session.night()!.to)), undone }, wished));
+  };
+  const life = having(['sweep', 'carry', 'send'], { bell: true });
+  const found = ask(life, { 1: {}, 2: {} })!;
+  expect([found.brief, found.by?.name]).toEqual(['Most of that comes of', 'carry']);
+  expect(found.full).toMatch(/^It would have been \d+ without that change\. So it is on other nights that begin like it\.$/);
+  expect(ask(life, { 2: {} })!.brief).toBe('That comes of');
+  // It makes no difference to the plates that somebody sweeps.
+  expect(ask(life, { 1: {} })).toBeUndefined();
+  // Here every habit makes other plates fall, and no more of them.
+  const luck = createGame([{ ...inn, chosen: () => [], beat(s: Inn, ctx: Parameters<typeof inn.beat>[1]) { if (ctx.roll(5, 60) === s.held % 60) ctx.tell('plate', 5); ctx.signal('morning'); return 20; } }] as unknown as Pastime[]);
+  const said = Array.from({ length: 12 }, (_, i) => ask({ ...having(['carry']), seed: i }, { 1: {} }, luck)?.brief).filter((x) => x !== undefined);
+  expect(said.length).toBeGreaterThan(6);
+  expect(said.filter((x) => /chance/.test(x)).length).toBeGreaterThanOrEqual(said.length - 1);
 });

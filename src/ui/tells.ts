@@ -1,8 +1,7 @@
 import type { Game } from '../core/game.ts';
-import { standsOut, type Asks, type Brief } from '../core/odds.ts';
+import { plainness, standsOut, type Asks, type Brief } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { wayOf } from './purpose.ts';
-import { plainness } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 
 /**

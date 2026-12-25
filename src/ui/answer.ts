@@ -42,6 +42,8 @@ export interface Answer {
   once?: { by: number; torn: boolean };
   /** What was tried, where nothing helped: other ways to write it, other numbers on it and on others, and how many habits were left out. */
   tried?: { ways: number; numbers: number; out: number };
+  /** Where nothing helps against this: what the page of habits says is to be done about it all the same, for most nights. */
+  own?: Pick<Verdict, 'word' | 'by' | 'gains'>;
   /** How often it would have happened that night without the habit, where that is less often and the night was no better for it. */
   spared?: number;
 }
@@ -117,7 +119,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     const { night, worth: { odds } } = yield* other(child.ifs, child.dos);
     if (odds!.better > 0 && odds!.by >= ACT && (yield* isAdvised(game, session, habits, withDraft(session.life, { id: h.id, name: h.name, when: h.when, ifs: child.ifs, dos: child.dos }), odds!.by)) && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
-  const { word, way, gains, turned, costs } = yield* wordFor(game, session, habits, h, worth);
+  const { word, way, gains, turned, costs, by: ownBy } = yield* wordFor(game, session, habits, h, worth);
   // The way of its child is the child's to take, and may have been named by now.
   if (word === 'change' && way!.child) {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
@@ -156,13 +158,19 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   const [best] = those.sort((a, b) => Number(!!b.wish) - Number(!!a.wish) || b.by - a.by);
   if (best) return best;
   const { found, spared, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
-  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
+  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), ...((word === 'rest' || word === 'change') && { own: { word, by: gains ? 0 : word === 'rest' ? -worth.odds.by : ownBy ?? 0, gains } }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
-export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, costs = 0, was, then, named, once, tried, spared: leaving }: Answer, vain = false, brief = false): string {
+export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, costs = 0, was, then, named, once, tried, own, spared: leaving }: Answer, vain = false, brief = false): string {
   if (word === 'leave') {
+    // Nobody is told here to leave as it is what the page of habits tells them to lay to rest.
+    if (own) {
+      const [name, rests] = [`“${nameIn(game, life, h)}”`, own.word === 'rest'];
+      const how = rests ? `without ${name}` : `with something else on ${name}`;
+      return `Nothing that the page tried helps against this. All the same ${own.gains ? `there is ${sayMuch(game, own.gains)} ${how} on most nights` : `most nights are better ${how}, by about ${points(own.by!)}`}: ${rests ? 'let it rest' : 'the page of habits says with what'}.`;
+    }
     if (named) return `Leave it as it is. “${capital(named)}” would have done something, and most nights are no better for it.`;
     const good = worth.odds.better > 0 && !(vain && worth.idle);
     // Where leaving it is best that is what it says, first of all: that it is the price of something was read as a riddle.
