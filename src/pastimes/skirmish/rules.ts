@@ -51,10 +51,10 @@ const READY = 3;
 /** Times one card has stood people somewhere before a band knows which night it is going to call, and raids after which that is forgotten. */
 const WISE = 50;
 const FORGET = 40;
-/** Wins running after which a band stops trying, and one more where it has met the very same line-up so many times by now: it could walk through that asleep, and does. */
+/** Wins running after which a band stops trying, and one more where it has met the very same line-up so many times by now: it could walk through that asleep, and does. Whoever makes the old mistake again has nothing to be so sure of. */
 const PROUD = 2;
 const OFTEN = 8;
-const proud = ({ met, past }: Clan): number => PROUD + Number(Object.values(met).some(({ n, at }) => n >= OFTEN && at === past?.id));
+const proud = (clan: Clan): number => PROUD + Number(idling(clan) < 0 && Object.values(clan.met).some(({ n, at }) => n >= OFTEN && at === clan.past?.id));
 /** Fights they try out before they come back, with somebody there and with nobody: a line-up that they have hardly seen is a riddle to them. */
 const TRIES = 16;
 const FEW = 1;
