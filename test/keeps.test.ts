@@ -69,6 +69,10 @@ test('whoever steps on the doormat wipes their feet, and whoever is shoved there
   expect(acts(1)).not.toContain('wipes');
   expect(all.at(-1)![1]!.gone).toBe(true);
   expect(met('mat', 1, 3, [], [post(1, 1, walks)]).acts(0).slice(0, 3)).toEqual(['step', 'step', 'wipes']);
+  // Whoever is standing on it already is not shoved out by what goes on elsewhere, and is by whoever stands before them.
+  const beside = met('mat', 1, 3, [post(3, 4, order('before', 'shove'))], [post(1, 1, walks), post(3, 3, waits)]);
+  expect(beside.turns.some((t) => t.act === 'shove' && t.fate === 'moved')).toBe(true);
+  expect(beside.all.every((f) => !f[1]!.gone)).toBe(true);
 });
 test('whoever stands beside the roundabout is taken three places round', () => {
   const { all, acts } = met('round', 1, 3, [], [post(1, 1, walks)]);

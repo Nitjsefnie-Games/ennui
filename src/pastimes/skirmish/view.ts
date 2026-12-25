@@ -144,7 +144,7 @@ export const skirmishView: View = {
   decides(life) {
     const s = state(life);
     const all = listeners(s);
-    const two = s.phase === 'quiet' && !laid(s) && isDone(life, 'skirmish') ? askable(s) : [];
+    const two = s.phase === 'quiet' && !laid(s) && s.rush.length === 0 && isDone(life, 'skirmish') ? askable(s) : [];
     return [...(two.length === 0 ? [] : [{
       want: 'two', deed: 'two', say: 'Ask two of them at once', note: 'who have left nothing here together yet',
       lead: 'They come at once, and as one. If they are sent home, something that belongs to neither stays behind. Before they are asked again each of them has to have been here once more by itself.',
@@ -716,7 +716,7 @@ export const skirmishView: View = {
       const open = s.wishes ? s.wishes.all.length - granted(s) : 0;
       const yet = s.wishes && pinned && scene.held ? (foes(s).some((c) => c.past && !c.past.far && !against(s, c.past)) ? ' Somebody else would get in.' : ` ${open === 1 ? 'One' : capital(COUNT[open] ?? 'some')} of yours ${open === 1 ? 'has' : 'have'} not got what they would like yet.`) : '';
       const lost = at && standing(s.line, at.ours) ? 'It would go badly now.' : 'Not like this either.';
-      overall = live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : scene.cause ? `Like this it would go out. ${capital(scene.cause.say)}${minded(life) ? ' Your habits leave it to your hand.' : ''}` : minded(life) ? 'As long as your hand is at it, your habits leave this to you.' : scene.turns.length > 0 ? 'Like this, the candle would still be burning when they go.' : strange(s)) : !scene.other ? (scene.cause ? `${capital(scene.cause.say)}${besides}` : (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : `They went home, and the candle is still burning.${yet || besides}`))
+      overall = live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : scene.cause ? `Like this it would go out. ${capital(scene.cause.say)}${minded(life) && !s.asks ? ' Your habits leave it to your hand.' : ''}` : minded(life) && !s.asks ? 'As long as your hand is at it, your habits leave this to you.' : scene.turns.length > 0 ? 'Like this, the candle would still be burning when they go.' : strange(s)) : !scene.other ? (scene.cause ? `${capital(scene.cause.say)}${besides}` : (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : `They went home, and the candle is still burning.${yet || besides}`))
         : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : `Like this, the candle would still be burning.${yet || unless(life, pastOf(s)!)}`) : `${lost} ${kept || (scene.cause ? capital(scene.cause.say) : 'Both candles would still be burning.')}`;
       // A question stays until somebody has had a look at it.
       if (s.asks && !pastOf(s) && !live(s)) overall += `${overall === '' ? '' : ' '}${s.look ? 'They wait' : 'It waits'} for your hand.`;
