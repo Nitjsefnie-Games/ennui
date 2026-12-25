@@ -85,6 +85,13 @@ export function would(life: Life, past: Past): Would {
 }
 
 const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** Which of several habits has the last word when this band comes: whether that is enough can be seen on its flag. Nothing where there is only one, or where a hand has worked it out. */
+export function lastWord(life: Life, past: Past): string {
+  const s = life.pastimes.skirmish!.s as Skirmish;
+  const after = past.far || worked(s, past.banner) ? undefined : answered(life, past, true);
+  if (!after?.who || after.many < 2) return '';
+  return `“${after.who.name}” has the last word of ${NUMBER[after.many] ?? after.many}.`;
+}
 /** What there is to add where somebody works out how that visit would have gone: that it is not how they are going to stand. */
 export function unless(life: Life, past: Past): string {
   const { holds, by, who, many = 0 } = would(life, past);

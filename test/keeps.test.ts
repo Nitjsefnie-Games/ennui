@@ -6,7 +6,7 @@ import type { Args, Habit, Life } from '../src/core/types.ts';
 import { fight, KEEPS, type Act, type Check, type Keep, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
 import { isKeep, isSeen, KEEP_NAME, KEEP_RULE, keepOf, keptOn, twoIn } from '../src/pastimes/skirmish/keeps.ts';
 import { askable } from '../src/pastimes/skirmish/pair.ts';
-import { unless, would } from '../src/pastimes/skirmish/reckon.ts';
+import { lastWord, unless, would } from '../src/pastimes/skirmish/reckon.ts';
 import { against, clanOf, lastOf, nightArg, skirmish, willful, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { onestep } from '../src/pastimes/skirmish/study.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -246,6 +246,10 @@ test('a habit that lets them come does not shut out those after it, and the last
   expect(would(third, past)).toMatchObject({ who: { id: 3 }, many: 3 });
   const other = but(life, (s) => { s.line[0] = { ...s.line[0]!, on: false }; });
   expect(unless(other, past)).toContain('“Habit 2” has the last word');
+  // Whoever only looks at that flag is told as well, whatever a hand has done just now.
+  const looked = deed(other, 'plan', { of: past.banner });
+  expect(lastWord(looked, past)).toBe('“Habit 2” has the last word of two.');
+  expect(lastWord(but(looked, (_, l) => { l.habits.shift(); }), past)).toBe('');
   // One alone has nobody to have the last word against.
   expect(unless(but(other, (_, l) => { l.habits.shift(); }), past)).not.toContain('last word');
 });
