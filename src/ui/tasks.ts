@@ -1131,13 +1131,16 @@ export class Nights {
     const [{ left }, night] = [session, session.night()];
     // What had not been asked for yet when they left was not counted then either.
     if (!left || !night || tasksOf(left)?.now?.at !== task.at) return undefined;
-    const line = lateFold('The page asks a few other nights from that evening.', 'cure two three all');
+    const why = h('p', {});
+    const line = lateFold('The page asks a few other nights from that evening.', 'cure two three', why);
     return { el: line.el, work: (function* (): Generator<void, void> {
       const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
       const was = yield* tryNight(game, { life: left }, left.habits, seconds);
       for (const x of eight(left)) others.push(yield* tryNight(game, x, left.habits, seconds));
       const way = inTheWay(game, left, needsOf(game.pastimes, task), [was]);
-      line.tell(sayWhyNot(game, was, others, ofOne([way?.say, way?.past?.say].filter(Boolean).join(' '))));
+      const { say, more } = sayWhyNot(game, was, others, ofOne([way?.say, way?.past?.say].filter(Boolean).join(' ')));
+      why.textContent = quoted(more);
+      line.tell(say, more !== '');
     })() };
   }
   /** What nights like the last one are without all that was lent for it, and with those awake that rested: it is asked of the evening on which it was lent, since whatever it has done by now is done. Of the place `had` it was asked for that it be so, and it is: that is held against nobody, and only what became of the others is told. */

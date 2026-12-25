@@ -243,13 +243,13 @@ export function sayHeads(game: Game, was: Life, now: Life): string {
 
 /** Something has to have gone wrong so many times as often as on the others, and so many times more, to be what made a night another one. */
 const [TIMES, MORE] = [1.5, 2];
-/** Why a night was none, held against others that began with the same evening: whether it was bad luck, and what there was more of, or else what was in the `way` of it. */
-export function sayWhyNot(game: Game, was: Tried, others: readonly Tried[], way = ''): string {
+/** Why a night was none, held against others that began with the same evening: whether it was bad luck, and what there was more of, or else what was in the `way` of it, apart from the first. */
+export function sayWhyNot(game: Game, was: Tried, others: readonly Tried[], way = ''): { say: string; more: string } {
   const good = others.filter((x) => isMet(x.came)).length;
   const say = `Of ${COUNT[others.length]} other nights from that evening ${COUNT[good]} would have been what they wanted`;
   const [most] = [...was.bad].map(([key, n]) => ({ key, n, usual: others.reduce((sum, x) => sum + (x.bad.get(key) ?? 0), 0) / others.length }))
     .filter(({ n, usual }) => n >= usual * TIMES && n - usual >= MORE).sort((a, b) => b.n - b.usual - (a.n - a.usual));
   const [p, kind] = most?.key.split(/\.(.*)/s) as [string, string] ?? [];
   const more = most ? `${capital(game.pastimes.get(p)!.tales[kind]!.many!)}: ${most.n} that night, and ${Math.round(most.usual) || 'none'} on the others.` : way;
-  return [`${good * 2 > others.length ? `It was bad luck. ${say}` : say}.`, more].filter(Boolean).join(' ');
+  return { say: `${good * 2 > others.length ? `It was bad luck. ${say}` : say}.`, more };
 }
