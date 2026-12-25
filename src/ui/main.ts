@@ -57,7 +57,7 @@ import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } fr
 import { proofOf, sayProven, wantedBy, type Proof } from './blame.ts';
 import { wholeRows } from './beyond.ts';
 import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
-import { foremost, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
+import { foremost, inFront, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -80,7 +80,7 @@ import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type
 import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames, OPENED } from './frames.ts';
-import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -2024,13 +2024,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
   const firsts = mine ? all.lines.filter((x) => x.first && ![worst, best].some((m) => m?.kinds.includes(`${x.t.p}.${x.t.kind}`))).slice(0, 1) : [];
   const sentences = first?.sentences ?? [];
-  /** Something that somebody would laugh at has its place in front, whatever else there is. */
-  const front = 1;
   const lasting = (all: readonly Tale[]) => all.map((t, i) => (i > 0 && all[i - 1]!.p === t.p ? '' : h('details', { class: 'brief for-good' }, h('summary', {}, h('span', {}, placed(t.p), all.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' '))), ...all.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told))));
   const sayBecame = (all: readonly { p: string; say: string }[]) => all.flatMap((x, i) => (all.findIndex((y) => y.p === x.p) < i ? [] : [h('p', { class: 'became' }, placed(x.p), all.filter((y) => y.p === x.p).map((y) => y.say).join(' '))]));
-  /** What is there for good the page says as well, once somebody is there: after whom the player had to do with, and something to laugh at, it waits further down. */
-  const few = paid.length > 0 && sentences.length > 0 ? 0 : 1;
-  const [lastingHere, lastingElsewhere] = [news.slice(0, few), news.slice(few)];
+  /** One thing that is worth reading for itself has its place in front, whatever else there is. */
+  const front = inFront(news, sentences, paid.length > 0);
+  /** Where that is of a place in which somebody has waited, and nobody's doing, it is said with that. */
+  const beside = front.news.filter((t) => t.h <= 0 && paid.some((x) => x.p === t.p));
+  const further = <T,>(all: readonly T[], some: readonly T[]) => all.filter((x) => !some.includes(x));
   const toFriends = (all: readonly Tale[]) => all.map((t) => h('p', { class: 'became' }, placed(t.p), sayHere(t, met)));
   const isTold = ({ t }: { t: Tale }) => [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, lost, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
   const others = all.lines.filter((x) => !isTold(x));
@@ -2067,7 +2067,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     if (asked && asked.work) yield* asked.work;
     yield* mine.others();
     const awake = session.life.habits.filter((x) => x.on).length;
-    yield* judgeAll(game, session, () => { if (!settled) helpful.waits(`The page looks for something that would make most nights better. It has gone through ${judgedSoFar(game, session)} of ${awake} habits.`); }, session.stayedAt);
+    yield* judgeAll(game, session, () => { const n = judgedSoFar(game, session); if (!settled) helpful.waits((n >= awake && sayTrying(game, session)) || `The page looks for something that would make most nights better.${n < awake ? ` It has gone through ${n} of ${awake} habits.` : ''}`); }, session.stayedAt);
     // What is to be done about a habit stands there at once. To look for a new one takes much longer.
     yield* helpMost();
     mine.tell();
@@ -2207,19 +2207,19 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const page = h('div', { class: 'first-things' },
     // First the one thing to do, which has its room from the beginning, since it is known last of all. Then what they had been asked for, whom they had to do with and what they have changed.
     keyed && h('section', { class: 'foremost helps-most' }, h('h3', {}, 'What would help most'), helpful.el),
-    asked && asked.el, story === night && wereRight(story.to, back), ...sayBecame(paid),
+    asked && asked.el, story === night && wereRight(story.to, back), ...sayBecame([...paid, ...beside.map((t) => ({ p: t.p, say: sayHere(t, met) }))]),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), ...sides, mine.deeds && numbers()),
     ...(count || mine.deeds ? [] : sides), wanted?.el, most,
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),
     ...(plainly ? linesOf() : []),
-    ...lasting(lastingHere), ...sayBecame(better),
+    ...lasting(further(front.news, beside)), ...sayBecame(better),
     ...firsts.map((x) => h('details', { class: 'brief' }, h('summary', {}, h('span', {}, placed(x.t.p), tellers.say(x, sayHere(x.t, met)))), told(x.t))),
-    ...toFriends(sentences.slice(0, front)),
+    ...toFriends(front.sentences),
     !said && news.length + paid.length + better.length + sentences.length + lines.length === 0 && h('p', {}, rest.length > 0 ? 'What happened has been told before, and the rest was not much.' : 'Nothing happened. It took its time about it.'),
     bill && session.used * 2 >= session.left!.ennui && bill.el,
     ...(keyed ? [] : more),
     h('details', { class: 'the-rest' }, h('summary', {}, 'All else of the night'),
-      ...toFriends(sentences.slice(front)), ...lasting(lastingElsewhere), later && (finest || mine.finest), ...(plainly ? [] : linesOf()), howItStands(story),
+      ...toFriends(further(sentences, front.sentences)), ...lasting(further(news, front.news)), later && (finest || mine.finest), ...(plainly ? [] : linesOf()), howItStands(story),
       // What does harm is named before anything that nobody has done.
       mine.count, ...(keyed ? more : []), hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),

@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { askedIn, before, happenedIn } from '../src/twists/telling.ts';
 import { twists } from '../src/twists/index.ts';
-import { foremost, sayDoer, sayVainly } from '../src/ui/foremost.ts';
+import { foremost, inFront, sayDoer, sayVainly } from '../src/ui/foremost.ts';
 import { Session } from '../src/ui/session.ts';
 import { keyOf } from '../src/ui/verdict.ts';
 
@@ -51,6 +51,15 @@ function vainly(said?: number): { session: Session; id: number } {
 /** What the evening had said of a habit by itself, as it was written then. */
 const number = (x: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>, by: number): readonly [string, unknown] => [keyOf(x), { odds: { better: Math.sign(by), by, changes: [] }, gains: [], minded: [], idle: by === 0 }];
 const judged = (session: Session, ...worth: (readonly [string, unknown])[]) => { session.judged = { at: session.left!.now, tried: '', words: [], worth }; };
+
+test('one thing that is worth reading for itself stands in front, and what is so for the first time goes before what can happen on any night', () => {
+  const tale = (kind: string, w: number) => ({ at: 0, p: 'ember', kind, d: {}, w, h: 0, card: 0 });
+  const [letter, almanac, joke, other] = [tale('letter', 14), tale('almanac', 16), tale('joke', 20), tale('other', 9)];
+  expect(inFront([letter, almanac], [joke, other], true)).toEqual({ news: [almanac], sentences: [] });
+  expect(inFront([], [joke, other], true)).toEqual({ news: [], sentences: [joke] });
+  // Where nobody has waited for the player there is room for both.
+  expect(inFront([letter], [joke, other], false)).toEqual({ news: [letter], sentences: [joke] });
+});
 
 test('a morning begins with what somebody changed, had been told was good for something, and did nothing all night, and that is taken back', () => {
   const { session, id } = vainly();

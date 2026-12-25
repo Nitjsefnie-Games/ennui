@@ -213,6 +213,12 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   return { worst, best, lost, sentences };
 }
 
+/** Of so many of what is there for good (`news`) and what somebody would tell a friend (`sentences`) as have room in front. Where somebody has waited for the player that is one: something that is so for the first time in this life goes before all that can happen on any night, the weightiest of it first. */
+export function inFront(news: readonly Tale[], sentences: readonly Tale[], waited: boolean): { news: Tale[]; sentences: Tale[] } {
+  const first = [...news].sort((a, b) => b.w - a.w).slice(0, 1);
+  return { news: first, sentences: waited && first.length > 0 ? [] : sentences.slice(0, 1) };
+}
+
 /** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
   `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;
