@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
 import { isSeenTo } from '../src/ui/done.ts';
-import { doerOf, isDoing, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Had } from '../src/ui/doer.ts';
+import { didThere, doerOf, isDoing, isShared, lackedAt, sayDoerOf, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
@@ -196,19 +196,14 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(often).toEqual(often.toSorted((a, b) => b - a));
   // A quarrel is somebody's doing, and no place is short of anything for it.
   expect(isShared(game, { p: 'hamlet', kinds: ['hamlet.fight'] })).toBe(false);
-  const names = (x: Habit) => `“${x.id}”`;
-  const had = (id: number, n: number, more: Partial<Had> = {}): Had => ({ x: { ...doer!.h!, id, made: 0 }, did: { n, at: 9, no: 1, say: 'took Osk from the Field to the Edge' }, moves: true, ...more });
-  const say = (hands: readonly Had[], h?: Habit) => sayDoerOf(names, { hands, ...(h && { h }) }, 7200, 'people out of the Field');
-  // What was changed last evening is named first, with how often it was at it, and beside it whoever was so oftener, or did most.
-  expect(say([had(1, 20, { how: 'new' }), had(2, 43), had(3, 8)])).toBe('“1”, new since last evening, took people out of the Field 20 times, and “2” 43 times.');
-  expect(say([had(1, 20, { how: 'rewritten' }), had(2, 8)], had(1, 0).x)).toBe('“1”, rewritten last evening, did most towards that: it took people out of the Field 20 times.');
-  expect(say([had(1, 20, { how: 'new' }), had(2, 8)], had(2, 0).x)).toBe('“1”, new since last evening, took people out of the Field 20 times. “2”, written 2 hours ago, did most towards that, 8 times.');
-  expect(say([had(2, 43), had(3, 8)])).toBe('“2”, written 2 hours ago, took people out of the Field 43 times, more often than any other.');
-  expect([sinceWhen('“X”', { made: 0 }, undefined, 172_800), sinceWhen('“X”', { made: 0 }, 'woken', 172_800)]).toEqual(['“X”, written 2 days ago,', '“X”, awake since last evening,']);
-  expect(say([])).toBe('None of your habits took people out of the Field.');
-  expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
-  // Two numbers say what they are of.
-  expect([sayProof({ ...doer!, now: 50, without: 36 }, 'days without a child'), sayProof({ ...doer!, now: 50, without: 0 })]).toEqual(['Days without a child on nights like this one: 50 a night, and 36 without that one.', 'On nights like this one that is told 50 times, and never without that one.']);
+  // It is named with what it did where something was missing, and with how much less of the trouble there is without it: two numbers that say what they are of.
+  const had: Had = { x: doer!.h!, did: { n: 20, at: 9, no: 1, say: 'took Osk from the Field to the Edge' }, moves: true };
+  const did = (hands: readonly Had[], book = { why: { mostAt: () => undefined }, asked: new Map([[doer!.h!.id, { did: 3 }]]) } as unknown as Book) => didThere(game, book, 'hamlet', { h: doer!.h!, hands }, 'people out of the Field');
+  expect([did([had]), did([{ ...had, did: { ...had.did, n: 1 } }]), did([])]).toEqual(['took people out of the Field 20 times', 'took people out of the Field', 'did something 3 times']);
+  expect(did([], { why: { mostAt: () => ({ ...had.did, n: 2, say: 'had the soup made thin' }) }, asked: new Map() } as unknown as Book)).toBe('had the soup made thin, the last of twice');
+  expect(sayDoerOf('“X”', did([had]), { now: 14, without: 3 }, 'days without bread')).toBe('“X” took people out of the Field 20 times. Days without bread: 14 a night, and 3 without it.');
+  expect(sayDoerOf(sinceEvening('“X”', 'rewritten'), did([had]), { now: 14, without: 0 }, 'days without bread')).toBe('“X”, rewritten last evening, took people out of the Field 20 times. Days without bread: 14 a night, and none without it.');
+  expect([sinceEvening('“X”', undefined), sinceWhen('“X”', { made: 0 }, undefined, 172_800), sinceWhen('“X”', { made: 0 }, 'woken', 172_800)]).toEqual(['“X”', '“X”, written 2 days ago,', '“X”, awake since last evening,']);
 });
 
 test('of a trouble that many had a hand in what was written last evening comes first, and whoever only brings somebody there is not named', () => {

@@ -13,7 +13,7 @@ import { changedAt } from './moment.ts';
 import type { Session } from './session.ts';
 import { advises, isAdvised, isSure, judgeOne, lasts, looksInto, onLastEve, sayAlso, sayTurnedBack, isWorth, weightOf, wordFor, type Found, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn, sayWhen } from './words.ts';
-import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
+import { isAgainst, sayMuch, sayWished, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
 
 /** The best there is to do about a habit that something went wrong with: what its child would do, or what is said of it anywhere else. */
@@ -172,6 +172,9 @@ function* bestOf(game: Game, session: Session, book: Book, h: Habit, kinds: read
   return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), ...((asIs.word === 'rest' || asIs.word === 'change') && { own: asIs }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
+/** What it comes to all in all to lay to rest whoever is behind a trouble, where that is no advice: whoever minds the trouble more than that can do it all the same, and has read what it costs. */
+export const sayAllTheSame = (game: Game, life: Life, { odds, wish }: Pick<Worth, 'odds' | 'wish'>): string =>
+  `Without it there is less of that, ${odds.better > 0 ? `and all in all most nights are worse, by about ${points(odds.by)}.` : odds.better === 0 ? 'and all in all most nights come to much the same.' : `and all in all most nights are better, by about ${points(odds.by)}.`}${wish && wish.way > 0 ? ` ${sayWished(game, life, wish)}` : ''}`;
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
 export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, costs = 0, was, then, named, once, tried, own, spared: leaving }: Answer, vain = false, brief = false): string {
