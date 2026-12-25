@@ -123,6 +123,16 @@ test('where there is bread enough no habit is blamed for it', () => {
   expect(toldOn(life, next).filter((t) => t.kind.startsWith('ebb')).map((t) => [t.kind, t.h])).toEqual([['ebb-apart', 0]]);
 });
 
+test('where all of them are on thin soup it is asked of the habit that has made it', () => {
+  const life = having(six(0), put('wish', ['@it'], '@wish'), { name: 'soup', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] });
+  const [sent, soup] = life.habits as [Life['habits'][number], Life['habits'][number]];
+  const s = village(life);
+  for (const p of s.people) Object.assign(p, { leftBy: sent.id, dugTill: s.day - 6 });
+  const by = (without: Partial<Hamlet['without']>) => { const x = structuredClone(life); Object.assign(village(x).without, without); return toldOn(x, day(x)).find((t) => t.kind === 'ebb')!.h; };
+  expect(by({})).toBe(sent.id);
+  expect(by({ who: 'all', by: soup.id, made: soup.made })).toBe(soup.id);
+});
+
 test('a night counts it, so that a habit can be tried on it', () => {
   const life = saved('v12-pastime-2');
   let night;

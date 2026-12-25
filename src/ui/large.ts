@@ -160,6 +160,8 @@ const isCrossed = ({ p, kind }: Pick<Tale, 'p' | 'kind'>): boolean => p === 'for
 /** What has been said aloud since the last night, word for word: nothing is said twice in the same words within an evening, whatever stands round them. That it was coming, that it has come and that it was crossed out is all about one sentence. */
 export class Spoken {
   readonly #all = new Map<string, Tick>();
+  /** The tellings that have been heard, whoever was named in them: a joke is the same one about somebody else. */
+  readonly #tellings = new Map<string, Tick>();
   /** Those that were said to be coming, and of which nothing has been heard since. */
   readonly #ahead = new Map<string, Tick>();
   /** Something that was said to be coming, in whichever of its tellings: the words that somebody has read then. */
@@ -177,8 +179,11 @@ export class Spoken {
     if (isCrossed(tale)) return this.#ahead.has(words) ? { ...tale, d: { ...tale.d, text: brief(words) } } : tale.d.bad && !this.#all.has(words) ? tale : undefined;
     if (this.#foreseen(tale, spec, text) !== undefined) return undefined;
     const ways = tale.way === undefined || spec.say.some((x) => 'fits' in x) ? [tale] : spec.say.map((_, i) => ({ ...tale, way: (tale.way! + i) % spec.say.length }));
-    return ways.find((t) => !this.#all.has(text(t)));
+    const anew = ways.filter((t) => !this.#all.has(text(t)));
+    // One that was not heard at all, or the one that was heard longest ago.
+    return anew.length < 2 ? anew[0] : anew.reduce((a, b) => (this.#heardAt(b) < this.#heardAt(a) ? b : a));
   }
+  #heardAt({ p, kind, way }: Tale): Tick { return this.#tellings.get(`${p}.${kind}.${way}`) ?? -Infinity; }
   /** Whether there is nothing to say of it that they have not read. */
   knows(tale: Tale, spec: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): boolean { return this.#foreseen(tale, spec, text) === undefined && this.fresh(tale, spec, text) === undefined; }
   /** It happens, and somebody has read that it would: that it has come is all there is to say, and only of something grave. */
@@ -191,6 +196,7 @@ export class Spoken {
   /** It was said, `as` it was told or in other words. */
   says(tale: Tale, text: (t: Tale) => string, now: Tick, as = tale): void {
     this.#all.set(text(as), now);
+    this.#tellings.set(`${as.p}.${as.kind}.${as.way}`, now);
     if (!isAhead(tale) && !isCrossed(tale)) return;
     const words = String(tale.d.text);
     this.#all.set(words, now);
@@ -198,6 +204,6 @@ export class Spoken {
     else this.#ahead.delete(words);
   }
   /** Nobody was there from then on, so all that was said since can be said once more. */
-  unsays(since: Tick): void { for (const all of [this.#all, this.#ahead]) for (const [words, at] of all) if (at >= since) all.delete(words); }
-  forget(): void { this.#all.clear(); this.#ahead.clear(); }
+  unsays(since: Tick): void { for (const all of [this.#all, this.#ahead, this.#tellings]) for (const [words, at] of all) if (at >= since) all.delete(words); }
+  forget(): void { this.#all.clear(); this.#ahead.clear(); this.#tellings.clear(); }
 }

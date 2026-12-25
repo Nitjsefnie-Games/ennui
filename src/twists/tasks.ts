@@ -611,7 +611,11 @@ export const tasks: Room<Tasks> = {
   tales: {
     // Whoever has said that they will see to it has heard what they ask for.
     asks: { so: (s) => !!s.now && !s.now.taken, say: [(d) => `Somebody would like something of you, and it is nothing that a hand can do. They would like ${d.what}.`, (d) => `They have been talking it over, and one of them has been sent to ask. It is about ${d.what}.`] },
-    agreed: { say: [(d) => `They have heard, and are getting out their good shoes. Tonight it is to be ${d.what}.`] },
+    agreed: { say: [
+      (d) => `They have heard, and are getting out their good shoes. Tonight it is to be ${d.what}.`,
+      (d) => `Tonight it is to be ${d.what}. Somebody has gone from door to door with that, in their good shoes, and is coming back in their socks.`,
+      (d) => `They have been told: ${d.what}. The good shoes stand by the door for it, and each of them is beside the other one.`,
+    ] },
     had: { say: [(d) => `They have had ${d.what}. Nobody makes a speech.`] },
     chalk: { say: [() => 'They have left something for you by the door: a piece of chalk. There is already a mark on the door frame, for whoever does not know what it is for. It wipes off.'] },
     egg: { say: [() => 'They have left something for you by the door: an egg timer. Nobody here has an egg that would need it.'] },

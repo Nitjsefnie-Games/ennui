@@ -52,7 +52,8 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
 const OTHERWISE: Record<IfCard['op'], IfCard['op']> = { atLeast: 'under', under: 'atLeast', is: 'isNot', isNot: 'is' };
 /** What a name says to be told from another one: something after it, or all of the deed in its place, where the name had left out just what is different. */
 type Difference = { add: string } | { whole: string };
-const unquoted = (text: string): string => text.replace(/[“”‘]|(?<!\p{L})’|’(?!\p{L})/gu, '');
+/** Without the marks round what is quoted in it. The one in the middle of a word, or alone, is no such mark. */
+export const unquoted = (text: string): string => text.replace(/[“”]/g, '').replace(/‘((?:[^‘’]|(?<=\p{L})’(?=\p{L}))*)’/gu, '$1');
 /** What is different about a habit that is otherwise like this one, one for each card. `isPlain` says that nobody has given it another name than that of what it does: whoever asks knows that, and to find it out takes long. */
 function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft, isPlain: boolean): Difference[] {
   const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));

@@ -181,6 +181,15 @@ test('nothing is said twice in the same words, and what has several is said in o
   expect(heard.fresh(told, { say: some }, text)).toBe(told);
 });
 
+test('a joke that has been heard is not told again about somebody else while there is another', () => {
+  const heard = new Spoken();
+  const say = [(d: Tale['d']) => `${d.who} is in the hat.`, (d: Tale['d']) => `The hat is on ${d.who}.`, (d: Tale['d']) => `${d.who} has no hat.`];
+  const text = (t: Tale) => say[t.way ?? 0]!(t.d);
+  // The place has told all of them in the same way.
+  const said = ['Una', 'Kit', 'Oda', 'Wick'].map((who, i) => { const t = heard.fresh({ ...tale('hat', 5), d: { who }, way: 1 }, { say }, text)!; heard.says(t, text, i); return text(t); });
+  expect(said).toEqual(['The hat is on Una.', 'Kit has no hat.', 'Oda is in the hat.', 'The hat is on Wick.']);
+});
+
 /** A life in which the Chronicle is written beforehand, and a place in which it rains. */
 function written() {
   const say = [() => 'It was a duck, Kit says, and it was too late to show anybody.', () => 'Kit has seen it, and it was a duck.'];

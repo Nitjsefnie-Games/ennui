@@ -1106,6 +1106,8 @@ function remind(tale: Tale, key: string | undefined): string {
 }
 /** Something is said that stands there alone until it has been read, and is there still after whatever is said beside it. What stood there before comes back once it has. */
 function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefined, tale?: Tale, stands = new Standing(performance.now(), readingTime(text.length, true), seen.ms)) {
+  // That a habit was right asks nothing of anybody: it is not told a second time after this, and can be had back.
+  if (lines.top?.tale?.p === RIGHT) letGo();
   const long = readingTime(text.length, true);
   stands.passes(performance.now(), false);
   voice.replaceChildren();
