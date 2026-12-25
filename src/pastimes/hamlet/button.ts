@@ -1,10 +1,8 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleData, TaleSpec } from '../../core/types.ts';
-import { asked } from './bucket.ts';
 import { crafts, find, folk, HELD, late, midway, PLACE_SAY, TRAIT_SAY, type Hamlet, type Person } from './rules.ts';
 import type { Loss } from './since.ts';
 import { cap } from './tales.ts';
 import { ALONE, from, has, is, tell } from './tongue.ts';
-import { isFresh, isThere } from './turn.ts';
 
 /**
  * There are three buttons on the coat, each as large as a plate. Whoever is given one by hand can be told from the others, wherever they stand, what becomes of them is said first, and a habit has a word for them. When they die with somebody
@@ -19,15 +17,10 @@ export const wears = (p: Pick<Person, 'button'>): boolean => p.button !== null;
 export const buttoned = (s: Hamlet): Person[] => s.people.filter(wears);
 /** How many are on the coat still. One can be with the one who comes back, wherever they are. */
 export const onCoat = (s: Hamlet): number => BUTTONS - buttoned(s).length - Number(s.memory.button);
-/** Whether anybody has seen that there are any, and whether a hand has ever given one away: then there is a word for it. */
-export const seesButtons = (s: Hamlet): boolean => s.told.buttons !== undefined;
+/** Whether a hand has ever given one away: then there is a word for it. */
 export const hasGiven = (s: Hamlet): boolean => s.told['button-given'] !== undefined;
-
-/** One more day: somebody looks at the coat from close by, once there are many of them and nothing else is new. */
-export function countsButtons(s: Hamlet, ctx: Ctx): void {
-  if (seesButtons(s) || !s.coat || !isThere(ctx) || folk(s) < MANY || isFresh(s) || s.choice !== '' || s.waits !== '' || asked(s)) return;
-  tell(s, ctx, 'buttons', 12);
-}
+/** Whether there is anything to give: the coat has hung there, and there are so many of them that it is of use. Nobody says so but the key that does it. */
+export const seesButtons = (s: Hamlet): boolean => hasGiven(s) || (s.coat !== null && folk(s) >= MANY);
 
 /** Who has it after somebody who dies with nobody there: a child of theirs, the youngest, or whoever goes home with them, or whoever has stood beside them for longest. */
 function heirOf(s: Hamlet, p: Person): { heir: Person; tie: string } | undefined {
@@ -147,7 +140,6 @@ export const buttonSense: SenseSpec<Hamlet> = {
 };
 
 export const buttonTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
-  buttons: { many: 'times that somebody counted the buttons on the coat', say: [() => 'Somebody has looked at the coat from close by. It has three buttons, each of them as large as a plate, and nobody has ever done it up. Whoever had one of those on would be easy to find, they say, also from up there.'] },
   'button-given': { many: 'buttons that you gave away', say: [
     (d) => `You have given ${d.who} a button off the coat. It is as large as a plate. ${d.who} has sewn it on in front, where one can see it from up there, and has asked nobody what it is for.`,
     (d) => `${d.who} has a button off the coat now. The others have looked at it from close by, then up at you, and then at their own.`,

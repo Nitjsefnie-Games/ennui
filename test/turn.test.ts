@@ -4,7 +4,8 @@ import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { isNew } from '../src/pastimes/hamlet/turn.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -91,4 +92,14 @@ test('whoever has sat up with somebody before any of this was written down can s
   expect(can(back)).toEqual([true, true]);
   // Nor once the first of all that has come.
   expect(can(watch(back, 30).life)).toEqual([true, true]);
+});
+
+test('what somebody has only been offered is new still, and what they have begun is not, in this life or in the next', () => {
+  const life = { ...town((s) => { s.coat = { n: 0, at: s.company, is: 'hangs', beside: [], when: 0, peace: [] }; s.bench = { made: s.day, at: '' }; }), firsts: { 'deed:hamlet.bench': 1, 'deed:hamlet.coat': 1 } } as Life;
+  expect([isNew(life, 'bench'), isNew(life, 'coat')]).toEqual([true, true]);
+  const sat = game.step(life, { do: 'deed', p: 'hamlet', key: 'bench', args: { to: 'field' } });
+  expect([isNew(sat, 'bench'), isNew(sat, 'coat')]).toEqual([false, true]);
+  expect(isNew({ firsts: {}, known: { 'tale:hamlet.bench-sat': true } }, 'bench')).toBe(false);
+  // Whatever is told of having begun with something can be told.
+  for (const what of ['days', 'cradle', 'post', 'bucket', 'coat', 'evenings', 'pleas', 'ears', 'bench', 'day'] as const) expect(Object.keys(hamlet.tales).some((x) => !isNew({ firsts: { [`tale:hamlet.${x}`]: 1 }, known: {} }, what)), what).toBe(true);
 });

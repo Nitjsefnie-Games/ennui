@@ -1,6 +1,6 @@
-import type { Ctx } from '../../core/types.ts';
+import type { Ctx, Life } from '../../core/types.ts';
 // Whatever comes asks this file for its turn, so this one asks nothing of them.
-import type { Hamlet } from './rules.ts';
+import type { Hamlet, Trait } from './rules.ts';
 
 /** All that is new here at some time and wants something of a hand: a price, an answer, or somebody to be sent. What cannot wait for long comes first, and what comes on no day of its own comes last. */
 const ORDER = ['word', 'cradle', 'evenings', 'edge', 'back', 'left', 'coat', 'bucket', 'days', 'bench', 'goat', 'odd', 'pleas'] as const;
@@ -89,3 +89,13 @@ export function queue(s: Hamlet, ctx: Ctx): Queue {
     },
   };
 }
+
+/** What the page has to begin, by what is told as soon as somebody has begun with it: that it is on offer is written down long before anybody has seen it. */
+const TEMPERS: readonly Trait[] = ['looks', 'thrifty', 'counts', 'afraid', 'hungry', 'gentle', 'sings', 'why', 'tells', 'restless', 'stubborn'];
+const TELLS = {
+  days: ['days'], cradle: ['cradle'], post: ['leave-grain', 'leave-wood', 'leave-goat'], bucket: ['bucket-put', 'bucket-heard', 'bucket-heard-again'], coat: ['coat-mend', 'coat-teach', 'coat-stay', 'coat-hand', 'coat-look'],
+  evenings: TEMPERS.map((x) => `told-${x}`), pleas: ['plea-stay', 'plea-learn', 'plea-child', 'plea-peace'], ears: TEMPERS.map((x) => `ear-${x}`), bench: ['bench-sat'], day: ['day-named'],
+} as const satisfies Record<string, readonly string[]>;
+export type Begins = keyof typeof TELLS;
+/** Whether nobody has ever done it, in this life or in another: then it is not put behind anything that can wait. */
+export const isNew = ({ firsts, known }: Pick<Life, 'firsts' | 'known'>, what: Begins): boolean => !TELLS[what].some((x) => `tale:hamlet.${x}` in firsts || `tale:hamlet.${x}` in known);
