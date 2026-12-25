@@ -1,3 +1,4 @@
+import { wears } from './button.ts';
 import { listed, PLACE_SAY, type Hamlet, type Person, type Place } from './rules.ts';
 import { mourned } from './since.ts';
 
@@ -18,9 +19,9 @@ export function takenAway(s: Hamlet, folded: boolean): { p: Person; from: Place;
   return last(s, folded).flatMap(({ who, from, to, beside }) => { const p = from && from !== to && s.people.find((x) => x.name === who); return p ? [{ p, from, to, ...(beside && { beside }) }] : []; });
 }
 /** One thing that befell them: `away` is somebody whom a habit has taken from where a hand had put them. */
-export interface Befell { what: 'lost' | 'died' | 'away' | 'moved'; says: string }
+export interface Befell { what: 'lost' | 'picked' | 'died' | 'away' | 'moved'; says: string }
 /**
- * What befell people today, for whoever has not heard it said, what is new today first. `by` says of somebody which habit has taken them away from where a hand had put them, where that is known. With `leads` the page says that of the last of them
+ * What befell people today, for whoever has not heard it said: whoever has a button off the coat comes first (`picked`, and `lost` where they have died), then what is new today. `by` says of somebody which habit has taken them away from where a hand had put them, where that is known. With `leads` the page says that of the last of them
  * itself, right after it. `some` puts several names into one.
  */
 export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]) => string = listed, by: (p: Person) => string | undefined = () => undefined, leads = false): Befell[] {
@@ -28,14 +29,17 @@ export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]
   const all: Befell[] = lost ? [{ what: 'lost', says: lost }] : [];
   if (s.day - s.just.day > (folded ? 0 : 1)) return all;
   const away = takenAway(s, folded);
-  const others = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
+  const has = (who: string) => s.people.some((p) => p.name === who && wears(p));
+  const rest = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
+  const [picked, others] = [rest.filter((m) => has(m.who)), rest.filter((m) => !has(m.who))];
   // In a life in which the hand does everything once more it is the hand that was there, and no habit.
   const again = (who: string) => s.people.some((p) => p.name === who && p.by < 0);
   const sent = (all: readonly Moved[], how: string): string[] => {
     const to = [...new Set(all.map((m) => m.to))].map((x) => `${some(all.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`);
     return to.length > 0 ? [`${to.join(', ')}, ${how}.`] : [];
   };
-  const to = [...sent(others.filter((m) => !again(m.who)), 'out of habit'), ...sent(others.filter((m) => again(m.who)), 'by your hand, once more')];
+  const moved = (all: readonly Moved[]) => [...sent(all.filter((m) => !again(m.who)), 'out of habit'), ...sent(all.filter((m) => again(m.who)), 'by your hand, once more')];
+  const [first, to] = [moved(picked), moved(others)];
   // Whoever is spoken of as somebody the player knew is not counted among the others.
   const died = s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`);
   const taken = away.map(({ p, from, to: there, beside }, i) => {
@@ -45,7 +49,9 @@ export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]
     if (leads && i === away.length - 1) return beside ? `${put}, who has been sent away since.` : `${put}.`;
     return how ? `${put}${beside ? ', who has been sent away since' : ''}. ${how}` : `${put}, and a habit has moved ${beside ? p.name : 'them'} to ${PLACE_SAY[there]}.`;
   });
-  // What is new today comes first: they have been gone for longer.
-  return [...(died.length > 0 ? [{ what: 'died' as const, says: died.join(' ') }] : []), ...(taken.length > 0 ? [{ what: 'away' as const, says: taken.join(' ') }] : []), ...(to.length > 0 ? [{ what: 'moved' as const, says: to.join(' ') }] : []), ...all];
+  const theirs: Befell[] = first.length > 0 ? [{ what: 'picked', says: first.join(' ') }] : [];
+  // Whoever had one and has died is spoken of before anybody else, however long ago that was. Of the others what is new today comes first: they have been gone for longer.
+  const [front, back] = s.losses.some((x) => x.chain !== undefined) ? [all, []] : [[], all];
+  return [...front, ...theirs, ...(died.length > 0 ? [{ what: 'died' as const, says: died.join(' ') }] : []), ...(taken.length > 0 ? [{ what: 'away' as const, says: taken.join(' ') }] : []), ...(to.length > 0 ? [{ what: 'moved' as const, says: to.join(' ') }] : []), ...back];
 }
 export const lately = (...x: Parameters<typeof befell>): string => befell(...x).map(({ says }) => says).join(' ');

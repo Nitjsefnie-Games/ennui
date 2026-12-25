@@ -24,6 +24,8 @@ export const LOVES = '♥';
 export const HATES = '×';
 /** The ground under whoever a hand has put there. */
 export const GROUND = '_';
+/** Whoever has a button off the coat: it is drawn, on them and before what is said of it. */
+export const BUTTON = 'o';
 
 /** That somebody is the last to know something and has not long left, and whether anybody is learning it from them. */
 export function lasts(s: Hamlet, p: Person): string | undefined {

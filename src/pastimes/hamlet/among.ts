@@ -3,13 +3,17 @@ import { h } from '../../ui/dom.ts';
 import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
 import { over } from './bucket.ts';
+import { onCoat } from './button.ts';
 import { amid, costs, costsAt, hangs, HOURS, isOn, SAYS, sayings, type Saying } from './coat.ts';
 import { HATES } from './signs.ts';
 import { aboutHand, aboutThem, LAST_TO_KNOW, type Say } from './whispers.ts';
 import { find, folk, grown, PLACE_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
 
 /** In a box 44 by 60, like everybody: the coat on its hook, and somebody in it. */
-const COAT = 'M16 13q6-4 12 0l7 4q3 2 3.500 6l3.500 21-6 1-3-14 2 26H9l2-26-3 14-6-1 3.500-21q.5-4 3.500-6zM21 24h2v2h-2zM21 32h2v2h-2zM21 40h2v2h-2z';
+const COAT = 'M16 13q6-4 12 0l7 4q3 2 3.500 6l3.500 21-6 1-3-14 2 26H9l2-26-3 14-6-1 3.500-21q.5-4 3.500-6z';
+/** Its buttons, from above. What was given away is missing, and the last to go is the one at the top. */
+const DONE_UP = [24, 32, 40].map((y) => `M21 ${y}h2v2h-2z`);
+const coat = (s: Hamlet): string => COAT + DONE_UP.slice(0, onCoat(s)).join('');
 const HOOK = 'M20.500 12V6a3 3 0 1 1 5 2l-1.500-1.500a1 1 0 1 0-1.500-.5v6z';
 const WORN = 'M12 9q2-1 4-1l1-6h10l1 6q2 0 4 1v2H12zM18 11h8v3h-8zM15 57h6v3h-7zM23 57h6l1 3h-7z';
 
@@ -111,7 +115,7 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
     hour.textContent = time;
     el.classList.toggle('asks', late === 2 && isOn(s));
     const [p, foe] = [last && find(s, last.who), last?.of && find(s, last.of)];
-    scene.replaceChildren(...(late && isOn(s) ? beside.flatMap(({ who }) => find(s, who) ?? []).map((x) => one(figure[x.trait], looks(s, x))) : []), one(isOn(s) ? COAT + WORN : COAT + HOOK, 'you'), ...(p ? [one(figure[p.trait], looks(s, p))] : []), ...(foe ? [one(figure[foe.trait], `far ${looks(s, foe)}`)] : []));
+    scene.replaceChildren(...(late && isOn(s) ? beside.flatMap(({ who }) => find(s, who) ?? []).map((x) => one(figure[x.trait], looks(s, x))) : []), one(coat(s) + (isOn(s) ? WORN : HOOK), 'you'), ...(p ? [one(figure[p.trait], looks(s, p))] : []), ...(foe ? [one(figure[foe.trait], `far ${looks(s, foe)}`)] : []));
     spoken.replaceChildren(...lines.map((x) => h('p', {}, x)));
     const had = el.contains(document.activeElement);
     crew.hidden = here.length === 0;

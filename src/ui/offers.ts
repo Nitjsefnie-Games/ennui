@@ -18,6 +18,8 @@ export interface Offer {
   later?: true;
   /** It is news, and comes before all else for as long as it is. */
   first?: true;
+  /** Nobody has ever had it before them: it comes before all but the news until they have, and is kept in mind under its key. */
+  fresh?: true;
   /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
   goal?: boolean;
   go(): void;
@@ -59,9 +61,9 @@ export class Met {
   }
 }
 
-/** Those of which it is news that they can be had, then what somebody saves for, the others, and then whatever cannot be had yet. */
-export function ranked<T extends Pick<Offer, 'first' | 'goal' | 'later'>>(all: readonly T[]): T[] {
-  const rank = (o: T) => (o.first ? 0 : o.goal ? 1 : o.later ? 3 : 2);
+/** Those of which it is news that they can be had, then what nobody has ever seen there, what somebody saves for, the others, and then whatever cannot be had yet. */
+export function ranked<T extends Pick<Offer, 'first' | 'fresh' | 'goal' | 'later'>>(all: readonly T[]): T[] {
+  const rank = (o: T) => (o.first ? 0 : o.fresh ? 1 : o.goal ? 2 : o.later ? 4 : 3);
   return [...all].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -103,9 +105,9 @@ export class Offers {
     this.#room.observe(el);
   }
 
-  /** How much is on offer, and how much of it nobody has been told of. */
-  get rest(): { all: number; fresh: number } {
-    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length };
+  /** How much is on offer, how much of it nobody has been told of, and what of it nobody has ever had before them, the first of them in front. */
+  get rest(): { all: number; fresh: number; unseen: readonly Pick<Offer, 'key' | 'say'>[]; front?: string | undefined } {
+    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.filter((o) => o.fresh), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
   }
 
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */
