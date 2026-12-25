@@ -30,6 +30,9 @@ const EMBLEM: Record<Banner, string> = {
   light: 'M0-8c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z',
 };
 
+/** What somebody would like. */
+export const cloud = (): SVGElement => svg('svg', { viewBox: '0 0 24 18', class: 'cloud', 'aria-hidden': 'true' }, path('M6 12a4 4 0 0 1 1-8 5.500 5.500 0 0 1 10-1 4.500 4.500 0 0 1 1 9zM6.500 13.500a1.500 1.500 0 1 0 .01 0zM3 16a.900.900 0 1 0 .01 0z'));
+
 export function person(trait: string, wool: string): SVGElement {
   if (trait === 'goat') return svg('svg', { viewBox: '0 0 44 60', class: 'body' }, path('M6 36c4-4 14-4 22-3l4-9 1-9 3 6 4 1 4 6-2 3-5 1-3 9 1 19h-3l-3-14H15l-2 14h-3l-1-14c-3-3-5-7-3-10z', 'wool'));
   const el = svg('svg', { viewBox: '0 0 44 60', class: 'body', style: `--wool:${wool}` },
