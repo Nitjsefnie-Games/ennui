@@ -172,9 +172,24 @@ function* bestOf(game: Game, session: Session, book: Book, h: Habit, kinds: read
   return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), ...((asIs.word === 'rest' || asIs.word === 'change') && { own: asIs }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
-/** What it comes to all in all to lay to rest whoever is behind a trouble, where that is no advice: whoever minds the trouble more than that can do it all the same, and has read what it costs. */
-export const sayAllTheSame = (game: Game, life: Life, { odds, wish }: Pick<Worth, 'odds' | 'wish'>): string =>
-  `Without it there is less of that, ${odds.better > 0 ? `and all in all most nights are worse, by about ${points(odds.by)}.` : odds.better === 0 ? 'and all in all most nights come to much the same.' : `and all in all most nights are better, by about ${points(odds.by)}.`}${wish && wish.way > 0 ? ` ${sayWished(game, life, wish)}` : ''}`;
+/** What it comes to all in all to lay to rest whoever is behind a trouble, where that is no advice, and most nights are none the worse for it. */
+export const sayAllTheSame = ({ odds }: Pick<Worth, 'odds'>): string => `Without it there is less of that, ${odds.better === 0 ? 'and all in all most nights come to much the same.' : `and all in all most nights are better, by about ${points(odds.by)}.`}`;
+/** Whether a habit behind a trouble is to be kept for the good that it does. */
+export const isKept = ({ odds, wish }: Pick<Worth, 'odds' | 'wish'>): boolean => odds.better > 0 || (!!wish && wish.way > 0);
+/** Then the trouble is the price of that, and is called so: nobody is offered to lay to rest what they have just been told to keep. The fullest first. */
+export function sayPriceOf(game: Game, life: Life, h: Habit, { odds, wish }: Pick<Worth, 'odds' | 'wish'>): string[] {
+  const nights = odds.better === 0 ? '' : `most nights are ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}`;
+  const wanted = wish && wish.way > 0 ? ` ${sayWished(game, life, wish)}` : '';
+  return [`“${nameIn(game, life, h)}”`, 'it'].flatMap((name) => {
+    const costs = `That is what ${name} costs`;
+    return odds.better > 0 ? [...(wanted ? [`${costs}, and ${nights}.${wanted}`] : []), `${costs}, and ${nights}.`] : [`${costs}.${wanted}${nights && ` All in all ${nights}.`}`];
+  });
+}
+/**
+ * What there is to press where nothing helps against a trouble, for a habit behind it that is awake: another word on it where the page of habits has one, for one that is to be kept something about the trouble itself (`write`) where that has been found and else its cards, and a rest only where no night is
+ * the worse for it.
+ */
+export const pressFor = ({ own, worth }: Pick<Answer, 'own' | 'worth'>, isFound: boolean): 'change' | 'write' | 'look' | 'rest' => (own?.word === 'change' && own.way ? 'change' : own || !isKept(worth) ? 'rest' : isFound ? 'write' : 'look');
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
 export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, costs = 0, was, then, named, once, tried, own, spared: leaving }: Answer, vain = false, brief = false): string {

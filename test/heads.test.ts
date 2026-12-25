@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
+import { bestFor, borneOut, ifWoken, isKept, mostsOf, pressFor, sayAllTheSame, sayAnswer, sayLastNight, sayMost, sayPriceOf, type Answer, type Tried } from '../src/ui/answer.ts';
 import { isSeenTo } from '../src/ui/done.ts';
 import { didThere, doerOf, doerOfAll, isDoing, isLeftOver, isShared, knownDoer, lackedAt, sayDoerOf, sayNoDoer, sinceEvening, sinceWhen, type Had } from '../src/ui/doer.ts';
 import { foremost, occasionsOf, ofLack } from '../src/ui/foremost.ts';
@@ -172,6 +172,23 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('It can rest, or be rewritten. Nothing that came to mind helps against this.');
 });
 
+test('where a habit is to be kept the trouble is called the price of it, and where no night is the worse without it that is said', () => {
+  const { life } = page();
+  const h = life.habits.find((x) => x.on)!;
+  const odds = (better: -1 | 0 | 1, by = 52) => ({ better, by: better * by, changes: [] });
+  const people = { of: { p: 'hamlet', key: 'x' }, part: 'people', was: 9, now: 11, differs: true, steady: true, never: false, way: 1 as const, by: 2 };
+  const say = (...x: Parameters<typeof odds>) => sayPriceOf(game, life, h, { odds: odds(...x) });
+  expect(say(1)).toEqual(['That is what “Cup a hand round it” costs, and most nights are better for it, by about 5.', 'That is what it costs, and most nights are better for it, by about 5.']);
+  // What it does for what is wanted most is good enough to keep it, whatever else it costs.
+  const wished = sayPriceOf(game, life, h, { odds: odds(-1), wish: people });
+  expect(wished[0]).toMatch(/^That is what “Cup a hand round it” costs\. .+ All in all most nights are worse for it, by about 5\.$/);
+  // Nobody is offered a rest for what they have just been told to keep, and whoever is behind a trouble for nothing can have one.
+  const press = (better: -1 | 0 | 1, isFound = false, own?: Answer['own']) => pressFor({ worth: { odds: odds(better), minded: [], idle: false }, ...(own && { own }) }, isFound);
+  expect([press(1), press(1, true), press(0), press(-1, true), press(1, true, { word: 'rest' }), press(1, false, { word: 'change', way: { at: 0, draft: h } })]).toEqual(['look', 'write', 'rest', 'rest', 'rest', 'change']);
+  expect([isKept({ odds: odds(1) }), isKept({ odds: odds(-1), wish: people }), isKept({ odds: odds(0) }), isKept({ odds: odds(0), wish: { ...people, way: -1 } })]).toEqual([true, true, false, false]);
+  expect([sayAllTheSame({ odds: odds(0) }), sayAllTheSame({ odds: odds(-1) })]).toEqual(['Without it there is less of that, and all in all most nights come to much the same.', 'Without it there is less of that, and all in all most nights are better, by about 5.']);
+});
+
 test('of a trouble that many had a hand in the one is named without which there is less of it, and it is one that the page of the place names as well', () => {
   // A night in which one habit did most: nobody comes to the doors, who would keep two of them alive for longer and make another night of it.
   const save = JSON.parse(readFileSync(new URL('./saves/v11-pastime-2.json', import.meta.url), 'utf8')) as { life: { pastimes: { hamlet: { s: Hamlet } } } };
@@ -201,8 +218,11 @@ test('of a trouble that many had a hand in the one is named without which there 
   const did = (hands: readonly Had[], book = { why: { mostAt: () => undefined }, asked: new Map([[doer!.h!.id, { did: 3 }]]) } as unknown as Book) => didThere(game, book, 'hamlet', { h: doer!.h!, hands }, 'people out of the Field');
   expect([did([had]), did([{ ...had, did: { ...had.did, n: 1 } }]), did([])]).toEqual(['took people out of the Field 20 times', 'took people out of the Field', 'did something 3 times']);
   expect(did([], { why: { mostAt: () => ({ ...had.did, n: 2, say: 'had the soup made thin' }) }, asked: new Map() } as unknown as Book)).toBe('had the soup made thin, the last of twice');
-  expect(sayDoerOf('“X”', did([had]), { now: 14, without: 3 }, 'days without bread')).toBe('“X” took people out of the Field 20 times. Days without bread: 14 a night, and 3 without it.');
-  expect(sayDoerOf(sinceEvening('“X”', 'rewritten'), did([had]), { now: 14, without: 0 }, 'days without bread')).toBe('“X”, rewritten last evening, took people out of the Field 20 times. Days without bread: 14 a night, and none without it.');
+  expect(sayDoerOf('“X”', did([had]), { now: 14, without: 3 }, 'days without bread')).toBe('“X” took people out of the Field 20 times. Days without bread: 14 on average, and 3 without it.');
+  expect(sayDoerOf(sinceEvening('“X”', 'rewritten'), did([had]), { now: 14, without: 0 }, 'days without bread')).toBe('“X”, rewritten last evening, took people out of the Field 20 times. Days without bread: 14 on average, and none without it.');
+  // How often it was last night is told right above it, and where that was like none of those nights it is said.
+  const onAverage = (last: number, now = 1) => sayDoerOf('“X”', 'fed it', { now, without: 0, high: 3 }, 'times that it drowned in tallow', last);
+  expect([onAverage(13), onAverage(3), onAverage(4, 3)]).toEqual(['“X” fed it. Times that it drowned in tallow: 1 on average, and none without it. Last night was out of the ordinary.', '“X” fed it. Times that it drowned in tallow: 1 on average, and none without it.', '“X” fed it. Times that it drowned in tallow: 3 on average, and none without it.']);
   expect([sinceEvening('“X”', undefined), sinceWhen('“X”', { made: 0 }, undefined, 172_800), sinceWhen('“X”', { made: 0 }, 'woken', 172_800)]).toEqual(['“X”', '“X”, written 2 days ago,', '“X”, awake since last evening,']);
 });
 
@@ -220,7 +240,7 @@ test('there is no wood, and it is winter: behind that is the habit that takes pe
   expect([m.lack, m.kinds, isShared(game, m), occasionsOf(game, m)]).toEqual(['wood', ['hamlet.froze'], true, ['cold', 'snow', 'frost']]);
   const [doer, did] = first(session, function* (book) { const it = yield* doerOf(game, session, book, m); return [it, it.h && didThere(game, book, 'hamlet', { ...it, h: it.h }, 'people out of the Wood')] as const; });
   expect(doer.h?.id).toBe(harm.id);
-  expect(sayDoerOf('“X”', did!, doer, 'days of burning furniture')).toMatch(/^“X” took people out of the Wood \d+ times\. Days of burning furniture: \d+ a night, and \d+ without it\.$/);
+  expect(sayDoerOf('“X”', did!, doer, 'days of burning furniture')).toMatch(/^“X” took people out of the Wood \d+ times\. Days of burning furniture: \d+ on average, and \d+ without it\.$/);
   expect(doer.now - doer.without).toBeGreaterThanOrEqual(doer.now * 0.2);
   // What the night has no number for is another trouble than whatever went wrong.
   expect(ofLack(game, session, worst, 'hamlet', [{ ...lacks!.all[0]!, when: 'grown' }])).toBeUndefined();

@@ -46,6 +46,8 @@ export interface Doer {
   h?: Habit;
   now: number;
   without: number;
+  /** The most that it was on any of those nights. */
+  high?: number;
   /** How far it has been looked for beyond those that were at it: among all habits, or only among some, where a page that was opened again knows what the others are worth and has not lived their nights. */
   asked?: 'all' | 'some';
 }
@@ -69,7 +71,7 @@ export function isTheirDoing(times: readonly (readonly [now: number, without: nu
   return b === 0 ? times.filter(([x]) => x > 0).length * 2 >= times.length : plainness(times.map(([x, y]) => x - y)) >= CLEAR;
 }
 /** Of these the one without which there is least of what is counted on nights like the one to come, where that is its doing: how often it is so with that one, and without. `isTheirs` says of the nights with one and without whether it can be called its doing at all. */
-export function* mostTowards(game: Game, session: Session, asked: readonly Habit[], count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
+export function* mostTowards(game: Game, session: Session, asked: readonly Habit[], count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without' | 'high'>> {
   const [eve, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life: eve, habits };
   const found: { h: Habit; without: Eve; now: number; n: number }[] = [];
@@ -89,7 +91,7 @@ export function* mostTowards(game: Game, session: Session, asked: readonly Habit
   return { now: 0, without: 0 };
 }
 /** The most of several is the luckiest as well, so it is asked of as many nights as it takes to say that it is their doing. */
-function* bearsOut(game: Game, session: Session, h: Habit, count: (night: Brief) => number): Generator<void, Required<Pick<Doer, 'h' | 'now' | 'without'>> | undefined> {
+function* bearsOut(game: Game, session: Session, h: Habit, count: (night: Brief) => number): Generator<void, Required<Pick<Doer, 'h' | 'now' | 'without' | 'high'>> | undefined> {
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const [now, without]: [Eve, Eve] = [{ life, habits }, { life, habits: habits.filter((y) => y !== h) }];
   const times = (n: number) => nightsSoFar(seconds, now, without, n).map((pair) => pair.map(count) as [number, number]);
@@ -99,7 +101,7 @@ function* bearsOut(game: Game, session: Session, h: Habit, count: (night: Brief)
   }
   const [a, b] = [0, 1].map((k) => Math.round(mean(times(SURE).map((x) => x[k]!)))) as [number, number];
   // One a night against one says nothing to anybody.
-  return isDoing(a, b) && isTheirDoing(times(SURE)) ? { h, now: a, without: b } : undefined;
+  return isDoing(a, b) && isTheirDoing(times(SURE)) ? { h, now: a, without: b, high: Math.max(...times(SURE).map(([x]) => x)) } : undefined;
 }
 /** So much of a place, of 1000, is gone without whoever keeps it going. */
 const KEEPS = 250;
@@ -111,7 +113,7 @@ const BORNE = 3;
  * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 138 bad things in 35 saves that had somebody behind them it misses none, and of 167 that it names somebody for
  * 155 are borne out by eight nights of another evening.
  */
-export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
+export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean): Generator<void, Pick<Doer, 'h' | 'now' | 'without' | 'high'>> {
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life, habits };
   const some = habits.filter((x) => x.on && !x.nature).flatMap((h) => {
@@ -150,7 +152,7 @@ const keyOf = ({ p, kinds, lack }: Pick<Outcome, 'p' | 'kinds' | 'lack'>): strin
 function keepDoer(book: Book, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>, doer: Doer): Doer { (book.doers ??= new Map()).set(keyOf(m), doer); return doer; }
 /** What has been found out by now of whose doing this was. */
 export const knownDoer = (book: Pick<Book, 'doers'> | undefined, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>): Doer | undefined => book?.doers?.get(keyOf(m));
-const timesIn = ({ kinds }: Pick<Outcome, 'kinds'>) => ({ counts }: Brief): number => kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0);
+export const timesIn = ({ kinds }: Pick<Outcome, 'kinds'>) => ({ counts }: Pick<Brief, 'counts'>): number => kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0);
 /** The same where none of those is behind it, once it is known what each of all habits is worth. After that nobody is. */
 export function* doerOfAll(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>): Generator<void, Doer> {
   const old = knownDoer(book, m);
@@ -173,7 +175,11 @@ export function didThere(game: Pick<Game, 'pastimes'>, book: Pick<Book, 'why' | 
   return had ? sayTook(had, take) : did ? sayTook({ did }, undefined) : `did something${placeOf(h) === p ? '' : ` in the ${game.pastimes.get(placeOf(h))!.name}`}${asked > 0 ? ` ${times(asked)}` : ''}`;
 }
 /** In a line: the one without which there is less of it, by its `name`, with what it `did`, and how much less, in the words that a lot of it is called by (`many`), so that nobody has to ask what the one has to do with the other. Of nobody that is said. */
-export const sayDoerOf = (name: string, did: string, { now, without }: Pick<Doer, 'now' | 'without'>, many: string): string => `${name} ${did}. ${capital(many)}: ${now} a night, and ${without === 0 ? 'none' : without} without it.`;
+export const sayDoerOf = (name: string, did: string, doer: Pick<Doer, 'now' | 'without' | 'high'>, many: string, last?: number): string => `${name} ${did}. ${sayOnAverage(doer, many)}${sayUnusual(doer, last)}`;
+/** Of nights like that one, and never to be taken for how often it was that night. */
+export const sayOnAverage = ({ now, without }: Pick<Doer, 'now' | 'without'>, many: string): string => `${capital(many)}: ${now} on average, and ${without === 0 ? 'none' : without} without it.`;
+/** Where it was far more than that `last` night, and more than on any of those nights: for a sentence that goes on. */
+export const sayUnusual = ({ now, high = Infinity }: Pick<Doer, 'now' | 'high'>, last = 0): string => (last > high && last >= 2 * now ? ' Last night was out of the ordinary.' : '');
 export const sayNoDoer = ({ asked }: Pick<Doer, 'asked'>): string => `None of ${asked === 'some' ? 'those that the page asked' : 'your habits'} is behind that by itself: without any one of them it is much the same.`;
 /** Whoever was behind it by what was told of it, the one that was so oftenest first. */
 export function behindIt({ was }: Pick<Book, 'was'>, kinds: readonly string[], habits: readonly Habit[]): Habit[] {
