@@ -11,6 +11,10 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **A fight has no luck in it.** It can be wound back beat by beat, and whoever is touched shows which half of the card was
   followed and what came of it. A word that is changed, or somebody put elsewhere, tells the rest of the fight anew at once: a
   lost fight is a fault with a trace.
+- **Where it breaks** has one mark, a cross in red wool: on the cloth beside whoever it comes down to, or where somebody was missing; on the thread at that moment; and before the sentence that says why. Whoever falls lies on the thread in their own
+  colour, ours below it and theirs above, and a thread that is wound to one of them says who that is and what has happened. At its end is the candle, lit or out.
+- **All of that is there before they come,** once every one of their cards has been read: the fight to come can be wound through while they still stand at the edge of the light, and the hem of *now* says how it would end. Where a card has not been read the page says how many
+  there are. That is what standing next to them is for, and the hat. The first band alone, the other light and whoever has only come to look are never seen beforehand.
 - **Few rules, each found out by its happening:** nobody does the same thing four times running (the fourth time they look at the
   ceiling); one can shove as many as there are behind, and a large one counts for two; whoever shoves the air, or somebody who
   holds on, falls over; whoever has fallen is stepped over, and whoever lay down on purpose is fallen over; a shoe hits the first
@@ -43,7 +47,7 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Habits** call nights (that one, the one that sent these home last, which is what is offered, or of all that ever did the one they have not seen for longest), by banner, by whether they
   stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
   first to hold on*), put somebody where they got through (which is what is offered to whoever has lost: one word more to one of them mostly takes a good line-up apart), and remember what would have worked: a line-up that repairs itself. No habit
-  changes anything, or lets anybody come, for half a minute after a hand has, and what a hand last worked out can always be called back.
+  changes anything, or lets anybody come, for half a minute after a hand has. A hand can go back to what it was working out, enough or not; a habit goes back to the last of it that held.
 - **A shoe** flies down the middle or does no harm, so its way is drawn before it is thrown, and what is said of one that hit the candle
   names who was nearly in its way. While an old visit is open the page says that nobody comes and no habit acts.
 - **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
@@ -51,6 +55,11 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
 - **Two banners at once.** Once the story is over, and the last visit came to nothing, two known bands come as one, every five visits at the most, for whoever looks at the page: up to six of them, one of each in turn, as they stand by now. Of all pairs it is the one against which about six of a hundred
   line-ups thrown together are enough, and never one that the present line-up keeps out. Whoever has a shoe to throw has the other band before them. Two of three such visits can be answered by one other word or place, and about one change in twenty-five does it. As the bands learn, no two are the same. Those who got in come again just so.
+- **Somebody with spectacles,** alone on a banner. Once three bands are known, the last two visits have come to nothing, and nobody who has been here would get in, somebody has been sitting out there and drawing how yours stand (`study.ts`). It borrows one to five people of
+  the bands that are known, puts them where that line-up breaks, and shows its cards: all of it can be seen beforehand, and it waits for three minutes. It draws up to a thousand line-ups against how yours stand and against how they stood when it was sent home, and
+  takes one that a single change of a word or a place answers: about ten of a hundred changes the first time, seven the second and four from then on. Where it finds none it goes on drawing until the next visit. It comes again after four others, once
+  everybody is kept out again, and has another answer. If it has got in it comes the same way until it is sent home. What was enough for a band stays enough for that band, and nearly always there is a change that keeps out all of them and the spectacles as well. Whoever keeps
+  everybody out in the evening finds it there in the morning. With nobody there it does not come.
 - **They are asked in.** After eight minutes of company one of them counts the chairs, after sixteen another asks what one does here on the other evenings, and after twenty-five, when nothing else that takes a great deal is open, somebody says that one could ask
   them all to sit down. One person and one band are enough.
   - It takes 36 ennui and 3 for each guest: 48 for one band, 60 for five. It can be promised, and is put by.

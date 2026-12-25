@@ -136,6 +136,26 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `The ones with ${d.one} have brought the ones with ${d.other}. It was meant to be a surprise, also for those.`,
     from(3, (d) => `There are two banners, ${d.one} and ${d.other}. Whoever holds the one stands on the other.`),
   ] },
+  // Somebody who has looked at how yours stand, once nobody else gets in any more.
+  studied: { say: [(d) => `Nobody gets in here any more. Somebody with a pair of spectacles has sat out there for some evenings, drawing how yours stand, and has borrowed a few of the others to see whether it is right.${d.who ? ` There is a cross beside ${d.who}.` : ''}`] },
+  'studied-again': { many: 'pages of a notebook', say: [
+    (d) => `The one with the spectacles has turned over to page ${d.page}. It has drawn yours from behind this time.`,
+    () => 'The spectacles again. It has thought about it, and has borrowed other people.',
+    has('who', (d) => `The one with the spectacles has turned the notebook round, so that yours can see it as well. The cross is beside ${d.who}.`),
+    has('who', (d) => `The one with the spectacles has looked at ${d.who} for a whole evening, and has nodded, and has fetched the others.`),
+    has('who', (d) => `There is a new cross in the notebook. It asks for nobody’s opinion, least of all that of ${d.who}.`),
+    from(4, (d) => `Page ${d.page}. By now yours hold still by themselves while it draws.`),
+    from(6, () => 'The one with the spectacles has sharpened its pencil on your side of the cloth, since the light is better there.'),
+  ] },
+  'studied-home': { many: 'pages crossed out', say: [
+    ...serial(
+      () => 'The one with the spectacles has crossed something out, and has gone home to think.',
+      () => 'The one with the spectacles has asked how you had come to think of that, and has written the answer down. You had not said anything.',
+      () => 'The one with the spectacles has shown your people the page before going. It was a good drawing. They would like to have it.',
+    ),
+    () => 'It was not right after all. The one with the spectacles has polished them, in case it was that.',
+    from(5, () => 'The one with the spectacles went home last, and walked backwards, so as to go on looking.'),
+  ] },
   careless: { many: 'bands grown careless', say: [
     (d) => `The ones with ${d.banner} have won so often that they have stopped trying.`,
     (d) => `The ones with ${d.banner} came without thinking about it. That is what winning does.`,
@@ -231,6 +251,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     has('goat', (d) => `The ones with ${d.banner} have found the candle, and have blown it out. The goat lives with them now, and had told them where everything is.`),
     has('door', () => 'Somebody came in where the door used to be, and blew the candle out, and then looked for something to shut behind it.'),
     is('as', 'match', () => 'It was the ones with a match who blew the candle out. At home they practise the other thing.'),
+    is('as', 'spectacles', () => 'The one with the spectacles saw the candle go out, and put a tick in the notebook. It did not look pleased. It looked like somebody who had known.'),
     has('crew', (d) => `You had ${d.crew} people for one candle, and it has been blown out all the same.`),
     ...serial(
       () => '“Good night,” said one of them, and blew. Somebody of yours said it back, and has been spoken to about that.',

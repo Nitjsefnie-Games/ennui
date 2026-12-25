@@ -97,6 +97,8 @@
 [data-pastime='skirmish'] .theirs .body .legs { fill: #39415f; }
 [data-pastime='skirmish'] .theirs .body path { stroke: #171b2e; }
 [data-pastime='skirmish'] .body .emblem, [data-pastime='skirmish'] .flag .emblem { fill: #f0d9a0; }
+[data-pastime='skirmish'] .body .specs { fill: none; }
+[data-pastime='skirmish'] .theirs .body .specs { stroke: #f0d9a0; stroke-width: 1.3; }
 [data-pastime='skirmish'] .body .loot { fill: #b4472e; stroke-width: 1; }
 [data-pastime='skirmish'] .flat .body { transform: rotate(84deg) translate(-6%, 8%) scale(0.92); }
 [data-pastime='skirmish'] .theirs.flat .body { transform: rotate(-84deg) translate(6%, 8%) scale(0.92); }
@@ -111,6 +113,7 @@
 [data-pastime='skirmish'] :is(.flags, .thread, .side) { flex: none; width: 100%; max-width: 46rem; margin: 0 auto; padding-inline: 12px; }
 [data-pastime='skirmish'] .goes-on { --ground: var(--linen); }
 [data-pastime='skirmish'] .flags { display: flex; justify-content: center; gap: 6px; padding-top: 6px; }
+[data-pastime='skirmish'] .flags:has(> :nth-child(9)) { gap: 3px; }
 [data-pastime='skirmish'] .flags button { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 58px; min-width: 0; min-height: 44px; padding: 0 4px; background: var(--night); color: #f0d9a0; border: 0; border-bottom: 5px solid var(--night); border-radius: 2px 2px 8px 8px; font-size: 0.8rem; }
 [data-pastime='skirmish'] .flags .flag { width: 24px; height: 27px; }
 [data-pastime='skirmish'] .flags .now { flex: 0 0 76px; background: #f4ecd8; color: var(--thread); border-color: var(--edge); }
@@ -132,10 +135,21 @@
 [data-pastime='skirmish'] .spool input::-webkit-slider-thumb { appearance: none; width: 30px; height: 40px; border: 0; background: radial-gradient(circle at 50% 50%, var(--linen) 0 4px, var(--light) 4.5px 12px, transparent 12.5px); }
 [data-pastime='skirmish'] .spool input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--light); }
 [data-pastime='skirmish'] .marks { position: absolute; inset: 0 15px; }
-[data-pastime='skirmish'] .marks i { position: absolute; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; }
-[data-pastime='skirmish'] .marks .ours { top: 27px; background: var(--light); }
-[data-pastime='skirmish'] .marks .theirs { top: 5px; background: var(--night); }
-[data-pastime='skirmish'] .verdict { margin: -4px 0 2px; height: 2.3em; line-height: 1.15; display: flex; align-items: center; justify-content: center; text-align: center; font-style: italic; font-size: 0.88rem; color: var(--dim); }
+/* Whoever falls lies there, ours below and theirs above. The cross is where it breaks, and has the same shape on the cloth and beside what is said of it. */
+[data-pastime='skirmish'] .marks i { position: absolute; width: 22px; height: 11px; margin-left: -11px; }
+[data-pastime='skirmish'] .marks svg { display: block; width: 100%; height: 100%; overflow: visible; }
+[data-pastime='skirmish'] .marks .ours { top: calc(24px + var(--n) * 4px); }
+[data-pastime='skirmish'] .marks .theirs { top: calc(4px - var(--n) * 4px); }
+[data-pastime='skirmish'] .marks .end { top: 1px; width: 11px; height: 18px; margin-left: 2px; }
+[data-pastime='skirmish'] .marks .breaks { top: 11px; width: 18px; height: 18px; margin-left: -9px; }
+[data-pastime='skirmish'] .marks .smoke { fill: none; stroke: var(--thread); stroke-width: 1.4; }
+[data-pastime='skirmish'] .marks .flame { animation: none; }
+[data-pastime='skirmish'] .cross path { fill: none; stroke: #c23a1e; stroke-width: 3.2; stroke-linecap: round; }
+[data-pastime='skirmish'] .folk .cross { position: absolute; left: 0; top: 0; width: 20%; height: 16.667%; padding: 0 0 7.5% 11%; box-sizing: border-box; z-index: 80; display: none; pointer-events: none; }
+[data-pastime='skirmish'] .folk .cross.here { display: block; }
+[data-pastime='skirmish'] .folk .cross.gap { padding: 3%; }
+[data-pastime='skirmish'] .verdict .cross { width: 13px; height: 13px; margin-right: 6px; vertical-align: -1px; }
+[data-pastime='skirmish'] .verdict { margin: -4px 0 2px; height: 2.3em; line-height: 1.15; align-content: center; text-align: center; font-style: italic; font-size: 0.88rem; color: var(--dim); }
 [data-pastime='skirmish'] .verdict.good { color: #2a5322; }
 
 [data-pastime='skirmish'] .order { position: relative; min-height: 7.4rem; }
@@ -256,6 +270,7 @@
   [data-pastime='skirmish'] .frame { grid-area: 1 / 1; }
   [data-pastime='skirmish'] .flags { grid-area: 1 / 1; flex-flow: column wrap; align-content: space-between; justify-content: flex-start; max-width: none; padding: 2px 6px 0; pointer-events: none; }
   [data-pastime='skirmish'] .flags button { flex: none; width: 52px; pointer-events: auto; }
+  [data-pastime='skirmish'] .flags:has(> :nth-child(9)) { gap: 2px; }
   [data-pastime='skirmish'] .flags .now { flex: none; width: 68px; }
   [data-pastime='skirmish'] .goes-on, [data-pastime='skirmish'] .flags[hidden] ~ .goes-on { grid-area: 2 / 1; height: auto; }
   /* The card needs all of its room, and there is some left beside the cloth. */
