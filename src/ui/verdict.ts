@@ -640,6 +640,8 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   // Of a few each has all of it said beside it.
   const many = habits.length >= MANY;
   const [evening, court] = [tonight(game, session), courtOf(game, session)];
+  /** Whether that evening has given way to another one meanwhile: what is still found out is of neither, and whoever is there goes through the new one. */
+  const isOver = (): boolean => tonight(game, session) !== evening;
   // One that had nothing to do is asked once more for whoever opens the page, and not each minute that they are on it.
   const due = new Set(habits.filter((x) => isDue(game, session, x, sees) || (x.on && isStale(session, court.worth.get(keyOf(x))))));
   court.asking.clear();
@@ -655,12 +657,14 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   let news = court.tried !== allOf(session);
   yield* abreast(habits.filter((y) => y.on).map((x) => ({ x, at: near(x) })).sort((a, b) => b.at - a.at).map(function* ({ x }): Generator<void, void> {
     const [key, known] = [keyOf(x), court.worth.get(keyOf(x))];
+    if (isOver()) return;
     if (due.has(x)) {
       if (known) {
         court.asking.add(key);
         tell(x);
       }
       const anew = known && !isStale(session, known) ? yield* renewed(game, session, habits, x, known, many) : yield* worthOf(game, session, habits, x.id, many);
+      if (isOver()) return;
       news ||= isNews(known, anew);
       takeDown(game, session, habits, x, anew);
     // Of another evening than this one, or beside others, it is told as what it was then.
@@ -671,6 +675,7 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
     yield* wantedOf(game, session, habits, x, court);
     tell(x);
   }));
+  if (isOver()) return;
   // What is to be done about any of them goes by numbers that are what they were.
   if (!news) return yield* asBefore();
   const words: Court['words'] = new Map();
@@ -696,6 +701,7 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   const clash = yield* clashes(game, session, habits);
   for (const x of habits) if (clash.has(x.id)) words.set(keyOf(x), { word: 'leave', ...words.get(keyOf(x)), ...clash.get(x.id) });
   const lots = yield* inTheirWay(game, session);
+  if (isOver()) return;
   [court.words, court.tried, court.lots] = [words, allOf(session), new Map([[allOf(session), lots]])];
   keep(session, evening, court);
   tell();

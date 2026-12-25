@@ -9,7 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { ASLEEP, AT_THE_DOOR, sayOffered, sayWake, withIt } from '../src/ui/foretold.ts';
-import { gainsOf, justNow, lastEve, nightAhead, oddsBetween, othersLike, purposeSoFar, sayUntried, tonight, twinOf, type AskedOn } from '../src/ui/odds.ts';
+import { gainsOf, justNow, lastEve, liveUndone, nightAhead, oddsBetween, othersLike, purposeSoFar, sayUntried, tonight, twinOf, type AskedOn } from '../src/ui/odds.ts';
 import { sayPurpose } from '../src/ui/purpose.ts';
 import { sayKept } from '../src/ui/forget.ts';
 import { otherWord } from '../src/ui/ahead.ts';
@@ -710,4 +710,22 @@ test('whoever tries words of which nothing can be told hears which card is worth
   expect(found.way!.draft).toMatchObject({ id: x.id });
   const good = session.life.habits.find((y) => y.dos[0]!.key === 'light')!;
   expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(|With(out)? .+ most nights would be better, by \d+\.)$/);
+});
+
+test('a search that goes by an evening which has given way to another one ends, and the next one finds out all of it', () => {
+  const session = page();
+  const { life } = session;
+  const awake = life.habits.filter((x) => x.on);
+  const told: Habit[] = [];
+  const search = judgeAll(game, session, (x) => { if (x) told.push(x); });
+  whole(liveUndone(game, nightAhead(session), { life: tonight(game, session), habits: life.habits }));
+  while (told.length === 0) search.next();
+  // Half an hour later nobody takes it for the same evening.
+  session.life = { ...life, now: life.now + 3600, here: life.here + 3600 };
+  whole(search);
+  expect(told.length).toBeLessThan(awake.length);
+  expect(allJudged(game, session)).toBe(false);
+  judge(session);
+  expect(allJudged(game, session)).toBe(true);
+  for (const x of awake) expect(verdictOf(game, session, x)).toBeDefined();
 });
