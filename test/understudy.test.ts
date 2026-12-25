@@ -12,7 +12,8 @@ import { glance, grown } from '../src/pastimes/understudy/hour.ts';
 import { actsOf, momentOf } from '../src/pastimes/understudy/goes.ts';
 import { stopsOf, turn } from '../src/pastimes/understudy/lines.ts';
 import { asItWent } from '../src/pastimes/understudy/own.ts';
-import { backsOf, doorOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
+import { backsOf, doorOf, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { fooledWith } from '../src/pastimes/understudy/words.ts';
@@ -742,6 +743,52 @@ describe('whoever has sat there', () => {
     expect(at(pass(done, 60)).folk.sat).toBeNull();
     const own = dusk(deed(done, 'ask', { who: YOU }));
     expect(at(own).wall).toEqual(wallHere(beside(own)));
+  });
+
+  test('whoever has sat there for some evenings asks once to be relieved, also in a save that does not say since when, and never the player', () => {
+    const said = (life: Life) => life.lately.filter((t) => t.kind === 'weary').length;
+    const life = dusk(deed(madeOut(sat('counts', 1)).life, 'ask', { who: 'counts' }));
+    expect(at(life).folk).toMatchObject({ by: 'counts', since: at(life).evenings });
+    const evenings = [life];
+    for (let i = 0; i < 4; i++) evenings.push(on(answered(evenings.at(-1)!)));
+    expect(evenings.map((l) => at(l).folk.weary ?? false)).toEqual([false, false, false, true, true]);
+    expect(said(evenings[3]!)).toBe(1);
+    const old = structuredClone(life);
+    delete at(old).folk.since;
+    expect(at(on(answered(old))).folk.weary).toBe(true);
+    expect(at(deed(evenings[4]!, 'ask', { who: 'them' })).folk.weary).toBeUndefined();
+    const yours = structuredClone(old);
+    at(yours).folk.by = YOU;
+    expect(at(on(answered(yours))).folk.weary).toBeUndefined();
+  });
+
+  test('the pencil draws something else over a card that does nothing for it, stops over the right one, and is on the paper once it is about the right thing', () => {
+    const seen = new Set<string>();
+    for (const life of evenings.filter((l) => !isWhose(l) && !at(l).hole)) {
+      const s = at(life);
+      const says = (id: number, key: string) => pencilOf(s, beside(life), [{ id, key }], id);
+      expect(pencilOf(s, beside(life), [], s.wall[0]!.id)).toBe('waits');
+      if (!s.none && s.tonight!.goal.kind !== 'both') for (const a of s.open) expect(says(a.id, a.key)).toBe('writes');
+      for (const card of s.wall) {
+        const about = s.open.flatMap((a) => changesOf(a.id, a.key)).filter((c) => c.id === card.id).map((c) => readingOf(c.key, card));
+        for (const w of waysOf(beside(life), s.tonight!, s.wall, card)) {
+          const is = says(card.id, w.key);
+          seen.add(is);
+          if (s.none) expect(is).toBe('draws');
+          else if (about.includes(readingOf(w.key, card))) expect(is).toBe('writes');
+          // What would do it as well, and was not looked for, is never called cold.
+          else if (is !== 'writes') expect(is).toBe(about.length > 0 ? 'stops' : 'draws');
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['draws', 'stops', 'writes']);
+  });
+
+  test('a card that gave way is called by what it does, and whether it is the one that was changed', () => {
+    const wall = [...PLAIN, { ...PLAIN.find((c) => c.dos[0]!.key === 'shield')!, id: 9 }];
+    const id = (does: string) => wall.find((c) => c.dos[0]!.key === does)!.id;
+    expect([nameOn(wall, id('feed'), [id('light')], 'Your'), nameOn(wall, id('light'), [id('light')], 'Your'), nameOn(wall, 9, [], 'Your'), nameOn(wall, 9, [9], 'That')])
+      .toEqual(['The feeding card', 'Your match card', 'The other hand card', 'That hand card']);
   });
 
   test('after the end the evenings ask for one thing after the other, and are over here again', () => {

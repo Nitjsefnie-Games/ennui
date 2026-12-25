@@ -3,7 +3,7 @@ import { answers, anyTime, change, changesOf, chief, FEW, isRead, needs, place, 
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
 import { against, asItWent, asTried, BEFORE, choose, ENOUGH_OF_IT, isFine, ownWall, seek, type Own, type Ready, type Seeking } from './own.ts';
 import { hung, think, type Writing } from './pen.ts';
-import { asks as asksAbout, nameOf, noFolk, PAGES_OF, sitterDeeds, THEM, THEY, turnUp, YOU, type Desk, type Folk } from './sitters.ts';
+import { asks as asksAbout, nameOf, noFolk, PAGES_OF, sitterDeeds, THEM, THEY, turnUp, wearies, YOU, type Desk, type Folk } from './sitters.ts';
 import { tales } from './words.ts';
 
 /** A card that would do it tonight, or would have if their book did not show it up. */
@@ -652,6 +652,7 @@ function morning(s: Understudy, ctx: Ctx) {
   s.evenings += 1;
   // Nobody remembers for ever what they have thought of before.
   if (s.end >= 4 && s.evenings % FORGETS === 0) s.met = toldOnly(s.met);
+  wearies(s, ctx);
   evening(s, ctx);
 }
 /** Once it goes on without an end a thought is as good as new after so many evenings. */
@@ -668,7 +669,8 @@ function sits(s: Understudy, ctx: Ctx, by: string) {
   const fresh: Desk = { wall: by === YOU ? wallHere(ctx.beside!) : theirs, wrote: [], known: [], book: pages, hang: null, writing: null };
   // The player goes by what they have at home, whatever that was the last time.
   Object.assign(s, (by !== YOU && folk.desks[by]) || fresh, { fresh: 0, ahead: null, coming: null, tonight: null, slipped: null, hole: null, open: [], none: false, backs: 0, shown: [], met: toldOnly(s.met) });
-  folk.by = by;
+  Object.assign(folk, { by, since: s.evenings });
+  delete folk.weary;
   look(s, ctx, s.evenings, s.book);
 }
 /** What they have written is on the wall before anybody comes. */
@@ -768,6 +770,11 @@ const namesOf = (wall: readonly Card[]) => wall.map((h, i) => {
   const n = wall.slice(0, i).filter((x) => x.dos.some((d) => d.key === key)).length;
   return { id: h.id, value: n === 0 ? key : `${key}${n + 1}`, say: `${n === 0 ? '' : 'the other: '}${NAMES[key] ?? 'the odd card'}` };
 });
+/** What a card is called where another one can be meant as well: “The feeding card”, and “Your feeding card” where it is one of those that were changed. */
+export function nameOn(wall: readonly Card[], id: number, changed: readonly number[], whose: string): string {
+  const { say } = namesOf(wall).find((x) => x.id === id)!;
+  return changed.includes(id) ? say.replace(/^.*the /, `${whose} `) : say.replace(': the', '').replace('the', 'The');
+}
 /** The card that a habit would slip in tonight. */
 function pick(s: Understudy, { habit, way }: Args): Answer | undefined {
   if (s.none || s.hole) return undefined;
