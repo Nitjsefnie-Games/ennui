@@ -26,12 +26,15 @@ export const single = (s: Hamlet, p: Person): boolean => p.love === 0 && grown(s
 /** Whether they would take to each other, whatever is between them today. */
 export const would = (s: Hamlet, a: Person, b: Person): boolean => a !== b && single(s, a) && single(s, b) && !kin(a, b) && suits(a, b);
 const left = (s: Hamlet, p: Person): number => p.till - s.day;
+/** Whether they have been put beside each other for it, and it is only a matter of days. */
+const meant = (a: Person, b: Person): boolean => a.at === b.at && (a.beside === b.id || b.beside === a.id);
+const underway = (s: Hamlet, p: Person): boolean => s.people.some((x) => x !== p && meant(p, x));
 /** Whom somebody would take to: whoever has the most time for it, and rather nobody who is busy with a grudge. */
 export function partner(s: Hamlet, p: Person, least = 0): Person | undefined {
   if (!single(s, p)) return undefined;
   let best: Person | undefined;
   const worth = (x: Person) => Math.min(left(s, x), left(s, p)) - 4 * Number(x.hate !== 0);
-  for (const x of s.people) if (would(s, p, x) && left(s, x) > least && (!best || worth(x) > worth(best))) best = x;
+  for (const x of s.people) if (would(s, p, x) && left(s, x) > least && (meant(p, x) || !underway(s, x)) && (!best || worth(x) > worth(best))) best = x;
   return best;
 }
 /** The two for whom it would be most worth it. */
@@ -39,7 +42,7 @@ export function pair(s: Hamlet): [Person, Person] | undefined {
   let best: [Person, Person] | undefined;
   const worth = ([a, b]: readonly [Person, Person]) => Math.min(left(s, a), left(s, b)) - 4 * Number(a.hate !== 0 || b.hate !== 0);
   for (const a of s.people) {
-    const b = left(s, a) > SOON ? partner(s, a, SOON) : undefined;
+    const b = left(s, a) > SOON && !underway(s, a) ? partner(s, a, SOON) : undefined;
     if (b && (!best || worth([a, b]) > worth(best))) best = [a, b];
   }
   return best;
@@ -78,7 +81,7 @@ export function between(s: Hamlet, a: Person, b: Person): string {
   if (!suits(a, b)) return `${a.name} ${say}, and ${b.name} ${a.trait === b.trait ? 'is just like that. Two of a kind' : `${TRAIT_SAY[b.trait]}. Those two`} would have fallen out by the evening.${s.asks.ever ? ' It would be otherwise if one of them had been told about somebody else, and took after them.' : ''}`;
   const [foe, other] = [find(s, a.hate), find(s, b.hate)];
   const busy = (p: Person, x: Person) => `${p.name} is busy not speaking to ${x.name}`;
-  const now = foe === b ? 'They are not speaking, and it was not even they who began it.' : foe && other ? `Besides, ${busy(a, foe)}, and ${busy(b, other)}. That takes up the evenings.`
+  const now = meant(a, b) ? 'They have been put beside each other, and it can only be a day or two.' : foe === b ? 'They are not speaking, and it was not even they who began it.' : foe && other ? `Besides, ${busy(a, foe)}, and ${busy(b, other)}. That takes up the evenings.`
     : foe || other ? `Besides, ${foe ? busy(a, foe) : busy(b, other!)}, and that takes up the evenings.` : a.at === b.at ? `They stand beside each other ${ats(a)} every day.` : `${a.name} is ${ats(a)} all day, and ${b.name} ${ats(b)}.`;
   const old = [a, b].find((p) => left(s, p) <= LATE);
   return `${SHY[a.trait](a.name, b.name)} ${now}${old ? ` ${old.name} has not long left for it.` : ''}`;
@@ -98,14 +101,14 @@ function mover(s: Hamlet, a: Person, b: Person): [Person, Person] | undefined {
 }
 /** Two others who could be put beside each other today, with nothing else between them: those who have the most time. */
 function others(s: Hamlet, a: Person, b: Person): [Person, Person] | undefined {
-  const all = s.people.filter((p) => single(s, p) && p.hate === 0 && left(s, p) > SOON);
+  const all = s.people.filter((p) => single(s, p) && p.hate === 0 && left(s, p) > SOON && !underway(s, p));
   const pairs = all.flatMap((p, i) => all.slice(i + 1).filter((q) => !(p === a || p === b) || !(q === a || q === b)).filter((q) => would(s, p, q) && mover(s, p, q)).map((q): [Person, Person] => [p, q]));
   const least = ([p, q]: [Person, Person]) => Math.min(left(s, p), left(s, q));
   return pairs.sort((x, y) => least(y) - least(x))[0];
 }
 /** What a hand can do about it, for two who would take to each other. A key that is no deed (`two`) only asks about two others. */
 export function ways(s: Hamlet, a: Person, b: Person, light: number, ennui: number): Remedy[] {
-  if (!would(s, a, b)) return [];
+  if (!would(s, a, b) || meant(a, b)) return [];
   const [n, go] = [sitting(s), mover(s, a, b)];
   const all: Remedy[] = [
     { key: 'candle', args: { who: `p${a.id}`, with: `p${b.id}` }, say: `hold the candle for ${a.name} and ${b.name} (${n} ennui${ennui < n ? `, and you have ${ennui}` : ''})`, guess: `You would be the third one, all evening. They go home together tonight. ${childAt(s, light)}` },
@@ -126,16 +129,23 @@ export function couple(s: Hamlet, a: Person, b: Person): void {
   }
   [a.love, b.love] = [b.id, a.id];
 }
+/** They have come to it by standing beside each other. Whoever has put them there hears of it. */
+function comeTo(s: Hamlet, ctx: Ctx, a: Person, b: Person): void {
+  couple(s, a, b);
+  tell(s, ctx, 'beside-love', a.by === 0 || b.by === 0 ? 12 : 4, { a: a.name, b: b.name, ta: a.trait, tb: b.trait, at: PLACE_SAY[a.at as Place] });
+}
+/** Whether two who have just met have been put there for it, or for somebody else: then they have no eyes for each other, to like or to dislike. */
+export function meets(s: Hamlet, ctx: Ctx, a: Person, b: Person): boolean {
+  if (meant(a, b)) comeTo(s, ctx, a, b);
+  return a.love === b.id || underway(s, a) || underway(s, b);
+}
 /** Those who have been put beside each other for it come to it, and those who had a candle have their child. `birth` is asked for one at a time. */
 export function courts(s: Hamlet, ctx: Ctx, fed: () => boolean, birth: (a: Person, b: Person) => void): void {
   for (const p of s.people) {
     if (p.beside === undefined) continue;
     const other = find(s, p.beside);
     if (!other || other.at !== p.at || !would(s, p, other)) delete p.beside;
-    else if (s.day - p.since >= NEAR && p.hate === 0 && other.hate === 0) {
-      couple(s, p, other);
-      tell(s, ctx, 'beside-love', p.by === 0 ? 12 : 4, { a: p.name, b: other.name, ta: p.trait, tb: other.trait, at: PLACE_SAY[p.at as Place] });
-    }
+    else if (s.day - p.since >= NEAR && p.hate === 0 && other.hate === 0) comeTo(s, ctx, p, other);
   }
   if (!s.courts || s.courts.wait.length === 0) return;
   s.courts.wait = s.courts.wait.filter((id) => find(s, find(s, id)?.love ?? 0));
@@ -220,10 +230,10 @@ export const betweenTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     (d) => `${d.who} was told to stand beside ${d.with}, and has combed their hair for it.`,
   ] },
   'beside-love': { many: 'couples who had only been standing in the wrong places', say: [
-    (d) => `It has taken two days of standing side by side at ${d.at}. ${d.a} and ${d.b} go home together, and say that it was their own idea.`,
+    (d) => `A day or two of standing side by side at ${d.at}, and that was all it took. ${d.a} and ${d.b} go home together, and say that it was their own idea.`,
     (d) => `${d.a} has handed ${d.b} a tool that ${d.b} was holding already. They have both kept hold of it. That is settled, then.`,
     (d) => `${d.a} and ${d.b} have found out that they have lived two doors apart all their lives. They think that it is a sign. It was you.`,
     either('tells', (x, y) => `${x} and ${y} are a couple. One has it from ${x}, who has it from ${x}.`),
-    either('counts', (x, y) => `Since the day before yesterday ${x} has counted everything in twos. ${y} has noticed.`),
+    either('counts', (x, y) => `Since yesterday ${x} has counted everything in twos. ${y} has noticed.`),
   ] },
 };

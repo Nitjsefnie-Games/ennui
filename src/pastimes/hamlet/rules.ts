@@ -6,7 +6,7 @@ import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDa
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { coatDay, coatDeeds, coatTales, isNew, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
-import { betweenDeeds, betweenTales, courts, partner, type Courts } from './between.ts';
+import { betweenDeeds, betweenTales, courts, meets, partner, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
@@ -1439,6 +1439,7 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
   } else if (a.love === b.id) {
     if (cradled(s, ctx) && s.day % 3 !== 0) birth(s, ctx, a, b, turn);
   } else if (a.love === 0 && b.love === 0 && a.hate === 0 && b.hate === 0 && !kin(a, b)) {
+    if (meets(s, ctx, a, b)) return;
     if (madeUp(s, a, b)) return;
     if (suits(a, b)) {
       [a.love, b.love] = [b.id, a.id];
