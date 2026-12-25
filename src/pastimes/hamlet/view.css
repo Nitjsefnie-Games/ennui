@@ -191,10 +191,10 @@
 [data-pastime='hamlet'] .answers:has(> :nth-child(4)) button { flex-basis: 40%; }
 [data-pastime='hamlet'] .answers b { display: block; font-weight: normal; font-size: 0.95rem; }
 [data-pastime='hamlet'] .answers small { display: block; margin-top: 1px; color: var(--dim); font-size: 0.78rem; font-style: italic; line-height: 1.14; }
-/* What anybody could guess about each is behind this, and folds up again. */
-#game[data-pastime='hamlet'] .comes { position: relative; flex: none; align-self: center; min-height: 26px; margin: 0; padding: 0 0.8em; border: 0; background: none; color: var(--dim); font-size: 0.82rem; font-style: italic; line-height: 26px; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
-#game[data-pastime='hamlet'] .comes[hidden] { display: none; }
-[data-pastime='hamlet'] .comes::after { content: '' / ''; position: absolute; inset: -4px -30px -2px; }
+/* Whoever reads what would come of each has nothing else before them. */
+#game[data-pastime='hamlet'].folded:has(.comes[aria-expanded='true']:not([hidden])) > .offers { display: none; }
+/* What anybody could guess about each is behind this, at the end of what is asked, and folds up again. */
+#game[data-pastime='hamlet'] .who .comes { color: var(--dim); font-style: italic; }
 [data-pastime='hamlet'] .answers small:empty { display: none; }
 [data-pastime='hamlet'] .answers [aria-pressed='true'] { color: var(--light); box-shadow: inset 0 0 0 1px var(--light); }
 [data-pastime='hamlet'] .answers [aria-pressed='true'] b { font-weight: bold; }
@@ -239,7 +239,12 @@
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) .one { flex: 0 0 18%; height: 50%; }
 [data-pastime='hamlet'] .evening .hour { flex: none; margin: 0; text-align: center; color: var(--dim); font-size: 0.86rem; font-style: italic; }
 [data-pastime='hamlet'] .spoken p { margin: 0 0 2px; }
+[data-pastime='hamlet'] .spoken .hurries { color: var(--light); font-weight: bold; }
+[data-pastime='hamlet'] .spoken [hidden] { display: none; }
 [data-pastime='hamlet'] .spoken { flex: none; max-width: 36rem; min-height: 5.6em; margin: 6px 0 2px; text-align: center; font-size: 0.93rem; line-height: 1.32; }
+[data-pastime='hamlet'] .evening > .goes-on { flex: 0 1 auto; width: 100%; max-width: 36rem; margin: 6px 0 2px; }
+[data-pastime='hamlet'] .evening > .goes-on > .spoken { flex: 0 1 auto; max-width: none; margin: 0; overflow: hidden auto; scrollbar-width: none; }
+[data-pastime='hamlet'] .evening > .goes-on:has(> :is(.over, .under):not([hidden])) > .spoken { min-height: 0; padding-right: 4.8rem; }
 [data-pastime='hamlet'] .choice { flex: none; width: 100%; max-width: 30rem; display: flex; gap: 8px; margin: 2px 0 6px; }
 [data-pastime='hamlet'] .choice button { min-height: 46px; padding: 0 0.7em; background: #e6c692; line-height: 1.1; }
 [data-pastime='hamlet'].dark .choice button { background: #1f1b19; }
@@ -313,11 +318,11 @@
   [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .situp { flex: 0 1 auto; min-width: 0; padding: 1px 0.5em; font-size: 0.8rem; line-height: 1.05; }
   [data-pastime='hamlet'] .answers b { font-size: 0.86rem; }
 }
-/* Three beside each other would each be a word or two wide: they stand under each other, and what is known of each goes on behind its name. */
+/* Three beside each other would each be a word or two wide: two of them share a row, and the third has one, with what is known of it behind its name. */
 @media (max-width: 47.99rem) {
-  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) button { flex: 1 0 100%; text-align: left; line-height: 1.16; }
-  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) :is(b, small) { display: inline; font-size: 0.82rem; line-height: inherit; font-style: normal; }
-  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) b { margin-right: 0.3em; font-weight: bold; color: var(--light); }
+  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) button { flex-basis: 40%; }
+  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) > :nth-child(3) :is(b, small) { display: inline; }
+  [data-pastime='hamlet'] .answers:has(> :nth-child(3)):not(:has(> :nth-child(4))) > :nth-child(3) b { margin-right: 0.3em; }
 }
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
 @media (max-width: 47.99rem) and (max-height: 46rem) {

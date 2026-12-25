@@ -23,9 +23,13 @@ const EVENINGS: readonly ((heads: number) => string)[] = [
 const AFTER = [
   () => 'They have laid a spoon for you. It is the good one. Nobody looks up as you sit down, and that has taken them some practice.',
   () => 'Somebody asks whether you will be wanting the coat again, and when. It is because of the soup.',
+  () => 'They have kept something back for you to do. It is the lamp. You are said to be good with lamps.',
+  () => 'On the way back one of them takes your arm, since it is steep there. It is not steep. They had thought that you might not know that.',
+  () => 'There is some pushing over who sits next to you. In the end nobody does, and all of them have seen to it that they can look.',
+  () => 'They want to know what they look like from up there. Small, you say. It goes round the table, and they seem to be pleased with it.',
 ];
 /** What they say to each other, by what somebody has said to them. */
-const SAID: Readonly<Record<Saying, string>> = { mend: 'They are sorry, you know', teach: 'How do you do that?', stay: 'Nobody does that as you do', hand: 'It means well' };
+const SAID: Readonly<Record<Saying, string>> = { mend: 'They are sorry, you know', teach: 'How do you do that?', stay: 'Nobody does that as you do', hand: 'It means well', look: 'They keep looking at you' };
 const TIMES = ['It is morning.', 'It is noon.', 'The shadows are getting long.', 'It is getting dark.'];
 
 /** What the button to it says, or nothing where there is none. */
@@ -91,7 +95,7 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
     if (words.length === 0) return { time: TIMES[n]!, here: all, lines: overheard(s, n - 1, named), buttons: [leave('Step out for a moment')] };
     if (late === 0) return { time: TIMES[HOURS - 1]!, here: [], lines: overheard(s, n - 1, named), buttons: [h('button', { class: 'telling', onclick: goes(1) }, 'Walk back with them'), leave('Step out for a moment')] };
     const times = s.coat!.n;
-    if (late === 1) return { time: TIMES[HOURS]!, here: [], lines: [(EVENINGS[times] ?? AFTER[times % AFTER.length]!)(folk(s))], buttons: [h('button', { class: 'telling', onclick: goes(2) }, 'Say something before you go'), leave('Step out for a moment')] };
+    if (late === 1) return { time: TIMES[HOURS]!, here: [], lines: [(EVENINGS[times] ?? AFTER[(times - EVENINGS.length) % AFTER.length]!)(folk(s))], buttons: [h('button', { class: 'telling', onclick: goes(2) }, 'Say something before you go'), leave('Step out for a moment')] };
     return { time: `One thing, and they live by it until you come and say another.${s.coat!.says ? ` So far: “${SAID[s.coat!.says]}”` : ''}`, here: [], lines: [],
       buttons: [...forLife(words.map(({ what, say, then }) => ({ value: what, say, then })), 'verdict', (what) => { host.deed('murmur', { what }); close(); }), leave('They will have to wait for that')] };
   }

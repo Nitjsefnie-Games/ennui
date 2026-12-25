@@ -19,4 +19,4 @@ function whom(s: Hamlet, d: TaleData): string {
 const there = (s: Hamlet, whom: string, asks: boolean): boolean => whom.split(' ').map(Number).every((id) => (id > 0 ? s.people.some((p) => p.id === id) : asks || s.dead.some((x) => x.id === -id && x.told === undefined)));
 
 /** The village keeps what it has said in its own state. */
-export const { told, tell } = tongue<Hamlet>({ of: (s) => s, day: (s) => s.day, answers: byHand, aside: ['told-own', 'told-love', 'told-hate', 'bucket-put', 'bucket-later'], names: { whom, there } });
+export const { told, tell } = tongue<Hamlet>({ of: (s) => s, day: (s) => s.day, answers: byHand, dear: ['word-kept', 'word-kept-plain', 'told-life', 'coat-mend', 'coat-teach', 'coat-stay', 'coat-hand', 'coat-look'], aside: ['told-own', 'told-love', 'told-hate', 'told-life', 'bucket-put', 'bucket-later'], names: { whom, there } });

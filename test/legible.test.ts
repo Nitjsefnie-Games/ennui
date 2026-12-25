@@ -129,7 +129,42 @@ const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
   Object.assign(c, { at: 'field', wish: 'wood', knows: 0 });
   s.coat!.beside = [{ who: a.id, told: 'cross' as const, of: b.id }, { who: b.id, told: 'cross' as const, of: a.id }, { who: c.id, told: 'wish' as const }].slice(0, beside);
 };
+/** Nobody asks for anything, and there is a purse for some of what there is to do. */
+const quiet = (life: Life) => { coat('hangs', 0)(life); life.ennui = 12; };
+/** A good many of them have gone, there is a question about the bread, and somebody who has asked for the evening has hardly a day left. */
+const fewer = (life: Life) => {
+  quiet(life);
+  const s = village(life);
+  s.people = s.people.slice(0, 12);
+  Object.assign(s, { grain: 300, most: { ...s.most, n: 20, day: s.day - 12, low: { n: s.people.length, day: s.day } } });
+  const p = s.people.find((x) => x.trait !== 'goat' && x.at !== '' && x.at !== 'edge')!;
+  p.till = s.day + 2;
+  s.asks = { ...s.asks, ever: true, who: p.id, of: s.dead.find((d) => d.trait !== p.trait && d.trait !== 'goat')!.id, day: s.day };
+};
+/** An evening in winter with somebody who has your word, eight of the dead, eleven who are there, and the one who comes back among neither. */
+const long = (life: Life) => {
+  fewer(life);
+  const s = village(life);
+  const on = (20 - (s.day % 24) + 24) % 24;
+  s.day += on;
+  s.story += on;
+  for (const p of s.people) for (const key of ['born', 'till', 'since'] as const) p[key] += on;
+  const [d] = s.dead.filter((x) => x.trait && x.trait !== 'goat');
+  s.dead = Array.from({ length: 8 }, (_, i) => ({ ...d!, id: 7000 + i, name: ['Hesper', 'Yarrow', 'Anselm', 'Corrie', 'Tamsin', 'Quill', 'Sorrel', 'Orrin'][i]!, days: 31, waited: 40, after: 'Isolde', asked: s.day, at: 'chandlery', love: s.people[2]!.id, hate: s.people[3]!.id }));
+  s.deaths = 340;
+  Object.assign(s.memory, { due: s.story + 5 });
+  s.asks.of = 7000;
+  s.word = { who: 7000, given: true, till: s.day + 20 };
+  Object.assign(s.dead[0]!, { knows: 7 });
+};
+const why = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'why', until: s.day + 6, about: s.people[1]!.id }); };
+const beloved = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); };
 const SIGHTS: readonly Sight[] = [
+  { name: 'a village that gets smaller', save: VILLAGE, change: fewer, press: ['Hamlet'], all: '.about-them' },
+  { name: 'an evening for somebody who has hardly a day left', save: VILLAGE, change: fewer, press: ['Hamlet', 'can wait', 'Sit up'], all: '.evening .spoken' },
+  { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up', '▾'] },
+  { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
+  { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -259,6 +294,22 @@ afterAll(async () => {
 
 for (const size of SIZES) for (const { name } of SIGHTS)
   seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
+
+seen('on a phone the picture of pastime 2 is as high whatever is asked, said or offered under it', async () => {
+  for (const size of SIZES) {
+    const high = [];
+    for (const change of [quiet, fewer, beloved]) {
+      const page = await opens({ save: VILLAGE, change }, size, server!.resolvedUrls!.local[0]!);
+      await press(page, 'Hamlet');
+      await pause(900);
+      high.push(await on(page, () => document.querySelector('.places')!.clientHeight));
+      await page.close();
+    }
+    expect(new Set(high).size, `${size}: ${high}`).toBe(1);
+    // More than half of the screen is theirs.
+    expect(high[0]! / size[1]).toBeGreaterThan(0.5);
+  }
+});
 
 seen('over one of one’s own that is put beside another there are the nights with both, and with each by itself', async () => {
   const page = await opens({ save: VILLAGE, beside: { ...PAIR, drafts: PAIR.drafts.slice(0, 1) } }, SIZES[0], server!.resolvedUrls!.local[0]!);

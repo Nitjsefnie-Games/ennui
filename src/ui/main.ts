@@ -115,6 +115,7 @@ const keepsRows = wholeRows(sheet);
 let looked: number | undefined;
 sheet.addEventListener('close', () => {
   session.catchUp();
+  if (performance.now() - openedAt > READ) calm = performance.now() + LOOKS;
   holds();
   session.read = looked ?? session.read;
   looked = undefined;
@@ -122,8 +123,11 @@ sheet.addEventListener('close', () => {
   // Whoever goes by keys is not left without a place when the offer they took is gone.
   if (byKeys && (document.activeElement === document.body || sheet.contains(document.activeElement))) elsewhere();
 });
-/** Time stands still while a sheet is open, or the page shows something that is there to be read and says so. */
-const holds = () => { session.held = sheet.open || [...stage.querySelectorAll<HTMLElement>('[data-still]')].some((x) => x.checkVisibility()); };
+/** Whoever has read on a sheet for so many milliseconds finds the page as they had left it for so many more: no day begins, with all that it brings, before they have looked. */
+const [READ, LOOKS] = [15_000, 5000];
+let [openedAt, calm] = [0, 0];
+/** Time stands still while a sheet is open and just after that, or the page shows something that is there to be read and says so. */
+const holds = () => { session.held = sheet.open || performance.now() < calm || [...stage.querySelectorAll<HTMLElement>('[data-still]')].some((x) => x.checkVisibility()); };
 /** Whether what opened the sheet was reached with keys. */
 let byKeys = false;
 /** Where the focus goes when what had it is gone: to what stays there, if it is there yet. */
@@ -147,7 +151,7 @@ session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
-const fold = new Fold(root, stage, offers.el, bar, () => { const { all, fresh } = offers.rest; return { all: all + (mine.el.hidden ? 0 : mine.el.childElementCount), fresh }; });
+const fold = new Fold(root, stage, offers.el, bar, () => offers.rest);
 
 let shown = '';
 let instance: Instance | undefined;
@@ -1331,6 +1335,7 @@ function open(title: string, body: HTMLElement, { at, row, y = 0 }: Place = { at
   sheet.setAttribute('aria-label', title);
   if (!sheet.open) {
     byKeys = document.activeElement?.matches(':focus-visible') ?? false;
+    openedAt = performance.now();
     sheet.showModal();
   }
   holds();

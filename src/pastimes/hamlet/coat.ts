@@ -1,9 +1,10 @@
-import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters, setBy } from './bucket.ts';
 import { setAside } from './named.ts';
 import { age, crafts, elsewhere, find, FINDINGS, grown, midway, NUMBER, PLACE_SAY, putBy, type Craft, type Hamlet, type Person } from './rules.ts';
-import { has, tell, when } from './tongue.ts';
+import { couple, single, would } from './between.ts';
+import { tell, when, type Telling } from './tongue.ts';
 import { isThere, sooner, type Queue } from './turn.ts';
 import { chooses, type Odd } from './whispers.ts';
 
@@ -28,7 +29,7 @@ export interface Coat {
   /** On which day in it each of the things that they say was last heard. */
   heard?: Record<string, number>;
 }
-export type Saying = 'mend' | 'teach' | 'stay' | 'hand';
+export type Saying = 'mend' | 'teach' | 'stay' | 'hand' | 'look';
 export type Told = 'goat' | 'soul' | 'small' | 'cross' | 'sulks' | 'wish' | 'knows' | 'temper';
 /** Which of the things that one can say so was said: about the hand, whether it was something that only they could say, and about themselves. Not to be known of a day in the coat from an older save. */
 export interface Beside { who: number; told: Told; of?: number; what?: Craft; about?: number; mine?: number | 'last'; odd?: Odd }
@@ -98,6 +99,17 @@ const knowers = (s: Hamlet, craft: Craft): number => { const { bit } = FINDINGS.
 
 /** Something that can be said in the evening, and what will come of it. */
 export interface Word { what: string; say: string; then: string; a?: Person; b?: Person; craft?: Craft }
+/** What somebody in the coat says for it, the first time and later. What they say to each other after that is always the same. */
+const WORDS: Readonly<Record<Saying, readonly ((a: string, b: string) => string)[]>> = {
+  mend: [(a, b) => `“${b} is sorry,” to ${a}`, (a, b) => `“${b} has asked how you are,” to ${a}`, (a, b) => `“${b} says that you were right,” to ${a}`],
+  teach: [(a, b) => `“How do you do that?” to ${a}, beside ${b}`, (a, b) => `“Once more, for me?” to ${a}, beside ${b}`, (a, b) => `“And what comes after that?” to ${a}, beside ${b}`],
+  stay: [(a) => `“Nobody does that as you do,” to ${a}`, (a) => `“What would they do here without you?” to ${a}`, (a) => `“I only came by to watch you,” to ${a}`],
+  hand: [() => '“It means well,” about yourself', () => '“It has a good deal on its hands,” about yourself', () => '“It has asked after all of you,” about yourself'],
+  look: [(a, b) => `“${b} keeps looking at you,” to ${a}`, (a, b) => `“${b} was humming your name,” to ${a}`, (a, b) => `“${b} has kept a place for you,” to ${a}`],
+};
+/** Which of these it is this time: another one than the last time that it was said. */
+const wording = (s: Hamlet, kind: Saying): number => (s.told[`coat-${kind}`]?.[0] ?? 0) % WORDS[kind].length;
+const words = (s: Hamlet, kind: Saying, a = '', b = ''): string => WORDS[kind][wording(s, kind)]!(a, b);
 /** What there is to say depends on whom one has stood beside. */
 export function sayings(s: Hamlet): Word[] {
   if (!isOn(s) || !isSpent(s)) return [];
@@ -105,17 +117,20 @@ export function sayings(s: Hamlet): Word[] {
   const mends = all.flatMap((a): Word[] => {
     const b = find(s, a.hate);
     if (!b || all.some((x) => x.id === b.id && x.id < a.id && x.hate === a.id)) return [];
-    return [{ what: `mend-${a.id}`, say: `“${b.name} is sorry,” to ${a.name}`, then: 'It is not so, and they make it up for good. From then on every second grudge ends before anybody is hit.', a, b }];
+    return [{ what: `mend-${a.id}`, say: words(s, 'mend', a.name, b.name), then: 'It is not so, and they make it up for good. From then on every second grudge ends before anybody is hit.', a, b }];
   });
   // Of all that one of them could pick up from another it is what fewest of them know.
   const taught = all.filter((b) => b.name !== s.soul).flatMap((b) => all.flatMap((a) => (a === b ? [] : crafts(a.knows & ~b.knows).map((craft) => ({ a, b, craft, n: knowers(s, craft) })))))
     .sort((x, y) => x.n - y.n || y.b.till - x.b.till)[0];
   const stays = all.filter((p) => p.at !== '' && p.wish !== p.at && p.wish !== 'edge' && p.name !== s.soul).slice(0, 1);
+  // From the second day in it on somebody has seen enough of them to know who looks at whom.
+  const looks = s.coat!.n === 0 ? [] : all.flatMap((a) => { const b = single(s, a) && a.hate === 0 ? [...all, ...amid(s)].find((x) => x !== a && x.hate === 0 && single(s, x) && would(s, a, x)) : undefined; return b ? [{ a, b }] : []; }).slice(0, 1);
   return [
     ...mends.slice(0, taught || stays.length > 0 ? 1 : 2),
-    ...(taught ? [{ what: `teach-${taught.a.id}-${taught.b.id}`, say: `“How do you do that?” to ${taught.a.name}, beside ${taught.b.name}`, then: `${capital(taught.b.name)} picks up ${SAYS[taught.craft]}. From then on, whenever somebody has learnt something, one more who stands there knows it as well.`, ...taught }] : []),
-    ...stays.map((a) => ({ what: `stay-${a.id}`, say: `“Nobody does that as you do,” to ${a.name}`, then: `${capital(a.name)} wants to be nowhere else. From then on, nor does whoever has been in one place for ${NUMBER[SETTLED]} days, and they stop asking you.`, a })),
-    { what: 'hand', say: '“It means well,” about yourself', then: `${s.people.some((p) => p.sulks) ? 'Whoever has sat down gets up again. ' : ''}From then on nobody sits down any more, however often you let them ask.` },
+    ...(taught ? [{ what: `teach-${taught.a.id}-${taught.b.id}`, say: words(s, 'teach', taught.a.name, taught.b.name), then: `${capital(taught.b.name)} picks up ${SAYS[taught.craft]}. From then on, whenever somebody has learnt something, one more who stands there knows it as well.`, ...taught }] : []),
+    ...stays.map((a) => ({ what: `stay-${a.id}`, say: words(s, 'stay', a.name), then: `${capital(a.name)} wants to be nowhere else. From then on, nor does whoever has been in one place for ${NUMBER[SETTLED]} days, and they stop asking you.`, a })),
+    ...looks.map(({ a, b }) => ({ what: `look-${a.id}-${b.id}`, say: words(s, 'look', a.name, b.name), then: `It is not so, and they go home together tonight. From then on, whoever goes home alone looks round where they stand, and sees at once who would take to them.`, a, b })),
+    { what: 'hand', say: words(s, 'hand'), then: `${s.people.some((p) => p.sulks) ? 'Whoever has sat down gets up again. ' : ''}From then on nobody sits down any more, however often you let them ask.` },
   ];
 }
 const capital = (name: string): string => midway({ name }).replace(/^./, (x) => x.toUpperCase());
@@ -160,6 +175,7 @@ export const coatDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       const kind = what!.split('-')[0] as Saying;
       s.hand = coat.when = ctx.now;
       Object.assign(coat, { is: 'gone', at: s.company, n: coat.n + 1, beside: [], says: kind });
+      const w = wording(s, kind);
       ctx.first('rule', `says-${kind}`);
       if (kind === 'mend') {
         for (const p of [a!, b!]) p.hate = 0;
@@ -167,14 +183,17 @@ export const coatDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       } else if (kind === 'teach') {
         b!.knows |= FINDINGS.find((f) => f.craft === craft)!.bit;
         b!.lesson = 0;
-      } else if (kind === 'stay') Object.assign(a!, { wish: a!.at, asked: 0, sulks: false });
+      } else if (kind === 'look') couple(s, a!, b!);
+      else if (kind === 'stay') Object.assign(a!, { wish: a!.at, asked: 0, sulks: false });
       const sat = kind === 'hand' && s.people.some((p) => p.sulks);
       if (kind === 'hand') for (const p of s.people) Object.assign(p, { asked: 0, sulks: false });
-      tell(s, ctx, `coat-${kind}`, 14, { ...(a && { a: a.name }), ...(b && { b: b.name }), ...(craft && { what: SAYS[craft] }), ...(kind === 'stay' && { at: PLACE_SAY[a!.at as 'field'] }), ...(sat && { sat: 1 }) });
+      tell(s, ctx, `coat-${kind}`, 14, { ...(a && { a: a.name }), ...(b && { b: b.name }), ...(craft && { what: SAYS[craft] }), ...(kind === 'stay' && { at: PLACE_SAY[a!.at as 'field'] }), ...(sat && { sat: 1 }), ...(w > 0 && { w }) });
       return true;
     },
   },
 };
+/** Told of the words that were said for it: the first ones, those of the second time, or those of the third. */
+const inWords = (w: number, say: (d: TaleData) => string): Telling => when((d) => (d.w ?? 0) === w, say);
 export const coatTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   coat: { stays: hangs, say: [() => 'There is a coat on the hook by the doors. They have counted their coats, twice, and it is nobody’s. It is far too large for any of them, and one of the sleeves is singed. It hangs there as if it were waiting for somebody.'] },
   'coat-back': { stays: hangs, many: 'times that the coat was there again', say: [
@@ -186,21 +205,35 @@ export const coatTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     when(({ n }) => n === 4, () => 'The coat is on its hook again, and it is warm. They had hung it beside the fire for you, now that it is no secret any more.'),
   ] },
   'coat-mend': { many: 'grudges that ended over something that was not so', say: [
-    (d) => `“${d.b} is sorry,” you told ${d.a}. ${d.b} had not been sorry, and was very surprised to be forgiven. They have been standing there ever since, working out what it was about.`,
+    inWords(0, (d) => `“${d.b} is sorry,” you told ${d.a}. ${d.b} had not been sorry, and was very surprised to be forgiven. They have been standing there ever since, working out what it was about.`),
     (d) => `You have told ${d.a} what ${d.b} says about them when they are not there. It was something good. It was also not so, and by the evening ${d.b} had said it.`,
+    inWords(1, (d) => `You told ${d.a} that ${d.b} had asked how they are. ${d.a} went over there to say so. It is a long story, how ${d.a} is, and ${d.b} has had to hear all of it. They are friends now.`),
+    inWords(2, (d) => `“You were right,” you told ${d.a}, from ${d.b}. ${d.a} said that ${d.b} had not been altogether wrong either. This has got back to ${d.b}, and neither of them can take it back.`),
   ] },
   'coat-teach': { many: 'things that somebody picked up beside you', say: [
-    (d) => `“How do you do that?” you asked ${d.a}, and did not listen. ${d.b} was standing beside you, and did. Now ${d.b} knows ${d.what} as well.`,
+    inWords(0, (d) => `“How do you do that?” you asked ${d.a}, and did not listen. ${d.b} was standing beside you, and did. Now ${d.b} knows ${d.what} as well.`),
     (d) => `You had ${d.a} explain ${d.what} to you, and then once more from the beginning. You still have not got it. ${d.b}, who was standing there, has had it since the first time.`,
+    inWords(1, (d) => `${d.a} has gone through ${d.what} once more, for you, in a loud voice, as one does for somebody in such a coat. They have heard it as far as the well. ${d.b} was nearer, and can do it.`),
+    inWords(2, (d) => `“And what comes after that?” you asked. Nobody had ever asked ${d.a} that. It turned out that this was by no means all about ${d.what}, and by the evening ${d.b} had the rest of it as well.`),
   ] },
   'coat-stay': { many: 'people who would not be anywhere else', say: [
-    (d) => `“Nobody does that as you do,” you told ${d.a}, at ${d.at}. ${d.a} does it exactly as before, and would not be anywhere else now.`,
+    inWords(0, (d) => `“Nobody does that as you do,” you told ${d.a}, at ${d.at}. ${d.a} does it exactly as before, and would not be anywhere else now.`),
     (d) => `You have asked ${d.a} how one gets to be at ${d.at}, and whether there is a list. ${d.a} has stood up rather straight. There is a list now. ${d.a} is on it.`,
+    inWords(1, (d) => `“What would they do here without you?” you asked ${d.a}. ${d.a} had wondered about that as well, at night, and is going to stay at ${d.at} until it has been settled.`),
+    inWords(2, (d) => `You stood at ${d.at}, and watched ${d.a}, and said that you had come for nothing else. ${d.a} dropped it twice. Since then ${d.a} has been practising, and does not want to be moved while it is going so well.`),
   ] },
   'coat-hand': { many: 'times that you put in a word for yourself', say: [
-    () => '“It means well,” you said, about yourself. There was a long silence. Then somebody asked whether you had ever met it.',
+    inWords(0, () => '“It means well,” you said, about yourself. There was a long silence. Then somebody asked whether you had ever met it.'),
     () => 'You have said that whoever it is up there surely has their reasons. They have all nodded, slowly, as one does with somebody who has not been here for long.',
-    has('sat', () => '“It means well,” you said, about yourself. Those who had sat down have got up, to have a look at somebody who would say a thing like that.'),
+    when((d) => !!d.sat && !d.w, () => '“It means well,” you said, about yourself. Those who had sat down have got up, to have a look at somebody who would say a thing like that.'),
+    inWords(1, () => '“It has a good deal on its hands,” you said. They looked at yours. You had put them into the sleeves by then.'),
+    inWords(2, () => '“It has asked after all of you,” you said. By name? By name. They have gone rather quiet, and somebody has tidied up in front of the doors.'),
+  ] },
+  'coat-look': { many: 'people who had been looked at, as you said', say: [
+    inWords(0, (d) => `“${d.b} keeps looking at you,” you told ${d.a}. ${d.a} looked, to see whether that was so. That was when ${d.b} looked. They have gone home together, and each of them says that the other one began it.`),
+    inWords(1, (d) => `You told ${d.a} that ${d.b} had been humming their name. One cannot hum a name. ${d.a} has asked ${d.b} to do it all the same, and ${d.b} has been trying since, at ${d.a}’s table.`),
+    inWords(2, (d) => `“${d.b} has kept a place for you,” you told ${d.a}, and there was one, since there always had been one beside ${d.b}. ${d.a} has sat down on it.`),
+    (d) => `You had a word with ${d.a}, about ${d.b}, and not one word of it was so. By supper all of it was.`,
   ] },
   // What they say is told of when something has come of it.
   'said-mend': { many: 'grudges that ended because one says so now', say: [
@@ -208,6 +241,11 @@ export const coatTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     (d) => `${d.a} and ${d.b} have each been told that the other one is sorry. They have both been very gracious about it.`,
     (d) => `${d.a} had come to have it out with ${d.b}, and has been forgiven instead, for something else.`,
     (d) => `“They are sorry,” one says down there, of anybody. With ${d.a} and ${d.b} it has turned out to be so.`,
+  ] },
+  'said-look': { many: 'people who had looked round', say: [
+    (d) => `“They keep looking at you,” ${d.a} has been told, of nobody in particular. ${d.a} has looked round, and there was ${d.b}.`,
+    (d) => `${d.a} and ${d.b} have stood side by side for days. Somebody said that one of them had been looking. They have been too polite to ask which.`,
+    (d) => `${d.b} had only been looking at the weather. ${d.a} was in front of it. They go home together now.`,
   ] },
   'said-teach': { many: 'things that were picked up by whoever stood there', say: [
     (d) => `“How do you do that?” one says down there now. It was not ${d.who} who had asked, but ${d.who} was standing there, and knows ${d.what}.`,
