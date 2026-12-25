@@ -1298,9 +1298,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** The card on which somebody has chosen last what it asks about: they want to know what that is. */
   let chosen: IfCard | undefined;
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) { began = true; countLeft(); } } });
-  /** They had it before them as they began with it, or have it on a habit of theirs, as whoever copies one does. */
-  const hasSeen = (c: object) => isAgain || session.life.habits.some((x) => x.ifs.some((y) => JSON.stringify(y) === JSON.stringify(c)));
-  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) && 'op' in c && h('small', { class: 'left-over' }, `it came with this one${hasSeen(c) ? '' : ', and you have not looked at it'}`)];
+  /** What an if that came with it says of itself: whoever has copied a habit has written that card, and whoever goes on with something has had it before them. */
+  const sayCame = (c: object) => (session.life.habits.some((x) => x.ifs.some((y) => JSON.stringify(y) === JSON.stringify(c))) ? 'you have that on another habit as well' : `it came with this one${isAgain ? '' : ', and you have not looked at it'}`);
+  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) && 'op' in c && h('small', { class: 'left-over' }, sayCame(c))];
 
   /** The pastime it does something in. */
   const own = () => placeOf(draft);
