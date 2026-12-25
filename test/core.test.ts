@@ -125,8 +125,32 @@ test('a pastime can tell when a habit was last written', () => {
   const habit = { name: 'x', when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] };
   life = game.step(life, { do: 'write', habit });
   expect(written()).toBe(50);
+  // The same cards once more are the same habit.
   life = game.step({ ...life, now: 60 }, { do: 'write', habit: { ...habit, id: life.habits[0]!.id } });
-  expect(written()).toBe(60);
+  expect(written()).toBe(50);
+  life = game.step({ ...life, now: 70 }, { do: 'write', habit: { ...habit, id: life.habits[0]!.id, dos: [...habit.dos, ...habit.dos] } });
+  expect(written()).toBe(70);
+});
+
+test('a habit that is kept as it was has done all that it had done, and a new name is a new name and nothing else', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const seen = { done: 0, owed: 0, paid: 0 };
+  for (const name of ['v10-pastime-1', 'v21-asked-for-and-tried', 'v25-rewritten-since', 'v27-pastime-2']) {
+    const left = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), whole.pastimes).life;
+    // Each has been rewritten before.
+    const life: Life = { ...left, habits: left.habits.map((x) => ({ ...x, before: 4 })) };
+    for (const h of life.habits) {
+      const habit = structuredClone({ id: h.id, name: 'Old faithful', when: h.when, ifs: h.ifs, dos: h.dos });
+      const kept = whole.step(life, { do: 'write', habit, offer: habit });
+      // One that is second nature cannot be written at all.
+      if (kept === life) continue;
+      expect(kept, `${name}: ${h.name}`).toEqual({ ...life, habits: life.habits.map((x) => (x === h ? { ...x, name: habit.name } : x)) });
+      for (const key of ['done', 'owed', 'paid'] as const) seen[key] += h[key] ? 1 : 0;
+      const other = whole.step({ ...life, wonder: 1e6, ennui: 1000 }, { do: 'write', habit: { ...habit, dos: [...h.dos, ...h.dos] } }).habits.find((x) => x.id === h.id)!;
+      if (h.dos.length === 1) expect([other.done, other.heard, other.made, other.before], `${name}: ${h.name}`).toEqual([0, 0, life.now, 4 + h.done]);
+    }
+  }
+  expect(Object.values(seen).every((n) => n > 0), JSON.stringify(seen)).toBe(true);
 });
 
 test('what a deed costs is taken from a hand and from a habit alike, and it earns nothing', () => {

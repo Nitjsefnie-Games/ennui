@@ -220,6 +220,8 @@ test('a card that means nothing to whoever is there does not wear for it, and on
   expect(gone.quiet.length).toBe(2);
   const known = { ...gone, wonder: 100, firsts: { ...gone.firsts, 'deed:mind.leave': 0, 'deed:bell.answer': 0 } };
   expect(rung.step(known, { do: 'write', habit: { ...known.habits[0]!, dos: [answer] } }).quiet).toEqual([]);
+  // Whoever keeps its cards has not rewritten it.
+  expect(rung.step(known, { do: 'write', habit: { ...known.habits[0]!, name: 'x' } }).quiet).toEqual(gone.quiet);
 });
 
 test('what comes once and waits is left be for the moment and no longer', () => {

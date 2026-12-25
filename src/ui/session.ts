@@ -268,7 +268,9 @@ export class Session {
     if (changed) this.minutes.note(this.life, input, next);
     if (changed && (input.do === 'form' || input.do === 'write')) {
       const id = (input.do === 'write' ? input.habit.id : undefined) ?? this.life.nextHabit;
-      for (const h of next.habits) if (h.id === id) this.theirs.wrote(h, this.life.habits.some((x) => x.id === id));
+      const old = this.life.habits.find((x) => x.id === id);
+      // Its cards are the same ones for as long as nobody has written others.
+      for (const h of next.habits) if (h.id === id && h.when !== old?.when) this.theirs.wrote(h, !!old);
     }
     // What a hand has just done is answered in any case.
     if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
