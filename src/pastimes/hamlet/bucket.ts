@@ -119,7 +119,7 @@ export const asking = (s: Hamlet): boolean => asked(s) || (matters(s) && !s.buck
 export function waitsFor(s: Hamlet, day: number): string | number {
   const { sides, n } = s.bucket;
   return sides.length < 2 ? 'once two of them have fallen out who are not at all alike' : n < QUARRELS ? 'once two of them have fallen out once more' : !s.asks.ever ? 'once somebody down there has asked you about one of the dead'
-    : s.choice !== '' || asked(s) ? 'once they have an answer to what they are asking now' : day * (STORY - s.story);
+    : s.waits !== '' ? 'once you have looked at what waits to be seen there' : s.choice !== '' || asked(s) ? 'once they have an answer to what they are asking now' : day * (STORY - s.story);
 }
 /** What there is to say of it on a day on which somebody is there. */
 export function matter(s: Hamlet, ctx: Ctx, { comes, due }: Queue) {
