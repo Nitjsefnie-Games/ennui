@@ -9,7 +9,8 @@ import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
 import { would } from '../src/pastimes/skirmish/reckon.ts';
-import { against, clanOf, lastOf, recalled, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { ahead, against, clanOf, lastOf, recalled, seatsOf, SKETCH, tellAgain, waiting, willful, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { onestep } from '../src/pastimes/skirmish/study.ts';
 import { flipped, turned } from '../src/pastimes/skirmish/twin.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
@@ -370,7 +371,7 @@ test('no habit undoes what a hand is doing, nor loses it', () => {
   expect(of(pass(life, 25)).line[0]!.order.else).toBe('step');
   life = pass(life, 40);
   expect(of(life).line[0]!.order.else).toBe('wait');
-  expect(of(deed(life, 'stand', { as: '@draft' })).line[0]!.order.else).toBe('step');
+  expect(of(deed(life, 'stand', { as: SKETCH })).line[0]!.order.else).toBe('step');
 });
 
 test('a night called by hand is not undone by the habit that has just acted, or is about to', () => {
@@ -486,8 +487,12 @@ test('whoever was shoved out of the light is named for it, and it is their card 
     return causeOf(told.frames, told.turns, ours.map((_, i) => i + 3), () => 'Oda', by, end);
   };
   const shoved = cause([post(1, 5, wait)]);
-  expect(shoved).toEqual({ seat: 3, part: 'do', foe: 0, say: 'It came down on the left, where Oda had been shoved out of the light.' });
-  expect(cause([post(4, 5, wait)])).toEqual({ foe: 0, say: 'It came down on the left, and nobody was in its way.' });
+  expect(shoved).toMatchObject({ seat: 3, part: 'do', foe: 0, say: 'It came down on the left, where Oda had been shoved out of the light.' });
+  expect(shoved.gap).toBeUndefined();
+  // Where nobody was, there is a place to be shown instead of a card.
+  const missed = cause([post(4, 5, wait)]);
+  expect(missed).toMatchObject({ foe: 0, gap: { x: 1, y: 3 }, say: 'It came down on the left, and nobody was in its way.' });
+  expect(missed).not.toHaveProperty('seat');
 });
 
 test('what is said of a shoe that hit the candle changes with where everybody stands', () => {
@@ -918,4 +923,84 @@ test('the story goes on where it has folded before its end, for whoever looks', 
   // The light over there is what it folded with.
   expect(of(later).clans.some((c) => c.banner === 'light')).toBe(false);
   expect(of(pass(life, 1200)).clans).toHaveLength(1);
+});
+
+/** Somebody is there on the page, and everybody who has been here would be kept out. */
+const kept = (seed: number): Life => {
+  const at = its();
+  const life = { ...but(at, (s) => {
+    s.clans = s.clans.filter((c) => c.past && !c.past.far && c.banner !== 'both' && c.banner !== 'match');
+    for (const c of s.clans) c.last = 'home';
+    // Whoever had got in stands as somebody does who is kept out.
+    const held = s.clans.find((c) => against(s, c.past!))!;
+    for (const c of s.clans) if (!against(s, c.past!)) c.past = { ...structuredClone(held.past!), banner: c.banner };
+    for (const c of s.clans) c.past!.result.held = true;
+    Object.assign(s, { step: 99, relit: false, look: false, offer: null, phase: 'quiet', until: at.now + 5, recent: [true, true], latest: '', rush: [], hand: at.now - 99, taken: {} });
+  }), seed, at: 'skirmish' };
+  life.pastimes.skirmish!.folded = false;
+  return life;
+};
+const watched = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds, here: true, at: 'skirmish' });
+
+test('whoever keeps everybody out is studied, by somebody who has an answer to how they stand, and to whom one change is an answer', () => {
+  for (const seed of [1, 2, 3]) {
+    let life = watched(kept(seed), 10);
+    expect(of(life).banner).toBe('spectacles');
+    // All of it can be seen before it begins, and it does not hold.
+    const next = ahead(of(life))!;
+    expect(next.result.held).toBe(false);
+    const all = [...onestep(of(life), of(life).line, (i) => !willful(of(life).people[i]!))];
+    const answer = all.find((line) => against(of(life), next, line))!;
+    expect(answer).toBeDefined();
+    // Whoever thinks about it is given the time.
+    expect(of(watched(life, 120)).phase).toBe('edge');
+    // Those who have stayed with yours leave this one to the player.
+    const lost = watched(deed(life, 'come'), 14);
+    expect(clanOf(of(lost), 'spectacles')!.last).toBe('in');
+    expect(of(lost).line).toEqual(of(life).line);
+    life = but(life, (s) => { s.line = structuredClone(answer); });
+    life = watched(deed(life, 'come'), 14);
+    const { past, home, last } = clanOf(of(life), 'spectacles')!;
+    expect([past!.result.held, home, last]).toEqual([true, 1, 'home']);
+    // What has been answered is answered: it comes back another time, and in another way.
+    let later = but(life, (s) => { s.recent = [true, true]; s.raids += 4; });
+    for (const c of of(later).clans) if (!against(of(later), c.past!)) c.past = structuredClone(past);
+    later = watched(but(later, (s) => { Object.assign(s, { phase: 'quiet', until: later.now, latest: '' }); }), 2);
+    expect(of(later).banner).toBe('spectacles');
+    expect(ahead(of(later))!.result.held).toBe(false);
+    expect(clanOf(of(later), 'spectacles')!.line).not.toEqual(past!.theirs);
+  }
+});
+
+test('nobody studies a line-up that somebody gets past, nor one that nobody is there to change', () => {
+  const start = kept(1);
+  const other = but(start, (s) => { s.recent = [false, true]; });
+  expect(of(watched(other, 10)).banner).not.toBe('spectacles');
+  // Whoever has just gone is still taken for somebody who is there for half a minute.
+  const alone = but(start, (s) => { s.until = start.now + 60; });
+  expect(of(pass(alone, 2 * 86_400, false)).clans.some((c) => c.banner === 'spectacles')).toBe(false);
+});
+
+test('how a visit ends is known beforehand only where all of their cards have been read', () => {
+  const life = watched(kept(1), 10);
+  expect(ahead(of(life))).toBeDefined();
+  expect(ahead(of(but(life, (s) => { clanOf(s, 'spectacles')!.line[0]!.read = false; })))).toBeUndefined();
+  expect(ahead(of(but(life, (s) => { s.dark = true; })))).toBeUndefined();
+});
+
+test('a habit that goes back to what a hand has worked out takes the last of it that held, and not the last that was tried', () => {
+  const start = before(its(['edge', 'stand', { as: '@draft' }]), bands()[0]!);
+  const life = bands().map((b) => workOut(before(start, b), b)).find(Boolean)!;
+  const good = structuredClone(of(life).line);
+  expect(of(life).held).toEqual(good);
+  // One more is tried, and is no good.
+  const { past } = lastOf(of(life))! && clanOf(of(life), of(life).latest as Skirmish['banner'])!;
+  const worse = of(life).people.map((_, i) => game.step(life, { do: 'deed', p: 'skirmish', key: 'place', args: { who: `s${i}`, to: 'wall' } })).find((l) => l !== life && !against(of(l), past!))!;
+  expect(of(worse).draft).not.toEqual(good);
+  expect(of(worse).held).toEqual(good);
+  const after = visit(but(worse, (s) => { delete s.mine; s.hand = worse.now - 60; }));
+  expect(lastOf(of(after))!.ours).toEqual(good);
+  // A save from before anybody made the difference goes back to what there is.
+  const old = but(worse, (s) => { delete s.held; delete s.mine; s.hand = worse.now - 60; });
+  expect(lastOf(of(visit(old)))!.ours).toEqual(of(old).draft);
 });

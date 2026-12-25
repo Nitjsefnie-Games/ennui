@@ -26,6 +26,7 @@ const EMBLEM: Record<Banner, string> = {
   goose: 'M-7 3c3 5 11 5 13-1l-4-1V-6l4-1-4-2c-3 0-3 2-3 4l1 5z', pillow: 'M-7-5c5 2 9 2 14 0-2 4-2 7 0 11-5-2-9-2-14 0 2-4 2-7 0-11z',
   match: 'M-1.200 9V0h2.400v9zM0-9c4 4 4 9 0 9s-4-5 0-9z',
   both: 'M-7 9V-8l7 3-5.600 3V9zM7 9V-3l-7 3 5.600 3V9z',
+  spectacles: 'M-8 0a3.600 3.600 0 0 1 6.700-1.600h2.600A3.600 3.600 0 1 1 .900 0h-1.800A3.600 3.600 0 0 1-8 0zM-6.400 0a2 2 0 0 0 4 0 2 2 0 0 0-4 0zM2.400 0a2 2 0 0 0 4 0 2 2 0 0 0-4 0z',
   light: 'M0-8c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z',
 };
 
@@ -44,6 +45,7 @@ export function stranger(banner: Banner, carries: readonly Thing[]): SVGElement 
     path('M14 28C8 31 7 36 8 41M30 28c6 3 7 8 6 13', 'arms rest'), path('M14 34c-5 6-5 12-3 17M30 34c5 6 5 12 3 17', 'arms out'),
     path('M22 1c-9 3-12 12-11 23 6 5 16 5 22 0C34 13 31 4 22 1z', 'hood'), path('M16 14c2-4 10-4 12 0 0 8-12 8-12 0z', 'face'),
     svg('g', { transform: 'translate(22 38)' }, path(EMBLEM[banner], 'emblem')));
+  if (banner === 'spectacles') el.append(path('M14.500 16a3.200 3.200 0 1 0 6.400 0 3.200 3.200 0 1 0-6.400 0zM23.100 16a3.200 3.200 0 1 0 6.400 0 3.200 3.200 0 1 0-6.400 0zM20.900 15.500h2.200', 'specs'));
   if (carries.includes('shoes')) el.append(path('M13 55h8v5h-10zM24 55h8l2 5h-10z', 'loot'));
   if (carries.includes('soup')) el.append(path('M33 40h10c0 8-10 8-10 0zM35 37c0-3 2-3 2-6M39 37c0-3 2-3 2-6', 'loot'));
   if (carries.includes('door')) el.append(path('M0 28h9v26H0zM6 40h1.500v3H6z', 'loot'));
@@ -63,3 +65,7 @@ export function sampler(cells: readonly { x: number; y: number; seat: number }[]
   return svg('svg', { viewBox: '0 0 30 18', class: 'sampler' }, path('M15 13l2 4h-4z', 'wick'),
     ...cells.map(({ x, y, seat }) => svg('rect', { x: x * 6 + 1, y: (y - 3) * 6 + 1, width: 4, height: 4, fill: wool(seat) })));
 }
+
+/** Somebody who lies there, and the candle at the end of it all, small enough for the thread. */
+export const fallen = (colour: string): SVGElement => svg('svg', { viewBox: '0 0 18 9' }, svg('path', { d: 'M6 2.500h9.500l2 5.500H6z', fill: colour }), svg('circle', { cx: 3.500, cy: 5, r: 3, fill: colour }));
+export const snuffer = (lit: boolean): SVGElement => svg('svg', { viewBox: '0 0 12 20' }, path(lit ? 'M6 0c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z' : 'M6 10c-3-3 3-4 0-7M6 3c-1-1-.500-2 .500-3', lit ? 'flame' : 'smoke'), path('M3 12h6v7H3z', 'wax'));

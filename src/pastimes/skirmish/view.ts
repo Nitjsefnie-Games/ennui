@@ -4,13 +4,13 @@ import type { Life } from '../../core/types.ts';
 import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
+import { double, emblem, fallen, person, snuffer, sampler, stranger, svg, wool } from './art.ts';
 import { listeners, telling } from './bore.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { arranged, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { ahead, arranged, BUSY, cards, clanOf, lastOf, midway, nightArg, recalled, sayNight, seatsOf, SKETCH, tellAgain, unread, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { asked, unless, would } from './reckon.ts';
-import { foes, laid, thought, whole } from './supper.ts';
+import { foes, laid, own, thought, whole } from './supper.ts';
 import { overnight, owing, table } from './table.ts';
 import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THING_SAY, THINGS, type Banner } from './words.ts';
 
@@ -42,9 +42,6 @@ const first = (s: Skirmish) => s.clans.length < 2;
 function put(el: Element, key: string, value: string) {
   if (el.getAttribute(key) !== value) el.setAttribute(key, value);
 }
-function write(el: Element, text: string) {
-  if (el.textContent !== text) el.textContent = text;
-}
 
 type Part = 'if' | 'do' | 'if2' | 'do2' | 'else';
 /** What is laid out on the cloth: the fight to come, or one that has been. */
@@ -59,7 +56,7 @@ interface Scene {
   band: readonly Post[];
   /** Who it was, on either side, that it came down to, and what there is to say about it. Only where the candle went out. */
   cause?: Cause | undefined;
-  /** Whether it is not how it went, but how it would have gone. */
+  /** Whether it is not how it went, but how it would have gone, or is going to go. */
   other: boolean;
   held: boolean;
 }
@@ -98,6 +95,12 @@ const didWhat = (t: Turn, name: (i: number) => string, foe: boolean, friend: boo
   }
 };
 
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+/** Why nobody can see yet how it is going to end. */
+const strange = (s: Skirmish): string => {
+  const n = unread(s);
+  return first(s) || s.dark || s.look || s.banner === 'light' || n === 0 ? '' : `How it ends nobody can see yet. ${n === cards(s).length ? 'None of their cards has been read.' : n === 1 ? 'There is one card that nobody has read.' : `There are ${COUNT[n] ?? n} cards that nobody has read.`}`;
+};
 /** What is said of it where nothing waits here any more. */
 const OVER = 'Nothing here waits for you, and they will come all the same.';
 
@@ -159,6 +162,10 @@ export const skirmishView: View = {
     const folk = h('div', { class: 'folk' });
     const cloth = h('div', { class: 'cloth' });
     cloth.append(lines, cells, candle, light('away'), folk);
+    /** What it breaks at: beside whoever it is, or where somebody was missing. */
+    const stitched = () => svg('svg', { class: 'cross', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, svg('path', { d: 'M3 3l10 10M13 3L3 13' }));
+    const cross = stitched();
+    folk.append(cross);
     const slide = h('input', { type: 'range', min: 0, step: 0.05, value: 0, 'aria-label': 'Wind it back and forth' });
     const marks = h('div', { class: 'marks', 'aria-hidden': 'true' });
     const verdict = h('p', { class: 'verdict', role: 'status' });
@@ -216,22 +223,24 @@ export const skirmishView: View = {
 
     function lay(s: Skirmish): Scene {
       const past = pastOf(s);
-      if (!past) {
+      const next = past ? undefined : ahead(s);
+      if (!past && !next) {
         const foes = cards(s);
         const band = waiting(s);
         const seats = seatsOf(s.people, s.line, s.taken);
         const still = (x: number, y: number, ours: boolean): Figure => ({ ours, x, y, down: 0, low: false, held: false, gone: false, shoes: 2 });
         return {
-          key: `edge${s.raids}`, seats, foes, band, turns: [], other: false, held: true, names: seats.map((i) => s.people[i]!.name),
+          key: `edge${s.raids}`, seats, foes, band, turns: [], other: false, held: true, names: seats.map((i) => midway(s.people[i]!.name)),
           frames: [[...seats.map((i) => still(s.line[i]!.x, s.line[i]!.y, true)), ...band.map((f) => still(f.x, f.y, false))]],
         };
       }
-      const other = !live(s) && !standing(s.line, past.ours);
-      const { told, seats, result, band, foes } = other ? tellAgain(past, s.line, s.people) : tellAgain(past);
-      const names = seats.map((i) => (other ? s.people : past.people)[i]!.name);
-      const lost = !result.held && !past.far;
+      const of = (past ?? next)!;
+      const other = !live(s) && (!past || !standing(s.line, of.ours));
+      const { told, seats, result, band, foes } = other ? tellAgain(of, s.line, s.people) : tellAgain(of);
+      const names = seats.map((i) => midway((other ? s.people : of.people)[i]!.name));
+      const lost = !result.held && !of.far;
       const cause = lost ? causeOf(told.frames, told.turns, seats, (i) => names[i] ?? 'one of them', result.by, result.end) : undefined;
-      return { key: `past${past.id}`, cause, seats, foes: other ? foes : past.theirs, band, turns: told.turns, frames: told.frames, other, held: result.held !== past.far, names };
+      return { key: past ? `past${of.id}` : `edge${s.raids}`, cause, seats, foes: other ? foes : of.theirs, band, turns: told.turns, frames: told.frames, other, held: result.held !== of.far, names };
     }
 
     const nameOf = (i: number) => scene!.names[i] ?? (scene!.band[i - scene!.seats.length]?.bent === 'goat' ? 'the goat' : 'one of them');
@@ -251,6 +260,27 @@ export const skirmishView: View = {
       return scene!.turns.filter((x) => x.beat === Math.floor(half / 2) && x.who < scene!.seats.length === mine)
         .map((x) => `${capital(nameOf(x.who))} ${didWhat(x, nameOf, !mine, friends(x))}.`).join(' ') || 'Nothing.';
     };
+
+    /** Who falls at this moment, and why. */
+    const fell = (): string => {
+      const half = Math.round(t);
+      if (running || !scene || half < 1 || half >= max()) return '';
+      const [was, is] = [scene.frames[half - 1]!, scene.frames[half]!];
+      const down = is.flatMap((f, i) => ((f.down > 0 && was[i]!.down === 0) || (f.gone && !was[i]!.gone) ? [i] : []));
+      return scene.turns.filter((x) => 2 * x.beat + (x.who < scene!.seats.length ? 1 : 2) === half && (down.includes(x.to) || (down.includes(x.who) && x.act !== 'fallen')))
+        .map((x) => `${capital(nameOf(x.who))} ${didWhat(x, nameOf, x.who >= scene!.seats.length, friends(x))}.`).join(' ');
+    };
+    /** What the page says of it as a whole. */
+    let overall = '';
+    function speak() {
+      const at = scene?.cause && !live(now()) ? scene.cause.at : -1;
+      const text = Math.round(t) === at ? overall : fell() || overall;
+      const marked = at >= 0 && text === overall;
+      if (verdict.dataset.say === `${marked}${text}`) return;
+      verdict.dataset.say = `${marked}${text}`;
+      // The same mark as on the cloth and on the thread.
+      verdict.replaceChildren(...(marked ? [stitched()] : []), text);
+    }
 
     /** As long as an old visit is open and somebody is at it, nobody comes. */
     const plan = () => host.deed('plan', { of: pinned ?? '' });
@@ -295,6 +325,7 @@ export const skirmishView: View = {
       running = 0;
       t = Number(slide.value);
       pose();
+      speak();
       drawCard();
     });
     slide.addEventListener('keydown', (e) => {
@@ -304,6 +335,7 @@ export const skirmishView: View = {
       running = 0;
       t = Math.max(0, Math.min(max(), Math.round(t) + by));
       pose();
+      speak();
       drawCard();
     });
 
@@ -334,6 +366,11 @@ export const skirmishView: View = {
         el.classList.toggle('held', s.held);
         el.classList.toggle('busy', reach !== 0);
       });
+      const { cause } = scene;
+      const blamed = cause?.seat === undefined ? -1 : scene.seats.indexOf(cause.seat);
+      cross.classList.toggle('here', !!cause && !live(now()));
+      cross.classList.toggle('gap', !!cause?.gap);
+      cross.style.transform = cause?.gap ? `translate(${cause.gap.x * 100}%, ${cause.gap.y * 100}%)` : bodies[blamed]?.style.transform ?? '';
       const end = t >= max() - 0.02 && !scene.held;
       const far = cloth.parentElement!.parentElement!.classList.contains('far');
       cloth.classList.toggle('out', end && !far);
@@ -386,7 +423,7 @@ export const skirmishView: View = {
         const on = i < seats.length ? 'seat' in chosen && chosen.seat === seats[i] : 'foe' in chosen && chosen.foe === i - seats.length;
         el.classList.toggle('chosen', on);
         put(el, 'aria-pressed', String(on));
-        put(el, 'aria-label', i < seats.length ? `${nameOf(i)}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}${((of) => (of ? `, with ${BANNER_SAY[of]}` : ''))(scene!.foes[i - seats.length]?.of)}, number ${i - seats.length + 1} on their side`);
+        put(el, 'aria-label', i < seats.length ? `${capital(nameOf(i))}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}${((of) => (of ? `, with ${BANNER_SAY[of]}` : ''))(scene!.foes[i - seats.length]?.of)}, number ${i - seats.length + 1} on their side`);
       });
       lines.replaceChildren(...bodies.flatMap((_, k) => {
         const colour = k < seats.length ? wool(seats[k]!) : '#2b3352';
@@ -400,11 +437,17 @@ export const skirmishView: View = {
         const to = x.fate === 'hit' ? scene!.frames[2 * x.beat + 1]![x.to]!.y : DEEP - 1;
         return [svg('path', { d: `M${from.x * 10 + 5} ${from.y * 10 + 7}V${to * 10 + (x.fate === 'candle' ? 4 : 5)}m-1.4-2l1.4 2 1.4-2`, class: 'shoe' })];
       }));
+      // Whoever falls lies there, in their own colour, ours below the thread and theirs above it. The cross is where it breaks, and at the end of the thread is the candle.
+      const at = (i: number) => `left:${(i / max()) * 100}%`;
       const knots = scene!.frames.slice(1).flatMap((f, i) => f.flatMap((p, k) => {
         const before = scene!.frames[i]![k]!;
-        return (p.down > 0 && before.down === 0) || (p.gone && !before.gone) ? [h('i', { class: p.ours ? 'ours' : 'theirs', style: `left:${((i + 1) / max()) * 100}%` })] : [];
-      }));
-      marks.replaceChildren(...knots);
+        return (p.down > 0 && before.down === 0) || (p.gone && !before.gone) ? [{ mine: p.ours, i: i + 1, k }] : [];
+      })).map(({ mine, i, k }, n, all) => {
+        const beside = all.slice(0, n).filter((x) => x.i === i && x.mine === mine).length;
+        return h('i', { class: mine ? 'ours' : 'theirs', style: `${at(i)};--n:${beside}` }, fallen(!mine ? '#2b3352' : own(people[seats[k]!]!.trait) ? '#59648c' : wool(seats[k]!)));
+      });
+      const { cause, held } = scene!;
+      marks.replaceChildren(...knots, ...(live(s) || scene!.turns.length === 0 ? [] : [...(past?.far ? [] : [h('i', { class: 'end', style: at(max()) }, snuffer(held))]), ...(cause ? [h('i', { class: 'breaks', style: at(cause.at) }, stitched())] : [])]));
     }
 
     function drawCard() {
@@ -417,7 +460,7 @@ export const skirmishView: View = {
           ? h('button', { class: `word${lit ? ' lit' : ''}${blamed === part ? ' blamed' : ''}${asking === part ? ' open' : ''}`, 'data-key': part, 'aria-expanded': asking === part, onclick: () => { asking = asking === part ? '' : part; drawCard(); } }, text)
           : h('b', { class: lit ? 'lit' : '' }, text);
       };
-      const why = !locked && !scene.other ? scene.cause : undefined;
+      const why = locked ? undefined : scene.cause;
       const blamed = why && 'seat' in chosen && chosen.seat === why.seat ? why.part : undefined;
       let title: string;
       let note = '';
@@ -506,7 +549,9 @@ export const skirmishView: View = {
       flags.hidden = s.clans.length < 2 && !thought(s) && !laid(s);
       const shown = pinned ?? '';
       const ends = new Map(all.map((c) => [c, would(life, c.past!)]));
-      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, ends.get(c)]), pinned, s.phase, s.banner, s.plan, thought(s) && [laid(s), whole(s), Math.min(whole(s), last?.ennui ?? 0)]]);
+      const next = ahead(s);
+      const soon = next && !s.plan ? (next.result.held ? 'holds' : 'fails') : '';
+      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, ends.get(c)]), pinned, soon, s.phase, s.banner, s.plan, thought(s) && [laid(s), whole(s), Math.min(whole(s), last?.ennui ?? 0)]]);
       if (flags.dataset.say === say) return;
       flags.dataset.say = say;
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -518,7 +563,7 @@ export const skirmishView: View = {
           update(host.life());
         } }, ...inside);
       flags.replaceChildren(
-        flag('', `now ${s.phase}`, s.plan ? 'Back to now. Until then nobody comes, and no habit does anything here' : s.phase === 'edge' ? `At the edge of the light: ${s.dark ? 'somebody' : BANNER_SAY[s.banner]}` : 'Back to now', ...(s.dark || s.plan ? [] : [emblem(s.banner)]), s.plan ? 'now can wait' : 'now'),
+        flag('', `now ${s.phase} ${soon}`, s.plan ? 'Back to now. Until then nobody comes, and no habit does anything here' : s.phase === 'edge' ? `At the edge of the light: ${s.dark ? 'somebody' : BANNER_SAY[s.banner]}${soon === '' ? '' : soon === 'holds' ? '. As you stand now, it would come to nothing' : '. As you stand now, it would go badly'}` : 'Back to now', ...(s.dark || s.plan ? [] : [emblem(s.banner)]), s.plan ? 'now can wait' : 'now'),
         ...all.map((c) => {
           const { holds: ok, by } = ends.get(c)!;
           const end = ok ? 'that visit would come to nothing' : 'that visit would go badly';
@@ -561,13 +606,13 @@ export const skirmishView: View = {
         // The one it came down to is the one to ask.
         if (!pinned && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
         else if (!pinned && !('seat' in chosen)) chosen = { seat: 0 };
-      }
+      } else if (fresh && !pastOf(s) && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
       t = Math.min(t, len);
       put(slide, 'max', String(Math.max(1, len)));
-      stage.classList.toggle('edge', !pastOf(s));
+      stage.classList.toggle('edge', scene.turns.length === 0);
       stage.classList.toggle('dim', s.dark && !pastOf(s));
       stage.classList.toggle('far', pastOf(s)?.far ?? s.banner === 'light');
-      spool.style.visibility = pastOf(s) ? '' : 'hidden';
+      spool.style.visibility = scene.turns.length > 0 ? '' : 'hidden';
       drawBodies(s);
       for (const el of cells.children as HTMLCollectionOf<HTMLButtonElement>) {
         const who = 'seat' in chosen ? s.people[chosen.seat]?.name : undefined;
@@ -575,11 +620,12 @@ export const skirmishView: View = {
         put(el, 'aria-label', `Put ${who ?? 'nobody'} in row ${Number(el.dataset.to![2]) + 1}, place ${Number(el.dataset.to![1]) + 1}`);
       }
       // What was worked out for these is not lost because a habit has them stand otherwise in between.
-      const kept = scene.other && !scene.held && would(life, pastOf(s)!).by === 'hand' ? unless(life, pastOf(s)!).trim() : '';
-      write(verdict, live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : minded(life) ? 'As long as your hand is at it, your habits leave this to you.' : '') : !scene.other ? (scene.cause?.say ?? (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : 'They went home, and the candle is still burning.'))
-        : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : `Like this, the candle would still be burning.${unless(life, pastOf(s)!)}`) : `Not like this either. ${kept || (scene.cause?.say ?? 'Both candles would still be burning.')}`);
-      verdict.classList.toggle('bad', !live(s) && !scene.other && !!scene.cause);
-      verdict.classList.toggle('good', !live(s) && !!pastOf(s) && !pastOf(s)!.far && scene.held);
+      const kept = pastOf(s) && scene.other && !scene.held && would(life, pastOf(s)!).by === 'hand' ? unless(life, pastOf(s)!).trim() : '';
+      overall = live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : scene.cause ? `Like this it would go out. ${capital(scene.cause.say)}` : minded(life) ? 'As long as your hand is at it, your habits leave this to you.' : scene.turns.length > 0 ? 'Like this, the candle would still be burning when they go.' : strange(s)) : !scene.other ? (scene.cause ? capital(scene.cause.say) : (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : 'They went home, and the candle is still burning.'))
+        : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : `Like this, the candle would still be burning.${unless(life, pastOf(s)!)}`) : `Not like this either. ${kept || (scene.cause ? capital(scene.cause.say) : 'Both candles would still be burning.')}`;
+      speak();
+      verdict.classList.toggle('bad', !live(s) && !!scene.cause);
+      verdict.classList.toggle('good', !live(s) && scene.turns.length > 0 && !pastOf(s)?.far && scene.held);
       drawFlags(s, life);
       const seat = 'seat' in chosen ? chosen.seat : 0;
       const offer = s.offer && !willful(s.people[seat]!) ? s.offer.name : '';
@@ -597,7 +643,7 @@ export const skirmishView: View = {
           return el;
         });
         nights.replaceChildren(...away, offer && h('button', { class: 'offer', onclick: () => { host.deed('relieve', { new: offer, who: `s${seat}` }); update(host.life()); } },
-          `let ${offer === 'Somebody' ? 'the one by the wall' : offer} stand for ${s.people[seat]!.name}`), ...(draft ? [chip('@draft', draft, 'what you were working out', 'as you last worked it out')] : []),
+          `let ${offer === 'Somebody' ? 'the one by the wall' : offer} stand for ${s.people[seat]!.name}`), ...(draft ? [chip(SKETCH, draft, 'what you were working out', 'as you last worked it out')] : []),
           ...(show ? recalled(s).reverse().map((n) => {
           // What tells one from another comes first, and whom it sent home is on it.
           const short = n.name.replace(/^the night (of )?/, '');
@@ -621,6 +667,7 @@ export const skirmishView: View = {
           t = Math.min(max(), (performance.now() - running) / pace());
           if (t >= max()) running = 0;
           pose();
+          speak();
           if (Math.floor(t * 4) % 2 === 0 || !running) drawCard();
         }
       },

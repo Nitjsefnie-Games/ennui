@@ -46,6 +46,12 @@ const tooOften = (life: Life) => {
   life.tired['skirmish.call'] = 30;
   delete life.rested['skirmish.call'];
 };
+/** Somebody is at the edge of the light, and all of their cards have been read. */
+const readBefore = (life: Life) => {
+  const s = life.pastimes.skirmish!.s as Skirmish;
+  Object.assign(s, { phase: 'edge', banner: 'boot', until: life.now + 600, rang: life.now, hand: life.now - 99, clans: s.clans.filter((c) => c.banner !== 'light') });
+  for (const c of s.clans) for (const f of c.line) f.read = true;
+};
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const word = (life: Life) => {
   const s = village(life);
@@ -89,6 +95,7 @@ const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
+  { name: 'a visit that can be seen beforehand', save: 'v21-pastimes-1-3-4-and-5', change: readBefore, press: ['Skirmish'] },
   { name: 'pastime 5 with four things to do', save: 'v21-pastimes-1-3-4-and-5', change: tooOften, press: ['Skirmish'] },
   { name: 'the player’s own wall in pastime 8', save: ALL, press: ['Understudy', 'Your wall'] },
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },

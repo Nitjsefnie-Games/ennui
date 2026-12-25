@@ -24,12 +24,14 @@ export const CHECK_SHORT: Record<Check, string> = {
   pushed: 'somebody pushed', down: 'one of yours is down', friend: 'one of yours is before', large: 'a large one is before',
 };
 
-export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'both', 'light'] as const;
+export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'both', 'spectacles', 'light'] as const;
 export type Banner = (typeof BANNERS)[number];
-/** Whether it is one of the bands that have a way of their own, and no guest from another life, two of them at once, or the other light. */
-export const isBand = (b: Banner): boolean => b !== 'light' && b !== 'match' && b !== 'both';
+/** Whether these are put together out of the bands that are known, and only for whoever is there to see it. */
+export const isMade = (b: Banner): boolean => b === 'both' || b === 'spectacles';
+/** Whether it is one of the bands that have a way of their own, and no guest from another life, nor put together, nor the other light. */
+export const isBand = (b: Banner): boolean => b !== 'light' && b !== 'match' && !isMade(b);
 export const BANNER_SAY: Record<Banner, string> = {
-  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', match: 'a match', both: 'two banners', light: 'no banner at all',
+  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', match: 'a match', both: 'two banners', spectacles: 'a pair of spectacles', light: 'no banner at all',
 };
 
 export const THINGS = ['shoes', 'soup', 'door', 'goat'] as const;
