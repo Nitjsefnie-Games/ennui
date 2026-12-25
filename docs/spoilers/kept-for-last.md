@@ -44,7 +44,7 @@
   - **It notices,** a dozen times in all, each once: that it was asked, that there is another, that it is to be brief, that it has to compare, that nothing is left for it to say.
   - **In the next life** it is told as it was told to. A card about a habit that is not there any more finds nobody.
   - A draft for more: a habit could wait for something to be said first, which would be a *when* across all places.
-- **Something large to want** (`src/pastimes/wants.ts`). Each place has one or two things that take 36 to 120 ennui, and whoever has 25 or more should have one of them before them, or two that cannot both be paid for.
+- **Something large to want** (`src/pastimes/wants.ts`). Each place has one or two things that take 36 to 120 ennui, and whoever has 20 or more should have one of them before them, or two that cannot both be paid for.
   - *Two at a time.* Nobody asks for one while another has only just been asked for. Once that is put by a second can come, after the four or five minutes that each of them waits, and with two that are put by nobody asks for a third. As long as anything that was put by kept all others away, a word to somebody
     who was alive did so for a whole evening: in one save of a second life the next thing came after 45 minutes, and now it does after 15.
   - *What is still to come* stands on the sheet behind the number, right below what is open, with where it is, about what it takes, and something to be curious about: “Bazaar: somebody who will want nothing that lies on your table.” It is there where fewer than two such things are open, and it is the one that takes the least. Over the lives of

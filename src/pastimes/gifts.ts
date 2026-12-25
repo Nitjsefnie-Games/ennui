@@ -19,6 +19,8 @@ export interface Gifts {
   wax: number;
   /** Whether there is something there that takes a great deal of ennui and has had no answer yet, for a while: nobody else asks for such a thing meanwhile. */
   ending: boolean;
+  /** Whether there is something there to part with, and has been for some minutes only. */
+  opened: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   kept: number;
   /** How much no habit may use whatever it is for, since the player has said so or is learning this life by heart. No place gives it: it is asked of the life itself. */
@@ -31,6 +33,8 @@ export interface Gifts {
   winter: boolean;
   /** Whether somebody there waits for an answer of the player’s that takes ennui, or something that takes a great deal has had no answer yet: nobody else asks for such a thing meanwhile. */
   asking: boolean;
+  /** Whether something else there that takes some was shown only just now. What takes any comes one after the other. */
+  offered: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   owed: number;
   /** What pastime 3 is asked for most just now: a quality from its `goods.ts`. */

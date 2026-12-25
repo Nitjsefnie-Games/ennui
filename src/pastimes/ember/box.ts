@@ -25,6 +25,8 @@ export const noBox = (): Box => ({ open: -1, at: 0, burnt: [], stray: false, sti
 /** Seconds of company before it is thought of, and between two things out of it. */
 const [FROM, REST] = [780, 1200];
 const [FIRST, MORE] = [25, 10];
+/** For so many seconds nobody asks for anything else that takes any. */
+const NEW = 120;
 /** Beats of a season, of ten seconds: a day and a night. */
 const STILL = 8640;
 /** What the letter says, a word on each moth. */
@@ -54,10 +56,12 @@ const has = ({ box }: Ember, what: Kept): boolean => box.burnt.includes(what);
 
 /** One more beat with somebody there. */
 export function thinksOfIt(s: Ember, ctx: Ctx): void {
-  if (s.box.open >= 0 || !ctx.folded || !ctx.looked || !s.lit || s.said.company < FROM || !s.met.people) return;
+  if (s.box.open >= 0 || !ctx.folded || !ctx.looked || !s.lit || s.said.company < FROM || !s.met.people || ctx.world('offered', false)) return;
   s.box.open = s.said.company;
   ctx.tell('box', 14, s.post.read ? { read: 1 } : {});
 }
+/** Whether it was thought of only just now, and nothing has come of it. */
+export const justOpened = ({ box, said }: Ember): boolean => box.open >= 0 && box.burnt.length === 0 && said.company - box.open < NEW;
 /** Whether whoever is on the way up here with something has lost it. Without the map it is every second one. */
 export function strays(s: Ember, ctx: Ctx, kind: 'lost-tallow' | 'lost-breath'): boolean {
   if (!has(s, 'map')) return false;

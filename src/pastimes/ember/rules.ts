@@ -1,6 +1,6 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend, hears } from '../tongue.ts';
-import { type Box, boxDeeds, boxTales, noBox, standsStill, strays, thinksOfIt } from './box.ts';
+import { type Box, boxDeeds, boxTales, justOpened, noBox, standsStill, strays, thinksOfIt } from './box.ts';
 import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, unusual, watching } from './end.ts';
 import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
@@ -529,7 +529,7 @@ export const ember: Pastime<Ember> = {
     return s;
   },
 
-  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: (s) => asks(s) || pushes(s), kept: (s) => kept(s) + stamped(s) },
+  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: (s) => asks(s) || pushes(s), opened: justOpened, kept: (s) => kept(s) + stamped(s) },
 
   waits: waitsHere,
   memories: { offer: () => [], along: letters, take: (s, { data }) => takeLetters(s, data) },
