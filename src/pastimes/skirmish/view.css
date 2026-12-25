@@ -271,6 +271,7 @@
   [data-pastime='skirmish'] .flags { grid-area: 1 / 1; flex-flow: column wrap; align-content: space-between; justify-content: flex-start; max-width: none; padding: 2px 6px 0; pointer-events: none; }
   [data-pastime='skirmish'] .flags button { flex: none; width: 52px; pointer-events: auto; }
   [data-pastime='skirmish'] .flags:has(> :nth-child(9)) { gap: 2px; }
+  [data-pastime='skirmish'] .flags:has(> :nth-child(9)) button { flex: none; min-height: 0; height: 42px; }
   [data-pastime='skirmish'] .flags .now { flex: none; width: 68px; }
   [data-pastime='skirmish'] .goes-on, [data-pastime='skirmish'] .flags[hidden] ~ .goes-on { grid-area: 2 / 1; height: auto; }
   /* The card needs all of its room, and there is some left beside the cloth. */
