@@ -114,7 +114,7 @@ test('of one that nobody has yet it is never said that all in all it helps where
       if (wish && /does harm|helps[.,]/.test(say)) wrong.push(say);
       // What it was written for has the first word, whatever is wanted.
       if (purpose && !say.startsWith('Times that a draught put it out')) wrong.push(say);
-      if (/undefined|\. But $/.test(say)) wrong.push(say);
+      if (say.includes('undefined') || say.endsWith(' But ')) wrong.push(say);
     }
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
 });
