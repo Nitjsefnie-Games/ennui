@@ -152,14 +152,19 @@ test('what a pastime comes to when it is left alone is that of the middle one of
   const plain = lamp(() => 1);
   /** From the third day on a throw decides how well the lamp burns, once and for all. */
   const game = createGame([{
-    ...plain, beat: (s, ctx) => { if (ctx.now > 3 * 86_400 + 200) s.level ||= 1 + ctx.roll(1, 1000); else s.level = 0; return 60; }, deeds: {},
+    ...plain, beat: (s, ctx) => { ctx.signal('burnt'); if (ctx.now > 3 * 86_400 + 200) s.level ||= 1 + ctx.roll(1, 1000); else s.level = 0; return 60; },
+    // Whatever anybody does about it.
+    deeds: { fill: { ...plain.deeds.fill!, act: () => true } },
     fares: { by: 'the light', parts: (s) => [{ key: 'level', n: s.level }], words: { level: ['more light', 'less light'] }, say: () => 'It burnt.' },
   } satisfies Pastime<{ level: number }>] as unknown as Pastime[]);
   for (let seed = 1; seed < 9; seed++) {
-    const { kept, days, ruined } = alone(game, game.step(game.begin(seed), { do: 'pass', to: 100 }), 'lamp');
+    const { kept, days, ruined, ok, looked } = alone(game, game.step(game.begin(seed), { do: 'pass', to: 100 }), 'lamp');
     expect(new Set(days).size).toBe(3);
     expect(days.filter((x) => x <= kept), `${days}`).toHaveLength(2);
     expect(ruined).toBe(days.filter((x) => x < LIMITS.least).length > 1);
+    // Nor does an edit help that changes nothing, on however good a day.
+    expect(looked).toBeGreaterThan(0);
+    expect(ok, `${days}`).toBe(false);
   }
 });
 
