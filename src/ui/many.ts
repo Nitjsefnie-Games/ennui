@@ -130,7 +130,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
     const [other] = sayFor(game, odds.changes.filter((c) => c.p !== wish.of.p || c.key !== wish.part), odds.better);
     const nights = odds.better === 0 ? '' : ` All in all most nights are ${odds.better > 0 ? 'better' : 'worse'} without them, by ${points(odds.by)}${other ? `: ${other}` : ''}.`;
     const missed = lost.find((y) => !y.of || !isSameAsWish(wish, [y.of]));
-    return `${sayWished(game, life, wish, undefined, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${wish.way > 0 ? sayStay(all.length) : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
+    return `${sayWished(game, life, wish, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${wish.way > 0 ? sayStay(all.length) : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
   }
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
   if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} ${sayStay(all.length)}`;

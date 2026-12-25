@@ -607,7 +607,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // One that says itself what is wrong with it has said all there is to say.
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Of one of many that nothing is to be done about the number says enough, but for the best of them. Of any other it is only said where there is something to say.
-    const full = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}${but && ` ${but}`}`;
+    const full = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}${but && ` ${but}`}`;
     // What is wanted is named by what comes of it, right after that.
     const say = v.wish ? full.replace(/(Keep it|Let it rest), for [^.]*\./, '$1.') : full;
     const much = (beside: string) => { const number = sayNumber(game, x, v, beside !== ''); if (!number || (v.wish && beside)) return ''; const el = h('b', { class: 'worth-number' }, number); looksLike(el, howOf(v)); return el; };

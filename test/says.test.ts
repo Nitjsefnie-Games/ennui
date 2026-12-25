@@ -9,14 +9,15 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayNight } from '../src/ui/again.ts';
-import { judgeWords, sayEven, sayHelping } from '../src/ui/ahead.ts';
+import { judgeWords, type Answer } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
 import { sayCure, sayWaking, type Minded } from '../src/ui/odds.ts';
 import { clearOf, sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
 import { sayBut, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, sayWithout } from '../src/ui/together.ts';
-import { doesHarm, judgeAll, numberOf, sayAll, sayFactsOf, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { numberThan, sayThan, type Between } from '../src/ui/than.ts';
 import { withName } from '../src/ui/words.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -101,22 +102,56 @@ test('whatever is known of a habit, no two things that are said of it contradict
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
 });
 
-test('of one that nobody has yet it is never said that all in all it helps where nights are worse for it, whatever is wanted', () => {
+/** What is wrong with the answer to a change: whether it is better or worse, what is told as the reason and what as the price all have to go one way, and every number says which way it goes. */
+function wrongs(number: string, say: string): string[] {
+  const all: string[] = [];
+  const way = say.startsWith('Better') ? 1 : say.startsWith('Worse') ? -1 : 0;
+  const onSome = / than what you have on (some|\d+)/.test(say);
+  if (number !== '' && (way === 0 || onSome || number.startsWith(way > 0 ? '−' : '+'))) all.push('the number says something else');
+  if (number === '' && way !== 0 && !onSome) all.push('it is better or worse, and has no number');
+  if (!onSome && (say.match(/\b[Bb]etter than|\b[Ww]orse than/g) ?? []).length > 1) all.push('it answers twice');
+  for (const [, before, more, name, now, was] of say.matchAll(/(with |But )(more|fewer) ([^:.]+): (none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/g)) {
+    if (n(now!) === n(was!) || (n(now!) > n(was!)) !== (more === 'more')) all.push(`there are not ${more} ${name}`);
+    const good = (more === 'more' ? 1 : -1) * ways.get(name!)!;
+    if (!(good > 0 === (before === 'But ' ? way < 0 : way >= 0))) all.push(`${more} ${name} is no ${before === 'But ' ? 'price' : 'reason'}`);
+  }
+  return all.map((x) => `${x}: ${number} ${say}`);
+}
+
+test('the answer to a change is whether it is better than what somebody has, and nothing in it says the opposite', () => {
+  expect(wrongs('+1', 'Worse than what you have.')).toHaveLength(1);
+  expect(wrongs('−7', 'Worse than what you have, with more births: 9 a night, and 5 as you have it.')).toHaveLength(1);
+  expect(wrongs('−7', 'Worse than what you have, with fewer births: 9 a night, and 5 as you have it.')).toHaveLength(1);
   const x = fresh(draft, 900, 0);
   const people = { of: { p: 'hamlet', key: '' }, part: 'people', steady: true, never: false, differs: true };
   const wishes = [undefined, { ...people, was: 9, now: 11, way: 1 as const, by: 2 }, { ...people, was: 11, now: 9, way: -1 as const, by: 2 }];
-  const wrong: string[] = [];
+  const splits = [undefined, [6, 1], [1, 6], [3, 3], [5, 0]].map((y) => y && { better: { n: y[0]!, by: 20, changes: [] }, worse: { n: y[1]!, by: -20, changes: [] } });
+  const [wrong, long]: [string[], string[]] = [[], []];
   for (const wish of wishes) for (const by of [58, 12, 0, NaN, -12, -58]) for (const minded of [[], [minds(true)], [minds(false)]]) for (const purpose of [undefined, ...[[9, 2], [2, 9], [5, 5]].map(([was, now]) => counts('ember', 'draught', 'blown', was!, now!))])
-    for (const [isTheirs, asBefore] of [[false, false], [true, false], [true, true]] as const) {
-      const v: Verdict = { odds: Number.isNaN(by) ? { ...odds(0), torn: true } : odds(by), minded, idle: false, word: 'leave', purpose, ...(wish && { wish, wanted: 'part hamlet.people' }) };
-      const say = sayFactsOf(game, life, x, v, sayHelping(game, v, isTheirs, asBefore));
-      if (/helps[.,]/.test(say) && /nights are worse/.test(say)) wrong.push(say);
-      if (wish && /does harm|helps[.,]/.test(say)) wrong.push(say);
-      // What it was written for has the first word, whatever is wanted.
-      if (purpose && !say.startsWith('Times that a draught put it out')) wrong.push(say);
-      if (say.includes('undefined') || say.endsWith(' But ')) wrong.push(say);
+    for (const split of Number.isNaN(by) ? splits : [undefined]) for (const [untried, isTheirs] of [['', true], ['', false], ['It is called once a night, and never does anything.', true]] as const) {
+      const b: Between = { odds: Number.isNaN(by) ? { ...odds(0), torn: true, nights: 8, ...(split && { split }) } : { ...odds(by), nights: 4 }, minded, purpose, wish, tells: [], wanted: wish && 'part hamlet.people' };
+      const v: Verdict = { odds: b.odds, minded, purpose, idle: untried !== '', word: 'leave' };
+      const { say, rest } = sayThan(game, life, x, v, b, untried, isTheirs);
+      if (!say.startsWith('It is called')) wrong.push(...wrongs(wish ? (wish.way > 0 ? '+' : '−') : numberThan(game, b), say));
+      if (/undefined|\.\.|, with \.| But \.|  /.test(`${say} ${rest}`)) wrong.push(`${say} ${rest}`);
+      if (say.split(' ').length > 60) long.push(say);
     }
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
+  expect(long.slice(0, 3)).toEqual([]);
+});
+
+test('why nothing comes of a change, that nights do not agree on it, and what had been another number, are each said in the same place', () => {
+  const x = fresh(draft, 900, 0);
+  const same: Between = { odds: { ...odds(0), nights: 4 }, minded: [], tells: [] };
+  const v: Verdict = { odds: same.odds, minded: [], idle: false, word: 'leave', acts: { asked: 160, did: 4, nights: 4, idle: 2, calling: 4, held: { card: 1, n: 150 } } };
+  expect(sayThan(game, life, x, v, same).say).toMatch(/^No better and no worse than what you have: “if .+” holds it back, 38 of the 40 times a night that it is called\.$/);
+  const torn: Between = { ...same, odds: { ...odds(0), torn: true, nights: 8, split: { better: { n: 2, by: 20, changes: [] }, worse: { n: 5, by: -20, changes: [] } } } };
+  expect(sayThan(game, life, x, { ...v, odds: torn.odds }, torn).say).toBe('Worse than what you have on 5 of 8 nights, and better on 2.');
+  const blown = counts('ember', 'draught', 'blown', 19, 6);
+  const then = (others: boolean): Between => ({ ...same, odds: { ...odds(58), nights: 4 }, purpose: blown, told: new Map([['ember.blown', { n: 28, others }]]) });
+  expect([true, false].map((others) => sayThan(game, life, x, v, then(others)).say)).toEqual([
+    'Better than what you have, with fewer times that a draught put it out: 6 a night, and 19 as you have it (28 a while ago, on other nights).',
+    'Better than what you have, with fewer times that a draught put it out: 6 a night, and 19 as you have it (28 before your last change).']);
 });
 
 test('what is promised of an evening begins with what a habit was written for, and tells its price last', () => {
@@ -201,26 +236,20 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
   for (const x of some) {
     const { id, name: called, when, ifs, dos } = x;
     const ways = variants(game.pastimes, session.life, { id, name: called, when, ifs, dos }).filter(({ card }) => card <= ifs.length);
-    /** The evening without the habit is the same one, whatever is tried on it. */
+    /** The evening as somebody has it is the same one, whatever is tried on it. */
     const without = new Map<string, Set<number>>();
     for (const { draft: other } of ways.filter((_, i) => i % Math.ceil(ways.length / WORDINGS) === 0)) {
       const habits = withDraft(session.life, other);
       const it: Habit = habits.find((y) => y.id === id)!;
-      let said = '';
-      const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
-      // How it does beside what somebody had is another question, and has its answer in the same line.
-      expect(/^Some nights are better/.test(said) && pairs(said).some(({ now, was }) => now !== was) && !/as you had it, and/.test(said), said).toBe(false);
-      expect(faults(numberOf(game, v), said.replace(/ ?(Most nights|All in all it (comes to|is no better)|Some nights)[^.]*\./, '').trim())).toEqual([]);
-      const { purpose } = v;
-      if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
+      let answer: Answer | undefined;
+      whole(judgeWords(game, session, habits, it, x, (_, y) => { answer = y; }));
+      const { number, say, rest } = answer!;
+      if (!say.startsWith('It is called')) expect(wrongs(number, say)).toEqual([]);
+      // What somebody has is the same on the same nights, whichever words are held against it.
+      for (const [, of, was] of `${say} ${rest}`.matchAll(/(?:more|fewer) ([^:.;]+): (?:none|\d+)[^,.]*, and (none|\d+)(?: a night)? as you have it/g)) without.set(of!, (without.get(of!) ?? new Set()).add(n(was!)));
     }
     for (const [of, numbers] of without) expect([...numbers], `${called}: ${of}`).toHaveLength(1);
   }
-});
-
-test('where one thing has become worse by a word and nights have not, it is said what makes up for it', () => {
-  expect(sayEven('+34', ['more light in the Ember'], false)).toBe('All in all it comes to much the same as you had it (+34): more light in the Ember makes up for that.');
-  expect(sayEven('', ['less light in the Ember'], true)).toBe('All in all it comes to much the same as you had it: less light in the Ember takes that back.');
 });
 
 test('a sentence that says that a habit has done something can have its name there', () => {

@@ -169,13 +169,13 @@ test('where a place has become another one since the evening that is asked about
   session.life = having(Math.floor(all.length / 2), life.now + 600);
   expect(moveOn(game, session)).toBe(true);
   expect(tonight(game, session).now).toBe(session.life.now);
-  expect(sayTurned(session)).toMatch(/^Hamlet, people: \d+ now, and not \d+\. So the page works out its numbers anew\.$/);
+  expect(sayTurned(session)).toMatch(/^There are \d+ people in the Hamlet by now, where there were \d+\. So all numbers here are of other nights than a while ago\.$/);
   expect(moveOn(game, session)).toBe(false);
   // They go on while somebody reads that, and it says as many as the page behind it.
   session.life = having(all.length - 1, life.now + 660);
-  expect(sayTurned(session)).toMatch(new RegExp(`^Hamlet, people: ${folk(session.life.pastimes.hamlet!.s as Hamlet)} now, and not \\d+\\.`));
+  expect(sayTurned(session)).toMatch(new RegExp(`^There are ${folk(session.life.pastimes.hamlet!.s as Hamlet)} people in the Hamlet by now, where there were \\d+\\.`));
   session.life = having(all.length, life.now + 680);
-  expect(sayTurned(session)).toBe('Things have moved on. So the page works out its numbers anew.');
+  expect(sayTurned(session)).toBe('Things have moved on. So all numbers here are of other nights than a while ago.');
   session.life = having(all.length, life.now + 800);
   expect(sayTurned(session)).toBe('');
 });

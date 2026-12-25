@@ -9,7 +9,6 @@ import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.t
 import { countedBy, nameSubject, sayPurpose, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { whole } from './whole.ts';
-import { capital } from './words.ts';
 import type { Book } from './worth.ts';
 
 /**
@@ -123,15 +122,12 @@ export const numberOfWish = (game: Pick<Game, 'pastimes'>, x: Wished): string =>
   const n = Math.max(1, Math.round(x.by));
   return hasNumber(game, x) ? `${n} ${x.now > x.was ? 'more' : 'fewer'}` : `${x.way > 0 ? '+' : '−'}${n}`;
 };
-/** “People: 11 with it, and 9 without it.” Of what nobody can count, “Without it: less light, by 9.” `had` holds the same nights against those with what the player has now, and `them` says that it is about several. */
-export function sayWished(game: Pick<Game, 'pastimes'>, life: Life, x: Wished, had?: Wished, them = false): string {
-  if (!hasNumber(game, x)) return `${had ? `${sayInstead(game, had)} ` : ''}Without ${them ? 'them' : 'it'}: ${game.pastimes.get(x.of.p)!.fares!.words[x.part!]![x.way > 0 ? 1 : 0]}, by ${Math.max(1, Math.round(x.by))}.`;
-  const said = sayPurpose(game, life, x, had);
+/** “People: 11 with it, and 9 without it.” Of what nobody can count, “Without it: less light, by 9.” `them` says that it is about several. */
+export function sayWished(game: Pick<Game, 'pastimes'>, life: Life, x: Wished, them = false): string {
+  if (!hasNumber(game, x)) return `Without ${them ? 'them' : 'it'}: ${game.pastimes.get(x.of.p)!.fares!.words[x.part!]![x.way > 0 ? 1 : 0]}, by ${Math.max(1, Math.round(x.by))}.`;
+  const said = sayPurpose(game, life, x);
   return them ? said.replace(/(with(?:out)?) it\b/g, '$1 them') : said;
 }
-/** What comes of other words for it, beside those that somebody has now, where it makes no clear difference that there is such a habit at all. */
-export const sayInstead = (game: Pick<Game, 'pastimes'>, x: Wished): string =>
-  (hasNumber(game, x) ? `${nameSubject(game, undefined, x)}: ${x.now} like this, and ${x.was} as you had it.` : `${capital(sayMuch(game, x))}, like this than as you had it.`);
 /** Whether something else that is told is counted by the same: it is told once. */
 export const isSameAsWish = (x: Wished | undefined, of: readonly string[]): boolean => !!x && of.some((y) => countedBy(x).includes(y));
 

@@ -28,7 +28,7 @@ const FOLDED = 4;
 export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.filter((x) => x.on && !x.nature);
 
 /** What comes of waking several that rest, in one breath with what is to be done. Where nights do not agree it is said on how many they would help, and nobody is told to wake what they have only just been told to lay to rest. */
-export const sayAwake = (game: Game, odds: Told, life?: Life): string => odds.wish && life ? sayWaking(odds, sayWished(game, life, odds.wish, undefined, true), 'them') : odds.split ? saySplit(game, odds, undefined, 'with them awake') : sayWaking(odds, '', 'them');
+export const sayAwake = (game: Game, odds: Told, life?: Life): string => odds.wish && life ? sayWaking(odds, sayWished(game, life, odds.wish, true), 'them') : odds.split ? saySplit(game, odds, undefined, 'with them awake') : sayWaking(odds, '', 'them');
 /** That it was the other way round when that was first asked, with the number that was read then. Both are right, of two evenings. */
 export const sayTurned = ({ better, wish }: Pick<Told, 'better' | 'wish'>, was: Said): string => !wish && better !== 0 && Math.sign(was.by) === -better
   ? ` When that was first asked it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. Those were other nights, and things have changed since.` : '';
@@ -130,7 +130,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const tell = (x: Habit) => {
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
-    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
+    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, isSaidBefore(game, session, x, all)) : '';
     // Of what is wanted the line has the number itself.
     number.textContent = v && !(v.wish && line.textContent) ? sayNumber(game, x, v) : '';
     looksLike(number, v && howOf(v));
@@ -201,7 +201,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
         else much.draw(odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
         const purposes = all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x)).filter((x) => !x || !isSameAsWish(wish, countedBy(x)));
         const mainly = sayFor(game, life, purposes);
-        said.textContent = `${wish ? `${sayWished(game, life, wish, undefined, now.length > 1)} ` : ''}${sayWithout(game, purposes, odds, mainly, sayTogether(game, odds, minded, now.map((id) => (wish ? NaN : -1) * (verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)), mainly !== ''))}`;
+        said.textContent = `${wish ? `${sayWished(game, life, wish, now.length > 1)} ` : ''}${sayWithout(game, purposes, odds, mainly, sayTogether(game, odds, minded, now.map((id) => (wish ? NaN : -1) * (verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)), mainly !== ''))}`;
         light(wish ? -wish.way : minded.some((x) => x.good) ? -1 : odds.better);
         // What somebody is working at for a night weighs more than what most nights are.
         yield* warns.asks(without.habits, now.length > 1 ? ['without them', 'with them'] : ['without it', 'with it']);

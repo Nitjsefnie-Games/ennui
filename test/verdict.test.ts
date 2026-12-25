@@ -552,7 +552,7 @@ test('what is said of several for one reason is said of all of them at once, tri
   expect([...lot.all, ...lot.good].map((x) => x.id).sort()).toEqual(mine().map((x) => x.id).sort());
   expect(lot.say).toMatch(/^3 of your habits do the same too often for the Ember: “.+”$/);
   // It is said once: under that beside each of them only that there are others, and in full wherever it stands alone.
-  for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, 0, undefined, true)).toBe('Rewrite it, or let it rest. It does the same too often for the Ember, and so do 2 others.');
+  for (const x of lot.all) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, 0, true)).toBe('Rewrite it, or let it rest. It does the same too often for the Ember, and so do 2 others.');
   for (const x of lot.all) for (const most of [0, 2]) expect(sayVerdict(seenThrough, session.life, x, verdict(x)!, most)).toMatch(/and so do 2 others: “.+”$/);
   expect(lot.all.map((x) => isSaidBefore(seenThrough, session, x, lot.all))).toEqual(lot.all.map((_, i) => i > 0));
   whole(ifWithout(seenThrough, session, lot.all));

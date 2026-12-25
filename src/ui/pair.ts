@@ -84,7 +84,7 @@ export function sayComes(game: Game, life: Life, { who, slate }: Pick<Row, 'who'
   const often = (x: Often) => `${capital(x.say)}: ${count(x.now)}${x.there ? '' : ' a night'}, and ${count(x.was)} as it is.`;
   // What is lost comes before what is gained: whoever pays for it had better have read that.
   const [first] = [...minded].sort((a, b) => Number(a.good) - Number(b.good));
-  return [wish && sayWished(game, life, wish, undefined, several), main, purpose, first ? (first.often ? often(first.often) : `${capital(first.say)}.`) : !purpose && more && often(more),
+  return [wish && sayWished(game, life, wish, several), main, purpose, first ? (first.often ? often(first.often) : `${capital(first.say)}.`) : !purpose && more && often(more),
     ...(several ? idle.map((x) => `“${x.name}” ${x.asked === 0 ? 'is never called on them' : 'never does anything on them'}.`) : [])].filter(Boolean).join(' ');
 }
 

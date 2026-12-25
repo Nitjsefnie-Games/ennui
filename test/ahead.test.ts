@@ -9,7 +9,6 @@ import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayBefore } from '../src/ui/ahead.ts';
 import { canLookBack } from '../src/ui/habits.ts';
 import { sayKept } from '../src/ui/promise.ts';
 import { asTold, foresee, gainsOf, hasSlept, nightAhead, oddsBetween, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
@@ -54,24 +53,6 @@ test('on a first evening a number is said only of what stands out', () => {
   expect(counts({ ...odds(COUNTS), torn: true })).toBe(false);
   expect(asTold(first, odds(COUNTS - 1))).toEqual(odds(0));
   expect(asTold(first, odds(COUNTS))).toEqual(odds(COUNTS));
-});
-
-test('a word is held against the one that somebody had, by what most nights say of the two', () => {
-  const change = (by: number, torn = false) => ({ better: Math.sign(by) as 1, by, changes: [], ...(torn && { torn: true as const }) });
-  expect(sayBefore(change(20), '+3')).toBe('Most nights are better like that than as you had it (+3).');
-  expect(sayBefore(change(-20), '+3')).toBe('Most nights are worse like that than as you had it (+3).');
-  // A little more is no reason to change a word.
-  expect(sayBefore(change(0), '+3')).toBe('All in all it is no better and no worse than as you had it (+3).');
-  expect(sayBefore(change(0, true), '+3')).toBe('Some nights are better than as you had it (+3), and some worse.');
-  // One that has no number in the list has none here.
-  expect(sayBefore(change(120), '')).toBe('Most nights are better like that than as you had it.');
-  // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.
-  expect(sayBefore(change(20), '+4', -1)).toBe('All in all it is no better and no worse than as you had it (+4).');
-  expect(sayBefore(change(20), '+15', 0)).toBe('All in all it is no better and no worse than as you had it (+15).');
-  expect(sayBefore(change(20), '+3', 2)).toBe('Most nights are better like that than as you had it (+3).');
-  // Whoever reads two numbers for the same thing is told whether one of them is the better one.
-  expect(sayBefore(change(0), '+7', 2, ['+9', '+7'])).toBe('All in all it is no better and no worse than as you had it: +9, and +7 before, is no more than chance.');
-  expect(sayBefore(change(20), '+3', 2, ['+5', '+3'])).toBe('Most nights are better like that than as you had it (+3).');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {

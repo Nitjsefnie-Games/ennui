@@ -136,15 +136,15 @@ test('the evening says first what comes for the wish, and only then what comes f
   expect(sayPromiseShort(20, odds(210), [], { say: '2 more people', way: 1 })).toBe('Your 20 changes: 2 more people, and better by 21.');
   expect(sayPromiseShort(1, odds(-40), [], { say: '2 more people', way: 1 })).toBe('Your change: 2 more people, but worse by 4.');
   expect(sayPromiseShort(20, odds(210), [], { say: '2 fewer people', way: -1 })).toBe('Your 20 changes: 2 fewer people, but better by 21.');
-  expect(sayPromiseShort(20, odds(210), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: better by 21, and no clear difference to what you want most.');
-  expect(sayPromiseShort(20, odds(0), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: much the same, and no clear difference to what you want most.');
+  expect(sayPromiseShort(20, odds(210), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: better by 21, and no clear sign of more people.');
+  expect(sayPromiseShort(20, odds(0), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: much the same, and no clear sign of more people.');
   expect(sayPromiseShort(20, odds(210))).toBe('Your 20 changes: better by 21.');
 });
 
 test('of what rests, and of what is offered, it goes by the wish as well', () => {
   const { life } = opened();
   const [good, bad] = [wished(9, 11), wished(11, 9)];
-  const what = (x: Wished, them = false) => sayWished(game, life, x, undefined, them);
+  const what = (x: Wished, them = false) => sayWished(game, life, x, them);
   expect(sayWaking({ better: -1, by: -40, wish: good }, what(good, true), 'them')).toBe('Wake them. People: 11 with them, and 9 without them. All in all they would make most nights worse, by about 4.');
   expect(sayWaking({ better: 1, by: 40, wish: bad }, what(bad))).toMatch(/^Let it rest on\. People: 9 with it/);
   expect(isAgainst({ better: 1, wish: bad })).toBe(true);
