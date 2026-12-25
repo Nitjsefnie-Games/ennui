@@ -1332,6 +1332,18 @@ const BUSY = 'something else had only just changed hands, and you were looking a
 export const spills = (s: Bazaar, g: Guest): Kind | undefined => (g.has !== '' && g.more !== '' && free(s) === 0 ? g.more : undefined);
 /** Of whoever parts with one of two things a hand says as well which it is to be: “g80 ring”. */
 const whom = ({ who = '' }: Args): string => who.split(' ')[0]!;
+/** Where they part with two things, and there is room for one, a hand says in the same breath what goes for that: “g80 for:ring”. As a deed of its own that would leave a moment in which something else that is held out could take the place. */
+const goesFor = ({ who = '' }: Args): string | undefined => / for:(\S+)$/.exec(who)?.[1];
+/** Where that lies, or -1: it is not the thing itself that they are to have. */
+const madeWay = (s: Bazaar, what: string, place: number): number => (roadside(s) ? s.table.findIndex((t, i) => t?.kind === what && i !== place) : -1);
+/** Somebody will bring it back in the end. */
+function leftLying(s: Bazaar, ctx: Ctx, place: number) {
+  const kind = take(s, place);
+  const road = s.roads[ctx.roll(42, s.roads.length)]!;
+  crowds(s);
+  s.due.push({ id: s.next++, name: named(s, ctx, road, 43), road, at: s.n + 25 + ctx.roll(44, 20), because: '', owes: '', found: kind, pressed: false });
+  if (ctx.first('rule', 'left-lying')) ctx.tell('left-lying', 8, { what: GOODS[kind].say });
+}
 /** Who gets what: the first of those meant who would take the first of the things meant. */
 function match(s: Bazaar, args: Args, ctx: Ctx): { guest: Guest; place: number } | undefined {
   if (busy(s, ctx)) return undefined;
@@ -1655,8 +1667,8 @@ export const bazaar: Pastime<Bazaar> = {
           ...(m.guest.id === said(ctx.subject, 'g') ? ['who=@it'] : []), 'who=@any', `who=@has-${m.guest.has}`,
         ];
       },
-      can: (s, args, ctx) => match(s, args, ctx) !== undefined,
-      because: mismatch,
+      can: (s, args, ctx) => { const [m, room] = [match(s, args, ctx), goesFor(args)]; return !!m && (!room || madeWay(s, room, m.place) >= 0); },
+      because: (s, args, ctx) => { const [m, room] = [match(s, args, ctx), goesFor(args)]; return m && room ? lacks(room) : mismatch(s, args, ctx); },
       touches(s, args, ctx) {
         const m = match(s, args, ctx);
         // What a card names is meant also while there is none of it, or nobody who would take it.
@@ -1664,10 +1676,13 @@ export const bazaar: Pastime<Bazaar> = {
         const { guest: g, place } = m;
         const { kind } = s.table[place]!;
         const name = midway(g.name);
-        return [{ what: kind, say: `gave it to ${name}${g.has === '' ? ', for nothing yet' : `, for ${GOODS[g.has].say}`}` }, ...[g.has, g.more].flatMap((k) => (k !== '' && k !== kind ? [{ what: k, say: `took it from ${name}, for ${GOODS[kind].say}` }] : []))];
+        const room = goesFor(args);
+        return [...(room ? [{ what: room, say: 'left it on the road' }] : []), { what: kind, say: `gave it to ${name}${g.has === '' ? ', for nothing yet' : `, for ${GOODS[g.has].say}`}` }, ...[g.has, g.more].flatMap((k) => (k !== '' && k !== kind ? [{ what: k, say: `took it from ${name}, for ${GOODS[kind].say}` }] : []))];
       },
       act(s, args, ctx) {
         const { guest: g, place } = match(s, args, ctx)!;
+        const room = goesFor(args);
+        if (room) leftLying(s, ctx, madeWay(s, room, place));
         if (g.other && args.who!.endsWith(` ${g.other}`)) [g.has, g.other] = [g.other, g.has as Kind];
         const before = s.sitters.map((x) => covered(s, x.wants));
         const thing = s.table[place]!;
@@ -1893,11 +1908,7 @@ export const bazaar: Pastime<Bazaar> = {
       because: (s, { what = '' }, ctx) => (roadside(s) ? (held(s, ctx).includes(s.table.findIndex((t) => t?.kind === what)) ? upTo(s, s.table.findIndex((t) => t?.kind === what)) : lacks(what)) : 'you had not thought of the road yet'),
       touches: (_, { what = '' }) => [{ what, say: 'left it on the road' }],
       act(s, args, ctx) {
-        const kind = take(s, s.table.findIndex((t) => t?.kind === args.what));
-        const road = s.roads[ctx.roll(42, s.roads.length)]!;
-        crowds(s);
-        s.due.push({ id: s.next++, name: named(s, ctx, road, 43), road, at: s.n + 25 + ctx.roll(44, 20), because: '', owes: '', found: kind, pressed: false });
-        if (ctx.first('rule', 'left-lying')) ctx.tell('left-lying', 8, { what: GOODS[kind].say });
+        leftLying(s, ctx, s.table.findIndex((t) => t?.kind === args.what));
         ready(s, ctx);
         return true;
       },

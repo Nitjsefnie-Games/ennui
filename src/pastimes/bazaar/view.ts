@@ -224,11 +224,7 @@ export const bazaarView: View = {
       if (chosen?.what === 'room') {
         const { id, give: what } = chosen;
         if (kind === what && now().table.filter((t) => t?.kind === kind).length < 2) return host.hinder(`${capital(GOODS[kind].say)} is what they are to have for it. Press something else.`);
-        host.deed('drop', { what: kind });
-        // Something else can have been waiting for that place, and then they are asked once more.
-        const to = now().guests.find((x) => x.id === id);
-        chosen = undefined;
-        return to ? offer(what, to) : update(host.life());
+        return act('swap', { give: what, who: `g${id} for:${kind}` });
       }
       const g = chosen?.what === 'guest' ? now().guests.find((x) => x.id === (chosen as { id: number }).id) : undefined;
       if (g && suits(now(), kind, g)) offer(kind, g);

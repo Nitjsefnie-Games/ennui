@@ -997,6 +997,34 @@ test('whoever is paid more than there is room for by somebody who has sat there 
   expect(at(paid).gifts).toEqual([{ kind: 'boot', who: 'Bram' }]);
 });
 
+test('room that is made for somebody who parts with two things is not taken by what somebody else holds out, whatever second it is', () => {
+  const life = table(['ring', 'coat', 'goose', 'cake', 'egg'], (s) => {
+    s.past.drop = 0;
+    stands('hen', 'food')(s);
+    s.guests[0]!.more = 'wool';
+    s.gifts = [{ kind: 'boot', who: 'Bram' }];
+  });
+  const one: Kind[][] = [];
+  const two: Kind[][] = [];
+  // A beat has four seconds, and one goes by after each press while time stands still behind the page.
+  for (const second of [0, 1, 2, 3]) {
+    const then = second === 0 ? life : pass(life, second);
+    const made = pass(does(then, 'swap', { give: 'egg', who: 'g90 for:ring' }), 1);
+    one.push(lies(made).sort());
+    expect(at(made).gifts, String(second)).toHaveLength(1);
+    expect(at(made).due.map((d) => d.found)).toContain('ring');
+    two.push(lies(does(pass(does(then, 'drop', { what: 'ring' }), 1), 'swap', { give: 'egg', who: 'g90' })));
+  }
+  expect(one).toEqual(Array(4).fill(['cake', 'coat', 'goose', 'hen', 'wool']));
+  // Room that is made for nobody is for whatever is held out.
+  expect(two.every((x) => x.includes('boot'))).toBe(true);
+});
+
+test('what is to go for that has to lie there, and is not what they are to have', () => {
+  const life = table(['ring', 'egg', 'coat', 'goose', 'cake'], (s) => { s.past.drop = 0; stands('hen', 'food')(s); s.guests[0]!.more = 'wool'; });
+  for (const gone of ['egg', 'bell']) expect(does(life, 'swap', { give: 'egg', who: `g90 for:${gone}` })).toBe(life);
+});
+
 test('a table from before anything was written over it goes on as it was', () => {
   const whole = createGame(pastimes, twists, rooms);
   const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
