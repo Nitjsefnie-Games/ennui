@@ -69,6 +69,8 @@
 .slate .word, .slate .more { position: relative; }
 .slate .word::after, .slate .more::after { content: ''; position: absolute; inset: -6px -1px; }
 .slate .lines .theirs, .slate .panel .theirs { color: var(--pink); font-style: italic; }
+.slate .lines .turned { transform: rotate(180deg); }
+.slate .lines .held::before { content: '☞ '; font-style: normal; }
 .slate .lines .must .word:first-child { color: var(--yellow); }
 .slate .lines .blank { color: rgb(238 240 228 / 0.62); font-size: 0.82rem; border-top: 1px dashed rgb(238 240 228 / 0.25); }
 .slate .word, .slate .more { min-height: 0; padding: 0.1em 0.16em; background: none; border: 0; border-bottom: 2px dotted rgb(238 240 228 / 0.45); border-radius: 0; color: inherit; font-style: inherit; line-height: 1.3; }

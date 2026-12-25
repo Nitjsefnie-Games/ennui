@@ -3,6 +3,7 @@ import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { atomsOf, boardOf, countsAs, forbidder, meanings, misses, sayLaw, sayWay, wayOf, waysOf, type Board, type How, type Law, type Way } from './law.ts';
 import { cap, keyOf, KINDS, sayAtom, sayCount, WHEN } from './words.ts';
 import type { Statute } from './rules.ts';
+import { ours } from './rival.ts';
 import { WANTS } from './wants.ts';
 
 /**
@@ -303,7 +304,7 @@ export const keepDeeds: Readonly<Record<string, DeedSpec<Statute>>> = {
     act(s, _, ctx) {
       const { keep } = s;
       if (keep.told === 0) {
-        Object.assign(keep, { takes: whole(s), put: true, board: JSON.parse(JSON.stringify(boardOf(s))) as Board });
+        Object.assign(keep, { takes: whole(s), put: true, board: JSON.parse(JSON.stringify({ ...boardOf(s), laws: ours(s) })) as Board });
         ctx.first('rule', 'keeping');
       }
       ctx.spend(share(s), 'to keep your own laws');

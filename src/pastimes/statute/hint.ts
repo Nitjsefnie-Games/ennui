@@ -5,7 +5,8 @@ import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
 import { guesses } from './dare.ts';
 import { edited, forbidder, wayOf, type Board } from './law.ts';
-import { between, brink, goal, settling, STEPS, type Which } from './sides.ts';
+import { deals, ours, turnings } from './rival.ts';
+import { between, brink, goal, missing, settling, STEPS, type Which } from './sides.ts';
 import { WANTS } from './wants.ts';
 import { kindOf } from './words.ts';
 
@@ -16,7 +17,7 @@ type Move = NonNullable<ReturnType<Hint<Statute>['play']>>;
 /** Whether a board would forbid what somebody waits for whose side has been taken. */
 function spoils(s: Statute, board: Board): boolean {
   const mine = s.sides.open?.mine;
-  const way = mine ? goal(s, mine) : undefined;
+  const way = mine ? missing(s, mine)?.way ?? goal(s, mine) : undefined;
   return !!way && !!forbidder(board, way) && !forbidder(s, way);
 }
 /** Two who want something of each other: whoever is asked first is helped, and the other one as well once there is enough to see to both. */
@@ -31,6 +32,11 @@ function sided(s: Statute, ennui: number): Move | undefined {
   const mine = q.mine && q[q.mine].step === STEPS - 1 && !brink(s) && ennui >= n - 8 ? far : q.mine || 'a';
   if (q.mine !== mine) return { key: 'side', args: { who: mine } };
   const it = between(s, mine);
+  if (it?.why === 'wall') {
+    const [turn] = turnings(s);
+    if (deals(s) && (!turn || turn.left.sooner.length > 0 || q[far].step < 1)) return { key: 'deal' };
+    return turn && { key: 'turn', args: { word: turn.word, to: turn.to } };
+  }
   if (!it || (it.why !== 'law' && it.why !== 'nearer')) return undefined;
   const id = JSON.stringify([s.day, q.key, mine, s.last.cast]);
   if (plan.id !== id || plan.left.length === 0) {
@@ -111,14 +117,14 @@ export const hint: Hint<Statute> = {
       if (o.end === 'without') {
         const pass = passFor(s, o);
         const law = lawOf(s, o.law);
-        if (pass?.do === 'word' && law && law[pass.kind] === '') return { key: 'change', args: { at: `L${pass.law}:${pass.kind}`, to: pass.to } };
+        if (pass?.do === 'word' && law && ours(s).includes(law) && law[pass.kind] === '') return { key: 'change', args: { at: `L${pass.law}:${pass.kind}`, to: pass.to } };
         const loose = looseOf(s, o);
         if (loose && helps({ do: 'count', atom: loose.atom, word: loose.word, on: false })) return { key: 'uncount', args: { what: loose.atom, as: loose.word } };
         // Two reasons do not fit into one line, but one can count as the other.
         if (law?.why && helps({ do: 'count', atom: o.way.why, word: law.why, on: true })) return { key: 'count', args: { what: o.way.why, as: law.why } };
         return undefined;
       }
-      return o.law !== undefined && s.room > 1 ? { key: 'strike', args: { law: `L${o.law}` } } : undefined;
+      return o.law !== undefined && s.room > 1 && ours(s).some((l) => l.id === o.law) ? { key: 'strike', args: { law: `L${o.law}` } } : undefined;
     };
     if (s.how === 'turns' && call?.key === 'over' && offers(s)) {
       const line = rested(s).find((l) => !all.some((x) => x.law === l.id)) ?? rested(s)[0];

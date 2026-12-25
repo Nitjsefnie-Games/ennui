@@ -7,7 +7,8 @@ import {
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
 import { away, challenges, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
-import { begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { chalks, comesBy, guarded, keptBusy, ours, rivalDeeds, rivalTales, theirLine } from './rival.ts';
+import { allSaid, begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
@@ -33,6 +34,8 @@ const SETTLE = 35;
 const EACH = 0.6;
 /** Seconds after that in which somebody can make up their mind before it is morning by itself. */
 const LULL = 45;
+/** The same where there is nothing to decide: nobody waits for anything, and nothing has gone wrong, or what somebody waits for will be done tomorrow. */
+const LIGHT = 12;
 /** Seconds of peace after a hand has changed something. */
 const PAUSE = 40;
 /** Seconds before a habit looks at what a hand has just been at. */
@@ -218,7 +221,7 @@ const line = (who: string, act: string, thing: string, more: Partial<Law> = {}):
 
 export const lawOf = (s: Board, id: number | undefined) => s.laws.find((l) => l.id === id);
 /** The lines that share the room there is. Until the board has been washed, theirs has a place of its own. */
-export const sharing = (s: Statute) => (s.end >= WASHED ? s.laws : s.laws.filter((l) => l.by === 'you'));
+export const sharing = (s: Statute) => (s.end >= WASHED ? ours(s) : s.laws.filter((l) => l.by === 'you'));
 /** Lines there is still room for. Where one of them has its day off there is room for one more. */
 export const free = (s: Statute) => s.room + Number(s.how === 'turns') + Number(!!s.street?.includes('board.a')) - sharing(s).length;
 /** What waits until somebody has seen to it, for as long as there is somebody. The board without a law waits for them however long it takes. */
@@ -454,7 +457,7 @@ export const holders = (s: Statute): string[] => (s.end === 4 ? HOLDERS.filter((
 /** Whether the board is a matter between them and you. */
 const theirs = (s: Statute): boolean => s.end > 0 && s.end < WASHED;
 /** Whether the board is as empty as it was when it had been washed. */
-export const bare = (s: Statute): boolean => s.end >= WASHED && s.kept !== null && s.laws.length === 0;
+export const bare = (s: Statute): boolean => s.end >= WASHED && s.kept !== null && ours(s).length === 0;
 
 /** The old lines are written down again, with what they meant. */
 function restore(s: Statute) {
@@ -468,19 +471,20 @@ function restore(s: Statute) {
 const ROUND = 4;
 /** The lines that can have the next day off: those that have not had theirs since the others had, and not the same one twice running. */
 export const rested = (s: Statute): Law[] => {
-  const left = s.laws.filter((l) => !s.rota.includes(l.id));
-  const all = (left.length > 0 ? left : s.laws).filter((l) => (s.laws.length < 2 || l.id !== s.last.off) && l.id !== daring(s)?.line);
-  return all.length > 0 ? all : s.laws.filter((l) => l.id !== s.last.off && l.id !== daring(s)?.line);
+  const laws = ours(s);
+  const left = laws.filter((l) => !s.rota.includes(l.id));
+  const all = (left.length > 0 ? left : laws).filter((l) => (laws.length < 2 || l.id !== s.last.off) && l.id !== daring(s)?.line);
+  return all.length > 0 ? all : laws.filter((l) => l.id !== s.last.off && l.id !== daring(s)?.line);
 };
 /** Whether the day after so many is one of those. */
-export const offers = (s: Statute, day = s.day + 1): boolean => s.how === 'turns' && day % Math.max(ROUND, s.laws.length) < s.laws.length && !stay(s);
+export const offers = (s: Statute, day = s.day + 1): boolean => s.how === 'turns' && day % Math.max(ROUND, ours(s).length) < ours(s).length && !stay(s);
 /** The line that has this day off, if any. */
 function dayOff(s: Statute, ctx: Ctx): number | undefined {
   if (!offers(s, s.day)) return undefined;
   const all = rested(s);
   const law = all.find((l) => l.id === s.off) ?? all[0];
   if (!law) return undefined;
-  if (s.laws.every((l) => s.rota.includes(l.id))) s.rota = [];
+  if (ours(s).every((l) => s.rota.includes(l.id))) s.rota = [];
   s.rota = [...s.rota.filter((id) => s.laws.some((l) => l.id === id)), law.id];
   s.off = 0;
   law.used = s.day;
@@ -540,7 +544,7 @@ function dawn(s: Statute, ctx: Ctx) {
     // Whoever knows that a day off is coming waits for it, and thinks of nothing. Nor does anybody whose name stands there, with everybody looking.
     // Whoever somebody else is waiting for thinks about it in any case.
     // Where no line is in their way there is no day off to wait for.
-    if (p && (o.end === 'turnips' || o.end === 'without') && (p.for || (!s.street.includes('memory.b') && (o.law === undefined || (s.how !== 'turns' && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + (p.for ? EAGER : THINK)));
+    if (p && (o.end === 'turnips' || o.end === 'without' || (p.for && (o.made || o.end === 'stuck'))) && (p.for || (!s.street.includes('memory.b') && (o.law === undefined || (s.how !== 'turns' && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + (p.for ? EAGER : THINK)));
   }
   // Whoever somebody waits for has it in mind by the morning, once there is nothing else that would come first.
   const idea = seen && !s.last.still ? occurs(s) : undefined;
@@ -554,6 +558,7 @@ function dawn(s: Statute, ctx: Ctx) {
   }
   // What was waited for yesterday is waited for no more, and the next thing is.
   if (s.sides.open || s.wish.length > 0) minds(s);
+  comesBy(s, ctx);
   const asked = asking(s);
   s.day += 1;
   s.asis = true;
@@ -564,7 +569,7 @@ function dawn(s: Statute, ctx: Ctx) {
     ctx.tell('anew', 14);
   }
   // Whatever is written now is written on a new board.
-  if (s.kept && s.laws.length > 0) s.kept = null;
+  if (s.kept && ours(s).length > 0) s.kept = null;
   const trouble = [...had.values()].filter(bad).length;
   // Nobody wants the same for ever, and what they turn to has been seen before.
   s.cast.forEach((p, i) => {
@@ -652,9 +657,14 @@ function dawn(s: Statute, ctx: Ctx) {
   if (s.answered && s.day - s.answered.day >= SILENCE) s.answered = null;
   if (!upside && !s.petition && !s.dares.open && s.step > STORY.indexOf('petition') && !theirs(s) && s.day >= s.due) bring(s, ctx);
   s.told = ctx.now + (seen ? 1 + Math.ceil(s.cast.length * EACH) : 1);
-  s.until = s.told + (seen ? (upside ? 2 * LULL : LULL) : asleep(ctx) ? RARE : ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG);
+  s.until = s.told + (seen ? (upside ? 2 * LULL : nothingLeft(s) ? LIGHT : LULL) : asleep(ctx) ? RARE : ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG);
 }
 
+/** Whether anything about this day is for somebody who is there to decide. */
+function nothingLeft(s: Statute): boolean {
+  if (s.last.fest || theirs(s) || s.petition || s.dares.open || waits(s)) return false;
+  return s.sides.open ? allSaid(s) : !retold(s).some(bad);
+}
 /** What everybody had to do yesterday nobody can well be kept from today: the words of that line lose it. */
 function lets(s: Statute, law: Law) {
   for (const way of s.last.fest!.ways) for (const atom of way.split(' ').slice(1, 3)) {
@@ -700,8 +710,8 @@ function fade(s: Statute, ctx: Ctx) {
     s.gone = keep(s.gone, what);
     ctx.signal('forgot', `${old.on ? '+' : '-'}${old.atom}<${old.word}`);
   }
-  const gone = s.laws.find((l) => s.day - l.used > FADE);
-  if (gone && s.laws.length > 1) {
+  const gone = ours(s).find((l) => s.day - l.used > FADE);
+  if (gone && ours(s).length > 1) {
     s.laws = s.laws.filter((l) => l !== gone);
     speak(s, ctx, 'faded', 6, { law: sayLaw(gone) });
   }
@@ -754,8 +764,13 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
     nearer(s, ctx, all, here(ctx));
     repays(s, ctx, here(ctx), (p, want) => turnTo(s, ctx, p, want, 530));
     settlesDare(s, ctx, all, here(ctx), (p) => mendsWays(s, ctx, p));
-  } else if (s.sides.open) s.sides.open.since = s.day;
+  } else if (s.sides.open) {
+    s.sides.open.since = s.day;
+    chalks(s, ctx);
+  }
   let dark = false;
+  /** They all had to do what somebody else has written. */
+  let busy = false;
   // Of several who find something new on one day, only one is made much of.
   let news = 0;
   all.forEach((o, i) => {
@@ -767,7 +782,9 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
     const x = way.why === 'why:own' ? `the ${thing}` : `${p.of}’s ${thing}`;
     // What somebody harmless does in an empty room gives nobody ideas.
     if (!s.last.shy) learn(s, way.who, way.act, way.thing, way.when, way.why);
-    if (o.by !== undefined) lawOf(s, o.by)!.used = s.day;
+    // Somebody else’s may have gone already, with what it was about.
+    const by = lawOf(s, o.by);
+    if (by) by.used = s.day;
     switch (o.end) {
       case 'wrong': {
         if (unread(s.last, o)) {
@@ -775,6 +792,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
           if (snuffs(way)) speak(s, ctx, 'snuffed', 6, { who: p.name });
           break;
         }
+        if (o.made && o.law === theirLine(s)?.id) { busy = true; break; }
         if (o.made) {
           ctx.first('failure', 'made');
           speak(s, ctx, 'made', 7, { who: p.name, what: sayWay(p, way) }, 'clash');
@@ -816,6 +834,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         break;
       }
       case 'stuck':
+        if (o.law === theirLine(s)?.id) { busy = true; break; }
         ctx.first('failure', 'stuck');
         speak(s, ctx, 'stuck', 7, { who: p.name }, 'clash');
         break;
@@ -835,6 +854,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         }
     }
   });
+  if (busy) keptBusy(s, ctx);
   // Whoever was away hears of the oddest thing of the day, now and then, by name.
   if (s.alone % 4 === 2) {
     const [odd] = all.map((o, i) => ({ o, i })).filter(({ o }) => o.end === 'wrong' && !o.made && !unread(s.last, o)).sort((a, b) => b.o.way.cost - a.o.way.cost);
@@ -877,6 +897,9 @@ function ring(s: Statute, ctx: Ctx) {
     const about = `p${i}`;
     // What was done because nobody could read the board is not a matter of words.
     if (unread(s.last, o)) return;
+    // Nor is a line that nobody but somebody else can do anything about.
+    if (o.law !== undefined && o.law === theirLine(s)?.id && o.end !== 'wrong' && !o.less) return;
+    if (o.made && o.law === theirLine(s)?.id) return;
     if (o.end === 'without') ctx.signal('without', about);
     else if (o.end === 'stuck' || o.made || o.less) ctx.signal('clash', about);
     else if (o.end === 'wrong' && o.law !== undefined && o.misses.length === 0) { if (s.how === 'names') ctx.signal('other', about); }
@@ -1017,6 +1040,7 @@ export const nearly = (s: Board, word: string, atom: string, on = false): boolea
   s.how === 'meant' && !on && kindOf(word) !== 'why' && atom !== word && !meanings(s)(word, atom) && !s.amends.some((a) => a.word === word && a.atom === atom && !a.on);
 /** Whether a change can still be made to the board, and would be one. */
 export function valid(s: Statute, e: Edit): boolean {
+  if (guarded(s, e)) return false;
   switch (e.do) {
     case 'count': return kindOf(e.atom) === kindOf(e.word) && (meanings(s)(e.word, e.atom) !== e.on || nearly(s, e.word, e.atom, e.on)) && (e.on || nearly(s, e.word, e.atom) || countsAs(s, e.word).length > 1);
     case 'strike': return !!lawOf(s, e.law);
@@ -1190,6 +1214,7 @@ const UNSAID = 'it was not about anything that anybody had done';
 const once = (s: Statute, _: Args, ctx: Ctx): boolean => s.hand !== ctx.now;
 /** Why a change is none, or cannot be made to the board. */
 function misfit(s: Statute, e: Edit): string {
+  if (guarded(s, e)) return 'somebody else was standing before that line, with chalk of their own';
   if (e.do === 'count') return kindOf(e.atom) !== kindOf(e.word) ? 'the one could never count as the other' : meanings(s)(e.word, e.atom) === e.on ? 'that was how it counted already' : 'the word would have meant nothing at all';
   if (e.do === 'law') return 'the board said so already';
   const law = lawOf(s, e.law);
@@ -1256,6 +1281,7 @@ function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'roo
       ctx.tell('counts', 9);
     }
     concedes(s, ctx, (p) => mendsWays(s, ctx, p));
+    if (s.sides.open && nothingLeft(s)) s.until = Math.min(s.until, ctx.now + LIGHT);
     return true;
   }
   s.routine += 1;
@@ -1330,7 +1356,7 @@ function beside(s: Statute, { who = '', line = '' }: Args, ctx: Ctx): { p: Perso
   const a = s.how === 'names' ? about(s, who === '@it' ? ctx.subject : who) : undefined;
   if (!a) return undefined;
   const law = line === '@near' ? (a.o.end === 'wrong' ? nearest(s, a.o.way, meanings(s))?.law : undefined) : lawOf(s, Number(line.slice(1)));
-  return law && { p: a.p, law };
+  return law && ours(s).includes(law) ? { p: a.p, law } : undefined;
 }
 /** A name has been moved: a hand has the time to move another. */
 function touched(s: Statute, ctx: Ctx) {
@@ -1340,7 +1366,7 @@ function touched(s: Statute, ctx: Ctx) {
 }
 
 /** Whoever has said something about two people, or to one, has the time to go on. */
-const rests = (s: Statute, ctx: Ctx) => { if (ctx.habit === 0) [s.hand, s.until, s.over] = [ctx.now, Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0]; };
+const rests = (s: Statute, ctx: Ctx) => { if (ctx.habit === 0) [s.hand, s.until, s.over] = [ctx.now, s.sides.open && nothingLeft(s) ? Math.min(s.until, ctx.now + LIGHT) : Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0]; };
 
 export const statute: Pastime<Statute> = {
   id: 'statute',
@@ -1623,7 +1649,7 @@ export const statute: Pastime<Statute> = {
       say: 'give {line} the next day off', chore: 'giving lines their day off', answers: 'over', tires: 3,
       called: ({ line: l = '' }) => `give ${LINE_SAY[l] ?? 'a line'} the next day off`,
       starts: () => ({ line: '@calm' }),
-      slots: [{ name: 'line', options: (s, forHabit) => [...(forHabit ? Object.entries(LINE_SAY).filter(([k]) => k !== '@near').map(([value, say]) => ({ value, say })) : []), ...(s.how === 'turns' ? s.laws.map(sayLine) : [])] }],
+      slots: [{ name: 'line', options: (s, forHabit) => [...(forHabit ? Object.entries(LINE_SAY).filter(([k]) => k !== '@near').map(([value, say]) => ({ value, say })) : []), ...(s.how === 'turns' ? ours(s).map(sayLine) : [])] }],
       can: (s, args) => { const law = resting(s, args.line); return !!law && s.off !== law.id && offers(s) && rested(s).includes(law); },
       because: (s, args) => (s.how !== 'turns' ? 'no line had any days off' : !offers(s) ? 'the next day was nobody’s day off' : resting(s, args.line)?.id === s.off ? 'it was going to have it already' : 'it had only just had one'),
       touches: (s, args) => { const law = resting(s, args.line); return law ? [{ what: `L${law.id}`, say: 'gave it a day off' }] : []; },
@@ -1637,7 +1663,7 @@ export const statute: Pastime<Statute> = {
       say: 'write the name of {who} beside {line}', chore: 'writing names beside lines', answers: 'other', tires: 3,
       called: ({ who = '' }) => `write ${who === '@it' ? 'their name' : 'a name'} beside the line`,
       starts: () => ({ who: '@it', line: '@near' }),
-      slots: [{ name: 'who', options: whom }, { name: 'line', options: (s, forHabit) => [...(forHabit ? [{ value: '@near', say: LINE_SAY['@near']! }] : []), ...(s.how === 'names' ? s.laws.map(sayLine) : [])] }],
+      slots: [{ name: 'who', options: whom }, { name: 'line', options: (s, forHabit) => [...(forHabit ? [{ value: '@near', say: LINE_SAY['@near']! }] : []), ...(s.how === 'names' ? ours(s).map(sayLine) : [])] }],
       fits: (s, args, ctx) => [args.who === ctx.subject ? 'who=@it' : `who=${args.who}`, beside(s, { ...args, line: '@near' }, ctx)?.law.id === Number(args.line?.slice(1)) ? 'line=@near' : `line=${args.line}`],
       can: (s, args, ctx) => { const x = beside(s, args, ctx); return !!x && !(x.law.names ?? []).includes(x.p.name); },
       because: (s, args, ctx) => (s.how !== 'names' ? 'nobody stood beside any line' : beside(s, args, ctx) ? 'they stood there already' : ctx.subject ? 'no line said anything about that' : UNSAID),
@@ -1658,19 +1684,20 @@ export const statute: Pastime<Statute> = {
       starts: () => ({ who: '@it' }),
       slots: [{ name: 'who', options: whom }],
       fits: (_, args, ctx) => [args.who === ctx.subject ? 'who=@it' : `who=${args.who}`],
-      can: (s, args, ctx) => { const a = s.how === 'names' ? about(s, args.who === '@it' ? ctx.subject : args.who ?? '') : undefined; return !!a && s.laws.some((l) => l.names?.includes(a.p.name)); },
+      can: (s, args, ctx) => { const a = s.how === 'names' ? about(s, args.who === '@it' ? ctx.subject : args.who ?? '') : undefined; return !!a && ours(s).some((l) => l.names?.includes(a.p.name)); },
       because: (s) => (s.how !== 'names' ? 'nobody stood beside any line' : 'they stood beside none of the lines'),
-      touches: (s, args, ctx) => { const a = about(s, args.who === '@it' ? ctx.subject : args.who ?? ''); return a ? s.laws.filter((l) => l.names?.includes(a.p.name)).map((l) => ({ what: `L${l.id}`, say: `took “${a.p.name}” away from it` })) : []; },
+      touches: (s, args, ctx) => { const a = about(s, args.who === '@it' ? ctx.subject : args.who ?? ''); return a ? ours(s).filter((l) => l.names?.includes(a.p.name)).map((l) => ({ what: `L${l.id}`, say: `took “${a.p.name}” away from it` })) : []; },
       act(s, args, ctx) {
         const { p } = about(s, args.who === '@it' ? ctx.subject : args.who!)!;
         leaves(s, ctx);
-        s.laws = s.laws.map((l) => (l.names?.includes(p.name) ? { ...l, names: l.names.filter((x) => x !== p.name) } : l));
+        s.laws = s.laws.map((l) => (l.names?.includes(p.name) && ours(s).includes(l) ? { ...l, names: l.names.filter((x) => x !== p.name) } : l));
         touched(s, ctx);
         costs(s, ctx);
         return true;
       },
     },
     ...sideDeeds(rests),
+    ...rivalDeeds(rests),
     ...dareDeeds(rests, calms),
     ...coinDeeds(rests),
     ...keepDeeds,
@@ -1792,7 +1819,7 @@ export const statute: Pastime<Statute> = {
     by: ['count', 'uncount', 'change', 'forbid', 'strike', 'grant', 'restore', 'name', 'unname'],
     // From the vote on the board is not the player's to arrange until it is empty.
     read: (s) => (s.last.still || (s.end > 4 && s.end < DONE_WITH) ? undefined : {
-      ...Object.fromEntries(s.laws.map(({ used: _, ...l }) => [`L${l.id}`, JSON.stringify(l)])), ...Object.fromEntries(s.amends.map((a) => [`${a.atom}>${a.word}`, a.on ? 'yes' : 'no'])),
+      ...Object.fromEntries(ours(s).map(({ used: _, ...l }) => [`L${l.id}`, JSON.stringify(l)])), ...Object.fromEntries(s.amends.map((a) => [`${a.atom}>${a.word}`, a.on ? 'yes' : 'no'])),
     }),
     back(s, was) {
       for (const [key, as] of Object.entries(was)) {
@@ -1830,7 +1857,7 @@ export const statute: Pastime<Statute> = {
   },
 
   memories: {
-    offer: (s): Memory[] => (s.kept ?? s).laws.filter((l) => l.by === 'you' || s.end >= WASHED).map((l) => {
+    offer: (s): Memory[] => (s.kept?.laws ?? ours(s)).filter((l) => l.by === 'you' || s.end >= WASHED).map((l) => {
       const mine = (s.kept ?? s).amends.filter((a) => KINDS.some((k) => l[k] === a.word));
       const means = mine.map((a) => sayCount(a.atom, a.word, a.on));
       return {
@@ -1858,7 +1885,7 @@ export const statute: Pastime<Statute> = {
     },
   },
 
-  tales: worded({ ...tales, ...keepTales, ...headTales, ...sideTales, ...dareTales, ...coinTales }),
+  tales: worded({ ...tales, ...keepTales, ...headTales, ...sideTales, ...rivalTales, ...dareTales, ...coinTales }),
 };
 
 /** What somebody will think of next, for whoever has asked the one who reads. */
