@@ -3342,7 +3342,7 @@ export const hamlet: Pastime<Hamlet> = {
   deeds: {
     put: {
       say: 'put {who} {to}',
-      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met', 'kin'] : []),
+      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met', 'kin'] : to?.startsWith('@by-') ? ['beside-love'] : []),
       costs: (_, { to }) => (to === 'edge' ? `${spelt(WALK)} days each time, on which nobody can call them back, also whoever is the last to know something. After that they stand where they stood before` : undefined),
       chore: 'telling people where to stand',
       called: ({ who: whom = '', to = '' }) => `put ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} ${sayWhere(to)}`,
