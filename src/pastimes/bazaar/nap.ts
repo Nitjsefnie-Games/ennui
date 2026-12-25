@@ -99,11 +99,12 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
   ctx.signal('wakeful');
 }
 
+const isAwake = (s: Bazaar): boolean => awake(s) !== undefined;
 export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
   ...Object.fromEntries(([['doze', 'say that you will bore {who}', true], ['late', 'say that it will be some other night for {who}', false]] as const).map(([key, words, put]): [string, DeedSpec<Bazaar>] => {
     const open = (s: Bazaar) => { const nap = awake(s); return nap && nap.told.length === 0 && nap.put !== put ? nap : undefined; };
     return [key, {
-      say: words, handOnly: true, light: true,
+      say: words, handOnly: true, light: true, needs: isAwake,
       slots: [{ name: 'who', options: (s) => { const nap = open(s); return nap ? [{ value: `n${nap.id}`, say: nap.name }] : []; } }],
       can: (s, { who }) => who === `n${open(s)?.id}`,
       act(s, _, ctx) {
@@ -138,7 +139,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   rouse: {
-    say: 'wake {who}', light: true, called: () => 'wake whoever sleeps under the table',
+    say: 'wake {who}', light: true, needs: (s) => s.nap !== null && s.nap.over !== '', called: () => 'wake whoever sleeps under the table',
     slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : [{ value: '@any', say: 'whoever sleeps under the table' }]) : s.nap && s.nap.over !== '' ? [{ value: `n${s.nap.id}`, say: s.nap.name }] : []) }],
     can: (s, { who }) => !!s.nap && s.nap.over !== '' && (who === '@any' || who === `n${s.nap.id}`),
     because: () => 'nobody was asleep under the table',

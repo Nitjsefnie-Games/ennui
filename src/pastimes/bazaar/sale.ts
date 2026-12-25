@@ -227,7 +227,7 @@ const UP_TO = [10, 25, 50, 100, 200];
 const limit = (x = '') => (x.startsWith('up') ? Number(x.slice(2)) : 0);
 export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
   stay: {
-    say: 'sit beside the table {long}', answers: 'sale', light: true,
+    say: 'sit beside the table {long}', answers: 'sale', light: true, needs: (s) => s.sale !== null,
     comes: () => ['sale-won', 'sale-lost'],
     called: ({ long = '' }) => (long === 'round' ? 'sit on' : `sit on for ${limit(long)} ennui at most`),
     costs: (s, { long }) => (long === 'round' ? s.sale && `${costs(s.sale)} ennui` : `up to ${limit(long)} ennui`) || undefined,
@@ -244,7 +244,7 @@ export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   unhang: {
-    say: 'take down {lot}', light: true,
+    say: 'take down {lot}', light: true, needs: (s) => s.nail !== null,
     slots: [{ name: 'lot', options: (s, forHabit) => (forHabit ? lots(s) : s.nail ? [{ value: s.nail.lot, say: LOTS[s.nail.lot].say }] : []) }],
     can: (s, { lot = '' }) => s.nail?.lot === lot,
     because: (s, { lot = '' }) => (s.nail ? `${LOTS[s.nail.lot].say} hung over the table, and not ${LOTS[lot as Lot]?.say ?? 'that'}` : 'nothing hung over the table'),

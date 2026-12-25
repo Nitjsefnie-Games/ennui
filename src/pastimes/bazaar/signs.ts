@@ -227,9 +227,10 @@ export function paints(s: Bazaar, ctx: Ctx, seconds: number) {
 
 const quoted = (line: string): string => `“${sayLine(line)}.”`;
 export const AWAY = 'free';
+const hasPainter = ({ signs }: Bazaar): boolean => signs.aim !== '' || signs.wet || signs.offer.length > 0;
 export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
   aim: {
-    say: 'have {line} written over the table', handOnly: true, light: true,
+    say: 'have {line} written over the table', handOnly: true, light: true, needs: hasPainter,
     slots: [{ name: 'line', options: ({ signs }) => (signs.aim === '' ? signs.offer.map((value) => ({ value, say: quoted(value) })) : []) }],
     can: ({ signs }, { line = '' }) => signs.aim === '' && signs.offer.includes(line),
     act(s, { line = '' }, ctx) {
@@ -241,7 +242,7 @@ export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   rub: {
-    say: 'have {line} rubbed out again', handOnly: true, light: true,
+    say: 'have {line} rubbed out again', handOnly: true, light: true, needs: hasPainter,
     slots: [{ name: 'line', options: ({ signs }) => (signs.aim === '' || signs.wet ? [] : [{ value: signs.aim, say: quoted(signs.aim) }]) }],
     can: ({ signs }, { line = '' }) => signs.aim === line && line !== '' && !signs.wet,
     act(s, _, ctx) {
@@ -251,7 +252,7 @@ export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   dry: {
-    say: 'watch the paint dry {over}', handOnly: true, light: true,
+    say: 'watch the paint dry {over}', handOnly: true, light: true, needs: hasPainter,
     costs: ({ signs }) => `${drying(signs)} ennui`,
     slots: [{ name: 'over', options: ({ signs }) => (!signs.wet ? [] : signs.up.length < ROOM ? [{ value: AWAY, say: 'where there is room for it' }] : signs.up.map((value) => ({ value, say: `over ${quoted(value)}` }))) }],
     can: ({ signs }, { over = '' }, ctx) => signs.wet && (signs.up.length < ROOM ? over === AWAY : signs.up.includes(over)) && ctx.ennui >= drying(signs),
