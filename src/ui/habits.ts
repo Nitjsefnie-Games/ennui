@@ -1034,6 +1034,8 @@ export interface Offer {
   say?: string;
   /** It takes no ennui, and no room in the mind: it goes on a slate. */
   roomless?: true;
+  /** What has been on it is listed there once it has been tried, so it is not kept apart for whoever closes the sheet over the cards. */
+  listed?: true;
   /** The other thing that can be done with it as it stands, for one's own that is only tried in other words otherwise. Says whether it could. */
   or?: { say: string; take(as: HabitDraft): boolean };
 }
@@ -1050,9 +1052,9 @@ export function sayPrice(game: Game, life: Life, draft: HabitDraft, was?: Price)
 export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string => (ennui < cost ? `It takes ${cost} ennui, and you have ${ennui}.` : '');
 
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
- * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing, and `begun` is how far they had got with it before. */
+ * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing, `begun` is how far they had got with it before, and `beside` puts it as it stands beside others that are tried together with it. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { take, say, roomless, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun): HTMLElement {
+  { take, say, roomless, listed, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun, beside?: (draft: HabitDraft) => void): HTMLElement {
   /** What stands there before anybody has changed anything. */
   const begins: HabitDraft = {
     ...(from.id !== undefined && { id: from.id }), name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
@@ -1101,7 +1103,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const isOpen = () => draft.when.key === '' || draft.dos.length === 0;
   /** What is on the cards is there for whoever closes the sheet over it and comes back. What has been on a slate is there already, among all that has been tried. */
   const keepsDraft = () => {
-    if (roomless) return;
+    if (listed) return;
     const old = begun;
     begun = isChanged(game, begins, draft) ? { draft: structuredClone(draft), from: structuredClone(plainOf(from)), ...(as && { as: plainOf(as) }) } : undefined;
     session.writes(old, begun);
@@ -1281,7 +1283,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
 
   /** It has been kept, or let go: there is nothing to come back to. */
   function done(saved: boolean): void {
-    if (!roomless) session.writes(begun);
+    if (!listed) session.writes(begun);
     close(saved);
   }
 
@@ -1321,7 +1323,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         draft.dos.length === 0 && h('li', { class: 'card do' }, 'then ', h('button', { class: 'open-card', 'data-at': 'add-do', 'aria-label': 'What to do', onclick: anotherDo }, '…'))),
       h('div', { class: 'row' },
         h('button', { 'data-at': 'add', disabled: full, onclick: another('What to check', 'sense', sensible(game, life, own()), (c) => sayWord(game, 'senses', c, life)!, (c) => `if${draft.ifs.push((chosen = firstIf(game, life, c))) - 1}`) }, '+ if'),
-        draft.dos.length > 0 && h('button', { 'data-at': 'add-do', disabled: full, onclick: anotherDo }, '+ then')),
+        draft.dos.length > 0 && h('button', { 'data-at': 'add-do', disabled: full, onclick: anotherDo }, '+ then'),
+        // Nobody can know what comes of several before there are nights to try them on.
+        beside && eve && !asking && h('button', { disabled: isOpen() || refusal(life, game.pastimes, draft, 0) !== undefined, onclick: () => { session.writes(begun); beside(structuredClone(draft)); } }, '+ another habit')),
       !asking && eve && !isOpen() ? eve.lead : '',
       hint(-1) || '',
       h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) && !saysLeft(game, life, draft) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or && draft.id !== undefined ? ' Yours goes on as it was while you only try.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),

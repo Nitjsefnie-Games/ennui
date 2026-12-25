@@ -64,6 +64,7 @@ import { before, forGood, isFound, nightsBefore, tellingOf, type Line } from '..
 import { foretoldOf, type How } from '../twists/foretold.ts';
 import { spoilt } from './spoilt.ts';
 import { goodShoes } from './shoes.ts';
+import { Pair, type Over } from './pair.ts';
 import { Nights, type Place } from './tasks.ts';
 import { Tellers } from './telling.ts';
 import type { Decision, Instance, View } from './view.ts';
@@ -139,7 +140,8 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: 'Try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Keep it for good', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: 'Try it', take: slate.put, then: back, at: slate.at, roomless: true, listed: true, ...(slate.real && { or: { say: 'Keep it for good', take: slate.real } }) }), done: () => refresh() });
+const pair = new Pair({ game, session, open, where, edit: (habit, back, { at, put, over }) => edit(habit, -1, back, undefined, undefined, { say: 'Try it with the rest', take: put, then: back, at, over, roomless: true }), done: () => { showHabits(); refresh(); } });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1354,7 +1356,7 @@ function showHabits(at = 0) {
   looked = session.life.now;
   const redraw = () => { showHabits(sheet.scrollTop); refresh(); };
   const asked = nights.entry() || undefined;
-  const ways = [...nights.ways(), mine.way(), tellers.way()].filter((x) => x !== false);
+  const ways = [pair.way(), ...nights.ways(), mine.way(), tellers.way()].filter((x) => x !== false);
   open('Habits', h('div', {}, habitList(game, session, shown, redraw, (habit, mark, as) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
@@ -1511,7 +1513,7 @@ function showTogether(back: () => void = showHabits, these?: readonly number[]) 
  * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
  * and that is where they go from there. `price` is what one that is on offer is to be had for, and where somebody goes who has taken it. `as` is what they want to try on it.
  */
-function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void; at?: number }, as?: HabitDraft) {
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void; at?: number; over?: Over }, as?: HabitDraft) {
   looked = session.life.now;
   const before = session.life.habits;
   // Whoever has begun to say it in other words goes on from there.
@@ -1525,8 +1527,8 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else if (saved) then();
     else back();
     refresh();
-  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as ?? begun?.as, begun));
-  const asked = nights.over(habit.id, price?.at);
+  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as ?? begun?.as, begun, price?.at === undefined && !pair.isFull ? (x) => pair.begins(x) : undefined));
+  const asked = price?.over ?? nights.over(habit.id, price?.at);
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);

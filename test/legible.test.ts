@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { build, preview, type PreviewServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
-import { read, write } from '../src/core/save.ts';
+import { read, write, type Beside } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { twin } from '../src/pastimes/skirmish/twin.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
@@ -33,6 +33,8 @@ interface Sight {
   name: string;
   save: string;
   change?(life: Life): void;
+  /** What somebody was trying together when they left. */
+  beside?: Beside;
   /** What is pressed, how far the sheet is rolled, or anything else that is done on the page. */
   press: readonly (string | number | (() => void))[];
   /** All of this is there without going on for it. */
@@ -40,6 +42,8 @@ interface Sight {
 }
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
+const sends = (when: string, to: string) => ({ name: `Put whoever is idle at the ${to}`, when: { p: 'hamlet', key: when }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@idle', to } }] });
+const PAIR: Beside = { drafts: [sends('snow', 'wood'), sends('thaw', 'field')], struck: [] };
 /** As much to do at once as there can be, to somebody who has done it far too often. */
 const tooOften = (life: Life) => {
   const s = life.pastimes.skirmish!.s as Skirmish;
@@ -126,6 +130,9 @@ const SIGHTS: readonly Sight[] = [
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
   ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', down] })),
   { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },
+  { name: 'two habits that are tried together', save: VILLAGE, beside: PAIR, press: ['Habits', 'Tried together'] },
+  { name: 'two habits that are tried together, further down', save: VILLAGE, beside: PAIR, press: ['Habits', 'Tried together', 200] },
+  { name: 'one of two that are tried together', save: VILLAGE, beside: PAIR, press: ['Habits', 'Tried together', 'at the field'] },
   // Where the list did not open there is no “Met last” to press.
   { name: 'a word from another place', save: VILLAGE, press: ['Habits', 'Write one from nothing', elsewhere, 'Met last'] },
   { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
@@ -136,11 +143,11 @@ const SIGHTS: readonly Sight[] = [
 ];
 
 /** The save as text. */
-function text({ save, change }: Pick<Sight, 'save' | 'change'>): string {
+function text({ save, change, beside }: Pick<Sight, 'save' | 'change' | 'beside'>): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
   change?.(life);
-  return write({ ...it, life });
+  return write({ ...it, life, ...(beside && { beside }) });
 }
 
 /** On a page before the game begins: it is a moment after the save was written. */
@@ -168,7 +175,7 @@ let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefi
 const found = new Map<string, string[]>();
 
 /** The game as it is found from a save, with whatever greets somebody put away. */
-async function opens(sight: Pick<Sight, 'save' | 'change'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
+async function opens(sight: Pick<Sight, 'save' | 'change' | 'beside'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
   const page = await chrome!.page(size);
   // What is kept for the game is put where nothing of it runs yet.
   await page.ask('Page.navigate', { url: `${url}icon.svg` });
@@ -224,6 +231,37 @@ afterAll(async () => {
 
 for (const size of SIZES) for (const { name } of SIGHTS)
   seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
+
+seen('over one of one’s own that is put beside another there are the nights with both, and with each by itself', async () => {
+  const page = await opens({ save: VILLAGE, beside: { ...PAIR, drafts: PAIR.drafts.slice(0, 1) } }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Habits', 'Tried together', 'Put one of yours beside it']) {
+    expect(await press(page, x)).toBe(true);
+    await pause(500);
+  }
+  await on(page, () => document.querySelector<HTMLElement>('dialog[open] details .in-hand .wide')!.click());
+  await until(page, () => !!document.querySelector('dialog[open] .editor'));
+  expect(await on(page, () => [...document.querySelectorAll('.pair th')].map((x) => x.textContent))).toEqual(['both', 'only “Put whoever is idle at the wood”', 'only this one']);
+  await page.close();
+});
+
+seen('whoever closes the sheet over the second of two finds it on the page of habits', async () => {
+  const page = await opens({ save: VILLAGE, beside: { ...PAIR, drafts: PAIR.drafts.slice(0, 1) } }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Habits', 'Tried together', 'Write another beside it']) {
+    expect(await press(page, x)).toBe(true);
+    await pause(500);
+  }
+  await on(page, () => {
+    const list = document.querySelector<HTMLSelectElement>('dialog[open] .editor select')!;
+    list.value = [...list.options].find((x) => x.text === 'the snow goes')!.value;
+    list.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await on(page, () => document.querySelector<HTMLDialogElement>('dialog[open]')!.close());
+  await press(page, 'Habits');
+  await pause(500);
+  expect(await on(page, () => document.querySelector('dialog[open] .begun')?.textContent)).toContain('the snow goes');
+  expect(await on(page, () => document.querySelector('dialog[open]')!.textContent)).toContain('Tried together: 1');
+  await page.close();
+});
 
 seen('in pastime 4 a stroke does what the hand is for, and a hand that is for that already says so', async () => {
   const page = await opens({ save: 'v21-pastimes-1-3-4-and-5', change: (life) => { Object.assign(shore(life), { bucket: 's', choice: '', waits: '' }); } }, SIZES[1], server!.resolvedUrls!.local[0]!);
