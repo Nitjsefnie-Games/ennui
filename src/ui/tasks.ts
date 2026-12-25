@@ -94,6 +94,10 @@ const AGAIN = 300;
 const SPOILT = 0.25;
 /** So many seconds after a night has been solved somebody is told once whether tonight will do: by then the evening has become another one, and it is nearer to its end. */
 const LATE = 1200;
+/** Whoever has been told that tonight is as good as sure, and stays on, has one night more asked for them each time that so many seconds have gone by: a hand can spoil it, and so can the evening. */
+const STAYS = 60;
+/** At most one of the eight is none. */
+const isSure = (n: number): boolean => n >= SURE - 1;
 /** Nobody is told of an attempt of long ago in the first minutes of an evening, which has a morning to be read. */
 const SOON = 300;
 /** So many attempts of long ago are tried once more at the most. */
@@ -163,8 +167,11 @@ export class Nights {
   #seen: string | undefined;
   /** Which of those that were tried before would do it tonight, once that has been asked, and when the page has last asked it by itself. */
   #ready: { print: string; at: Tick; say: string; no?: number } | undefined;
-  /** What is said of it beside whatever else there is to be told. */
+  /** What is said of it beside whatever else there is to be told, and what it was when somebody read that it was as good as sure. */
   #better = '';
+  #was = '';
+  /** When that was last looked at again, and how often. */
+  #again = { at: 0, n: 0 };
   #sought: { evening: string; at: Tick; told: boolean } | undefined;
   constructor(to: Around) { this.#to = to; }
 
@@ -495,12 +502,30 @@ export class Nights {
     const now = yield* this.#asks();
     yield* this.#sinceThen(now);
     this.#promises(now);
+    this.#reads(now.tried);
     const spec = specOf(this.#to.game.pastimes, this.#task!)!;
     return goodOf(was.tried) === goodOf(now.tried) ? '' : sayTakenBack(spec.called(this.#task!.d), spec.needs(this.#task!.d), was.tried, now.tried, why);
   }
   get #evening(): string { return `${this.#night} ${this.#task?.at}`; }
   /** Whether it is time that somebody is told of it, once in an evening. */
   get #isDue(): boolean { return this.#told !== this.#evening && this.#since !== undefined && this.#to.session.life.now - this.#since >= LATE; }
+  /** What somebody has read of tonight, where that was as good as sure, and since when nobody has looked whether it still is. It is kept with the game, so whoever has opened the page anew hears of it as well. */
+  get #sure(): { n: number; of: number; at: Tick } | undefined {
+    const { told } = tryOf(tasksOf(this.#to.session.life)!.tries, this.#slate) ?? {};
+    return told?.of === SURE && isSure(told.n) && !this.#says ? told : undefined;
+  }
+  get #isLong(): boolean { const sure = this.#sure; return !!sure && this.#to.session.life.now - Math.max(sure.at, this.#again.at) >= STAYS; }
+  /** Whether one night more is what they want, at another time each time of those that an answer is for. Where it is none all eight are asked anew, and it is not among them: one of many is none by luck. */
+  *#holds(): Generator<void, boolean> {
+    const { game, session } = this.#to;
+    const { life } = session;
+    this.#again = { at: life.now, n: this.#again.n + 1 };
+    const eve = eight(this.#asked(leaving(game, life, life.at || session.page)))[this.#again.n % SURE]!;
+    if (isMet((yield* tryNight(game, { ...eve, i: OTHERS + SURE + 1 }, this.#with(this.#slate), this.#seconds)).came)) return true;
+    this.#eight = undefined;
+    this.#asked8.clear();
+    return false;
+  }
   /** Works from now on at those nights that were none, and at others beside them where there are fewer than four. */
   #takeOn({ of, life, eves, tried, habits }: Tonight): void {
     const solved = this.#solved;
@@ -528,7 +553,8 @@ export class Nights {
     if (this.#news === 'ready') return this.#ready ? `${capital(specOf(this.#to.game.pastimes, task)!.called(task.d))}: ${this.#ready.say}` : '';
     if (this.#news === 'taken') return this.#taken;
     const spec = specOf(this.#to.game.pastimes, task)!;
-    return this.#tonight ? sayTonight(spec.needs(task.d), this.#tonight.tried, `${capital(spec.called(task.d))}, tonight`) + this.#better : '';
+    const head = `${capital(spec.called(task.d))}, tonight`;
+    return this.#tonight ? (this.#was ? `${head}: ${sayDo(this.#tonight.tried)}. ${this.#was}` : sayTonight(spec.needs(task.d), this.#tonight.tried, head)) + this.#better : '';
   }
   /** Whether what stands there did it this evening: it is lent, or everything that it took is theirs by now. */
   get #isDone(): boolean { return !!this.#slate.lent || this.#solved?.slate === this.#print; }
@@ -585,7 +611,7 @@ export class Nights {
     const say = now.tried.every((x) => isMet(x.came)) ? '' : yield* this.#seeks(now);
     return say && ` ${capital(say)}`;
   }
-  /** Looks, a little at a time, whether a habit that has just been changed has undone what was solved, and once in an evening whether tonight will do. What becomes of the evening by itself is told then, and not each time that it does. */
+  /** Looks, a little at a time, whether a habit that has just been changed has undone what was solved, and once in an evening whether tonight will do. What becomes of the evening by itself is told then, and to whoever has read that tonight was as good as sure as soon as it is not. */
   watch(alive: () => boolean): void {
     const { life } = this.#to.session;
     const [task, slate, was] = [this.#task, this.#print, this.#solved];
@@ -610,7 +636,8 @@ export class Nights {
     const isUnknown = !this.#solved && this.#looked !== slate;
     // Whoever has read what tonight will be, and has changed a habit since, hears what has become of that.
     const isOff = this.#isOff !== '';
-    if (!isUnknown && !isChanged && !isOff && !this.#isDue) return;
+    const [isDue, sure] = [this.#isDue, this.#isLong ? this.#sure : undefined];
+    if (!isUnknown && !isChanged && !isOff && !isDue && !sure) return;
     this.#looks = true;
     const goes = () => alive() && this.#task?.at === task.at && this.#print === slate;
     inFrames((function* (this: Nights): Generator<void, void> {
@@ -622,11 +649,17 @@ export class Nights {
       } else if (isOff) {
         this.#taken = yield* this.#takesBack();
         if (this.#taken) this.#news = 'taken';
-      } else {
+      } else if (isDue || !(yield* this.#holds())) {
         const now = yield* this.#asks();
-        this.#better = yield* this.#seeksBetter(now);
-        this.#promises(now);
-        [this.#told, this.#news] = [this.#evening, 'tonight'];
+        const isLess = !!sure && !isSure(goodOf(now.tried));
+        if (isDue || isLess) {
+          yield* this.#sinceThen(now);
+          this.#was = isLess ? sayWas(sure.n, sure.of, now.at - sure.at) : '';
+          this.#better = yield* this.#seeksBetter(now);
+          this.#promises(now);
+          this.#reads(now.tried);
+          [this.#told, this.#news] = [this.#evening, 'tonight'];
+        }
       }
       this.#looks = false;
     }).call(this), () => goes() || (this.#looks = false), QUIET);
