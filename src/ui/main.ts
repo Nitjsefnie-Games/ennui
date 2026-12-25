@@ -528,8 +528,10 @@ function belongsElsewhere(t: Tale): boolean {
 }
 /** Whether it waits there until somebody comes, and is not said over what they are doing. What they can still help is said here first. */
 const isElsewhere = (t: Tale): boolean => belongsElsewhere(t) && (helpAt(t) === undefined || kept.has(t));
+/** What they have worked for is said where it has happened: to whoever is there or comes back in time, but for what a press or a look up asks for and what they can still help. */
+const isForThere = (t: Tale): boolean => earned.has(t) && t.p !== shown && game.pastimes.get(t.p)!.no > 0 && !answers.has(t) && !whenever.has(t) && !helpOf(t);
 /** What is still to be said here. */
-const unsaid = () => waiting.filter((t) => !isElsewhere(t));
+const unsaid = () => waiting.filter((t) => !isElsewhere(t) && !isForThere(t));
 /** Whether something waits there to be read. */
 const waitsAt = (p: string): boolean => waiting.some((t) => t.p === p && isElsewhere(t));
 /** Whether it is said in any case, however long that takes. */
@@ -614,11 +616,10 @@ function refresh() {
   if (!mine.isOpen(shown)) show(latest);
   tellHarm();
   tellEbb();
-  tellSpent(DEAR);
   tellRight();
-  tellVows();
-  tellFirst();
-  tellUndone();
+  takeIn();
+  // What they have worked for goes before all that the page has to say of habits.
+  if (!unsaid().some((t) => answers.has(t) || earned.has(t))) for (const tell of [() => tellSpent(DEAR), tellVows, tellFirst, tellUndone]) tell();
   tellPlenty();
   speak();
   tellSpent();
@@ -999,7 +1000,7 @@ function speak() {
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
   // What is not so any more is not said, and what nobody can do anything about any more is no news on another page.
-  const isOld = (t: Tale) => isPast(t) || isGone(t) || (t.w < GRAVE && !stays(t) && !isElsewhere(t) && session.life.now - t.at > STALE) || (((!here(t) && !belongsElsewhere(t)) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
+  const isOld = (t: Tale) => isPast(t) || isGone(t) || ((t.w < GRAVE || isForThere(t)) && !stays(t) && session.life.now - t.at > STALE) || (((!here(t) && !belongsElsewhere(t)) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => {
     // What is not so any more, or has been seen to, is no loss. What is over only since somebody in it has died meanwhile has been so all the same.
     const isLoss = !isPast(t) || (kept.has(t) && performance.now() - acted > 1000 && !asksItself(game.pastimes.get(t.p)!.tales[t.kind]!));
@@ -1008,7 +1009,7 @@ function speak() {
   }));
   // With too much to say, it leaves out what matters least, and what is not on screen first.
   const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
-  leaves(atMost(enough(waiting, (t) => stays(t) || isElsewhere(t), worth), isElsewhere, (t) => t.w + (session.theirs.of(t) ? GRAVE : 0)));
+  leaves(atMost(enough(waiting, (t) => stays(t) || isElsewhere(t) || isForThere(t), worth), isElsewhere, (t) => t.w + (session.theirs.of(t) ? GRAVE : 0)));
   session.waits = [...onLines().filter((t) => !isOld(t)), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
   inSight();
   // One thing at a time, each for as long as it takes to read.
@@ -1017,8 +1018,7 @@ function speak() {
   if (lines.top && !resting() && voice.lastElementChild !== lines.top.el) hush();
   // What is on screen is spoken of first, but for what somebody has worked for and what they can still help. The rest is spoken of when it is grave, or when there has been nothing else for a while.
   const atOnce = (t: Tale) => answers.has(t) || !!session.theirs.of(t)?.out;
-  // What they have worked for is said where it has happened, to whoever is there or comes back in time.
-  const turn = (t: Tale) => ((resting() && !here(t)) || isElsewhere(t) || (earned.has(t) && !here(t) && !answers.has(t) && !helpOf(t)) ? Infinity
+  const turn = (t: Tale) => ((resting() && !here(t)) || isElsewhere(t) || isForThere(t) ? Infinity
     // It may take the place of a large thing, which is there again after it. Two that have come of one press, or that nobody has pressed for, are one after the other.
     : atOnce(t) && !(stays(t) && lines.top && ((lines.under && !answers.has(t)) || (lines.top.tale && atOnce(lines.top.tale)))) ? AT_ONCE
     // One large thing after the other, and until there has been time to read it only what answers a press is said beside it.
