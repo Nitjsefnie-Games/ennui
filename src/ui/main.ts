@@ -56,7 +56,7 @@ import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } fr
 import { proofOf, sayProven, wantedBy, type Proof } from './blame.ts';
 import { wholeRows } from './beyond.ts';
 import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
-import { foremost, knownThen, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
+import { foremost, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -79,7 +79,7 @@ import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type
 import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { inFrames } from './frames.ts';
-import { advises, crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, judgeWhole, keyOf, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -2036,7 +2036,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const after = function* (): Generator<void, void> {
     if (asked && asked.work) yield* asked.work;
     yield* mine.others();
-    yield* toldBefore();
     const awake = session.life.habits.filter((x) => x.on).length;
     yield* judgeAll(game, session, () => { if (!settled) helpful.waits(`The page looks for what helps most nights most: ${judgedSoFar(game, session)} of ${awake} habits.`); }, session.stayedAt);
     // What is to be done about a habit stands there at once. To look for a new one takes much longer.
@@ -2049,11 +2048,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** Whether there is something to do about the worst, which stands first then: nobody is asked for a second thing. */
   let settled = just !== undefined;
   /** What helps most nights most of all, whatever that is about. */
-  const helpMost = function* (last = false, verdict = (x: Habit) => verdictOf(game, session, x)): Generator<void, void> {
+  const helpMost = function* (last = false): Generator<void, void> {
     if (settled) return;
     const { life } = session;
     const room = (x: Tried) => { const old = x.wakes && life.habits.find((y) => y.id === x.draft.id); return !old || old.nature || cardsHeld(life) + roomFor(life, old) <= mind(life); };
-    const held = yield* borneOut(game, session, bookOf(session)!, mostsOf(life.habits, verdict, offered.flatMap((x) => (x.helps && room(x.helps) ? [x.helps] : []))));
+    const held = yield* borneOut(game, session, bookOf(session)!, mostsOf(life.habits, (x) => verdictOf(game, session, x), offered.flatMap((x) => (x.helps && room(x.helps) ? [x.helps] : []))));
     const most = held?.most;
     if (!most && !last) return;
     settled = true;
@@ -2079,20 +2078,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     if (v.way?.child) kin.without(x.id);
     if (v.word === 'rest') helpful.tell(say, 'Let it rest', does('else')(`“${nameIn(game, life, x)}” rests from now on.`, 'Wake it again', { do: 'rest', id: x.id, on: false }, { do: 'rest', id: x.id, on: true }));
     else helpful.tell(say, 'Try it like that', () => edit(x, v.way!.at, back, back, undefined, undefined, v.way!.draft));
-  };
-  /** What was to be done in the evening and has not been is asked before all else: whoever comes back need not wait until every habit has been gone through. */
-  const toldBefore = function* (): Generator<void, void> {
-    const still = new Map<number, Verdict>();
-    for (const x of settled ? [] : session.life.habits) {
-      const then = x.on ? knownThen(session).get(keyOf(x))?.word : undefined;
-      if (then !== 'rest' && then !== 'change') continue;
-      const v = yield* judgeWhole(game, session, session.life.habits, x);
-      const { word, way, by, gains, costs, turned, turnedOver } = v;
-      if (word !== 'rest' && word !== 'change') continue;
-      advises(game, session, x, { word, way, gains, ...(by !== undefined && { by }), ...(costs !== undefined && { costs }), ...(turned && { turned }), ...(turnedOver && { turnedOver }) });
-      still.set(x.id, v);
-    }
-    yield* helpMost(false, (y) => still.get(y.id));
   };
   if (just) helpful.tell([just.say], just.key, just.back);
   const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); wanted?.tell(book); } mine.hear(book); hands?.tell(book); if (answered) kin.tell(book); };
