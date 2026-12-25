@@ -689,9 +689,9 @@ export const skirmishView: View = {
         if (!pinned && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
         else if (!pinned && !('seat' in chosen)) chosen = { seat: 0 };
       } else if (fresh && !pastOf(s) && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
-      // Whatever has just been left is what to look at.
+      // Whatever has just been left is what to look at, and can be put somewhere at once.
       const things = left(s);
-      if (things.length > found && !live(s)) chosen = { seat: things.at(-1)! };
+      if (things.length > found && !live(s)) [chosen, t, running] = [{ seat: things.at(-1)! }, 0, 0];
       if (!live(s)) found = things.length;
       t = Math.min(t, len);
       put(slide, 'max', String(Math.max(1, len)));

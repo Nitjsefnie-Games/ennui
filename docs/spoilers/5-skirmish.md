@@ -28,9 +28,9 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   and later brings a large one), the goose (goes round and changes places), the pillow (lies down and helps up).
 - **They learn.** Before a band comes back it tries a few changes, a word or a place each, against the line-up that sent it home last, and brings what wins; where nothing does, and they are fewer than your people, it brings a cousin.
   With somebody there it is sixteen tries, and with nobody one. Every second time that they have met that line-up is one more, and so is every seventh time that one card has answered them, up to two dozen. So a line-up is a riddle at first
-  and a habit of theirs in the end, and whoever changes nothing is found out first of all. A card that has said the same fifty times is known by heart: they prepare for the very night that it is going to call, for as long as it has its say.
+  and a habit of theirs in the end, and whoever changes nothing is found out first of all. A card that has said the same fifty times is known by heart: they prepare for the very night that it is going to call, for as long as it has its say. Of several cards that call a night for one visit only the last is counted, since nobody ever sees the others: another word on that one is news to them.
 - **Whoever got in comes the same way again,** which is what a habit can answer: another night, or somebody put where they got through. Where a card has mended that seven times and more they look at what it has left, and for another way in, the harder the
-  oftener it has. A band that has won twice running stops trying, makes its old
+  oftener it has. A band that has won twice running stops trying, and one that knows by heart what is going to be called after the third time, since that is worth something to them. It makes its old
   mistake again with one fewer, and leaves what it took. Where nobody else can stay at home and they win like that as well, one of them only stands there from then on, and after two more wins the next, so no band gets in for good. Sent home like that, they pull
   themselves together, and stand as they did before.
 - **Nights** are the line-ups that worked, by the name they earned (*as when Bram lay down*). The eight last of use come to mind, and a

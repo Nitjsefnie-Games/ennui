@@ -6,6 +6,8 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write, type Beside } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
+import { KEEPS } from '../src/pastimes/skirmish/fight.ts';
+import { KEEP_NAME } from '../src/pastimes/skirmish/keeps.ts';
 import { twin } from '../src/pastimes/skirmish/twin.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
@@ -116,6 +118,18 @@ const wishes = (life: Life) => {
   const all = s.people.flatMap(({ name: who, trait }, seat) => (trait === 'goat' || trait === 'guest' || trait === 'aunt' ? [] : [{ seat, who, kind: (['apart', 'beside', 'bed', 'peace'] as const)[seat % 4]!, ...(seat % 4 < 2 && { of: s.people.findIndex((_, i) => i !== seat) }) }]));
   Object.assign(s, { phase: 'quiet', until: life.now + 900, wished: 1, wishes: { all, way: structuredClone(s.line) } });
 };
+/** All that two bands can leave has been left, and one of them stands on the cloth. */
+const allLeft = (life: Life) => {
+  const s = life.pastimes.skirmish!.s as Skirmish;
+  for (const what of KEEPS) {
+    s.people.push({ name: KEEP_NAME[what], trait: what, rested: false });
+    s.line.push({ on: false, x: 2, y: 3, order: { if: 'always', do: 'wait', else: 'wait' } });
+    life.firsts[`rule:skirmish.found-keep-${what}`] = 1;
+  }
+  const at = [0, 4].flatMap((x) => [3, 4, 5].map((y) => ({ x, y }))).find(({ x, y }) => !s.line.some((p) => p.on && p.x === x && p.y === y))!;
+  Object.assign(s.line[s.people.findIndex((p) => p.trait === 'mat')]!, at, { on: true });
+  Object.assign(s, { phase: 'quiet', until: life.now + 900 });
+};
 /** Somebody wants another word than those that are near. */
 const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
 /** The coat by the doors, or a day in it: beside so many of them already, in a village with as many as there can be, some of whom have fallen out and would like to be elsewhere. */
@@ -209,6 +223,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'three stools, and somebody holding a letter', save: 'v21-pastimes-1-3-4-and-5', change: stoolsToo, press: ['Bazaar'], shows: '.stools' },
   { name: 'somebody who has read what is painted', save: 'v21-pastimes-1-3-4-and-5', change: literal, press: ['Bazaar', 'Ma Thistle'], all: '.say' },
   { name: 'what yours would like', save: 'v21-pastimes-1-3-4-and-5', change: wishes, press: ['Skirmish', 'What yours would like'] },
+  { name: 'what has been left in pastime 5', save: 'v21-pastimes-1-3-4-and-5', change: allLeft, press: ['Skirmish', 'What has been left here'], shows: '.have-left' },
   { name: 'below in pastime 7', save: ALL, change: (life) => { (life.pastimes.cipher!.s as Cipher).below.down = true; }, press: ['Cipher'] },
   { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
   { name: 'all that there is to do in the village', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'can wait'] },

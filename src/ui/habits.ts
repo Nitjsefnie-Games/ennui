@@ -243,7 +243,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   return [`It is asked ${turn}.`,
     spoil.length > 0 && `When ${names(spoil)} ${spoil.length > 1 ? 'leave' : 'leaves'} it be, it is not asked at all.`,
     leaves(h) ? (lasting ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
-      : spoil.length === 0 && 'Where they disagree, the last one has its way.'].filter(Boolean).join(' ');
+      : spoil.length === 0 && `Where they disagree, ${after.length > 0 ? names(after.slice(-1)) : 'it'} has the last word.`].filter(Boolean).join(' ');
 }
 
 /** How often a habit has been nudged, and whom it nudges. */
