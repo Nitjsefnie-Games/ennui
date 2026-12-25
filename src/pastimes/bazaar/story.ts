@@ -83,7 +83,7 @@ export const famous = ({ fame }: Bazaar): Chosen<Bazaar>[] => (fame ? [{
 
 export const storyDeeds = (again: (s: Bazaar, ctx: Ctx) => void): Readonly<Record<string, DeedSpec<Bazaar>>> => ({
   talk: {
-    say: 'tell a story in which {what} is {as}', chore: 'telling stories', answers: 'fashion', light: true, needs: ready,
+    say: 'tell a story in which {what} is {as}', chore: 'telling stories', answers: 'fashion', light: true, needs: (s, ctx) => ready(s) && ctx.ennui >= TALE,
     called: ({ what = '', as = '' }) => `tell a story about ${GOODS[what as Kind]?.say ?? 'something'}, ${like(as as Quality)}`,
     slots: [
       { name: 'what', options: (s, forHabit) => (ready(s) ? (forHabit ? s.met : themes(s).map((x) => x.kind)).filter((k) => !TOO_MUCH.includes(k)).map((k) => ({ value: k, say: GOODS[k].say })) : []) },

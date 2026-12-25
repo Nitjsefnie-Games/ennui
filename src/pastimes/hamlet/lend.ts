@@ -85,7 +85,7 @@ const early = (s: Hamlet, p: Person): string => (p.trait === 'goat' ? 'the goat 
 
 export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   lend: {
-    say: 'give {who} twelve days of {of}', chore: 'handing days about', answers: 'last', about: ['purse', 'left'], needs: ever,
+    say: 'give {who} twelve days of {of}', chore: 'handing days about', answers: 'last', about: ['purse', 'left'], needs: (s, ctx) => ever(s) && ctx.ennui >= KIN,
     comes: () => ['days-on', 'days-gave', 'days-had'],
     called: ({ who = '' }) => `give ${WHO[who]?.say ?? 'somebody'} some of somebody’s days`,
     starts: (): Args => ({ who: '@it', of: '@heir' }),
