@@ -51,7 +51,7 @@ export interface Lot {
   say: string;
   /** Those that can be laid to rest for it. */
   all: readonly Habit[];
-  /** Those of whom the same is said, and that do good all the same: they stand in their own places, and nothing that is said of the others is said of them. */
+  /** Those of whom the same is said, and that do good all the same, or would be missed on nights to come: they stand in their own places, and nothing that is said of the others is said of them. */
   good: readonly Habit[];
   /** It stands where somebody looks first: a place has something to say about it. */
   loud: boolean;
@@ -72,8 +72,11 @@ export function wornLots(game: Game, session: Session, verdict: (x: Habit) => Ve
   const kinds = [...told.values()].filter((t, i, all) => all.findIndex((u) => isSameKind(t, u)) === i);
   return kinds.flatMap((kind): Lot[] => {
     const mine = session.life.habits.filter((x) => { const t = told.get(x.id); return !!t && isSameKind(t, kind); });
-    const all = mine.filter((x) => ['rest', 'redo'].includes(verdict(x)?.word ?? ''));
-    const good = mine.filter((x) => verdict(x)?.blamed);
+    const could = mine.filter((x) => ['rest', 'redo'].includes(verdict(x)?.word ?? ''));
+    // Where all of them had better not rest the lot is of those that can.
+    const part = knownWithout(game, session, could)?.part ?? [];
+    const all = part.length > 0 ? could.filter((x) => part.includes(x.id)) : could;
+    const good = mine.filter((x) => verdict(x)?.blamed || (could.includes(x) && !all.includes(x)));
     // What was really said of one comes before what would be said of another.
     const tale = all.map((x) => told.get(x.id)!).reduce<Tale | undefined>((a, b) => (!a || (b.at <= session.life.now && (a.at > session.life.now || b.at > a.at)) ? b : a), undefined);
     return all.length < LOUD ? [] : [{ key: `${kind.p}.${kind.kind}`, all, good, loud: true, say: `${all.length} of your habits do the same too often for the ${game.pastimes.get(kind.p)!.name}: “${sayTale(tale!, game.pastimes)}”` }];
@@ -133,11 +136,11 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
     return `${sayWished(game, life, wish, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${harms(x) ? sayStay(all.length) : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
   }
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
-  if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : x.others ? `On nights like this one all of them could rest, and on those of another evening nights would be worse for it, by ${points(x.others)}.` : saySplit(game, odds, undefined, 'without all of them')} ${sayStay(all.length)}`;
+  if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : x.others ? `Nights like this one come to the same without all of them, and others are worse, by ${points(x.others)}.` : saySplit(game, odds, undefined, 'without all of them')} ${sayStay(all.length)}`;
   return `${odds.torn ? 'Without them some nights are better, and some worse.' : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** Those of whom the same is said, and who are not meant. */
-export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'Another one does so as well, and stays, since it does good.' : `${good.length} others do so as well, and stay, since they do good.`);
+export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'Another one does so as well, and stays, since it would be missed.' : `${good.length} others do so as well, and stay, since they would be missed.`);
 /** All that is said of such a lot: what is the matter (`say`), and right after it what is to be done, or of something that is lacking for how long it is, and what else there is to know. */
 export function tellLot(game: Game, life: Life, lot: Lot, x: Without | undefined): { say: string; does: string; more: string } {
   const without = lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life);

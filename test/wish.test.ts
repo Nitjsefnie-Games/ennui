@@ -156,7 +156,7 @@ test('of what rests, and of what is offered, it goes by the wish as well', () =>
     say: 'Two wait for the same.', does: 'Which of them can rest is for you to say.', more: 'People: 9 with them, and 11 without them. All in all most nights are worse without them, by 9: less light in the Ember.' });
   // What a place says of them is one thing however many sentences that has, and what is to be done stays beside it where others of whom it says the same do good.
   expect(tellLot(game, life, { ...lot, say: 'Three do the same too often: “It is said again. Nobody listens.”', good: life.habits.slice(2, 3) }, { odds: { ...odds, better: 0, by: 0, changes: [] }, lost: [], minded: [] })).toEqual({
-    say: 'Three do the same too often: “It is said again. Nobody listens.”', does: 'They can all rest.', more: 'Without them it comes to the same. Another one does so as well, and stays, since it does good.' });
+    say: 'Three do the same too often: “It is said again. Nobody listens.”', does: 'They can all rest.', more: 'Without them it comes to the same. Another one does so as well, and stays, since it would be missed.' });
 });
 
 test('with a wish the page of habits begins with who does most for it, a habit keeps its number, and without the wish all is as before', () => {

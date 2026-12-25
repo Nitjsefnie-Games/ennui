@@ -97,6 +97,8 @@ export interface Verdict extends Worth, Clash {
   like?: number;
   /** It has nothing to do for as long as what it waits for is over. */
   waits?: true;
+  /** Its place has said the same of others that can rest, and those to come are worse without this one. */
+  stays?: true;
   /** How often it has done something since the last evening. Undefined where nobody knows. */
   since?: number | undefined;
   /** Why its number is not of now, where it is not, and whether it is asked again just now. */
@@ -432,6 +434,8 @@ interface Court {
   waking: Map<string, Told>;
   /** What comes of leaving several out at once, by their numbers and all habits that there were. */
   without: Map<string, Without>;
+  /** Those of a lot that have to stay while others of it can rest, by all habits that there were. */
+  stay: Map<string, ReadonlySet<number>>;
   /** The same by their cards and what was wanted, for whoever lays them to rest and is told of waking them. */
   laid: Map<string, Without>;
   /** The evening in which a number of `worth` or `waking` was found, and the habits that there were. Nobody knows those of a number from the save. */
@@ -461,7 +465,7 @@ function courtOf(game: Game, session: Session): Court {
   const asked = told.filter(([, { word, ahead }]) => ahead || (word !== 'rest' && word !== 'change'));
   const from = old ? { worth: old.worth as [string, Worth][], words: asked } : last;
   // What is to be done is found out anew for each evening.
-  const court: Court = { worth: new Map(from?.worth), words: new Map(from?.words), tried: asked.length < told.length ? '' : old?.tried ?? '', lots: new Map(last?.lots), asked: new Set(), given: new Map(), waking: new Map(), without: new Map(), laid: new Map(), from: new Map(last && [...last.from].filter(([key]) => last.worth.has(key))), was: new Map(), asking: new Set() };
+  const court: Court = { worth: new Map(from?.worth), words: new Map(from?.words), tried: asked.length < told.length ? '' : old?.tried ?? '', lots: new Map(last?.lots), asked: new Set(), given: new Map(), waking: new Map(), without: new Map(), stay: new Map(), laid: new Map(), from: new Map(last && [...last.from].filter(([key]) => last.worth.has(key))), was: new Map(), asking: new Set() };
   // It is of the same evening for as long as it would have been with the page open.
   if (old) {
     began.set(court, old.at);
@@ -547,7 +551,7 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   if (!tale) return v.word === 'leave' && isWaiting(game, session.life, x, v) ? { ...v, waits: true } : v;
   const like = [...complaintsIn(game, session).values()].filter((t) => isSameKind(t, tale)).length;
   const said = like > 1 ? `It does the same too often for the ${game.pastimes.get(tale.p)!.name}, and so ${like === 2 ? 'does another' : `do ${like - 1} others`}: “${sayTale(tale, game.pastimes)}”` : sayComplaint(game, session, tale);
-  return { ...v, like, ...(side(game, v) > 0 ? { blamed: said } : { word: 'redo', why: said }) };
+  return { ...v, like, ...(side(game, v) > 0 ? { blamed: said } : { word: 'redo', why: said, ...(courtOf(game, session).stay.get(allOf(session))?.has(x.id) && { stays: true }) }) };
 }
 /** Whether one that has nothing to do has done all that there was: it did as it was told the last time, or is only called when nothing has called it for now. */
 function isWaiting(game: Game, life: Life, x: Habit, { idle, asked }: Worth): boolean {
@@ -841,6 +845,8 @@ export interface Without {
   wish?: Wished | undefined;
   /** By how much, of 1000, nights of the evening before the last night or of the one after the next morning are worse without them, where that is worth a word, and 0 where neither is. Undefined where nobody has asked. */
   others?: number;
+  /** Where all of them had better not rest: those that can, together, by their numbers, or none. Undefined where nobody has looked for them. */
+  part?: readonly number[];
 }
 const keyOfAll = (session: Session, all: readonly Habit[]): string => `${all.map(({ id }) => id).join()} ${allOf(session)}`;
 const cardsOf = ({ wish }: Pick<Session, 'wish'>, all: readonly Habit[]): string => `${all.map(keyOf).sort().join()} ${keyOfWish(wish)}`;
@@ -851,7 +857,7 @@ export const knownWithout = (game: Game, session: Session, all: readonly Habit[]
 /** Whether they had better not be left out all together, whatever is to be said of each: also where nights do not agree, and more of them are worse for it than better. */
 export const harms = (x: Without | undefined): boolean => !!x && (!!x.others || (x.wish ? x.wish.way > 0 : x.odds.better < 0 || x.lost.length > 0 || (!!x.odds.split && x.odds.split.worse.n > x.odds.split.better.n)));
 /** Whether nobody has to ask any more before it is said whether all of them can rest. */
-export const isSettled = (x: Without | undefined): boolean => !!x && (harms(x) || x.others !== undefined);
+export const isSettled = (x: Without | undefined): boolean => !!x && (harms(x) ? x.part : x.others) !== undefined;
 /** Those of which nothing comes because others undo it, as far as all of them can be left out together: where they cannot, those of which nothing at all is left, and where they cannot either nobody brings it up. */
 export function sparedOnes(game: Game, session: Session, verdict: (x: Habit) => Verdict | undefined): Habit[] {
   const all = undoneOnes(game, session.life.habits.filter((x) => x.on && !x.nature), verdict);
@@ -872,22 +878,43 @@ export function* ifWithout(game: Game, session: Session, all: readonly Habit[]):
   courtOf(game, session).laid.set(cardsOf(session, all), found);
   return found;
 }
-/** The same for whoever is told that all of them can rest: that takes what it takes to say so of one, or the next morning says the opposite. */
-export function* ifLaid(game: Game, session: Session, all: readonly Habit[]): Generator<void, Without> {
+/** So many times it is tried with others which of several can rest. */
+const TRIES = 8;
+/**
+ * The same for whoever is told that all of them can rest: that takes what it takes to say so of one. Of four such lots that could all rest on five evenings in a row three were missed the next morning, by 3 to 12, since what a place is tired of tonight it listens to again tomorrow. Where they cannot all rest it is looked for whether
+ * several of them can (`part`), unless nobody would act on it (`whole`).
+ */
+export function* ifLaid(game: Game, session: Session, all: readonly Habit[], whole = false): Generator<void, Without> {
   const known = yield* ifWithout(game, session, all);
   if (isSettled(known)) return known;
-  const { habits } = session.life;
-  const [key, court, left] = [keyOfAll(session, all), courtOf(game, session), habits.filter((x) => !isAmong(all, x))];
-  let others: number;
-  if (known.wish) others = (yield* isDenied(game, session, habits, left, { ...known.wish, way: -known.wish.way as Wished['way'] })) ? ACT : 0;
-  else {
-    const then = (yield* onLastEve(game, session, habits, left)) ?? 0;
-    const worst = then <= -ACT ? then : Math.min(then, yield* onNextEve(game, session, habits, left));
-    others = worst <= -ACT ? -worst : 0;
+  const { life } = session;
+  const [key, court, eve, left] = [keyOfAll(session, all), courtOf(game, session), tonight(game, session), (some: readonly Habit[]) => life.habits.filter((x) => !isAmong(some, x))];
+  const without = left(all);
+  const keep = (more: Partial<Without>): Without => { const found = { ...known, ...more }; court.without.set(key, found); return found; };
+  /** The evening that speaks against it. */
+  let against: Life | undefined = harms(known) ? eve : undefined;
+  let others = 0;
+  if (!against && known.wish) others = (yield* isDenied(game, session, life.habits, without, { ...known.wish, way: known.wish.way < 0 ? 1 : -1 })) ? ACT : 0;
+  else if (!against) for (const on of [() => lastEve(session), () => undefined]) {
+    const other = on() ?? (yield* nextEve(game, session, without));
+    others = Math.max(0, -(yield* onEve(game, session, other, life.habits, without)));
+    if (others >= ACT) { against = other; break; }
+    others = 0;
   }
-  const found = { ...known, others };
-  court.without.set(key, found);
-  return found;
+  if (!harms(known) && others === 0) return keep({ others });
+  if (whole || known.wish || !against) return keep({ others, part: [] });
+  // Whoever can be left out on that evening stays out, and the others are tried beside those.
+  let good: readonly Habit[] = [];
+  const chunks = [all.slice(0, all.length >> 1), all.slice(all.length >> 1)];
+  for (let n = 0; chunks.length > 0 && n < TRIES; n++) {
+    const some = chunks.shift()!;
+    const these = [...good, ...some];
+    if ((against !== eve || !harms(yield* ifWithout(game, session, these))) && (yield* onEve(game, session, against, life.habits, left(these))) > -ACT) good = these;
+    else if (some.length > 1) chunks.push(some.slice(0, some.length >> 1), some.slice(some.length >> 1));
+  }
+  const can = good.length > 1 && good.length < all.length && !harms(yield* ifLaid(game, session, good, true)) ? good : [];
+  if (can.length > 0) court.stay.set(allOf(session), new Set([...court.stay.get(allOf(session)) ?? [], ...all.flatMap((x) => (isAmong(can, x) ? [] : [x.id]))]));
+  return keep({ others, part: can.map((x) => x.id) });
 }
 /** Those that something is to be done about, whichever does the most harm first, and those that never did anything after all that do some. */
 export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === undefined || v.word === 'leave' ? [] : [{ x, by: v.minded.some((y) => y.loss) ? -2 * FIRST : v.word === 'redo' ? 0 : weightOf(v) }]; })
@@ -1032,6 +1059,8 @@ export const crossed = ({ undone, undoes = [] }: Clash): number[] => [...new Set
 export const undoneOnes = (game: Game, habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.filter((x) => { const v = verdict(x); return v?.word === 'leave' && !!v.undone && !isGood(game, v); });
 /** What is to be done about one that never did anything. */
 export const REDO = 'Rewrite it, or let it rest.';
+/** The same of one that had better not rest: see `Verdict.stays`. */
+const STAYS = 'Rewrite it. On nights to come it would be missed.';
 /** Of one that has nothing to do on nights like this one: when it had, and what it waits for, or that it is called and does nothing. That it never does anything is only said where it never has. */
 function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
   const [did, at] = [doneBy(x, v), x.calls.findLast((c) => c.card === 0 && c.by === undefined && !c.asked)?.at];
@@ -1126,7 +1155,7 @@ export function sayInFull(game: Game, life: Life, x: Habit, v: Verdict, most = 0
     if (v.word === 'rest') return `Let it rest${forWish(game, v)}. ${facts} ${over}\n${also}`;
     if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${v.gains ? ` ${capital(sayMuch(game, v.gains))}, like that.` : v.by ? ` Most nights are better like that, by ${points(v.by)}.` : ''}${v.turned ? ` ${sayTurnedBack(v.turned)}` : ''} ${over} ${most > 0 ? '' : sayLoss(game, x, v)} ${most > 0 ? `${(way === 0 && !v.purpose?.differs) || (way > 0 && doesHarm(v)) ? '' : facts} ${also}` : ''}`;
     const brief = (text: string) => (isQuoted && (v.like ?? 0) > 1 ? text.replace(/: “.*$/s, '.') : text);
-    if (v.word === 'redo') return `${REDO} ${costsSome(v) ? `${facts} ${v.why ? '' : sayTired(game, v)}` : ''} ${brief(v.why ?? '')}`;
+    if (v.word === 'redo') return `${v.stays ? STAYS : REDO} ${costsSome(v) ? `${facts} ${v.why ? '' : sayTired(game, v)}` : ''} ${brief(v.why ?? '')}`;
     if (v.blamed) return `Keep it${forWish(game, v)}. ${facts} ${over} ${brief(v.blamed)}\n${also}`;
     if (way > 0) return `Keep it${forWish(game, v)}${most > 0 && saySure(v) ? `: it helps${saySure(v)}` : ''}. ${facts} ${over}\n${also}`;
     // Of those that do harm only the worst are gone through at a time, and nobody can lay what they do not notice to rest.

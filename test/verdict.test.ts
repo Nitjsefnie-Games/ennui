@@ -684,6 +684,16 @@ test('one that is about a certain habit, which is gone, is told to be rewritten,
   expect([hasDone(game, life, x), hasDone(game, life, { ...x, calls: [{ at: 1, card: 0 }] })]).toEqual([false, true]);
 });
 
+test('where some of a lot have to stay it is found out which of it can rest', () => {
+  const session = page(game, ...['one', 'two'].map((name): HabitDraft => ({ ...does(name, 'dark', 'light'), ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 0 }] })));
+  judge(session);
+  const spare = ['one', 'two'].map((name) => named(session, name));
+  const match = session.life.habits.find((x) => x.dos[0]!.key === 'light' && !spare.includes(x))!;
+  const found = whole(ifLaid(game, session, [match, ...spare]));
+  expect([harms(found), found.part]).toEqual([true, spare.map((x) => x.id)]);
+  expect(harms(whole(ifLaid(game, session, spare)))).toBe(false);
+});
+
 test('several that had better not rest all together are not said to be able to, and of those whose work is taken back only as many are named as can go', () => {
   const session = page();
   judge(session);
@@ -705,8 +715,8 @@ test('several that had better not rest all together are not said to be able to, 
   expect(sayLot(game, { all: [a, b] }, split(4, 4))).toMatch(/They can all rest\.$/);
   // What another evening speaks against is not said to be so either, or the next morning says the opposite.
   const other = { ...split(4, 4), odds: { better: 0 as const, by: 0, changes: [] } };
-  expect([other, { ...other, others: 0 }, { ...other, others: 50 }, without].map((x) => [isSettled(x), harms(x)])).toEqual([[false, false], [true, false], [true, true], [true, true]]);
-  expect(sayLot(game, { all: [a, b] }, { ...other, others: 50 })).toMatch(/ would be worse for it, by 5\. One of them has to stay\.$/);
+  expect([other, { ...other, others: 0 }, { ...other, others: 50 }, without, { ...without, part: [] }].map((x) => [isSettled(x), harms(x)])).toEqual([[false, false], [true, false], [false, true], [false, true], [true, true]]);
+  expect(sayLot(game, { all: [a, b] }, { ...other, others: 50 })).toMatch(/, and others are worse, by 5\. One of them has to stay\.$/);
   expect(sayLot(game, { all: [a, b] }, { ...other, others: 0 })).toBe('Without them it comes to the same. They can all rest.');
   // One that nobody notices any more cannot be laid to rest.
   session.life = { ...session.life, habits: session.life.habits.map((x) => (x === b ? { ...x, nature: true as const } : x)) };

@@ -520,7 +520,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     trying = true;
     inFrames((function* (): Generator<void, void> {
       for (let lot = untried(); lot; lot = untried()) {
-        yield* (lot.loud ? ifLaid : ifWithout)(game, session, lot.all);
+        yield* (lot.loud ? ifLaid(game, session, lot.all, !!lot.named) : ifWithout(game, session, lot.all));
         tellAll();
       }
       trying = false;
