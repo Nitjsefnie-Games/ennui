@@ -767,13 +767,17 @@ function decide(p: string, { deed, say, lead, choices, put }: Decision) {
   const [s, ctx] = [life.pastimes[p]!.s, game.look(life, p)];
   const price = (args: Args) => Number.parseInt(spec.costs?.(s, args, ctx) ?? '0', 10);
   const named = ({ args, say: what }: Decision['choices'][number]) => (price(args) > 0 ? `${what} (${price(args)} ennui)` : what);
-  const least = Math.min(...choices.map((x) => price(x.args)));
+  const all = choices.map((x) => price(x.args));
+  const [least, most] = [Math.min(...all), Math.max(...all)];
+  const left = (cost: number) => sayShort(life, cost) || sayLeft(cost, life.ennui);
+  // Where they do not all take the same it is said of the one that is chosen.
+  const note = h('p', { class: 'note', role: 'status' }, least === most ? left(least) : `It takes ${least} to ${most} ennui, and you have ${life.ennui}.`);
   const press = (key: string, args: Args) => () => { doDeed(p, key, { ...args }); sheet.close(); };
   open(say, h('div', {}, h('p', {}, lead),
     // What only a hand can do cannot be taken back, so the press that chooses it is not yet the one that does it.
-    h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)())
+    h('div', { class: 'on-offer' }, ...(spec.handOnly ? forLife(choices.map((x, i) => ({ value: String(i), say: named(x), then: x.note, not: !spec.can(s, x.args, ctx) })), 'wide', (i) => press(deed, choices[Number(i)]!.args)(), false, (i) => { note.textContent = left(all[Number(i)]!); })
       : choices.map((x) => h('button', { class: 'wide', disabled: !spec.can(s, x.args, ctx), onclick: press(deed, x.args) }, h('span', {}, named(x)), h('small', {}, x.note))))),
-    least > 0 && h('p', { class: 'note' }, sayShort(life, least) || sayLeft(least, life.ennui)),
+    most > 0 && note,
     h('div', { class: 'row' }, put && h('button', { onclick: press(put.deed, put.args) }, put.say), h('button', { onclick: () => sheet.close() }, 'Not now'))));
 }
 
