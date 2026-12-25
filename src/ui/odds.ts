@@ -260,15 +260,15 @@ export function sayTurned(session: Session): string {
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */
 export const lastEve = ({ left, life }: Pick<Session, 'left' | 'life'>): Life | undefined => (left && left.seed === life.seed && left.no === life.no && lastNight(life)?.from === left.now ? left : undefined);
 
-const after = new WeakMap<Life, Map<Tick, Life>>();
-/** The evening after the coming night, as that may come out: what is so only tonight is over by then, whether that is what somebody has sent, or lent, or who happens to be about. */
-export function* nextEve(game: Game, session: Session): Generator<void, Life> {
+const after = new WeakMap<Life, Map<string, Life>>();
+/** The evening after a coming night with these habits, as that may come out. What is so only tonight is over by then, whether that is what somebody has sent, or who happens to be about, and what comes of the habits themselves has begun to show. */
+export function* nextEve(game: Game, session: Session, habits: readonly Habit[]): Generator<void, Life> {
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
-  const known = after.get(eve) ?? after.set(eve, new Map()).get(eve)!;
-  const old = known.get(seconds);
+  const [known, key] = [after.get(eve) ?? after.set(eve, new Map()).get(eve)!, keyOf(1, seconds, habits)];
+  const old = known.get(key);
   if (old) return old;
-  const next = sameEve(eve, yield* liveOne(game, `after ${seconds}`, { what: 'after', life: eve, i: 1, habits: eve.habits, seconds }));
-  known.set(seconds, next);
+  const next = sameEve(eve, yield* liveOne(game, key, { what: 'after', life: eve, i: 1, habits, seconds }));
+  known.set(key, next);
   return next;
 }
 

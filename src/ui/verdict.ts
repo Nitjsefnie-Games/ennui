@@ -224,13 +224,14 @@ export function* onLastEve(game: Game, session: Session, was: readonly Habit[], 
   const life = lastEve(session);
   return life && (yield* onEve(game, session, life, was, now));
 }
-/** The same of the evening after the coming night. */
+/** The same of the evening after a coming night that is had with it. */
 function* onNextEve(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, number> {
-  return yield* onEve(game, session, yield* nextEve(game, session), was, now);
+  return yield* onEve(game, session, yield* nextEve(game, session, now), was, now);
 }
 /**
  * Whether something still does no harm once another morning has come. All nights of this evening can be alike in something that is over by then: with a strip of felt under the door no draught puts the candle out on any of them, and a hand round it only costs light, until the next letter takes
- * the felt along. Somebody who had done as they were told in the evening was told the opposite in the morning.
+ * the felt along. And what does good for a night can leave a place such that the opposite does good after it.
+ * Of 40 pieces of advice in the evenings and mornings of 36 saves four made the nights of the next morning worse by 2 or more, and 22 better. With this evening asked none of those four is left, and 21 of the others.
  */
 export function* lasts(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, boolean> {
   return (yield* onNextEve(game, session, was, now)) > -ACT;
@@ -257,7 +258,7 @@ export function* isDenied(game: Game, session: Session, was: readonly Habit[], n
     return weigh(game, subjectOf(wish), nightsSoFar(seconds, ...both))?.way;
   };
   if (last && isAgainstIt(way, yield* wayOn(last), -onAverage(gainsOf(seconds, { life: eve, habits: was }, { life: eve, habits: now })))) return true;
-  return (yield* wayOn(yield* nextEve(game, session))) === -way;
+  return (yield* wayOn(yield* nextEve(game, session, now))) === -way;
 }
 /** Whether these nights go better by enough for having the one set of habits in the place of the other, on twice as many of them, and nothing is lost by it that somebody minds, or wants. */
 export function* isSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, Odds | undefined> {
@@ -378,7 +379,7 @@ export function* wordFor(game: Game, session: Session, habits: readonly Habit[],
   yield* liveOthers(game, nightAhead(session), [{ life: eve, habits }, { life: eve, habits: without(habits, x.id) }], SURE);
   const odds = asTold(life, knownOdds(nightAhead(session), { life: eve, habits: without(habits, x.id) }, { life: eve, habits }, SURE)!);
   if (odds.better >= 0) return { word: 'leave', odds };
-  const next = yield* onNextEve(game, session, without(habits, x.id), habits);
+  const next = -(yield* onNextEve(game, session, habits, without(habits, x.id)));
   if (next >= ACT) return { word: 'leave', odds: NOTHING, soon: { now: odds.by, next } };
   const then = yield* onLastEve(game, session, without(habits, x.id), habits);
   if (isWorth(-odds.by, then === undefined ? undefined : -then)) return { word: 'leave', odds };
