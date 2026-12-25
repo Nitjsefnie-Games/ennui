@@ -17,6 +17,7 @@ import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
+import type { Asked as Asks } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
@@ -204,16 +205,21 @@ export class Nights {
   /** How long a night is. A break in the evening is none of those that somebody asks for. */
   get #seconds(): Tick { const ahead = nightAhead(this.#to.session); return ahead < LONG ? NIGHT : ahead; }
   #keyOf(i: number, habits: readonly Habit[]): string { return `${i} ${this.#seconds} ${livedWith(habits)}`; }
+  /** One of the nights that somebody works at, as it is asked for. Those that were taken over from tonight begin with evenings of their own, and all others are told by their number from the one evening. */
+  #wants(i: number, habits: readonly Habit[]): Asks<'tried'> {
+    const { life, eves, turn } = this.#bench!;
+    return { what: 'tried', habits, seconds: this.#seconds, ...(turn > 0 ? { life: eves[i]! } : { life, i: i + 1 }) };
+  }
   /** Tries these habits on nights like this one, and tells after each of them what is known. */
   *#nights(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
     const { game } = this.#to;
-    const [{ life, eves }, seconds, all]: [Bench, Tick, Tried[]] = [this.#benchNow(), this.#seconds, []];
+    const [{ life, eves }, all]: [Bench, Tried[]] = [this.#benchNow(), []];
     for (let i = 0; i < OTHERS; i++) eves[i] ??= yield* eveOf(game, life, i + 1);
     const known = Array.from({ length: OTHERS }, (_, i) => this.#known.get(this.#keyOf(i, habits)));
     /** In their order, whichever of them is over first. */
     const tellOn = () => { while (known[all.length]) { all.push(known[all.length]!); tell(all); } };
     tellOn();
-    yield* liveAll(game, known.flatMap((x, i): Wanted<'tried'>[] => (x ? [] : [{ key: this.#keyOf(i, habits), asked: { what: 'tried', life, i: i + 1, habits, seconds }, then: (one) => {
+    yield* liveAll(game, known.flatMap((x, i): Wanted<'tried'>[] => (x ? [] : [{ key: this.#keyOf(i, habits), asked: this.#wants(i, habits), then: (one) => {
       this.#known.set(this.#keyOf(i, habits), (known[i] = one));
       tellOn();
     } }])));
