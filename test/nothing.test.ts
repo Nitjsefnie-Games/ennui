@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { called, Nothing } from '../src/ui/nothing.ts';
+import { called, Nothing, sayPressed } from '../src/ui/nothing.ts';
 
 test('what was in the way is said once, and after that the place answers, never twice in the same words in a row', () => {
   const nothing = new Nothing();
@@ -20,6 +20,13 @@ test('an answer to a press says what was pressed, and no more of it than its nam
   expect(['Osk, sings, where you have put them', 'your button, still blank', '‹ Their wall', 'More about this line: Nobody takes a goose', 'The wall 7 of 7', '“Fire” is awake.'].map(called))
     .toEqual(['Osk', 'Your button', 'Their wall', 'More about this line', 'The wall 7 of 7', '“Fire” is awake']);
   expect(called('put the one it is about at the emptiest place')).toBe('Put the one it is about…');
+  // A name in quotes is one name, whatever stands in it, and what is cut short in it ends there.
+  expect(['Rub out “Feast, on a Monday”: 3 ennui', 'Have “Call a feast: there is room for all of them” back'].map(called)).toEqual(['Rub out “Feast, on a Monday”', 'Have “Call a feast: there is…”']);
+});
+test('no button is named before a colon as if it were somebody who speaks', () => {
+  expect(sayPressed('Dov', 'Chosen already.')).toBe('You pressed “Dov”.');
+  expect(sayPressed('Have “Fire” back', 'There is room for six.')).toBe('You pressed “Have ‘Fire’ back”.');
+  expect(sayPressed('Wick', 'Wick is still a child.')).toBe('');
 });
 test('what is chosen already says so, in the words of the place if it has any, and a sentence stays one sentence', () => {
   const nothing = new Nothing();
