@@ -28,7 +28,7 @@ function answered(life: Life, past: Past, calm: boolean): (Pick<Skirmish, 'line'
   const say: Say = { undone: 0 };
   /** Those who have told somebody something since everybody was last put somewhere. */
   let since = new Set<Habit>();
-  Object.assign(s, { hand: -BUSY, dark: false });
+  Object.assign(s, { hand: -BUSY, dark: false, asks: false });
   s.plan = null;
   // What yours would like is nothing that a habit goes by.
   s.wishes = null;

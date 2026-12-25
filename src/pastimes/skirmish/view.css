@@ -343,3 +343,16 @@
 [data-pastime='skirmish'] .what-stands .seam { stroke-width: 2; }
 [data-pastime='skirmish'] .what-stands .steam { opacity: 0.6; }
 [data-pastime='skirmish'] .what-stands .lace { stroke: #b4472e; stroke-width: 3; }
+[data-pastime='skirmish'] .flags .has-left { flex-direction: column; gap: 0; background: #f4ecd8; color: var(--thread); border-bottom-color: var(--edge); font-size: 0.74rem; line-height: 1; }
+[data-pastime='skirmish'] .has-left .what-stands { width: 30px; height: 24px; }
+/* All of them side by side, under what the chosen one does. Where there is no room for all of them they go on to one side. */
+[data-pastime='skirmish'] .have-left { display: flex; gap: 5px; overflow-x: auto; padding: 3px 0; scrollbar-width: none; }
+[data-pastime='skirmish'] .have-left button { flex: none; width: 44px; height: 44px; min-height: 0; padding: 3px; background: #f4ecd8; border: 1px solid var(--edge); border-radius: 3px; }
+[data-pastime='skirmish'] .have-left .what-stands { width: 100%; height: 100%; }
+[data-pastime='skirmish'] .have-left .is-out { background: #f2c14e; }
+[data-pastime='skirmish'] .have-left [aria-pressed='true'] { border: 2px solid var(--light); }
+@media (max-width: 59.99rem) and (max-height: 50rem) {
+  /* The rule and all of them are read without scrolling. */
+  [data-pastime='skirmish'] .order:has(.have-left) .says { line-height: 1.5; }
+  [data-pastime='skirmish'] .flags:has(> :nth-child(11)) button { height: 34px; }
+}
