@@ -1129,12 +1129,14 @@ function tellFirst() {
   const [one] = all;
   if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => { foldUp(); showHabits(); } : () => edit(one, -1, () => sheet.close()));
 }
+/** Whether something of its own can stand there at this moment: also over what has stood there for as long as it takes to read, which is back after it. */
+const mayStand = (): boolean => !sheet.open && session.away === 0 && !pressing && !resting() && (!lines.top || (!lines.under && lines.top.stands.rested)) && performance.now() >= quiet && voice.checkVisibility();
 /** A night that they had solved for somebody is not any more: that and why stands there once, until it has been read, and leads to it. */
 function tellUndone() {
   if (resting() || session.away > 0 || sheet.open) return;
   nights.watch(() => !sheet.open);
   const { news } = nights;
-  if (!news || pressing || lines.top || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (!news || !mayStand()) return;
   stand(quoted(news), false, () => nights.show());
   nights.told();
 }
@@ -1142,7 +1144,7 @@ function tellUndone() {
 function tellVows() {
   const { vows, life } = session;
   const [vow] = vows;
-  if (!vow || sheet.open || session.away > 0 || pressing || resting() || (lines.top && (lines.under || !lines.top.stands.rested)) || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (!vow || !mayStand()) return;
   vows.shift();
   const { text, of } = sayVow(game, life, vow);
   const { told } = vow;

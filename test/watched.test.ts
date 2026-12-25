@@ -480,6 +480,29 @@ test('an attempt of long ago that would do it tonight is named in the evening, o
   expect(told([{ ...does, ok: true }], 300)).toEqual(['', '']);
 });
 
+test('whoever has read that tonight is as good as sure hears once that it is not so any more, with no habit changed, and also on a page that has been opened anew', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const life = evening(as(everybody));
+  const it = { ...CAREFUL, say: 'With the better hand', no: 1, came: [night(9), night(9), night(9), night(9)], ok: true as const, told: { n: 8, of: 8, at: life.now } };
+  const page = pageOf(withTasks(life, { tries: [it], slate: { ...CAREFUL, lent: true, no: 1 } }));
+  const deed = (key: string, args: Record<string, string> = {}) => { const old = page.life; page.life = game.step(old, { do: 'deed', p: TASKS, key, args }); return page.life !== old; };
+  const page_ = new Nights({ game, session: page, deed } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const look = (after: number) => {
+    page.life = game.step(page.life, { do: 'pass', to: page.life.now + after, here: true, at: 'ember' });
+    for (let i = 0; i < 2; i++) { page_.watch(() => true); while (frames.length > 0) frames.shift()!(); }
+    const { news } = page_;
+    page_.told();
+    return news;
+  };
+  expect([look(1), look(130)]).toEqual(['', '']);
+  // Nobody can spoil an evening at will, so what is asked for is something else from here on: a night without the hand that all of this goes by.
+  page.life = withTasks(page.life, { now: { ...tasksOf(page.life)!.now!, key: 'hand', d: { n: 160 } }, tally: null, was: null });
+  expect(look(30)).toBe('');
+  expect(look(40)).toMatch(/, tonight: 0 of 8 nights would do\. 3 minutes ago it was 8 of 8\.$/);
+  expect(tasksOf(page.life)!.tries[0]!.told).toMatchObject({ n: 0, of: 8 });
+  expect(look(130)).toBe('');
+});
 test('where the slate that is lent would not do on every one of eight nights, an attempt that would is named beside that', () => {
   const frames: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
