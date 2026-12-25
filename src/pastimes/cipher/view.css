@@ -225,7 +225,7 @@
   [data-pastime='cipher'] .slab .frieze { --tall: 16vh; }
   /* All there is to do with a stone stands in one row, and leaves room to read it. */
   [data-pastime='cipher'] > .bar:not(:has([data-key='obey'], [data-key='out'])) { grid: auto / auto-flow minmax(0, 14rem); }
-  [data-pastime='cipher'] > .bar[data-n='4'] > .deed button { font-size: 0.86rem; padding-inline: 0.15em; }
+  [data-pastime='cipher'] > .bar:is([data-n='4'], [data-n='5']:has([data-key='mend'])) > .deed button { font-size: 0.86rem; padding-inline: 0.15em; }
   /* Every sign there is can be seen and pressed at once, also those that were made of two. */
   [data-pastime='cipher'] .slab .own-page.own-page { padding-block: 3px 0; }
   [data-pastime='cipher'] .slab .lays .laid.laid { min-height: 92px; }

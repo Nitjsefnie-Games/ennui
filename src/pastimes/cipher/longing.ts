@@ -64,12 +64,13 @@ const quoted = (got: readonly Idea[]): [Given, Given] => {
 function begins(s: Cipher, ctx: Ctx, w: Idea): string | undefined {
   const { ended, habit } = s.longing;
   const last = (key: string) => ended.findLastIndex((x) => x.plot === key);
-  const fits = Object.entries(PLOTS).filter(([, { opens, asks }]) => (!opens || isKind(w, opens)) && (!habit || !asks.some((x) => x.times))).filter(([key]) => !ended.slice(-LATELY).some((x) => x.plot === key));
+  // Nobody wants anything of whom nobody has heard yet.
+  const fits = Object.entries(PLOTS).filter(([, { who, opens, asks }]) => s.words.includes(who) && (!opens || isKind(w, opens)) && (!habit || !asks.some((x) => x.times))).filter(([key]) => !ended.slice(-LATELY).some((x) => x.plot === key));
   const fresh = fits.filter(([key]) => last(key) < 0);
   const own = fresh.filter(([, { opens }]) => opens);
   const some = own.length > 0 ? own : fresh.length > 0 ? fresh : fits;
   // For as long as there are some that nobody has heard one of the others only comes where nothing has for a while.
-  if (some.length === 0 || (fresh.length === 0 && Object.keys(PLOTS).some((key) => last(key) < 0) && s.time - s.longing.over < WAITS)) return undefined;
+  if (some.length === 0 || (fresh.length === 0 && Object.entries(PLOTS).some(([key, { who }]) => s.words.includes(who) && last(key) < 0) && s.time - s.longing.over < WAITS)) return undefined;
   const oldest = Math.min(...some.map(([key]) => last(key)));
   const those = some.filter(([key]) => last(key) === oldest);
   return those[ctx.roll(67, those.length)]![0];
@@ -111,7 +112,7 @@ export function longs(s: Cipher, ctx: Ctx, comes: (w: Body) => void) {
   if (plot) longing.on = { plot, got: [made.w], at: made.at, due: true, no: '', tries: 0, own: false, n: 0, last: -APART };
 }
 
-/** Such a word has been said, by a habit or an order if it was `alone`. Whoever has been waiting for the like has it now. */
+/** Such a word has been said, by a habit, an order or a stone and not by a hand if it was `alone`. Whoever has been waiting for the like has it now. */
 export function gets(s: Cipher, ctx: Ctx, w: Idea, alone: boolean) {
   const { longing } = s;
   const { on, habit } = longing;
@@ -141,6 +142,8 @@ export function gets(s: Cipher, ctx: Ctx, w: Idea, alone: boolean) {
   ctx.first('rule', 'takes');
   speak(s, ctx, 'takes', 3, { who, w });
 }
+/** Whether this is what somebody has been given just now. */
+export const isGiven = ({ longing: { on, habit } }: Cipher, w: Coin): boolean => [on, habit].some((x) => !!x?.due && x.got.at(-1) === w);
 /** Whether they are busy with something, and so do not do what they were going to do. */
 export function busy(s: Cipher, ctx: Ctx, who: Body): boolean {
   const it = s.longing.has[who];

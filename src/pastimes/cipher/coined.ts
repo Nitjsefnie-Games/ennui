@@ -2,6 +2,7 @@ import type { Ctx, TaleData } from '../../core/types.ts';
 import { lacking } from '../gifts.ts';
 import { byHand, HOUR, yes } from '../tongue.ts';
 import { falls, wordsFor } from './heard.ts';
+import { isGiven } from './longing.ts';
 import type { Cipher } from './rules.ts';
 import {
   clause, isDoing, isIdea, isJoined, isMade, isNamed, isSingle, parse, partsOf, readAs, sayIt, saySentence, shapeOf, signOf, the, wordOf, wordsOf, type Clause, type Doing, type Idea, type Made, type Named, type Sentence, type Sign, type Single, type Thing,
@@ -52,12 +53,13 @@ export interface Coined {
   heard: number;
   /** Of which of them it has been told within the last hour what they come to, and when, as `Voice.company` has it. */
   said: Partial<Record<Coin, number>>;
-  /** When, in seconds of company, a new one last brought any ennui, or -1 once it has been said that they do not any more. */
+  /** When, in seconds of company, a new one last brought any ennui, and when it was last said that they do not any more. */
   pays: number;
+  spent: number;
 }
 /** What two signs come to. */
 export type Coin = Made | Idea;
-export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0, said: {}, pays: -1 });
+export const noCoined = (): Coined => ({ seen: -1, nights: 0, time: 0, step: 0, made: [], tried: [], want: null, asked: [], found: 0, at: 0, night: 0, liked: '', vogue: null, name: '', up: 0, met: [], visits: 0, mild: 0, line: null, just: null, heard: 0, said: {}, pays: -1, spent: -1 });
 
 /** So many of these words there are at a time. Whichever nobody has had a use for goes first. */
 export const ROOM_FOR = 5;
@@ -165,9 +167,9 @@ function spent(s: Cipher, ctx: Ctx): string {
     coined.pays = s.time;
     return '';
   }
-  const told = coined.pays < 0 || s.time - coined.pays > FORGETS;
-  coined.pays = -1;
-  return told ? '' : lacks ? 'row' : 'enough';
+  if (coined.pays < 0 || s.time - coined.pays > FORGETS || (coined.spent >= 0 && s.time - coined.spent < HOUR)) return '';
+  coined.spent = s.time;
+  return lacks ? 'row' : 'enough';
 }
 /** Two signs have gone down through the crack, one on top of the other. */
 export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
@@ -188,10 +190,12 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
     coined.vogue = { d: w, left: VOGUE };
     const all = wordsFor(ctx);
     if (all.includes(w) && all.every((x) => coined.tried.includes(x))) ctx.tell('all-found', 16, { words: all.map((x) => `“${sayIt(x)}”`).join(', ').replace(/, ([^,]*)$/, ' and $1') });
-  } else if (want && want.w !== 'name' && ctx.habit === 0) want.tries.push(w);
+  }
   if (isIdea(w)) happens(clause('', w));
   else if (by) happens(clause(by, w));
   else falls(ctx, w);
+  // What somebody in the yard has just been given was no guess.
+  if (!right && want && want.w !== 'name' && ctx.habit === 0 && !isGiven(s, w)) want.tries.push(w);
 }
 /** Two signs that nobody has ever wanted together. */
 export function nothing(s: Cipher, ctx: Ctx, [a, b]: readonly Sign[]) {

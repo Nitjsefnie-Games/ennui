@@ -11,7 +11,7 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** That there is no more ennui in new words, and why. It goes with the last of them, so that nothing talks over it. */
 const SPENT: Readonly<Record<string, string>> = {
   row: ' They have written that one down without looking up. For a minute there is no ennui in new words.',
-  enough: ' You have enough by now for what you want, and so there is no ennui in new words.',
+  enough: ' You are saving for nothing that you cannot pay for by now, and so there is no ennui in new words.',
 };
 const spent = (d: TaleData): string => SPENT[String(d.spent)] ?? '';
 const idea = (d: TaleData): string => IDEAS[String(d.w)]?.tells ?? 'So there is a word for that.';
