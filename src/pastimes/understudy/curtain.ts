@@ -15,6 +15,8 @@ export interface Mark {
   no: boolean;
   /** Nothing could have been done then. */
   idle?: true;
+  /** On an older evening of the player's own: with that on the card it would have said no then, and that is no proof of anything. */
+  would?: boolean;
   /** It is the one that has been pressed. */
   lit?: boolean;
 }
@@ -112,16 +114,16 @@ export function paintLine(canvas: HTMLCanvasElement, k: Sense, lanes: number, ma
     const r = Math.max(0, ...some.map((m) => m.r));
     apart(some.map((m) => m.cx), x(i / 10) + r + 2, x((i + 1) / 10) - r - 1, 2 * r + 1.6).forEach((cx, j) => { some[j]!.cx = cx; });
   }
-  for (const { lane, v, no, lit, n, r, cx: mid } of rings) {
+  for (const { lane, v, no, would, lit, n, r, cx: mid } of rings) {
     const many = count.get(`${lane} ${v}`)!;
     const [from, room] = [x(hemOf(k, v)) + 5, (w - 2 * EDGE) / parts - 10 - (words ? 24 : 0)];
     const cx = COUNTED[k] ? from + room / 2 + (n - (many - 1) / 2) * Math.min(8, room / Math.max(1, many - 1)) : mid;
     if (lit) { g.fillStyle = '#ffb83d'; g.beginPath(); g.arc(cx, y(lane), r + 3.4, 0, 7); g.fill(); }
     g.beginPath();
     g.arc(cx, y(lane), r, 0, 7);
-    g.fillStyle = no ? INK.no : INK.paper;
+    g.fillStyle = no ? INK.no : would ? INK.would : INK.paper;
     g.fill();
-    g.strokeStyle = no ? INK.no : INK.wick;
+    g.strokeStyle = no ? INK.no : would ? INK.passer : INK.wick;
     g.lineWidth = lane === 0 ? 1.6 : 1.2;
     g.stroke();
   }

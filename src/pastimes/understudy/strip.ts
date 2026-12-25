@@ -1,5 +1,6 @@
 import type { Lived } from '../../core/types.ts';
 import type { Moment } from './goes.ts';
+import type { Spot } from './spot.ts';
 import { burns, draughts, LONG, outs, PASSING, SPAN, STEP, type Effect, type Evening } from './hour.ts';
 
 /** An evening as a strip of light: what burnt, who came, and what was asked for. */
@@ -11,6 +12,8 @@ export interface Ring {
   no: boolean;
   /** Nothing could have been done then, whatever is written on it. */
   idle?: true;
+  /** As in `Mark`. */
+  would?: boolean;
   /** It was done then although nobody had been asked. */
   odd?: true;
 }
@@ -20,7 +23,7 @@ const LAST = SPAN / STEP - 1;
 export const lookAt = (t: number) => Math.max(0, Math.min(LAST, Math.floor(t / STEP)));
 const dark = (night: Lived, t: number) => seen(night, 'lit')[lookAt(t)] === 'out';
 
-export const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', no: '#b0302a', guest: '#1a5234', passer: '#4b3a9c', paper: '#fffaf0' };
+export const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', no: '#b0302a', guest: '#1a5234', passer: '#4b3a9c', would: '#b9aee6', fox: '#b4541a', paper: '#fffaf0' };
 
 /** Somebody who walks by, eight wide and fourteen high, with their feet at y. */
 function figure(g: CanvasRenderingContext2D, x: number, y: number, sits = false) {
@@ -118,8 +121,25 @@ function candle(g: CanvasRenderingContext2D, x: number, top: number, foot: numbe
   for (const side of [-1, 1]) { g.beginPath(); g.arc(x, top - 7, 13, side < 0 ? 2.3 : -0.8, side < 0 ? 3.9 : 0.8); g.stroke(); }
 }
 
-/** `shown` is what a card does to an evening that would show it up. With `unread` there is only what one hears through a wall: the draughts, and who came. `goes` is where the candle stands on an evening that is going by, or that is being looked at, and `mist` hides what has not been yet. */
-export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean, { shown, unread, goes, mist }: { shown?: Effect | undefined; unread?: boolean | undefined; goes?: Moment | undefined; mist?: boolean } = {}) {
+/** The fox, seen from the side with its nose to the right, or to the left where it is `turned`, twenty wide with its feet at y. */
+function fox(g: CanvasRenderingContext2D, x: number, y: number, turned: boolean) {
+  const is = new Path2D('M-9 0c-3-4 1-7 5-6 1-3 3-4 5-5l0-5 3 3 2 0 3 4-4 1c1 3 1 5 1 8z');
+  g.save();
+  g.translate(x, y);
+  if (turned) g.scale(-1, 1);
+  g.lineJoin = 'round';
+  g.lineWidth = 4;
+  g.strokeStyle = INK.light;
+  g.stroke(is);
+  g.fillStyle = INK.fox;
+  g.fill(is);
+  g.fillStyle = INK.night;
+  g.fillRect(3.4, -11.6, 1.5, 1.5);
+  g.restore();
+}
+
+/** `shown` is what a card does to an evening that would show it up. With `unread` there is only what one hears through a wall: the draughts, and who came. `goes` is where the candle stands on an evening that is going by, or that is being looked at, and `mist` hides what has not been yet. At `spot` the fox sits, and once it `looks` at something there is light on that. */
+export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean, { shown, unread, goes, mist, spot, looks }: { shown?: Effect | undefined; unread?: boolean | undefined; goes?: Moment | undefined; mist?: boolean; spot?: Spot | undefined; looks?: boolean } = {}) {
   const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
   if (!isSharp(canvas)) sharpen(canvas);
   const g = canvas.getContext('2d')!;
@@ -221,9 +241,9 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
       g.lineTo(x(d.at) - 4.5, tall - 5.5);
       g.closePath();
     } else g.arc(x(d.at), tall - 9, d.idle ? 1.5 : 3.5, 0, 7);
-    g.fillStyle = d.no ? INK.no : INK.paper;
+    g.fillStyle = d.no ? INK.no : d.would ? INK.would : INK.paper;
     g.fill();
-    g.strokeStyle = d.no ? INK.no : INK.wick;
+    g.strokeStyle = d.no ? INK.no : d.would ? INK.passer : INK.wick;
     g.lineWidth = 1.5;
     g.stroke();
   }
@@ -255,6 +275,20 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.fillStyle = dark(n, t) ? INK.paper : no ? INK.no : INK.wick;
     g.fillText(say!, mid, y0);
   });
+  if (spot) {
+    const mid = Math.max(10, Math.min(w - 10, x(spot.at)));
+    const v = (key: string) => y(seen(n, key)[lookAt(spot.at - STEP)] as number);
+    if (looks && spot.on !== 'when') {
+      g.strokeStyle = INK.fox;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(mid, Math.max(8, Math.min(tall - 8, { wick: v('wick'), wax: v('wax'), stale: tall - 8, force: 8 }[spot.on])), 7, 0, 7);
+      g.stroke();
+    }
+    // It has its nose at that minute, and what is to be seen there stays in sight.
+    const turned = mid < 30;
+    fox(g, mid + (turned ? 17 : -17), tall - 5, turned);
+  }
   if (cursor !== undefined) {
     g.fillStyle = 'rgb(36 26 46 / 0.6)';
     g.fillRect(x(cursor) - 1, 0, 2, tall);

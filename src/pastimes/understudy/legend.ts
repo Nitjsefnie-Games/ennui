@@ -1,8 +1,8 @@
 import { h } from '../../ui/dom.ts';
 import { INK } from './strip.ts';
 
-/** What is drawn on the page and what it means, for whoever asks. `on` is where there is any of it: on every picture, with a card open, on the lines of one that is being written, also where some of them are grey, and where somebody has to be found out. */
-type On = 'strip' | 'card' | 'lines' | 'odd' | 'passes' | 'pale';
+/** What is drawn on the page and what it means, for whoever asks. `on` is where there is any of it: on every picture, with a card open, with one of the player's own open (`here`), on the lines of one that is being written, also where some of them are grey, and where somebody has to be found out. */
+type On = 'strip' | 'card' | 'here' | 'lines' | 'odd' | 'passes' | 'pale';
 const ring = (fill: string, r = 4) => `<circle cx="17" cy="9" r="${r}" fill="${fill}" stroke="${fill === INK.no ? INK.no : INK.wick}" stroke-width="1.6"/>`;
 const stroke = (x: number, n: number) => Array.from({ length: n }, (_, i) => `<path d="M${x + i * 3} 0v9" stroke="${INK.draught}" stroke-width="2"/>`).join('');
 const MARKS: readonly (readonly [on: On, drawn: string, say: string])[] = [
@@ -18,6 +18,10 @@ const MARKS: readonly (readonly [on: On, drawn: string, say: string])[] = [
   ['card', ring(INK.paper), 'The card was asked, and says yes.'],
   ['card', ring(INK.no), 'It was asked, and says no.'],
   ['card', ring(INK.paper, 1.8), 'It was asked, and could not have done anything.'],
+  ['here', ring(INK.paper), 'It was asked, and did what stands on it. On an older evening: it would have.'],
+  ['here', ring(INK.no), 'It was asked, and did nothing.'],
+  ['here', ring(INK.would).replace(INK.wick, INK.passer), 'With your curtain it would have said no on an older evening. That may have gone unnoticed.'],
+  ['here', ring(INK.paper, 1.8), 'It was asked, and had nothing to do then.'],
   ['odd', '<path d="m17 3 6 11H11z" fill="#fffaf0" stroke="#2b2030" stroke-width="1.6"/>', 'It was done, and nobody had asked.'],
   ['strip', `<path d="M7 2h20v14H7z" fill="none" stroke="${INK.no}" stroke-width="3"/>`, 'What would show a card up.'],
   ['lines', `<path d="M2 4h30M2 14h30" stroke="rgb(42 28 54 / 0.3)"/><circle cx="21" cy="4" r="3" fill="${INK.paper}" stroke="${INK.wick}"/><circle cx="9" cy="14" r="2.4" fill="${INK.paper}" stroke="${INK.wick}"/>`, 'The same marks by number, small to large. The top row is the first picture, and each row below it another evening.'],

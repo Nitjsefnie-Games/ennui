@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { passes } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
-import type { Args, HabitDraft, Life } from '../src/core/types.ts';
+import type { Args, Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { apart, hemOf, nearest, placeOf, taken } from '../src/pastimes/understudy/curtain.ts';
 import { cardBy, changesOf, FEW, plain, readingOf, wallWith, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
@@ -11,10 +11,12 @@ import { ANY_TIME, blame, burns, darkest, does, draughts, effect, holds, idle, l
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
 import { actsOf, momentOf } from '../src/pastimes/understudy/goes.ts';
 import { stopsOf, turn } from '../src/pastimes/understudy/lines.ts';
-import { asItWent } from '../src/pastimes/understudy/own.ts';
+import { answersOf, asItWent, fitsAll, refuses } from '../src/pastimes/understudy/own.ts';
 import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
 import { backsOf, doorOf, isFirstHere, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
+import { earns, left, QUESTIONS } from '../src/pastimes/understudy/self.ts';
+import { spotIn, spotOf } from '../src/pastimes/understudy/spot.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { fooledWith, sayGrey } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
@@ -421,6 +423,21 @@ describe('over here', () => {
       expect(right.map((w) => w.key), `${i}`).toContain(own.key);
       expect(new Set(right.map((w) => w.key.replace(/\.\d+$/, ''))).size, `${i}`).toBe(1);
     }
+  });
+
+  test('what stood on it covers each time that the card did not answer that evening and none that it did, and may cover others on an older one', () => {
+    let older = 0;
+    for (const [i, life] of waits.entries()) {
+      const own = at(life).own!;
+      if (own.key.startsWith('>')) continue;
+      const wall = asItWent(beside(life), own);
+      const [mine, theirs] = [own.wall, wall].map((all) => all.find((c) => c.id === own.id)!) as [Card, Card];
+      const all = answersOf(live(beside(life), own.e, own.wall, wall), mine);
+      expect(fitsAll(all, theirs), `${i} ${own.key}`).toBe(true);
+      older += own.book.filter((e) => live(beside(life), e, own.wall).heard!.some((x) => x.key === mine.when.key && !refuses(mine, x.saw) && refuses(theirs, x.saw))).length;
+    }
+    // That there are such evenings is why the page may not hold them against anybody.
+    expect(older).toBeGreaterThan(0);
   });
 
   test('it waits for the player for as long as it takes, whatever becomes of their own wall, and no habit finds it', () => {
@@ -930,6 +947,106 @@ test('the morning after everybody has gone from the wall next door begins with t
   life = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 28_800 }), { do: 'return' });
   expect(at(life).end).toBe(3);
   expect(forGood(all.pastimes, life, life.past.at(-1)!, 2).map((t) => t.kind)).toEqual(['empty']);
+});
+
+test('the fox sits where a card would first do something else, before it is dark for that, and looks at what decides it there', () => {
+  let n = 0;
+  for (const life of evenings) {
+    const { tonight, wall, book, open, none } = at(life);
+    if (isWhose(life)) continue;
+    for (const a of open) {
+      const s = none ? spotIn(beside(life), book, tonight!, wall, a.id, a.key) : spotOf(beside(life), tonight!, wall, a.id, a.key);
+      const [{ id, key }] = changesOf(a.id, a.key) as [{ id: number; key: string }];
+      expect(s?.on, a.key).toBe(readingOf(key, wall.find((c) => c.id === id)!));
+      const e = none ? book[s!.page!]! : tonight!;
+      const did = effect(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, a)));
+      const ends = [...did.outs, ...did.spans.map(([, b]) => b), ...did.lit.map(([, b]) => b)];
+      expect(s!.at, a.key).toBeLessThanOrEqual(Math.max(...ends));
+      n += 1;
+    }
+  }
+  expect(n).toBeGreaterThan(20);
+});
+
+describe('what is brought home', () => {
+  const one = evenings.find((l) => !isWhose(l) && !at(l).none && at(l).open.some((a) => a.tags.includes('number')))!;
+
+  test('a hand that has thought of something has a question for its cards at home, and some ennui, and a habit has neither', () => {
+    const { brought } = at(one);
+    const a = at(one).open.find((x) => x.tags.includes('number'));
+    const byHand = slip(one, a!);
+    expect(at(byHand).brought).toEqual(earns(brought));
+    expect(byHand.ennui - one.ennui).toBeGreaterThan(0);
+    const { when, dos } = { when: { p: 'understudy', key: 'evening' }, dos: [{ p: 'understudy', key: 'slip', args: { way: '@number', habit: '@any' } }] };
+    // Whoever writes in the very second in which it begins is not told of it again.
+    const then = pass(one, 2);
+    const known = { ...then, ennui: 500, wonder: 2000, firsts: { ...then.firsts, 'signal:understudy.evening': 0, 'deed:understudy.slip': 0 } };
+    const does = pass(game.step(known, { do: 'write', habit: { name: 'x', when, ifs: [], dos } }), 30);
+    expect(at(does).slipped).not.toBeNull();
+    expect(at(does).brought).toEqual(brought);
+  });
+
+  test('which of them is chosen by hand, each once, and there are no more than there are', () => {
+    let life: Life = structuredClone(one);
+    delete at(life).brought;
+    expect(game.step(life, { do: 'deed', p: 'understudy', key: 'bring', args: { question: 'since' } })).toBe(life);
+    life = slip(life, at(life).open[0]!);
+    life = deed(life, 'bring', { question: 'since' });
+    expect(life.firsts).toHaveProperty('sense:understudy.since');
+    expect(at(life).brought).toEqual({ owed: 0, had: ['since'] });
+    expect(left(at(life).brought)).toEqual(['noes', 'next']);
+    let all = at(life).brought;
+    for (let i = 0; i < 5; i++) all = earns(all);
+    expect(all!.owed).toBe(QUESTIONS.length - 1);
+  });
+
+  test('a life from before there was anything to bring home goes on, and has its first question for the next thing that is found', () => {
+    const old = read(readFileSync(new URL('./saves/v20-pastimes-2-6-and-8.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes).life;
+    expect(at(old).brought).toBeUndefined();
+    let life = createGame(pastimes, twists, rooms).step(old, { do: 'pass', to: old.now + 5, here: true });
+    const s = at(life);
+    if (s.own && !s.own.done) life = deed(life, 'told');
+    if (at(life).own) life = deed(life, 'close');
+    if (at(life).slipped) life = deed(life, 'on');
+    life = dusk(life);
+    expect(at(answered(life)).brought).toEqual({ owed: 1, had: [] });
+  });
+
+  /** What became in six hours with nobody there of these, all of which cup a hand when a draught is coming, beside whoever strikes a match and feeds it. */
+  const after = (...asks: HabitDraft['ifs'][]): Habit[] => {
+    const firsts = Object.fromEntries(QUESTIONS.map((q) => [`sense:understudy.${q}`, 0]));
+    let life: Life = { ...second, ennui: 999, wonder: 4000, habits: [], twists: [], firsts: { ...second.firsts, ...firsts }, deal: ['ember', 'understudy'], pastimes: opened(1).pastimes };
+    const write = (key: string, does: string, ifs: HabitDraft['ifs']) => { life = game.step(life, { do: 'write', habit: { name: 'x', when: { p: 'ember', key }, ifs, dos: [{ p: 'ember', key: does, args: {} }] } }); };
+    for (const ifs of asks) write('draught', 'shield', ifs);
+    write('dark', 'light', []);
+    write('low', 'feed', []);
+    expect(life.habits).toHaveLength(asks.length + 2);
+    return pass(life, 6 * 3600, false).habits.slice(0, asks.length);
+  };
+  const does = (...asks: HabitDraft['ifs'][]): number[] => after(...asks).map((h) => h.done);
+  const card = (key: string, op: 'atLeast' | 'is', v: number | string) => [{ p: 'understudy', key, op, v }] as HabitDraft['ifs'];
+
+  test('a card that asks how often it has said no does its part every so many times, and one that asks what the one before it did only where that has done nothing', () => {
+    const [always, other, third] = [does([]), does(card('noes', 'atLeast', 1)), does(card('noes', 'atLeast', 2))].map(([n]) => n!) as [number, number, number];
+    expect(always).toBeGreaterThan(20);
+    expect(Math.abs(other - always / 2)).toBeLessThan(always / 6);
+    expect(Math.abs(third - always / 3)).toBeLessThan(always / 6);
+    // The two of them share it.
+    const [a, b] = does(card('noes', 'atLeast', 2), card('next', 'is', 'nothing')) as [number, number];
+    expect(b).toBeGreaterThan(a);
+    const [, last] = after([], card('next', 'is', 'nothing')) as [Habit, Habit];
+    expect([last.done, last.calls.some((c) => c.card === 1)]).toEqual([0, true]);
+  });
+
+  test('one that asks when it last did anything lets so long go by, however often it is called meanwhile', () => {
+    const [n] = does(card('since', 'atLeast', 60)) as [number];
+    expect(n).toBeGreaterThan(2);
+    expect(n).toBeLessThanOrEqual(6);
+  });
+
+  test('what is about the habit that asks has no number where none does, so that no hand makes a superstition of it', () => {
+    for (const q of QUESTIONS) expect(understudy.senses[q]!.read(at(one), game.look(one, 'understudy')), q).toBe('');
+  });
 });
 
 test('the numbers on an evening are never written over each other, however close the card was asked', () => {

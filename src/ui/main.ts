@@ -435,7 +435,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (did) isSaid();
   if (did) speaker.did(p, key);
   else because = refusedFor(p, key, args);
-  if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${rightOf(session.life)?.eager !== eager ? 'and not there yet' : sayTired(felt(session.life, `${p}.${key}`))}`);
+  if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${rightOf(session.life)?.eager !== eager ? 'and not there yet' : game.pastimes.get(p)?.deeds[key]?.thought ? 'for a thought' : sayTired(felt(session.life, `${p}.${key}`))}`);
   // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
   if (did) acted = performance.now();
   if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));

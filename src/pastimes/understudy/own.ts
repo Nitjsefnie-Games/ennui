@@ -1,8 +1,8 @@
 import { passes } from '../../core/habits.ts';
 import type { Beside, Habit, HabitDraft, Lived } from '../../core/types.ts';
 import { foreseen, readingOf, wallWith, waysOf, type Way } from './deal.ts';
-import { DARK, darkest, effect, glance, holds, live, LONG, longest, outs, plainly, STEP, withWay, type Card, type Evening } from './hour.ts';
-import { doesOf, parts, PLAIN, type Parts } from './sitters.ts';
+import { asked, DARK, darkest, effect, glance, holds, live, LONG, longest, outs, plainly, STEP, withWay, type Card, type Evening } from './hour.ts';
+import { doesOf, parts, PLAIN, rings, type Parts } from './sitters.ts';
 
 /**
  * The same thing the other way round. They have been at one of the player's own cards for an evening, it went out, and since then the card says again what the player wrote.
@@ -68,6 +68,35 @@ export const asTried = ({ wall, id, key }: Pick<Own, 'wall' | 'id' | 'key'>): st
 const noes = (h: Card, saw: Readonly<Record<string, unknown>>) => h.ifs.some((c) => !passes(c, saw[c.key] as number));
 /** Each time a card was asked on an evening, and whether it says yes to what there was to see. */
 const says = (night: Lived, h: Card): boolean[] => night.heard!.filter((x) => x.key === h.when.key).map(({ saw }) => !noes(h, saw));
+
+/** Whether a card says no to what there was to see. */
+export const refuses = (c: Pick<Card, 'ifs'>, saw: object): boolean => c.ifs.some((x) => !passes(x, (saw as Record<string, number>)[x.key]!));
+/** One time at which one of the player's cards was asked on the evening on which something else stood on it. */
+export interface Answer {
+  at: number;
+  saw: ReturnType<typeof asked>[number];
+  /** By what the player wrote it would have said no. */
+  own: boolean;
+  /** Whether it did anything. Undefined where that says nothing: it had to say no, or could not have done it. */
+  did: boolean | undefined;
+}
+/** Each of those times, on that evening as it went. */
+export function answersOf(night: Lived, card: Card): Answer[] {
+  const called = night.calls.filter((c) => c.h === card.id);
+  const seen = rings(night, card.when.key, doesOf(card));
+  const all = asked(night, card);
+  return all.map((saw, i) => {
+    // Asked twice in one moment it may have answered once.
+    const did = called.length === all.length ? called[i]!.did.length > 0 : called.some((c) => c.at - night.from === saw.at && c.did.length > 0);
+    const own = refuses(card, seen[i]!.saw);
+    return { at: saw.at, saw, own, did: did ? (own ? undefined : true) : !own && seen[i]!.did === false ? false : undefined };
+  });
+}
+/** Whether a card says no each time that it did not answer that evening, and never when it did. On any older evening nobody had been at it, and what it says there is no matter of this. */
+export function fitsAll(all: readonly Answer[], c: Pick<Card, 'ifs'>): boolean {
+  const none = all.filter((q) => q.did === false);
+  return none.length > 0 && none.every((q) => refuses(c, q.saw)) && !all.some((q) => q.did && refuses(c, q.saw));
+}
 
 /** One way to change a card for an evening. */
 export interface Trick {
