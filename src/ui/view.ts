@@ -28,6 +28,8 @@ export interface Host {
   hinder(why: string): void;
   /** Lives beside this one, for a pastime that `asks`. */
   beside(): Beside | undefined;
+  /** Opens the sheet of something that can be decided here (`View.decides`), by its key there. */
+  decide?(want: string): void;
   /** Opens the editor with a habit that the pastime has found, for the player to write down or not. With the `id` of one that there is it is that one, with these cards on it. */
   write?(draft: HabitDraft): void;
 }
@@ -43,6 +45,8 @@ export interface Decision {
   /** What is read before the choices, and what each of them is called and does. */
   lead: string;
   choices: readonly { args: Args; say: string; note: string }[];
+  /** There is only one answer to it, and a press on the offer gives it. */
+  once?: true;
   /** Somebody waits there for an answer, and not for long: it stands before everything else that is on offer. */
   first?: true;
   /** For whoever has not enough yet: the deed that puts by what it takes, or takes that back, and what its key says. */

@@ -6,14 +6,14 @@ import { HOUR, tell } from './tongue.ts';
 import { isFresh, isThere } from './turn.ts';
 
 /**
- * Whoever saves for something is short of boredom, and down there that gets about: two of them have a great deal of it, and begin to tell at the same time. One is listened to. Every temper has its own story, so that whoever is short has something to do that is
+ * Whoever saves for something is short of boredom, and down there that gets about: now and then somebody has a great deal of it, and would like to begin. Every temper has its own story, so that whoever is short has something to do that is
  * not the same press again, and what they have not heard yet counts as new for whoever has put something by (`src/twists/right.ts`).
  */
 export interface Ears {
   /** By `company`, when they came last. */
   at: number;
-  /** Who is waiting to begin. Nobody, once somebody has been listened to. */
-  all: number[];
+  /** Who is waiting to begin, or 0 once they have been listened to. */
+  who: number;
 }
 /** Seconds of company between two times, and for which they wait. */
 const [BETWEEN, WAIT] = [120, 100];
@@ -23,23 +23,22 @@ const EATEN = 10;
 const kindOf = (trait: Trait): string => `ear-${trait}`;
 /** Whether they have a story that has not been heard for an hour. */
 const hasOne = (s: Hamlet, { trait }: Person): boolean => { const all = STORIES[trait]; const heard = s.told[kindOf(trait)]; return !!all && all.some((_, i) => { const at = heard?.[i + 2] ?? -1; return at < 0 || s.company - at > HOUR; }); };
-/** Those who are about to begin. */
-export const tellers = (s: Hamlet): Person[] => (s.ears?.all ?? []).flatMap((id) => { const p = find(s, id); return p && listens(s, p) ? [p] : []; });
-export const isTelling = (s: Hamlet): boolean => tellers(s).length > 0;
+/** Whoever is about to begin. */
+export const teller = (s: Hamlet): Person | undefined => { const p = s.ears && find(s, s.ears.who); return p && listens(s, p) ? p : undefined; };
+const isTelling = (s: Hamlet): boolean => teller(s) !== undefined;
 
 /** One more day. */
 export function gathers(s: Hamlet, ctx: Ctx): void {
   const { ears } = s;
-  if (ears && ears.all.length > 0 && (!isThere(ctx) || s.company - ears.at >= WAIT)) ears.all = [];
+  if (ears && ears.who !== 0 && (!isThere(ctx) || s.company - ears.at >= WAIT)) ears.who = 0;
   if (!isThere(ctx) || s.choice !== '' || isFresh(s) || (ears && s.company - ears.at < BETWEEN) || lacking(ctx, ctx.ennui) === 0) return;
-  // First those whose like has been listened to least often, and no two who would tell the same.
+  // First those whose like has been listened to least often.
   const often = (p: Person) => s.told[kindOf(p.trait)]?.[0] ?? 0;
-  const all = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p) && !standing(s).some((x) => x.who === p.id)).sort((a, b) => often(a) - often(b) || a.id - b.id);
-  const two = all.filter((p, i) => all.findIndex((q) => q.trait === p.trait) === i).slice(0, 2);
-  if (two.length === 0) return;
-  s.ears = { at: s.company, all: two.map((p) => p.id) };
-  if (ctx.first('rule', 'ears')) tell(s, ctx, 'ears', 12, { a: two[0]!.name, ...(two[1] && { b: two[1].name }) });
-  for (const p of two) ctx.signal('tells', `p${p.id}`);
+  const [p] = s.people.filter((p) => grown(s, p) && listens(s, p) && hasOne(s, p) && !standing(s).some((x) => x.who === p.id)).sort((a, b) => often(a) - often(b) || a.id - b.id);
+  if (!p) return;
+  s.ears = { at: s.company, who: p.id };
+  if (ctx.first('rule', 'ears')) tell(s, ctx, 'ears', 12, { who: p.name });
+  ctx.signal('tells', `p${p.id}`);
 }
 
 export const earSignals: Readonly<Record<string, SignalSpec<Hamlet>>> = {
@@ -49,15 +48,15 @@ export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   heed: {
     say: 'let {who} tell you all of it', chore: 'listening to people', answers: 'tells', needs: isTelling,
     called: () => 'let somebody tell all of it', starts: () => ({ who: '@it' }),
-    slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : tellers(s).map((p) => ({ value: `p${p.id}`, say: p.name }))) }],
+    slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : [teller(s) ?? []].flat().map((p) => ({ value: `p${p.id}`, say: p.name }))) }],
     fits: (s, { who = '' }, ctx) => (who === ctx.subject ? ['who=@it'] : [`who=@is-${pick(s, who, ctx)?.trait ?? ''}`]),
-    can: (s, { who = '' }, ctx) => { const p = pick(s, who, ctx); return !!p && tellers(s).includes(p); },
+    can: (s, { who = '' }, ctx) => { const p = pick(s, who, ctx); return !!p && teller(s) === p; },
     because: (s, { who = '' }, ctx) => { const p = pick(s, who, ctx); return p ? `${p.name} had nothing to tell just then` : nobody(s, who, ctx); },
     touches: (s, { who = '' }, ctx) => { const p = pick(s, who, ctx); return p ? [{ what: `p${p.id}`, say: 'let them tell all of it' }] : []; },
     act(s, { who = '' }, ctx) {
       const p = pick(s, who, ctx)!;
       if (ctx.habit === 0) s.hand = ctx.now;
-      s.ears!.all = [];
+      s.ears!.who = 0;
       s.grain = Math.max(0, s.grain - EATEN);
       // Whoever has been listened to has forgotten what else they wanted.
       Object.assign(p, { asked: 0, sulks: false });
@@ -66,12 +65,10 @@ export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     },
   },
 };
-/** Whether nobody of them has a story that is new to somebody who has been told these things (`known`), in whichever life. */
-export const allKnown = (s: Hamlet, known: (tale: string) => boolean): boolean => tellers(s).every((p) => known(`tale:hamlet.${kindOf(p.trait)}`));
-/** Who they are and what it is going to be about, for whoever chooses. */
-export function earChoices(s: Hamlet): { args: { who: string }; say: string; note: string }[] {
-  return tellers(s).map((p) => ({ args: { who: `p${p.id}` }, say: `${p.name}, about ${ABOUT[p.trait]!}`, note: (s.told[kindOf(p.trait)]?.[0] ?? 0) === 0 ? 'You have not heard that one.' : `You have heard one like it. This is another one, says ${p.name}.` }));
-}
+/** What it is going to be about. */
+export const about = ({ trait }: Person): string => ABOUT[trait]!;
+/** Whether somebody has been told the like before (`known`), in whichever life. */
+export const isKnown = ({ trait }: Person, known: (tale: string) => boolean): boolean => known(`tale:hamlet.${kindOf(trait)}`);
 
 const ABOUT: Partial<Record<Trait, string>> = {
   thrifty: 'something that could still be used', counts: 'a number', afraid: 'the dark', hungry: 'supper', gentle: 'how careful one has to be', sings: 'a song', why: 'why', tells: 'everybody else', restless: 'something a little further on', stubborn: 'how it really was',
@@ -130,6 +127,6 @@ const STORIES: Partial<Record<Trait, readonly Story[]>> = {
   ],
 };
 export const earTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
-  ears: { say: [(d) => `It has got about down there that you are short of boredom. ${d.a}${d.b ? ` and ${d.b} have` : ' has'} a great deal of it, and would let you have some. ${d.b ? 'They have begun to tell you, both at the same time.' : 'It is a long story.'}`] },
+  ears: { say: [(d) => `It has got about down there that you are short of boredom. ${d.who} has a great deal of it, and would let you have some. It is a long story.`] },
   ...Object.fromEntries(Object.entries(STORIES).map(([trait, all]) => [kindOf(trait as Trait), { many: 'stories that you listened to until the end', say: [...all!] }])),
 };

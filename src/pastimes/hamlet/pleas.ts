@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { birth, CRAFT_SAY, crafts, DAY, find, FINDINGS, gives, grown, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet, type Person } from './rules.ts';
+import { birth, CRAFT_SAY, crafts, DAY, find, FINDINGS, gives, grown, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
 import { from, tell } from './tongue.ts';
 import { isThere, type Queue } from './turn.ts';
 
@@ -52,6 +52,8 @@ function holds(s: Hamlet, { kind, who, of, craft }: Plea): boolean {
 }
 /** Those who stand there, and what each of them would like. */
 export const standing = (s: Hamlet): Plea[] => (isWaiting(s) ? s.pleas!.two.filter((x) => holds(s, x)) : []);
+/** Where somebody is to be seen: whoever waits for an answer is at the doors, and is missed by nobody where they work. */
+export const seenAt = (s: Hamlet, p: Person): Place | '' => (standing(s).some((x) => x.who === p.id) ? '' : p.at);
 /** Seconds of company until they come for whoever does not go away, and until they go home. */
 export const comeIn = (s: Hamlet): number => Math.max(0, s.pleas!.at + AWAKE - s.company);
 export const goIn = (s: Hamlet): number => Math.max(0, s.pleas!.at + WAIT - s.company);
