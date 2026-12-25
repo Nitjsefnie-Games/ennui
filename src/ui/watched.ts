@@ -87,9 +87,11 @@ const nameOf = ({ p, key }: { p: string; key: string }): string => `${p}.${key}`
 const taleOf = ({ p, kind }: Tale): string => `${p}.${kind}`;
 /** Whether a place is one that nothing goes on in by itself: whatever is there has been put there by a habit. */
 const isRoom = (game: Pick<Game, 'pastimes'>, p: string): boolean => (game.pastimes.get(p)?.no ?? 0) < 0;
+/** Whether it stands for all that nobody else sees to: that goes by nothing which there is in its room. */
+const isElse = (game: Pick<Game, 'pastimes'>, { p, key }: { p: string; key: string }): boolean => !!game.pastimes.get(p)?.signals[key]?.otherwise;
 /** What the slate goes by: whatever its cards ask, and what can be asked of a room in which it does something. */
 export function goesBy(game: Pick<Game, 'pastimes'>, habits: readonly Habit[]): { p: string; key: string }[] {
-  const all = habits.filter((x) => x.on && x.id >= SLATE).flatMap((x) => [...x.ifs, ...[x.when, ...x.dos].filter((c) => isRoom(game, c.p)).flatMap((c) => Object.keys(game.pastimes.get(c.p)!.senses).map((key) => ({ p: c.p, key })))]);
+  const all = habits.filter((x) => x.on && x.id >= SLATE).flatMap((x) => [...x.ifs, ...[...(isElse(game, x.when) ? [] : [x.when]), ...x.dos].filter((c) => isRoom(game, c.p)).flatMap((c) => Object.keys(game.pastimes.get(c.p)!.senses).map((key) => ({ p: c.p, key })))]);
   return [...new Map(all.map(({ p, key }) => [`${p}.${key}`, { p, key }])).values()];
 }
 
@@ -150,7 +152,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#needs = needs;
     this.#habits = new Map(habits.filter((x) => x.on).map((x) => [x.id, x]));
     this.#goes = goesBy(game, habits);
-    this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p)).map((x) => [nameOf(x.when), new Set<string>()]));
+    this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p) && !isElse(game, x.when)).map((x) => [nameOf(x.when), new Set<string>()]));
     this.#sources = new Set([...game.pastimes].flatMap(([p, { sends = {} }]) => (places.includes(p) ? [] : Object.values(sends).map((x) => `${p}.${x.what}`))));
     this.#so = needs.map(() => undefined);
     this.#gaps = needs.map(() => []);

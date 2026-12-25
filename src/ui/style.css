@@ -749,6 +749,8 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .nails .row-of-them { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 10px; }
 .nails .row-of-them i { position: relative; width: 12px; height: 22px; }
 .nails .row-of-them i::before { content: ''; position: absolute; left: 4px; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--dim); }
+.nails .row-of-them .large-one::before { left: 1px; width: 10px; height: 10px; }
+.nails .row-of-them .large-one.hangs::before { background: #e9c46a; }
 .nails .row-of-them .hangs::after { content: ''; position: absolute; left: 1px; top: 6px; width: 10px; height: 14px; background: #e9c46a; clip-path: polygon(50% 0, 100% 28%, 100% 100%, 0 100%, 0 28%); }
 .asked .they-say { margin: 0 0 12px; line-height: 1.45; }
 .nights-asked table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }

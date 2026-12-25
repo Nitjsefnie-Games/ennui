@@ -89,17 +89,25 @@ export interface Tasks {
   /** Up to the end of which night all of this has been judged. */
   judged: Tick;
   gifts: Gift[];
+  /** The how manieth night left each of those, in the same order. */
+  hung: number[];
   /** Marks on the door frame. */
   marks: number;
   /** When the egg timer rings, or 0 while it stands still, and what whoever turned it had been called about. */
   egg: Tick;
   about: string;
+  /** Whom the list has, by what a habit was called about, the first of them first. */
+  list: string[];
 }
 
 export const TASKS = 'tasks';
 /** What is left, in this order: each is a word or two for habits that nobody has otherwise. */
-export const GIFTS = ['chalk', 'egg'] as const;
+export const GIFTS = ['chalk', 'egg', 'list', 'boots'] as const;
 export type Gift = (typeof GIFTS)[number];
+/** The how manieth night leaves it, all of them together. Whoever had had more before there was such a thing gets one with each that they have from then on. */
+export const LEAVES: Readonly<Record<Gift, number>> = { chalk: 1, egg: 2, list: 4, boots: 8 };
+/** So many names there is room for on the list. The first of them goes when there is another, so that nobody stays on it who has long been dead. */
+export const NAMES = 20;
 
 const MINUTE = 60;
 /** Habits that there have to be before anybody asks: with fewer nobody could bring a night about. */
@@ -117,6 +125,10 @@ export const tasksOf = (life: Pick<Life, 'pastimes'>): Tasks | undefined => life
 type Places = ReadonlyMap<string, Pick<Pastime, 'tasks'>>;
 export const specOf = (pastimes: Places, { p, key }: Pick<Asked, 'p' | 'key'>): TaskSpec | undefined => pastimes.get(p)?.tasks?.[key];
 export const needsOf = (pastimes: Places, x: Asked): readonly Need[] => specOf(pastimes, x)?.needs(x.d) ?? [];
+/** How many nights have been had, whatever they were. */
+export const hadIn = ({ done }: Pick<Tasks, 'done'>): number => Object.values(done).reduce((n, x) => n + x, 0);
+/** What is left for the next one that is had, if it leaves anything to build habits with. */
+export const nextGift = (s: Pick<Tasks, 'done' | 'gifts'>): Gift | undefined => GIFTS.find((x) => !s.gifts.includes(x) && LEAVES[x] <= hadIn(s) + 1);
 /** What there is in a place of the nights that have been had. */
 export const staysIn = (life: Pick<Life, 'pastimes'>, pastimes: Places, place: string): string[] =>
   Object.entries(tasksOf(life)?.done ?? {}).flatMap(([name, times]) => {
@@ -130,7 +142,7 @@ export function nightsThere(life: Pick<Life, 'pastimes' | 'deal'>, pastimes: Pla
   const done = tasksOf(life)?.done ?? {};
   const names = new Set([...Object.keys(done), ...life.deal.flatMap((p) => Object.keys(pastimes.get(p)?.tasks ?? {}).map((key) => `${p}.${key}`))]);
   const count = (name: string) => { const [p = '', key = ''] = name.split('.'); return specOf(pastimes, { p, key })?.times ?? 1; };
-  return { all: [...names].reduce((n, x) => n + Math.max(count(x), done[x] ?? 0), 0), had: Object.values(done).reduce((n, x) => n + x, 0) };
+  return { all: [...names].reduce((n, x) => n + Math.max(count(x), done[x] ?? 0), 0), had: hadIn({ done }) };
 }
 
 /** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
@@ -191,7 +203,7 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
 
 /** What somebody has given back comes after all else that there is. */
 const LATER = 1000;
-/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, and of the one that somebody is at, then those of the first places, and never the same twice running where there is another. */
+/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, and of the one that somebody is at, then those of the first places, and never the same twice running where there is another. What was made for something that has been left (`by`) comes soon after it. */
 function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
   const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
@@ -199,7 +211,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
     const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
-    return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 2 : 0) - (fresh ? 2 : 0) - (life.at === p ? 1 : 0) }] : [];
+    return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 2 : 0) - (d.by !== undefined ? 3 : 0) - (fresh ? 2 : 0) - (life.at === p ? 1 : 0) }] : [];
   }));
   const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };
@@ -269,11 +281,12 @@ function judge(s: Tasks, ctx: Ctx): void {
   s.last = { task: { ...s.now }, came, ok, to: night.to, took: { habits: hands.length, cards: hands.reduce((n, h) => n + cardsIn(h), 0), anew: hands.every((h) => h.made >= at || s.out?.lent.includes(h.id)) } };
   if (!ok) return;
   const name = `${s.now.p}.${s.now.key}`;
+  const gift = nextGift(s);
   s.done[name] = (s.done[name] ?? 0) + 1;
   life.ennui += s.last.ennui = PAYS;
-  const gift = GIFTS.find((x) => !s.gifts.includes(x));
   if (gift) {
     s.gifts.push(gift);
+    s.hung.push(hadIn(s));
     s.last.gift = gift;
   }
   if (lent) s.again = slate;
@@ -287,6 +300,8 @@ function judge(s: Tasks, ctx: Ctx): void {
 const WORDS: Readonly<Record<Gift, { signals: readonly string[]; senses: readonly string[]; deeds: readonly string[] }>> = {
   chalk: { signals: [], senses: ['marks'], deeds: ['mark', 'wipe'] },
   egg: { signals: ['rings'], senses: ['egg'], deeds: ['turn'] },
+  list: { signals: ['called'], senses: ['listed'], deeds: ['enter', 'call'] },
+  boots: { signals: ['nobody'], senses: [], deeds: [] },
 };
 /** The words that there are for what has been left. */
 function meet(s: Tasks, ctx: Ctx) {
@@ -304,7 +319,8 @@ export function untouched(life: Pick<Life, 'pastimes' | 'habits'>): Gift[] {
   const used = new Set(all.flatMap(({ when, ifs, dos }) => [when, ...ifs, ...dos]).flatMap((c) => (c.p === TASKS ? [c.key] : [])));
   return s.gifts.filter((x) => !Object.values(WORDS[x]).flat().some((key) => used.has(key)));
 }
-const [chalk, egg] = GIFTS.map((x) => (s: Tasks) => s.gifts.includes(x)) as [(s: Tasks) => boolean, (s: Tasks) => boolean];
+const isLeft = (x: Gift) => (s: Tasks): boolean => s.gifts.includes(x);
+const [chalk, egg, list] = [isLeft('chalk'), isLeft('egg'), isLeft('list')];
 
 const CLEAN = (): Slate => ({ drafts: [], struck: [] });
 /** So many can be thought of at a time, and so many slates that have been tried are remembered. */
@@ -369,10 +385,10 @@ export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined
   return left.drafts.length + left.struck.length > 0 ? left : undefined;
 }
 
-const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { tries: [], dropped: [], now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
+const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan' | 'list' | 'hung'> = { tries: [], dropped: [], now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };
 
 export const tasks: Room<Tasks> = {
-  id: TASKS, no: -96, name: 'Asked for', v: 4, always: true, found: () => true,
+  id: TASKS, no: -96, name: 'Asked for', v: 5, always: true, found: () => true,
   rule: 'Now and then somebody asks for a night.',
 
   migrations: {
@@ -389,10 +405,12 @@ export const tasks: Room<Tasks> = {
       const counted = (tries: readonly Try[]): Try[] => tries.map((x, i) => ({ ...x, no: i + 1 }));
       return { ...s, tries: counted(s.tries), dropped: s.dropped.map((x) => ({ ...x, tries: counted(x.tries) })) };
     },
+    // Until then the first two nights had left what there was.
+    4: (old) => ({ ...(old as Tasks), hung: (old as Tasks).gifts.map((_, i) => i + 1), list: [] }),
   },
-  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], loan: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
+  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], hung: [], loan: [], list: [], slate: CLEAN(), at: ctx.now, judged: ctx.now }),
   /** What has been left goes along, and who has had what. */
-  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, loan: [], slate: CLEAN(), at: 0 }),
+  goesOn: ({ done, shut, gifts, hung }) => ({ ...EMPTY, done, shut, gifts, hung, loan: [], list: [], slate: CLEAN(), at: 0 }),
 
   /** What is lent takes no room in the mind, costs nothing, and is there only while nobody is. */
   leaves(s, ctx) {
@@ -444,10 +462,18 @@ export const tasks: Room<Tasks> = {
 
   gives: { had: (s) => s.done, left: (s) => s.gifts, asked: (s) => s.now },
 
-  signals: { rings: { say: 'the egg timer rings', quiet: true } },
+  signals: {
+    rings: { say: 'the egg timer rings', quiet: true },
+    called: { say: 'a name is called from the list', quiet: true },
+    nobody: { say: 'nobody else sees to something', quiet: true, once: true, otherwise: true },
+  },
   senses: {
     marks: { say: 'the number of marks on the door frame', means: 'Habits make them, and they stay until a habit wipes them off. There is one door frame, and all of them share it.', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
     egg: { say: 'the egg timer', means: 'There is only the one, for all habits. Whoever turns it while it is running begins again from the beginning.', read: (s) => (s.egg > 0 ? 'running' : 'still'), show: (v) => (v === 'still' ? 'standing still' : 'running'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
+    listed: {
+      say: 'the one it is about', thing: 'who is on the list', means: `The list hangs by the door, and all habits share it. It has room for ${NAMES} names. When it is full the first of them goes for the next.`,
+      read: (s, ctx) => (s.list.includes(ctx.subject) ? 'on' : 'off'), show: (v) => (v === 'on' ? 'on the list' : 'not on the list'), options: () => [{ value: 'on', say: 'on the list' }],
+    },
   },
 
   deeds: {
@@ -473,6 +499,24 @@ export const tasks: Room<Tasks> = {
         s.egg = ctx.now + Number(long);
         s.about = ctx.subject;
         ctx.mind!.wake(s.egg);
+        return true;
+      },
+    },
+    enter: {
+      say: 'put the one it is about on the list', light: true, needs: list,
+      can: (s, _, ctx) => list(s) && ctx.subject !== '' && !s.list.includes(ctx.subject),
+      because: (s, _, ctx) => (!list(s) ? 'there was no list' : ctx.subject === '' ? 'it was not about anybody' : 'they were on it already'),
+      act: (s, _, ctx) => (s.list = [...s.list, ctx.subject].slice(-NAMES), true),
+    },
+    call: {
+      say: 'call the first on the list', light: true, needs: list,
+      can: (s) => s.list.length > 0,
+      because: () => 'there was nobody on it',
+      // Whoever is called is not on it any more, so that one who calls the next each time comes to an end.
+      act(s, _, ctx) {
+        const [first, ...rest] = s.list;
+        s.list = rest;
+        ctx.signal('called', first);
         return true;
       },
     },
@@ -634,5 +678,7 @@ export const tasks: Room<Tasks> = {
     had: { say: [(d) => `They have had ${d.what}. Nobody makes a speech.`] },
     chalk: { say: [() => 'They have left something for you by the door: a piece of chalk. There is already a mark on the door frame, for whoever does not know what it is for. It wipes off.'] },
     egg: { say: [() => 'They have left something for you by the door: an egg timer. Nobody here has an egg that would need it.'] },
+    list: { say: [() => 'They have left something for you by the door: a list. Nobody is on it. They have all read it through, to be sure.'] },
+    boots: { say: [() => 'They have left something for you by the door: a pair of boots, rather large. They are for whoever goes when nobody else does. They have always been somebody’s, and nobody has ever said whose.'] },
   },
 };
