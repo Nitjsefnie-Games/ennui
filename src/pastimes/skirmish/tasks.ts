@@ -12,8 +12,9 @@ const LOST = 2;
 export const tasks: Readonly<Record<string, TaskSpec<Skirmish>>> = {
   /** They can be kept out, and that takes a line-up for each of them. Or there is nothing to blow out when they get there: scissors put out what is cut short already, and everybody’s own habit lights it again within the same second. */
   first: {
+    untilFolded: true,
     // In pastimes 6 and 7 there are others who blow it out, and nobody there says beforehand that they will.
-    asks: (s, _, ctx) => (!ctx.folded && s.recent.filter((held) => !held).length >= LOST && ctx.world('order', -1) < 0 && ctx.world<unknown>('tongue', null) === null ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (s.recent.filter((held) => !held).length >= LOST && ctx.world('order', -1) < 0 && ctx.world<unknown>('tongue', null) === null ? { n: 0 } : undefined),
     called: () => 'a night on which nobody blows it out for you',
     say: () => 'It is not that they get in, say yours. One gets used to that. It is how pleased they are when they have blown it out. They would like them to come all that way, just once, and get past everybody, and fall over the chair, and take a deep breath. And then they would like to see their faces.',
     needs: () => [

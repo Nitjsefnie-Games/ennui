@@ -20,7 +20,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
    */
   wedding: {
     times: 2,
-    asks: (s, done, ctx) => (!ctx.folded && WEDDING[done]?.every((x) => s.met.includes(x)) && s.past.voice !== undefined && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
+    untilFolded: true,
+    asks: (s, done, ctx) => (WEDDING[done]?.every((x) => s.met.includes(x)) && s.past.voice !== undefined && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a wedding with a cake by the morning' : 'a wedding on the table by the morning'),
     say: ({ n }) => (n
       ? 'It is the sister. She was at the wedding, and she has seen the ring and the flowers, and that there was nothing to eat. Hers is in the morning. She would like what they had, and a cake, and that everybody sees the cake.'
@@ -42,7 +43,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   },
   /** Whoever swaps with everybody has five hens, and whoever swaps nothing has five things and nobody who is glad. Each has its number, and one falls as the other rises. */
   drawn: {
-    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 1, ...MEASURED } : undefined),
+    untilFolded: true,
+    asks: (s, _, ctx) => (s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 1, ...MEASURED } : undefined),
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
     needs: (d) => [

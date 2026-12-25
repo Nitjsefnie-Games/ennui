@@ -800,17 +800,30 @@ test('a wedding with a cake and a table with one of each are had in two ways eac
     expect(onThePage(life, 'bazaar', 'drawn', once, way, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
 });
 
-test('what is asked for at a table is asked for until its page folds, and what is under way then stays', () => {
+test('what is asked for until a page folds is not asked for after it, nor is it one of those that are still to be had, and what is under way stays', () => {
   const eve = load('v22-pastime-2');
   const s = eve.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] };
   s.table = s.table.map((x) => (x?.kind === 'ring' ? null : x));
-  eve.pastimes[TASKS]!.s = { ...tasksOf(eve)!, now: { p: 'bazaar', key: 'wedding', d: { n: 0 }, at: eve.now, nights: 0 }, tally: null, was: null };
-  const folded: Life = { ...eve, pastimes: { ...eve.pastimes, bazaar: { ...eve.pastimes.bazaar!, folded: true } } };
-  const asked = (life: Life) => [0, 1].map((had) => specOf(game.pastimes, { p: 'bazaar', key: 'wedding' })!.asks(life.pastimes.bazaar!.s, had, game.look(life, 'bazaar')));
-  expect(asked(eve)).toEqual([{ n: 0 }, { n: 1 }]);
-  expect(asked(folded)).toEqual([undefined, undefined]);
-  expect(tasksOf(pass(folded, 600))!.now).toMatchObject({ p: 'bazaar', key: 'wedding', d: { n: 0 } });
-  expect(tasksOf(sleep(folded))!.last!.task).toMatchObject({ p: 'bazaar', key: 'wedding' });
+  const fold = (life: Life, p: string): Life => ({ ...life, pastimes: { ...life.pastimes, [p]: { ...life.pastimes[p]!, folded: true } } });
+  const having = (life: Life, had: Partial<Tasks>): Life => ({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: null, tally: null, was: null, done: {}, ...had } } } });
+  const there = (life: Life) => nightsThere(life, game.pastimes).all;
+  // All others have been had.
+  const others = Object.fromEntries(eve.deal.flatMap((p) => Object.entries(game.pastimes.get(p)?.tasks ?? {}).map(([key, { times = 1 }]) => [`${p}.${key}`, times])).filter(([name]) => name !== 'bazaar.wedding'));
+  const asked = (life: Life) => tasksOf(deed(having(life, { shut: true, done: others }), 'open'))!.now;
+  expect(asked(eve)).toMatchObject({ p: 'bazaar', key: 'wedding' });
+  expect(asked(fold(eve, 'bazaar'))).toBeNull();
+  const none = having(eve, {});
+  expect(there(none) - there(fold(none, 'bazaar'))).toBe(3);
+  // One that was had still counts, and so does the one that somebody has asked for.
+  expect(there(none) - there(fold(having(eve, { done: { 'bazaar.wedding': 1 } }), 'bazaar'))).toBe(2);
+  const now = { p: 'bazaar', key: 'wedding', d: { n: 0 }, at: eve.now, nights: 0 };
+  const underWay = fold(having(eve, { now }), 'bazaar');
+  expect(there(none) - there(underWay)).toBe(2);
+  expect(tasksOf(pass(underWay, 600))!.now).toMatchObject({ p: 'bazaar', key: 'wedding', d: { n: 0 } });
+  expect(tasksOf(sleep(underWay))!.last!.task).toMatchObject({ p: 'bazaar', key: 'wedding' });
+  // What came along from a life with other pastimes is as many as were had there.
+  const without = { ...none, deal: none.deal.filter((p) => p !== 'tide'), pastimes: Object.fromEntries(Object.entries(none.pastimes).filter(([p]) => p !== 'tide')) };
+  expect(there(having(without, { done: { 'tide.boats': 1 } })) - there(without)).toBe(1);
 });
 
 test('a night that is under way in a save keeps what was asked, and what is asked for from now on has other limits', () => {
