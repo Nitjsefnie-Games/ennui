@@ -67,7 +67,7 @@ function filled(s: Hamlet, light: number): string {
 /** The same by itself. */
 const sayFilled = (s: Hamlet, light: number): string => `Now ${filled(s, light)}.`;
 /** Whether it is couples that they lack most: then more hands for the Field are no advice beside that. */
-const lacksPairs = (s: Hamlet): boolean => s.plight?.why === 'apart' && s.plight.next === undefined;
+const lacksPairs = (s: Hamlet): boolean => s.plight?.why === 'apart' && !s.plight.done;
 /** How it stands with the bread, for whoever has pressed that they are fewer: how many dig, how many bowls that fills, and what more of them there would come to. */
 export const sayBowls = (s: Hamlet, light: number): string => { const field = lacksPairs(s) ? undefined : helps(s, light).find((x) => x.to === 'field'); return field ? sayDig(s, light, field) : sayFilled(s, light); };
 /** The same with how many dig, and how many it would be by next year with more of them. */

@@ -397,8 +397,8 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (s.grain < s.people.length * 10 && s.without.who !== 'all' && (faster(s) ?? eldest(s)) === p) more.push('Goes without whenever there is not enough, and a day of that is as long as five.');
   const waited = age(s, p) - lived(s, p);
   if (waited >= WAITED) more.unshift(`Would have died ${waited} days ago, and has waited for you instead.`);
+  else if (waited > 0 && s.dead[0]?.day !== undefined && s.day - s.dead[0].day < 2) more.unshift(`Should have died by now. ${s.dead[0].name} has gone first, and they do it one at a time.`);
   else if (waited > 0 && isSeen(s, p)) more.unshift('Should have died by now, and does not like to while you are looking.');
-  else if (waited > 0 && s.day >= p.till - 1 && s.dead[0]) more.unshift(`Should have died by now. ${s.dead[0].name} has gone first, and they do it one at a time.`);
   // The two of them are marked for as long as this one is in hand.
   const marks = new Map([[`Goes home with ${love}.`, LOVES], [`Cannot stand ${hate}.`, HATES]]);
   return [`${TRAIT_SAY[p.trait]}. ${capital(grown(s, p) ? years(s, p) : childhood(s, p))}.`,
@@ -415,8 +415,8 @@ function weather(s: Hamlet): string {
   return `${now}. Snow in ${till === 1 ? 'a day' : `${till} days`}.`;
 }
 
-/** So many letters the morning has for all of that. */
-const ROOM = 180;
+/** So many letters the morning has for all of that, and for how it stands there. */
+const [ROOM, FEW_WORDS] = [180, 118];
 /** What is said of it where nothing waits here any more. */
 const OVER = 'Nobody here is waiting to show you anything, and they get by.';
 
@@ -437,7 +437,9 @@ export const hamletView: View = {
     // There is room for one thing beside how many they are.
     const missing = !waits && !fewer(s) && lasting(s, 'grain')?.short;
     const [grain, fuel] = [s.grain, s.fuel].map((x) => Math.floor(x / 10)) as [number, number];
-    return `${waits} ${waits ? 'They have' : folk(s) === 1 ? 'There is one of them, with' : `There are ${folk(s)} of them${fewer(s) ? `, and there were ${spelt(s.most.n)} not long ago` : ''}, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`}${missing ? `, ${missing} short of the winter,` : ''} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
+    const all = `${waits} ${waits ? 'They have' : folk(s) === 1 ? 'There is one of them, with' : `There are ${folk(s)} of them${fewer(s) ? `, and there were ${spelt(s.most.n)} not long ago` : ''}, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`}${missing ? `, ${missing} short of the winter,` : ''} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
+    // Whoever waits comes before what there is in the barn, where there is no room for both.
+    return waits && all.length > FEW_WORDS ? waits : all;
   },
   became(left, life, since) {
     const [s, heard] = [state(life), overnight(state(life), since)];

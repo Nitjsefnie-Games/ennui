@@ -151,7 +151,7 @@ test('whoever goes to the Edge from a village that was larger comes back with al
   // A save from before this has no day on which that was last so.
   expect('kin' in village(saved('v22-pastime-2'))).toBe(false);
   let life = sent(small());
-  Object.assign(village(life), { plight: { why: 'out', day: village(life).day, homes: 0 } });
+  Object.assign(village(life), { plight: { why: 'out', day: village(life).day, pairs: [], next: village(life).next } });
   expect(sayPlight(village(life))).toMatch(/N\d has gone to ask, and is back in four days\.$/);
   // While they are out nobody else is asked to go.
   expect(sends(village(life), 700).map((x) => x.args.to)).not.toContain('edge');
@@ -184,7 +184,7 @@ test('where nothing more can be done about the bread it is said until when it ta
   s.people[0]!.love = s.people[1]!.id;
   const in_ = breadIn(s)!;
   expect(in_).toBeGreaterThan(0);
-  s.plight = { why: 'bread', day: s.day, homes: 1 };
+  s.plight = { why: 'bread', day: s.day, pairs: [], next: s.next, done: true };
   expect(sayPlight(s)).toMatch(/Enough of them dig now, and there is bread for a child in .+\.$/);
   // Where the soil wears out both numbers are said, and which of them is which.
   const worn = village(town([...of('field', 7), ...of('hill', 8)], 3, { soil: 820, kin: YEAR * 9 }));
@@ -358,7 +358,7 @@ test('a village that stays small says what keeps it so today, and what can be do
   const send = sends(village(apart), 700).find((x) => x.key === 'put');
   expect(send!.args.to).toMatch(/^@by-p\d+$/);
   apart = deed(apart, send!.key, send!.args);
-  for (let i = 0; i < 12 && village(apart).plight?.next === undefined; i++) apart = day(apart);
+  for (let i = 0; i < 12 && !village(apart).plight?.done; i++) apart = day(apart);
   expect(village(apart).people.some((p) => p.love !== 0)).toBe(true);
   // Then it is said what has come of it.
   expect(sayPlight(village(apart))).toMatch(/(Two more of them go home together now|Since then .+ born.*)\.$/);
