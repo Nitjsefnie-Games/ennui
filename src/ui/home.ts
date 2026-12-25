@@ -55,7 +55,7 @@ export function sayHome(game: Game, { odds, lost }: AtHome, other = 'without it'
   if (gone) { const [more] = lost.filter((x) => x.often); return `At home: “${gone.say}” So it will be for ${gone.now} of a hundred hours, and for ${count(gone.was)} ${other}.${too ? ` “${too.say}” For ${too.now}, and for ${count(too.was)} ${other}.` : more ? ` ${capital(each(more))}.` : ''}`; }
   if (lost.length > 0) return `At home it costs this: ${lost.slice(0, NAMED).map((x) => each(x).replace(/^./, (y) => y.toLowerCase())).join('; ')}.`;
   if (odds.torn) return 'At home some nights are better for it, and some are worse.';
-  if (odds.better === 0) return 'At home it costs nothing.';
+  if (odds.better === 0) return `At home it is no worse than ${other}.`;
   const [why] = sayFor(game, odds.changes, odds.better);
   return `At home most nights are ${odds.better > 0 ? 'better' : 'worse'} for it, by ${points(odds.by)}${why ? `: ${why}` : ''}.`;
 }

@@ -402,6 +402,10 @@ test('of several that were changed the best and the worst are named, each with w
   // Whoever makes the difference to how many there are of somebody comes before any number.
   expect(extremes([good, better, same], { h: same.x, by: 3 })).toEqual({ best: same });
   expect(extremes([good, better, same], { h: same.x, by: -3 })).toEqual({ best: better, worst: same });
+  // One that has just been praised for the best of the night is the worst only where most nights are worse for it, and then somebody else can have that place.
+  expect(extremes([good, better, same], { h: same.x, by: -1 }, [same.x.id])).toEqual({ best: better });
+  expect(extremes([good, better, idle, same], { h: same.x, by: -1 }, [same.x.id])).toEqual({ best: better, worst: idle });
+  expect(extremes([good, better, bad], { h: bad.x, by: -1 }, [bad.x.id])).toEqual({ best: better, worst: bad });
   // One that is to be kept all the same is not called the worst.
   expect(extremes([good, better], { h: good.x, by: -3 })).toEqual({ best: better });
   expect(sayMine('“X”', 'Best of what you changed', better)).toBe('Best of what you changed, by about 9: “X”.');
@@ -705,7 +709,7 @@ test('a suggestion that is what somebody had until last evening says so, with wh
 });
 
 /** The sheet of the morning as far as it speaks of what was changed, once all of that is known. */
-function sheet(session: Session): string[] {
+function sheet(session: Session, praised: readonly number[] = [], further = false): string[] {
   const el = (): Record<string, unknown> => {
     const all: unknown[] = [];
     return { all, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, dataset: {}, hidden: false, open: false, textContent: '', scrollWidth: 0, clientWidth: 1, scrollHeight: 0, clientHeight: 1, setAttribute() {}, addEventListener() {}, append: (...x: unknown[]) => all.push(...x), replaceChildren: (...x: unknown[]) => { all.splice(0, all.length, ...x); }, get childElementCount() { return all.length; } };
@@ -714,24 +718,25 @@ function sheet(session: Session): string[] {
   vi.stubGlobal('ResizeObserver', class { observe() {} });
   const waiting: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => waiting.push(f));
-  const mine = morning(game, session, () => {}, () => {});
+  const mine = morning(game, session, () => {}, () => {}, undefined, praised);
   goThrough(game, session, () => true, (book) => mine.hear(book), { first: () => mine.judge(), tried: true });
   for (let f = waiting.shift(); f; f = waiting.shift()) f();
   type Node = { textContent: string; all: Node[]; hidden: boolean } | string;
   const read = (x: Node): string => (typeof x === 'string' ? x : `${x.textContent}${x.all.map(read).join('')}`);
-  // What stands in sight: the first thing in each of them.
-  return (mine.deeds || []).map((x) => x as unknown as Exclude<Node, string>).filter((x) => !x.hidden).map((x) => read(x.all[0]!));
+  // What stands in sight is the first thing in each of them, and `further` all that is behind it as well.
+  return (mine.deeds || []).map((x) => x as unknown as Exclude<Node, string>).filter((x) => !x.hidden).map((x) => read(further ? x : x.all[0]!));
 }
 test('whatever was done to a habit that was there before, the morning says what came of all of it, and of that change held against what there was', () => {
   const lights = (x: Pick<Habit, 'on' | 'when' | 'dos'>) => x.on && x.when.key === 'dark' && x.dos[0]!.key === 'light';
-  const done = (change: (session: Session, x: Habit) => void, wish = false): string[] => {
+  const done = (change: (session: Session, x: Habit) => void, wish = false, praised = false, further = false): string[] => {
     const session = page();
     if (wish) session.wants({ p: 'ember', part: 'light' });
-    change(session, session.life.habits.find(lights)!);
+    const x = session.life.habits.find(lights)!;
+    change(session, x);
     session.send({ do: 'write', habit: candle('low', 'trim') });
     sleep(session);
     expect(changed(session.left!.habits, session.tried!)).toHaveLength(2);
-    return sheet(session);
+    return sheet(session, praised ? [x.id] : [], further);
   };
   // One that has been forgotten is there for nobody to be asked about any more.
   const [all, ...lines] = done((session, { id }) => session.send({ do: 'forget', id }));
@@ -742,11 +747,17 @@ test('whatever was done to a habit that was there before, the morning says what 
   expect(rests).toMatch(/Worst: “.+”, laid to rest\. Less light, by \d+, than with it\./);
   expect(rests).not.toContain('Without it');
   // One that rested for what was lent has done neither good nor harm.
-  const lent = done((session, x) => {
+  const rested = (session: Session, x: Habit) => {
     session.send({ do: 'write', habit: { ...draftOf(x), ifs: [{ p: 'ember', key: 'force', op: 'under', v: 9 }] } });
     lend(session, [], [x.id]);
-  });
-  expect(lent.join(' ')).not.toContain('Worst');
+  };
+  expect(done(rested).join(' ')).not.toContain('Worst');
+  // That nothing has called it would be told of the habit, and not of what was lent.
+  const all_ = done(rested, false, false, true).join(' ');
+  expect(all_).toContain('It rested last night, for what was lent to you.');
+  expect(all_).not.toContain('Nothing called it');
+  // Whoever has read right above that the best was its doing is told that this is another matter.
+  expect(done((session, { id }) => session.send({ do: 'forget', id }), false, true).join(' ')).toMatch(/Worst all the same.*, forgotten/);
 });
 
 test('a change is no failure for leaving a habit with nothing to do', () => {

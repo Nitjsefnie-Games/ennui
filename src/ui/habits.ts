@@ -1162,6 +1162,8 @@ export interface Offer {
   roomless?: true;
   /** What has been on it is listed there once it has been tried, so it is not kept apart for whoever closes the sheet over the cards. */
   listed?: true;
+  /** The player has written it, and it has only been put down meanwhile: nothing on it came with it. */
+  own?: true;
   /** The other thing that can be done with it as it stands, for one's own that is only tried in other words otherwise. Says whether it could. */
   or?: { say: string; take(as: HabitDraft): boolean };
 }
@@ -1182,10 +1184,12 @@ export interface Leads {
   show?(p: string, what: string): void;
   wanted?: Wanted | false;
 }
+/** That there is hardly room for another habit, beside how many there are: two cards are the least that one takes. Of a small mind and of a large one alike it is so once a sixth of it is left. */
+export const sayRoom = (held: number, mind: number): string => (mind - held < 2 ? ', full' : 6 * (mind - held) <= mind && held + MOST_CARDS > mind ? ', nearly full' : '');
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing, `begun` is how far they had got with it before, and `beside` puts it as it stands beside others that are tried together with it. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { take, say, roomless, listed, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun, beside?: (draft: HabitDraft) => void, { show, wanted }: Leads = {}): HTMLElement {
+  { take, say, roomless, listed, own: isOwn, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft, begun?: Begun, beside?: (draft: HabitDraft) => void, { show, wanted }: Leads = {}): HTMLElement {
   /** What stands there before anybody has changed anything. */
   const begins: HabitDraft = {
     ...(from.id !== undefined && { id: from.id }), name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
@@ -1277,7 +1281,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     if (el.textContent !== said) el.textContent = said;
   }
   /** Of one that is nobody's yet: the cards that it came with and that nobody has looked at since. Whoever keeps it for what they have changed would pay for these as well. */
-  const asCame = new Set<object>(from.id === undefined ? all.filter((_, i) => stood[i]! >= 0) : []);
+  const asCame = new Set<object>(from.id === undefined && !isOwn ? all.filter((_, i) => stood[i]! >= 0) : []);
   /** Said beside the button that pays for them: on a phone the cards may be further up. */
   const unread = h('span', { class: 'unread' });
   const countLeft = () => {
@@ -1294,7 +1298,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** The card on which somebody has chosen last what it asks about: they want to know what that is. */
   let chosen: IfCard | undefined;
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) { began = true; countLeft(); } } });
-  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) && 'op' in c && h('small', { class: 'left-over' }, 'it came with this one, and you have not looked at it')];
+  /** They had it before them as they began with it, or have it on a habit of theirs, as whoever copies one does. */
+  const hasSeen = (c: object) => isAgain || session.life.habits.some((x) => x.ifs.some((y) => JSON.stringify(y) === JSON.stringify(c)));
+  const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) && 'op' in c && h('small', { class: 'left-over' }, `it came with this one${hasSeen(c) ? '' : ', and you have not looked at it'}`)];
 
   /** The pastime it does something in. */
   const own = () => placeOf(draft);

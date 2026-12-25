@@ -150,7 +150,7 @@ test('why nothing comes of a change, that nights do not agree on it, and what ha
   const x = fresh(draft, 900, 0);
   const same: Between = { odds: { ...odds(0), nights: 4 }, minded: [], tells: [] };
   const v: Verdict = { odds: same.odds, minded: [], idle: false, word: 'leave', acts: { asked: 160, did: 4, nights: 4, idle: 2, calling: 4, held: { card: 1, n: 150 } } };
-  expect(sayThan(game, life, x, v, same).say).toMatch(/^No better and no worse than what you have: “if .+” holds it back, 38 of the 40 times a night that it is called\.$/);
+  expect(sayThan(game, life, x, v, same).say).toMatch(/^Over a whole night no better and no worse than what you have: “if .+” holds it back, 38 of the 40 times a night that it is called\.$/);
   const torn: Between = { ...same, odds: { ...odds(0), torn: true, nights: 8, split: { better: { n: 2, by: 20, changes: [{ p: 'hamlet', key: 'grain', by: 60, gone: false }] }, worse: { n: 5, by: -20, changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } } } };
   expect(sayThan(game, life, x, { ...v, odds: torn.odds }, torn).say).toBe('Worse than what you have on 5 of 8 nights, with less light. Better on 2, with grain for more of them in the Hamlet.');
   const blown = counts('ember', 'draught', 'blown', 19, 6);

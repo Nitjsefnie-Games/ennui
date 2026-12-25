@@ -893,7 +893,7 @@ export function sayHinder(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' 
   const often = (n: number) => (all === 1 ? 'the one time a night that it is called' : `${each(n) >= all ? 'each' : each(n)} of the ${all} times a night that it is called`);
   if (idle * 2 > asked && quicker) return `: “${nameIn(game, life, quicker)}” is asked before it and leaves it nothing to do, ${often(first!.n)}`;
   if (idle * 2 > asked && card) return `: “${sayCard(game, life, x, card.card)}” holds it back, ${often(card.n)}`;
-  if (did === 0) return `: it is called ${times(all)} a night, and never does anything`;
+  if (did === 0) return `: it is called ${times(all)} a night, and does nothing`;
   if (idle * 2 > asked && all > 1) return `: it does something ${did < nights ? 'on some nights only' : `only ${times(each(did))}`}, of the ${all} times a night that it is called`;
   const much = did < nights ? 'less than once' : times(each(did));
   return each(did) < SELDOM ? `: it does something only ${much} a night`.replace('only less', 'less') : `, though it does something ${much} a night`;

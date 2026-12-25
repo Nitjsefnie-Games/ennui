@@ -108,18 +108,23 @@ test('what an evening has more or less of than another is said in the words of t
   expect(whole(whatMoved(game, leaving(game, lit, 'ember'), leaving(game, later, 'ember'), ['ember']))).toBe('');
 });
 
-test('what nights are without what was lent begins with the verdict, and says what there is less of', () => {
+test('what came of what was lent is told of nights with it, and begins with the verdict', () => {
   const same = { better: 0, by: 0, changes: [] } as const;
-  expect(sayGone(game, same, [])).toBe('Without what was lent to you most nights like that one come to the same.');
+  expect(sayGone(game, same, [])).toBe('With what was lent to you or without it most nights like that one come to the same.');
   expect(sayGone(game, same, [], { say: 'fights', was: 21, now: 12 })).toMatch(/ Fights: 21 a night with it, and 12 without it\.$/);
   expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
-    .toBe('Without what was lent to you most nights like that one are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
+    .toBe('With what was lent to you most nights like that one are better, by 5: more light in the Ember. Births: 4 a night with it, and 1 without it.');
+  expect(sayGone(game, { better: 1, by: 50, changes: [] }, [{ say: 'more places standing empty', good: false }])).toBe('With what was lent to you most nights like that one are worse, by 5. Without it: more places standing empty.');
+  // How many nights are worse without something that is gone nobody can read once.
+  const side = (n: number, p: string, key: string, by: number) => ({ n, by, changes: [{ p, key, by, gone: false }] });
+  expect(sayGone(game, { better: 0, by: 0, changes: [], torn: true, nights: 4, split: { better: side(1, 'ember', 'light', 60), worse: side(2, 'hamlet', 'people', -60) } }, []))
+    .toBe('2 of 4 nights are better with what was lent to you: more people in the Hamlet, and 1 is worse: less light in the Ember.');
   // Where the night was what they had asked for, only the other places are spoken of.
   const night = (light: number, people: number, out: number): Brief => ({ fared: { ember: [light], hamlet: [people] }, parts: { ember: { light: [light] }, hamlet: { people: [people] } }, wrongs: { length: 0 }, counts: { 'ember.cut': out, 'hamlet.born': 3 }, signals: {}, unanswered: {}, came: {}, calls: {} });
   const [lent, own] = [elsewhere(night(400, 300, 13), 'ember'), elsewhere(night(900, 300, 0), 'ember')];
   expect([gain(lent, own), lent.counts, Object.keys(lent.parts)]).toEqual([0, { 'hamlet.born': 3 }, ['hamlet']]);
   expect(gain(night(400, 300, 13), night(900, 300, 0))).toBe(500);
-  expect(sayGone(game, { better: 1, by: 50, changes: [{ p: 'ember', key: 'light', by: 50, gone: false }] }, [], undefined, ' in the other places')).toBe('Without what was lent to you most nights like that one are better in the other places, by 5: more light in the Ember.');
+  expect(sayGone(game, { better: 1, by: 50, changes: [{ p: 'ember', key: 'light', by: 50, gone: false }] }, [], undefined, ' in the other places')).toBe('With what was lent to you most nights like that one are worse in the other places, by 5: less light in the Ember.');
 });
 
 test('what is asked for is tried on the evening by which habits are judged, or on a later one until that is over', () => {

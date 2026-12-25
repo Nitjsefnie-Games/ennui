@@ -83,7 +83,7 @@ const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goa
 const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
 
 test('what comes of a habit of which most nights come to the same is told in the words of its place, and what it was written for stands behind that', () => {
-  expect(told(write(on('snow'), [], does('cradle', { who: '@knows' })))).toMatchObject({ number: '', say: expect.stringMatching(/^No better and no worse than what you have\. Children who slept in the cradle: \d+ a night like this, and none as you have it\.$/) });
+  expect(told(write(on('snow'), [], does('cradle', { who: '@knows' })))).toMatchObject({ number: '', say: expect.stringMatching(/^Over a whole night no better and no worse than what you have\. Children who slept in the cradle: \d+ a night like this, and none as you have it\.$/) });
   // Somebody has two that take turns: one of them has something to do only because of the other.
   session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
   expect(told(goat).rest).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night like this, and nothing as you have it\./);
