@@ -404,9 +404,9 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .foremost + .foremost, .foremost + .morning { margin-top: 0; }
 .eases > .wide { margin: 6px 0 2px; }
 .eases > p { outline: none; }
-/* What there is to do comes late, into room for two lines and the button under them. */
+/* What there is to do comes late, into room for three lines and the button under them. */
 .remedy { margin-top: 4px; }
-.remedy > p { min-height: 2.7em; margin: 0; }
+.remedy > p { min-height: 4.05em; margin: 0; }
 /* What comes to stand there takes three lines most times, and nothing below it is to move for that. They are no higher than two others and what is around them. */
 .foremost.helps-most { margin-bottom: 4px; }
 .helps-most .remedy { margin-top: 0; }
