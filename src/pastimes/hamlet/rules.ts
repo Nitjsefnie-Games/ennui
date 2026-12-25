@@ -1040,15 +1040,16 @@ function aDay(s: Hamlet, was: Store, day: number, at: Hands, light: number, blea
   };
 }
 
-/** What a year from today on comes to, with everybody where they stand now: on how many days somebody goes without, and how much the Field brings in, whether the barn has room for it or not. */
-export function ahead(s: Hamlet, light: number): { bare: number; crop: number } {
+/** What a year from today on comes to, with everybody where they stand now: on which days somebody goes without, and how much the Field brings in, whether the barn has room for it or not. */
+export function ahead(s: Hamlet, light: number): { bare: number[]; crop: number } {
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
-  let [bare, crop] = [0, 0];
+  const bare: number[] = [];
+  let crop = 0;
   for (let day = s.day + 1; day <= s.day + YEAR; day++) {
     const at = hands(s, day);
     if (season(day) !== 3 && !lies(s, day)) crop += at.farmers * store.soil;
     const next = aDay(s, store, day, at, light, 0);
-    if (next.grain < 0) bare += 1;
+    if (next.grain < 0) bare.push(day);
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
   }
   return { bare, crop };

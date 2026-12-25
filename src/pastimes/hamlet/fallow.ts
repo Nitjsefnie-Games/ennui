@@ -48,8 +48,10 @@ const harvest = (s: Hamlet): number => Math.round((lasts(s.soil, s.day) * hands(
 export const offers = (s: Hamlet): boolean => could(s) && soilGoes(s).six < 0;
 /** What is against it today: somebody would go without over it, or it would cost more than it brings in over a year. */
 function against(s: Hamlet, light: number): 'bread' | 'late' | undefined {
-  const [as, so] = [ahead(s, light), ahead(resting(s), light)];
-  return so.bare > as.bare ? 'bread' : so.crop <= as.crop ? 'late' : undefined;
+  const [as, so, till] = [ahead(s, light), ahead(resting(s), light), s.day + lasts(s.soil, s.day) + 1];
+  // What there is in a month fills no bowl in these days.
+  const soon = (all: readonly number[]) => all.filter((day) => day <= till).length;
+  return so.bare.length > as.bare.length || soon(so.bare) > soon(as.bare) ? 'bread' : so.crop <= as.crop ? 'late' : undefined;
 }
 /** Whether it is what helps most today: the soil goes, and nothing is against it. */
 export const helpsToLie = (s: Hamlet, light = 700): boolean => s.soil < THIN && offers(s) && against(s, light) === undefined;
