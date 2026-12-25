@@ -512,8 +512,8 @@ export const hamletView: View = {
     const picked = buttonsBecame(state(left), s, some);
     // Where there is no room for all of it, whoever has a word comes before the day that they have kept, and that before a bucket.
     const ways = [true, false].flatMap((full) => { const day = dayOvernight(state(left), s, full); return [[picked, waited, day, other], [picked, waited, day, word]]; }).concat([[picked, waited, word ?? other], [picked, word ?? other], [waited, word ?? other], [picked, waited], [picked ?? waited ?? word ?? other]]);
-    const said = ways.map((x) => x.filter(Boolean).join(' '));
-    return (said.find((x) => x.length <= ROOM) ?? said.at(-1)) || undefined;
+    const said = ways.map((x) => x.filter((y): y is string => !!y));
+    return said.find((x) => x.join(' ').length <= ROOM) ?? said.at(-1);
   },
   kept: (life) => state(life).yours.map(({ at, kind, d, way, first }) => ({ at, p: 'hamlet', kind, d, ...(way !== undefined && { way }), ...(first && { first }) })),
   nothing: [

@@ -25,7 +25,7 @@ import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, nightKey, sayCame, sa
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
 import { farOf, nameOfTry, sayNearer, callTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
-import { capital, listed, nameIn, sentencesOf } from './words.ts';
+import { capital, listed, nameIn } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
 
@@ -1097,8 +1097,8 @@ export class Nights {
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 
-  /** What the last night came to for whoever had asked for one. What comes of what was `lent` is for the place where it is said what went wrong, unless the night was what they had asked for: then it is said beside that. Once the story has been `read` it is its first sentence and the numbers, with all of it behind them. */
-  morning(to: Tick, back: () => void, read = false): { el: HTMLElement; lent?: HTMLElement; work?: Generator<void, void> } | false {
+  /** What the last night came to for whoever had asked for one. What comes of what was `lent` is for the place where it is said what went wrong, unless the night was what they had asked for: then it is said beside that. `title` and `said` are for whoever puts them before `el`, which has neither, and `go` leads to what was in the way of a night that was none. */
+  morning(to: Tick, back: () => void): { title: string; said: string; go?: () => void; el: HTMLElement; lent?: HTMLElement; work?: Generator<void, void> } | false {
     const { game, session } = this.#to;
     const last = tasksOf(session.life)?.last;
     const spec = last && last.to === to && specOf(game.pastimes, last.task);
@@ -1123,12 +1123,10 @@ export class Nights {
       cost && h('details', { class: 'brief' }, h('summary', {}, h('span', { class: 'note' }, cost)),
         !!ennui && h('p', {}, 'It went as you had thought it would, and there is nothing left of it to think about.'), !!took?.anew && h('p', {}, 'None of the habits was there, as it is, before they had asked.')),
       stays && stays.el];
-    const [first, ...others] = sentencesOf(said);
-    return { ...(gone && !ok && { lent: gone.el }), ...(works.length > 0 && { work: (function* () { for (const x of works) yield* x; })() }), el: h('section', { class: 'foremost asked' }, h('h3', {}, `They had asked for ${spec.called(d)}`),
-      ...(read ? [h('details', { class: 'brief' }, h('summary', {}, h('span', {}, first!, h('small', { class: 'came-to' }, ...needs.flatMap((x, i) => [i > 0 ? ', ' : '', `${i > 0 ? aboutOf(x) : capital(aboutOf(x))}: `, h('b', { class: came[i]!.ok ? 'met' : 'missed' }, sayCame(x, came[i]!))])))), others.length > 0 && h('p', {}, others.join(' ')), ...story)]
-        : [h('p', {}, said), ...story]),
+    const again = !ok && !!this.#task && (() => this.show());
+    return { title: `They had asked for ${spec.called(d)}${ok ? ', and have had it' : ''}`, said, ...(again && { go: again }), ...(gone && !ok && { lent: gone.el }), ...(works.length > 0 && { work: (function* () { for (const x of works) yield* x; })() }), el: h('section', { class: 'foremost asked' }, ...story,
       lent.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${lent.length === 2 ? 'One habit was' : `${lent.length - 1} habits were`} lent for it. Keep ${lent.length === 2 ? 'it' : 'any'}?`), ...lent.slice(1)), ok && gone?.el, why?.el,
-      !ok && !!this.#task && h('p', {}, 'There is another night tonight. ', h('button', { onclick: () => this.show() }, 'See what was in the way'))) };
+      again && h('p', {}, 'There is another night tonight. ', h('button', { onclick: again }, 'See what was in the way'))) };
   }
   /** Why the last night was none: it is held against others that begin with the same evening, and the same habits. */
   #whyNot(task: Asked): { el: HTMLElement; work: Generator<void, void> } | undefined {

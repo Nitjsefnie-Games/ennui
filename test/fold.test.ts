@@ -40,10 +40,6 @@ test('where nothing is asked one of all that can be begun stands there: what is 
 test('what nobody has ever had before them is behind nothing but what somebody is in the middle of', () => {
   const of = (begun: number, unseen: 'way' | 'offer' | undefined, called: number) => oneOf({ begun, unseen, called, ways: 3, offers: 2, deeds: 1 });
   expect([of(0, 'way', 1), of(0, 'offer', 1), of(1, 'offer', 0), of(0, undefined, 1), of(0, undefined, 0)]).toEqual(['way', 'offer', 'way', 'way', 'offer']);
-  // And where there is another one of these meanwhile the line says what it is.
-  expect([sayRest(5, 0, ['the bucket']), sayRest(1, 0, ['the coat']), sayRest(5, 0, ['the bucket', 'the bench']), sayRest(7, 0, ['a', 'b', 'c']), sayRest(5, 2, ['the bucket'])]).toEqual([
-    '5 things can wait, one new: the bucket', 'One thing can wait, one new: the coat', '5 things can wait, 2 new: the bucket and the bench', '7 things can wait, 3 new: a, b …', '5 things can wait, 3 new: the bucket …',
-  ]);
 });
 
 test('what is new has been seen once it has stood there for a while, and one that has begun to goes on before another', () => {
@@ -87,8 +83,13 @@ test('what there is to do that belongs to the question stays, and is not among w
   expect(givesWay([{ key: 'grant' }, { key: 'refuse' }, ...deeds], 'grant refuse')).toEqual(deeds);
 });
 
-test('the one line that is left says how much there is, and how much of it nobody has seen', () => {
-  expect([[1, 0], [1, 1], [5, 0], [5, 1], [5, 2], [3, 3]].map(([all, fresh]) => sayRest(all!, fresh!))).toEqual([
-    'One other thing can wait', 'One new thing can wait', '5 other things can wait', '5 other things can wait, one of them new', '5 other things can wait, 2 of them new', '3 new things can wait',
-  ]);
+test('whoever waits and will not wait long goes before what is new, and not before what somebody is in the middle of', () => {
+  const of = (begun: number, hasty: 'way' | 'offer' | undefined) => oneOf({ begun, hasty, unseen: 'way', called: 1, ways: 3, offers: 2, deeds: 1 });
+  expect([of(0, 'offer'), of(1, 'offer'), of(0, undefined)]).toEqual(['offer', 'way', 'way']);
+});
+
+test('the one line that is left names what can wait, in as few words as there is room for, and what is new first', () => {
+  const those = [{ name: 'the post', isNew: false }, { name: 'a habit', isNew: false }, { name: 'the bench', isNew: true }, { name: 'a habit', isNew: false }];
+  expect(sayRest(4, those)).toEqual(['4 can wait: the bench (new), the post, 2 habits', '4 can wait: the bench (new), the post …', '4 can wait: the bench (new) …', '4 things can wait']);
+  expect(sayRest(1, [{ name: 'the post', isNew: false }])).toEqual(['Can wait: the post', 'One thing can wait']);
 });

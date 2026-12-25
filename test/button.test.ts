@@ -92,7 +92,7 @@ test('after a night every button is on somebody, and it is said first whose it w
     const gone = evening.filter((p) => !s.people.some((x) => x.id === p.id));
     expect(gone.length).toBeGreaterThan(0);
     const heirs = gone.map((p) => s.people.find((x) => x.button === p.name)!.name);
-    const became = hamletView.became!(before, life, 0)!;
+    const became = (hamletView.became!(before, life, 0) as readonly string[]).join(' ');
     for (const name of [...gone.map((p) => p.name), ...heirs]) expect(became.split('. ').slice(0, 2).join('. ')).toContain(name);
     const [first] = befell(s, false);
     expect(first!.what).toBe('lost');
@@ -108,7 +108,7 @@ test('whoever had been put there by hand as well is told of once', () => {
   const before = structuredClone(give(town(), some(town(), 3)));
   for (const p of village(before).people) Object.assign(p, { kept: p.button !== null });
   const life = night(before);
-  const became = hamletView.became!(before, life, 0)!;
+  const became = (hamletView.became!(before, life, 0) as readonly string[]).join(' ');
   for (const p of buttoned(village(before))) if (!village(life).people.some((x) => x.name === p.name)) expect(became.split(p.name), p.name).toHaveLength(2);
   expect(became).not.toContain('where you had put them');
 });

@@ -1026,7 +1026,7 @@ test('whoever had your word is to be told about whole, whatever the season, and 
 
 test('the morning says what became of a word overnight, and who has what they knew', () => {
   const { life, a, b } = asked();
-  const became = (left: Life, now: Life, since = 0) => hamletView.became!(left, now, since);
+  const became = (left: Life, now: Life, since = 0) => [hamletView.became!(left, now, since) ?? []].flat().join(' ') || undefined;
   const given = does(life, 'promise');
   const dead = buried(given, a.id);
   expect(became(given, dead)).toMatch(new RegExp(`^${a.name} has died, and has your word\\. It takes \\d+ ennui to keep it, with \\d+ days left as you came back\\.$`));
@@ -1058,7 +1058,7 @@ test('the morning says what became of a word overnight, and who has what they kn
 
 test('the morning says who has waited for the player all night, and who has died where a hand had put them, and of anybody else nothing', () => {
   const { life, a, b } = asking();
-  const became = (left: Life, now: Life) => hamletView.became!(left, now, left.now);
+  const became = (left: Life, now: Life) => [hamletView.became!(left, now, left.now) ?? []].flat().join(' ') || undefined;
   const left = structuredClone(life);
   const s = village(left);
   s.word.who = 0;
