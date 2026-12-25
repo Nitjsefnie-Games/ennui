@@ -154,7 +154,9 @@ function without(s: Skirmish, told: readonly number[], beds: readonly number[], 
   if (!way.some((p) => p.on)) return undefined;
   let n = kept.of(way);
   // Once nobody gets in it is changed further all the same, or it would be found by whoever only sends them to bed.
-  for (let i = 0, more = 0; i < CLIMBS && more < STEPS; i++) {
+  // Where nobody goes to bed there is nothing else to tell it by, so it has to go further.
+  const far = beds.length > 0 ? STEPS : CLIMBS;
+  for (let i = 0, more = 0; i < CLIMBS && more < far; i++) {
     const next = nudged(s, told, way, roll);
     if (!rests(next)) continue;
     if (n === kept.all) more += 1;

@@ -161,8 +161,10 @@ test('whoever has slept in does what the card says, and there is one blanket', (
   const other = deed(one, 'rest', { who: `s${b}` });
   expect([bent(other)[a], bent(other)[b]]).toEqual([bent(life)[a], '']);
   expect(bent(deed(other, 'rest', { who: 'nobody' }))).toEqual(bent(life));
-  // A habit can see to that as well, and the flags reckon with it.
-  const by = game.step({ ...life, ennui: 1000 }, { do: 'write', habit: { name: 'bed', when: { p: 'skirmish', key: 'edge' }, ifs: [], dos: [{ p: 'skirmish', key: 'rest', args: { who: `s${a}` } }] } });
+  // A habit can see to that as well, once a hand has done it, and the flags reckon with it.
+  const awake = { ...deed(other, 'rest', { who: 'nobody' }), ennui: 1000 };
+  const by = game.step(awake, { do: 'write', habit: { name: 'bed', when: { p: 'skirmish', key: 'edge' }, ifs: [], dos: [{ p: 'skirmish', key: 'rest', args: { who: `s${a}` } }] } });
+  expect(by.habits).toHaveLength(1);
   const start = but(by, (s) => { Object.assign(s, { phase: 'quiet', until: by.now + 9, hand: by.now - 99 }); });
   const said = of(start).clans.map((c) => [c.banner, would(start, c.past!)] as const);
   let later = start;

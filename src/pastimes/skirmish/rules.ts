@@ -802,7 +802,17 @@ function come(s: Skirmish, ctx: Ctx) {
 /** A visit is over, and all that has come of it is so. */
 function after(s: Skirmish, ctx: Ctx) {
   ends(s, ctx);
-  if (here(ctx)) stillThere(s, ctx);
+  if (!here(ctx)) return;
+  stillThere(s, ctx);
+  // Whoever shows them a light at once leaves no time for it later.
+  if (s.wished === undefined) wonders(s, ctx);
+}
+/** It is noticed that nobody gets in any more. Somebody has to be looking, or it is said to nobody. */
+function wonders(s: Skirmish, ctx: Ctx) {
+  if (!ctx.looked || s.phase !== 'quiet' || s.offer || s.relit || s.rush.length > 0 || laid(s) || !content(s, keeping(s))) return;
+  s.wished = 0;
+  ctx.first('rule', 'wishes');
+  ctx.tell('wishes-first', 12);
 }
 /** Whether what yours would like can still be had, as the others come by now. */
 function stillThere(s: Skirmish, ctx: Ctx) {
@@ -1342,12 +1352,7 @@ export const skirmish: Pastime<Skirmish> = {
         s.until = Math.max(s.until, ctx.now + LULL);
         s.supper.at = ctx.now;
       } else invites(s, ctx, s.phase !== 'fight' && !s.offer && !s.look && !s.relit && s.rush.length === 0 && s.raids > 2 && (ctx.folded || !clanOf(s, 'light')));
-      // Somebody has to be looking, or it is said to nobody.
-      if (s.wished === undefined && ctx.looked && s.phase === 'quiet' && ctx.now % 5 === 0 && !s.offer && !s.relit && s.rush.length === 0 && !laid(s) && content(s, keeping(s))) {
-        s.wished = 0;
-        ctx.first('rule', 'wishes');
-        ctx.tell('wishes-first', 12);
-      }
+      if (s.wished === undefined) wonders(s, ctx);
       const free = s.hand + BUSY;
       // While a hand is busy nobody comes, but for the night on which nobody was to be given the time.
       if (s.phase !== 'fight' && ctx.now < free && s.kept < 0) s.until = Math.max(s.until, free + LULL);
@@ -1483,8 +1488,9 @@ export const skirmish: Pastime<Skirmish> = {
         const it = who === 'nobody' ? undefined : s.people[seatOf(s, who)]!;
         for (const p of s.people) delete p.rested;
         if (it) it.rested = true;
+        // Nobody stands otherwise for it, so there is nothing that a hand has worked out.
         if (ctx.habit !== 0) wear(s, `+rest ${who}`);
-        think(s, ctx);
+        else [s.hand, s.ready] = [Math.max(s.hand, ctx.now), false];
         if (it && ctx.first('rule', 'rested')) ctx.tell('rested', 8, { who: it.name });
         // It is another question now, for better or worse.
         if (here(ctx)) stillThere(s, ctx);
