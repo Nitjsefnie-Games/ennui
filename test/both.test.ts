@@ -69,6 +69,16 @@ test('what a habit costs and what it is good for is said in the same order on bo
   expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Times that a draught put it out: none with it, and 4 a night without it\. But without it: more light, by 5\.$/);
 });
 
+test('of one that is to be kept although it costs something there is one piece of advice, and the cost is its price', () => {
+  const session = page('v25-second-morning');
+  const x = session.life.habits.find((y) => y.on)!;
+  const births = { say: 'births, 8 a night and 1 without it', good: true, of: 'hamlet.born', often: { say: 'births', was: 1, now: 8 } };
+  const v: Verdict = { odds: { better: -1, by: -72, changes: [{ p: 'ember', key: 'light', by: -72, gone: false }] }, minded: [births], idle: false, word: 'leave' };
+  expect(sayAlso(game, session.life, x, v, -1)).toMatch(/^Keep it all the same\. Births: 8 a night with it, and 1 without it\. The price of that is 7 all in all on most nights: less light( in the Ember)?\.$/);
+  // Harm has a name also where nothing stands out in it.
+  expect(sayAlso(game, session.life, x, { ...v, minded: [], odds: { ...v.odds, changes: [] } }, 1)).toBe('All the same it does harm. All in all most nights are worse with it, by 7.');
+});
+
 test('nothing is added where both say the same, and what is to be rewritten is not praised without a word of that', () => {
   const session = page('v25-second-morning');
   for (const x of session.life.habits) {

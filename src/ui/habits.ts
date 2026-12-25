@@ -871,7 +871,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const more = stand!.length > 0 ? 'whatever else' : 'whatever';
     // The best want nothing.
     const isCalm = [...lifted.keys()].every(isPraise);
-    reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying);
+    reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying(game, session));
     tellLots(moves ? found : shown);
     // Whoever has come to stand out, or does no longer, says more or less for it.
     if (moves) for (const x of life.habits) judged(x);
