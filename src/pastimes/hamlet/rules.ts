@@ -5,8 +5,8 @@ import { benchDeeds, benched, benchTales, noBench, sits, type Bench } from './be
 import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDays, noCalendar, setAside, takeDays, wonders, type Calendar } from './named.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { earDeeds, earSignals, earTales, gathers, type Ears } from './ears.ts';
-import { pleaDeeds, pleads, pleaTales, type Pleas } from './pleas.ts';
-import { coatDay, coatDeeds, coatTales, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
+import { pleaDeeds, pleads, pleaTales, priceOf, standing as atDoors, type Pleas } from './pleas.ts';
+import { coatDay, coatDeeds, coatTales, costs as wearing, hangs, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
 import { beside as match, betweenDeeds, betweenTales, courts, meets, single, would, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
@@ -4002,6 +4002,7 @@ export const hamlet: Pastime<Hamlet> = {
   gives: {
     asking: (s) => asking(s) || wonders(s),
     offered: (s) => isFresh(s, true),
+    priced: (s) => [...(hangs(s) ? [wearing(s)] : []), ...atDoors(s).map(priceOf)],
     owed: (s) => putBy(s) + setBy(s) + setAside(s),
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),
     deaths: (s) => s.deaths,

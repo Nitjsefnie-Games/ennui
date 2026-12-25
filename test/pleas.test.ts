@@ -54,6 +54,13 @@ test('in the evening it is known that two will want something in the morning, an
   for (const x of pleaChoices(village(life))) expect(x.note).toContain('goes home');
 });
 
+test('whoever was away before anybody could tell them has two at the doors all the same, and a coat that was worn hangs there again', () => {
+  const worn = town(0, (s) => { s.coat = { at: s.company, is: 'gone', n: 1, beside: [], when: 0, peace: [] }; });
+  expect(village(worn).pleas).toBeUndefined();
+  const { pleas, coat } = village(watch(night(worn), 400, (s) => s.pleas?.is === 'open' && s.coat!.is === 'hangs'));
+  expect([pleas!.is, coat!.is]).toEqual(['open', 'hangs']);
+});
+
 test('one of them has what they want, for what it takes, and the other one goes home and sits down', () => {
   const life = morning();
   const [x, other] = standing(village(life)) as [ReturnType<typeof standing>[number], ReturnType<typeof standing>[number]];
@@ -83,7 +90,9 @@ test('whoever saves for something and has too little is told long stories, each 
   const short = (ennui: number) => town(ennui, (s) => { s.coat = { at: s.company, is: 'hangs', n: 0, beside: [], when: 0, peace: [] }; });
   // Whoever has enough hears of nobody.
   expect(tellers(village(watch(short(200), 400, (s) => tellers(s).length > 0)))).toEqual([]);
-  let life = short(0);
+  // Nor does somebody who is far from it.
+  expect(tellers(village(watch(short(2), 400, (s) => tellers(s).length > 0)))).toEqual([]);
+  let life = short(20);
   const heard: string[] = [];
   for (let i = 0; i < 4; i++) {
     life = watch(life, 400, (s) => tellers(s).length > 0);

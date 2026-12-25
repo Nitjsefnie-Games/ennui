@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { age, birth, CRAFT_SAY, crafts, DAY, find, FINDINGS, gives, grown, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet } from './rules.ts';
+import { birth, CRAFT_SAY, crafts, DAY, find, FINDINGS, gives, grown, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet, type Person } from './rules.ts';
 import { from, tell } from './tongue.ts';
 import { isThere, type Queue } from './turn.ts';
 
@@ -72,8 +72,12 @@ function wishes(s: Hamlet): Plea[] {
 /** One more day. */
 export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const { pleas: x } = s;
+  const due = x ? x.is === 'gone' && s.company - x.at >= BETWEEN : s.story >= FROM;
   if (!isThere(ctx)) {
-    if (x?.is === 'said' && ctx.now - ctx.here >= NIGHT) x.slept = true;
+    if (ctx.now - ctx.here < NIGHT) return;
+    if (x?.is === 'said') x.slept = true;
+    // They have thought of it while nobody was there to be told.
+    else if (due) s.pleas = { at: s.company, is: 'said', two: [], n: x?.n ?? 0, slept: true };
     return;
   }
   if (x?.is === 'open') {
@@ -83,7 +87,7 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
     if (left.length > 0) tell(s, ctx, 'pleas-gone', 6);
     return;
   }
-  if (s.choice !== '' || s.waits !== '' || asked(s)) return;
+  if (s.choice !== '') return;
   if (x?.is === 'said') {
     if (!x.slept && comeIn(s) > 0) return;
     const all = wishes(s);
@@ -99,7 +103,7 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
       tell(s, ctx, 'pleas-open', 13, { a, b, x: says(s, two[0]!, x.n), y: says(s, two[1]!, x.n) });
     }, true);
   }
-  if ((x ? s.company - x.at < BETWEEN : s.story < FROM) || wishes(s).length < 2) return;
+  if (!due || s.waits !== '' || asked(s) || wishes(s).length < 2) return;
   comes('pleas', () => {
     s.pleas = { at: s.company, is: 'said', two: [], n: x?.n ?? 0 };
     tell(s, ctx, 'pleas', 12);
@@ -108,7 +112,7 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
 
 /** What they say that they would like, after their name. */
 const WANTS: Readonly<Record<Kind, readonly ((of: string, craft: string) => string)[]>> = {
-  stay: [() => 'would like to see how it goes on, for twelve days or so', () => 'has not finished something, and will not say what', () => 'would like a little more, and has brought back an empty bowl to show how much'],
+  stay: [() => 'would like to see how it goes on, for another twelve days', () => 'would like twelve days more to finish something, and will not say what', () => 'would like some more days, and has brought a bowl to show how many'],
   learn: [(q, c) => `would like to know ${c}, before there is nobody left to ask but ${q}, and then not even ${q}`, (q, c) => `has stood beside ${q} for a long time, and still does not know ${c}`, (q, c) => `has asked ${q} about ${c}, and has been told that one simply knows it`],
   child: [(q) => `would like a child with ${q}, and has thought of a name for it`, (q) => `has built something with ${q}. It is small, and one can rock it`, (q) => `has kept a place free at the table, and so has ${q}, and it is the same one`],
   peace: [(q) => `would like to stop being cross with ${q}, and does not know how one begins`, (q) => `has forgotten what it was about with ${q}, and would like to be told that this counts`, (q) => `would like to sit beside ${q} once without anybody looking`],
@@ -117,17 +121,18 @@ function says(s: Hamlet, { kind, of, craft }: Plea, n: number): string {
   const all = WANTS[kind];
   return all[n % all.length]!(find(s, of)?.name ?? '', craft ? CRAFT_SAY[craft] : '');
 }
-const days = (n: number): string => (n <= 0 ? 'None are left' : n === 1 ? 'One is left' : `${n < 10 ? NUMBER[n]!.replace(/^./, (c) => c.toUpperCase()) : n} are left`);
+const left = (s: Hamlet, p: Person): string => { const n = (p.due ?? p.till) - s.day; return n <= 0 ? 'has no days left' : n === 1 ? 'has one day left' : `has ${NUMBER[n] ?? n} days left`; };
+const only = (s: Hamlet, craft: Craft): boolean => { const { bit } = FINDINGS.find((f) => f.craft === craft)!; return s.people.filter((p) => p.knows & bit).length === 1; };
 /** What each of them would have, and what becomes of it without that, for whoever is about to choose. */
 export function pleaChoices(s: Hamlet): { args: { who: string }; say: string; note: string }[] {
   const two = standing(s);
   return two.map((x) => {
     const [p, q] = [find(s, x.who)!, find(s, x.of)];
-    const knows = crafts(p.knows)[0];
+    const knows = crafts(p.knows).sort((a, b) => Number(only(s, b)) - Number(only(s, a)))[0];
     const of = q?.name ?? '';
     return { args: { who: `p${p.id}` }, ...{
-      stay: { say: `Twelve more days for ${p.name}`, note: `They are nobody’s, for once. ${p.name} is ${age(s, p)} days old${knows ? `, and knows ${CRAFT_SAY[knows]}` : ''}. ${days((p.due ?? p.till) - s.day)} without them.` },
-      learn: { say: `Tell ${p.name} ${x.craft ? CRAFT_SAY[x.craft] : ''}`, note: `${of} is the only one who knows it. ${days((q ? q.due ?? q.till : s.day) - s.day)} for ${of}, and then nobody does.` },
+      stay: { say: `Twelve more days for ${p.name}`, note: `They are nobody’s, for once. Without them ${p.name} ${left(s, p)}${knows ? `, and ${only(s, knows) ? 'is the only one who ' : ''}knows ${CRAFT_SAY[knows]}` : ''}.` },
+      learn: { say: `Tell ${p.name} ${x.craft ? CRAFT_SAY[x.craft] : ''}`, note: `${of} is the only one who knows it${q ? `, and ${left(s, q)}` : ''}.` },
       child: { say: `A child for ${p.name} and ${of}`, note: 'It is there tomorrow, whatever is in the barn. It eats as well.' },
       peace: { say: `Tell ${p.name} and ${of} that it is over`, note: 'Neither of them goes for the other any more. Without that one of them gets hurt sooner or later.' },
     }[x.kind] };

@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
-import { DAY, type Hamlet, type Person, type Place, type Trait } from './rules.ts';
+import type { Hamlet, Person, Place, Trait } from './rules.ts';
 import { from, is, tell } from './tongue.ts';
 import { sooner, type Queue } from './turn.ts';
 
@@ -115,11 +115,11 @@ export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Pla
 export const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
 /** Whether somebody waits for an answer here, or there is something that takes a great deal and is not settled yet. */
 export const asking = (s: Hamlet): boolean => asked(s) || (matters(s) && !s.bucket.put);
-/** What it waits for as long as nobody has asked for it to be settled: something that has to happen first, or else only so many seconds of company. */
-export function waitsFor(s: Hamlet): string | number {
+/** What it waits for as long as nobody has asked for it to be settled: something that has to happen first, or else only so many seconds of company, of which a `day` has some. */
+export function waitsFor(s: Hamlet, day: number): string | number {
   const { sides, n } = s.bucket;
   return sides.length < 2 ? 'once two of them have fallen out who are not at all alike' : n < QUARRELS ? 'once two of them have fallen out once more' : !s.asks.ever ? 'once somebody down there has asked you about one of the dead'
-    : s.choice !== '' || asked(s) ? 'once they have an answer to what they are asking now' : DAY * (STORY - s.story);
+    : s.choice !== '' || asked(s) ? 'once they have an answer to what they are asking now' : day * (STORY - s.story);
 }
 /** What there is to say of it on a day on which somebody is there. */
 export function matter(s: Hamlet, ctx: Ctx, { comes, due }: Queue) {

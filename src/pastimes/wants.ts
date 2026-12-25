@@ -20,7 +20,7 @@ import { asksIn as asksDay, candidates, countedIn, isCounting, LEAST as DAY_TAKE
 import { asksFor, givers, waning } from './hamlet/lend.ts';
 import { CHEAPEST, comeIn, goIn, priceOf as pleaTakes, standing, willStand } from './hamlet/pleas.ts';
 import { isFewer } from './hamlet/table.ts';
-import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
+import { crafts, DAY, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
 import type { Skirmish } from './skirmish/rules.ts';
 import { laid, thought, thoughtIn as supperIn, whole as supper } from './skirmish/supper.ts';
@@ -97,7 +97,7 @@ function wordDue(s: Hamlet): string {
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   ember: (s: Ember) => ({ soon: s.end.open === 0 ? { n: tallow(s), say: 'something that you have prevented every evening so far', ...comes(s.met.people ? endIn(s) : 'once somebody has been seen on the wall') }
     : s.kind !== '' && willCome(s) ? { n: OPENS, say: 'something that has been on its way for longer than you have lived here', ...comes(s.box.open < 0 ? 'once you have found out what is under your chair' : letterIn(s)) } : undefined,
-  free: s.hall.open ? { key: 'hands', say: `to hold up your hands before the candle. Whoever sits on the wall down there ${s.hall.plays > 0 ? 'has not seen everything yet, and gasps, and laughs, and yawns' : 'is looking at them, and is waiting for something to come of it'}` } : undefined, all: [
+  free: s.hall.open ? { key: 'hands', say: `to hold up your hands before the candle${s.lit ? '' : ', once it burns'}. Whoever sits on the wall down there ${s.hall.plays > 0 ? 'has not seen everything yet, and gasps, and laughs, and yawns' : 'is looking at them, and is waiting for something to come of it'}` } : undefined, all: [
     ...(ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put, s.end.put)] : []),
     ...(sealed(s) ? [{ ...one('letter', OPENS, 'to open the letter under the door', true, s.post.put), ...(isWet(s) && { due: `The ink is wet for ${minutes(driesIn(s))} yet.` }) }] : []),
     ...(keeps(s).length > 0 ? [one('box', burning(s.box), 'to part with something that you have kept in a box, and to see what that changes here', true)] : []),
@@ -111,7 +111,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const soon: Soon[] = [
       ...(willStand(s) ? [{ n: CHEAPEST, say: 'one of two who will be standing at the doors. Only one of them can have what they want', when: `when you have been away for a night, and otherwise in about ${minutes(comeIn(s))}`, in: comeIn(s), sure: true as const }] : []),
       ...(!s.coat ? [{ n: COAT, say: 'something that is nobody’s, and that has been waiting for somebody of your size', ...comes(hangsIn(s)) }] : []),
-      ...(s.coat && m.open === 0 ? [{ n: BUCKET_TAKES, say: 'something that everybody there has heard about, and nobody to the end', ...comes(waitsFor(s)) }] : []),
+      ...(s.coat && m.open === 0 ? [{ n: BUCKET_TAKES, say: 'something that everybody there has heard about, and nobody to the end', ...comes(waitsFor(s, DAY)) }] : []),
       ...(willAsk(s) ? [{ n: DAY_TAKES, say: 'something that would come back every year', ...comes(asksDay(s)) }] : []),
       ...(s.coat?.is === 'gone' ? [{ n: wearing(s), say: 'a coat that is just being brushed', ...brushed(hangsIn(s)) }] : []),
     ];

@@ -70,7 +70,7 @@ const isSpent = (s: Hamlet): boolean => !s.coat || s.coat.beside.length >= Math.
 export function coatDay(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const { coat } = s;
   // A night is enough to brush it, however little of it somebody was there for.
-  if (coat?.is === 'gone' && !isThere(ctx) && ctx.now - ctx.here >= NIGHT) coat.at = Math.min(coat.at, s.company - SOON);
+  if (coat?.is === 'gone' && !isThere(ctx) && ctx.now - ctx.here >= NIGHT) coat.at = Math.min(coat.at, s.company - REST);
   if (!isThere(ctx) || (coat && coat.is !== 'gone') || s.waits !== '' || s.choice !== '' || asked(s) || amid(s).length < LEAST) return;
   if (coat ? s.company - coat.at < (ctx.ennui >= costs(s) ? SOON : REST) : s.story < (ctx.ennui >= SPARE ? EARLY : LATE - sooner(s, ctx))) return;
   // Whatever else takes a great deal and is new goes first, and so does what somebody saves for.
