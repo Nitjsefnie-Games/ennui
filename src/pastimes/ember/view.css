@@ -43,6 +43,12 @@
 [data-pastime='ember'] .houses[hidden] { display: none; }
 [data-pastime='ember'] .houses button { position: absolute; bottom: 0; height: calc(var(--high) * var(--u) * 1px); min-height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: none; border-bottom: 1px dotted rgb(255 180 94 / 0.55); }
 [data-pastime='ember'] .houses button:hover, [data-pastime='ember'] .houses [aria-expanded='true'] { background: rgb(255 180 94 / 0.12); border-bottom-style: solid; }
+/* What throws a shadow there, for whoever has nothing to do: each is pressed where it hangs or stands. */
+[data-pastime='ember'] .shades { position: absolute; left: 50%; translate: -50% 0; height: 0; }
+[data-pastime='ember'] .shades[hidden], [data-pastime='ember'] .shades [hidden] { display: none; }
+[data-pastime='ember'] .shades button { position: absolute; top: calc(-170px * var(--u)); min-width: 62px; padding: calc(170px * var(--u) + 7px) 2px 6px; border: 0; border-radius: 8px; background: none; color: var(--light); font-size: 0.86rem; font-style: italic; line-height: 1.1; white-space: nowrap; text-decoration: underline dotted rgb(255 180 94 / 0.6); text-underline-offset: 3px; }
+[data-pastime='ember'] .shades button:hover { background: rgb(255 180 94 / 0.12); }
+[data-pastime='ember'] .houses [hidden], [data-pastime='ember'] .roof-says [hidden] { display: none; }
 [data-pastime='ember']:has(.roof-says:not([hidden])) > :is(.bar, .offers) { display: none; }
 [data-pastime='ember'] .roof-says { position: absolute; inset: auto 0 0; box-sizing: border-box; padding: 18px max(14px, 50% - 19rem) calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b0806 18px); text-align: center; font-size: 0.94rem; line-height: 1.34; }
 [data-pastime='ember'] .roof-says[hidden] { display: none; }

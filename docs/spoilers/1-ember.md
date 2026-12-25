@@ -5,10 +5,12 @@
 A candle, and four things that a hand can do to it: a hand round it for a draught, scissors for the wick, tallow for the dish, a match for the dark. It is over within five minutes, runs on four habits
 that everybody writes alike, and is what everything else sees by.
 
+- **Whoever has nothing to do.** Once habits do three of the four things, and nothing has been seen on the wall yet, the hands lie in the lap and there are three shadows to be looked at: the chair, the jug, and a coat with one bright button. The chair has six legs there and the jug looks fuller than it is.
+  Nobody here has had a coat for two hundred years: it is the first of the roofs, and its button is a window. The knock comes six seconds after that is found out, some half a minute after the third habit. Whoever looks at none of them hears it as before, after 80 seconds of a steady flame.
 - **What they put up on the wall** in the hour after that. The picture comes first: from about minute ten a stake stands in the empty place between two roofs, then a heap, then something round with a ladder, which
   outgrows the roofs behind planks and more ladders. Close to the end something thin sticks out of the top, the ladders go, and they stand round it. Once somebody has thought of how a candle ends they sit there on chairs, turned to
   the player. When the next one is poured theirs is lit as well, and burns for the rest of the life: it was a candle.
-  - Four lines speak of it, each once and some minutes after it could be seen, and none says what it is. Pressing the name of the page says that they are putting something up. Only the fox seems to know.
+  - Four lines speak of it, each once and some minutes after it could be seen, and none says what it is. Pressing the name of the page says that they are putting something up. Only the fox seems to know. Pressing the thing itself asks them what it is going to be, and they answer truly and say nothing, another way each time that it has grown: “It is for later. For when you are not there.”
   - In a later life they have begun already, and as the player knows what it is by then, those lines are others, and so are those for who comes to the light. A thing that has to wait for something else that takes a great deal stands there finished for as long.
 - **Who comes to the light.** From minute ten on, first a moth, then a thief in the candle, then a fox on the wall, the first time only for somebody who is looking. While somebody looks one of them comes about every fifty seconds, stays for eighteen, and is
   answered on the left or on the right of the candle. Doing nothing about them costs next to nothing. A habit can do either, and has the words for asking first.
@@ -22,6 +24,24 @@ that everybody writes alike, and is what everything else sees by.
   - With nobody looking they come every ten minutes or so, only those that have been met, and a moth puts nothing out.
   - In simulated nights of eight hours, at all times of the year, with the four plain habits: 492 of a thousand of light without any of them, 494 where nobody does anything, 544 with all three answered like that, and 472 with a place at the wick for every thief. A better wall gains as
     much, from 573 to 616, and so does beeswax, from 560 to 589, though that wants to be left alone.
+- **What they make of it** (`whys.ts`). They see what is done to the candle, and never why. After fourteen minutes of company somebody on the wall puts up a hand and asks what a hand, the scissors, the tallow or the match is for, whichever of those a habit of the player's does. The question names that habit, what it waits
+  for and how often it has done it, and waits for as long as anybody likes, with a mark on the name of the page. It takes no ennui. Whatever they are told they believe for the rest of the life, and do something about it each time that it is done, by a habit or by a hand. The next question comes ten minutes of company after an answer.
+
+  | | what they are told | what they do each time |
+  |---|---|---|
+  | a hand round it | the draught | they shut their doors, and the next draught is a size smaller |
+  | | it is warming itself | every stove is lit: light in all windows, and a little of the tallow goes into it |
+  | | it is waving | they wave back, and moths, thieves and the fox come less often |
+  | the scissors | the end of the wick | they press the tallow out of it and bring that back |
+  | | it strikes the hour | they go in, and the next draught waits until somebody opens the door |
+  | | somebody is clapping | they bow, and that is all |
+  | tallow | supper | what would run over they eat, and half of the dish, and the light stays |
+  | | who it was | hats off. They put a little of each spoon aside, and bring it once the dish is empty |
+  | a match | the match | they blow from below, and it burns tall at once |
+  | | you have blinked | they blink back with every window |
+
+  - Which of them is good for anything depends on the player's own habits: supper is for a dish that drowns, what they put aside for one that starves, and the doors are for whoever counts matches.
+  - Where a habit waits for something else than when they were told, they have kept a list, and ask again. So whoever rewrites a habit can tell them something else.
 - **What is said** of draughts, wicks and matches has some hundred and forty tellings, a third of them for one occasion: the hand that was at the door with a moth, the match that is still warm. In the first ten minutes nothing is told of any occasion, and nearly each time is worth a word. After that nothing comes back within
   an hour, but for what a hand gets wrong: that has an answer each time.
 - **How a candle ends.** After an hour and five minutes of company (fifty minutes in a later life), once nobody has asked for anything that takes a great deal for eight minutes, it is noticed that nobody has ever sat down and let one burn to its end. It takes

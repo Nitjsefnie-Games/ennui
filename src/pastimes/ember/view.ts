@@ -9,15 +9,17 @@ import { burning, IN_IT, keeps } from './box.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { asked, CALLED, lamps, NEXT, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
+import { shades, type Shade } from './idle.ts';
 import { knocks, leaves } from './left.ts';
 import { answerable, byPost, driesIn, ERRANDS, isWet, OPENS, sealed } from './post.ts';
-import { WATCHED, type Ember } from './rules.ts';
-import { busyAt, chair, dog, flutter, fox, moth, shows, vanes, works, type Wall } from './shadows.ts';
-import { BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
+import { ember, WATCHED, type Ember } from './rules.ts';
+import { AT, busyAt, chair, dog, flutter, fox, moth, shades as throws, SHADES, shows, vanes, works, type Wall } from './shadows.ts';
+import { askedOf, BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
 import { show as handsUp } from './show.ts';
 import { house, lives, windows, wishes } from './tells.ts';
 import { theatre } from './theatre.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
+import { asking, gesture, isAsked } from './whys.ts';
 
 const state = (life: Life) => life.pastimes.ember!.s as Ember;
 
@@ -26,6 +28,14 @@ const HOUSES = [
   [90, 110, 90], [215, 90, 130], [320, 130, 100], [458, 78, 190], [544, 84, 95], [722, 90, 140], [818, 115, 85],
 ] as const;
 const FOLK = [180, 300, 455, 545, 610, 690, 800] as const;
+/** What they put up, among all that can be asked about on the wall. */
+const THING = HOUSES.length;
+/** The house that somebody has taken for a coat. */
+const COAT = 5;
+/** Whoever of them puts up a hand, and what they are told at which all of them do. */
+const ASKS = 1;
+const INSIDE = ['draught', 'cold', 'clock'];
+const WAVES = ['waves', 'match', 'supper', 'blink'];
 const TWO_LINES = 62;
 /** Who is there, for whoever cannot see it. */
 const THERE = { moth: 'a moth goes round it', thief: 'a thief burns its way down the side', fox: 'a fox is on the wall' };
@@ -63,7 +73,11 @@ const STARS = [[0.08, 0.2, 0.9], [0.16, 0.62, 0.5], [0.23, 0.36, 0.7], [0.31, 0.
 const OVER = 'Nothing here is waiting for you, except perhaps the wick.';
 
 export const emberView: View = {
-  describe: (life) => candle(life) + (state(life).looking || !state(life).lit ? '' : seenOn(built(state(life)))),
+  describe(life) {
+    const s = state(life);
+    if (s.looking || !s.lit) return candle(life);
+    return `${candle(life)}${seenOn(built(s))}${isAsked(s) ? ' Somebody there has put up a hand.' : ''}${shades(s).length > 0 ? ' On the wall there are the shadows of a chair, of a jug, and of a coat with one bright button.' : ''}`;
+  },
   now: (life) => owing(state(life)) || candle(life),
   became: (left, life, since) => overnight(state(life), since) || byPost(left, life) || undefined,
   nothing: [
@@ -75,7 +89,7 @@ export const emberView: View = {
     const s = state(life);
     const all = keeps(s);
     const wet = isWet(s);
-    return [...(sealed(s) ? [{
+    return [...(isAsked(s) ? [asking(s, life, (key) => ember.signals[key]?.say)] : []), ...(sealed(s) ? [{
       want: 'letter', deed: 'open', say: 'The letter under the door', note: s.post.put && life.ennui < OPENS ? `you have ${life.ennui} of ${OPENS} ennui for it` : wet ? `${OPENS} ennui, once the ink is dry` : `for ${OPENS} ennui it could be opened`,
       lead: `There has always been something else to do. To open a letter like that one has to be so bored that there is nothing else left. Then you would know what ${s.box.burnt.includes('letter') ? 'it says' : 'they say, both of them'}, and from then on there would be somebody who writes to you, in this life and in every other.${wet ? ` The ink is wet still, and has to dry first. That takes ${minutes(driesIn(s))} more.` : ''}`,
       choices: [{ args: { what: 'letter' }, say: s.box.burnt.includes('letter') ? 'Open it' : 'Open them both', note: 'What has been read cannot be sealed again.' }],
@@ -95,6 +109,7 @@ export const emberView: View = {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
     if (sealed(state(life))) return 'There is a letter under the door, and you have not opened it.';
+    if (isAsked(state(life))) return 'Somebody on the wall has asked you something, and still has their hand up.';
     const { hall } = state(life);
     if (asked(state(life)) || hall.theirs) return 'They have put a chair there for you, and are looking at it.';
     if (hall.open && wishes(state(life))) return `${wishes(state(life))}, and looks at your hands, and does not say so.`;
@@ -148,18 +163,24 @@ export const emberView: View = {
     /** The house on the wall that somebody has asked about. */
     let near: number | undefined;
     const about = h('div', { class: 'told', role: 'status' });
+    const raise = h('button', { onclick: () => { goes(undefined); hall.click(); } }, 'Hold up your hands');
     const says = h('section', { class: 'roof-says', 'data-still': true, 'aria-label': 'The houses on the wall', hidden: true }, about,
-      h('div', { class: 'row' }, h('button', { onclick: () => { goes(undefined); hall.click(); } }, 'Hold up your hands'), h('button', { onclick: () => goes(undefined) }, 'Look away')));
+      h('div', { class: 'row' }, raise, h('button', { onclick: () => goes(undefined) }, 'Look away')));
     const roofs = h('div', { class: 'houses', role: 'group', 'aria-label': 'The houses on the wall', hidden: true }, ...HOUSES.map(([x, wide, high], i) =>
-      h('button', { style: `left: ${(x - 5) / 10}%; width: ${(wide + 10) / 10}%; --high: ${high + 70}`, onclick: () => goes(near === i ? undefined : i) })));
+      h('button', { style: `left: ${(x - 5) / 10}%; width: ${(wide + 10) / 10}%; --high: ${high + 70}`, onclick: () => goes(near === i ? undefined : i) })),
+      h('button', { 'aria-label': 'What they are putting up', style: `left: ${(AT - 40) / 10}%; width: 13%; --high: 240`, onclick: () => goes(near === THING ? undefined : THING) }),
+      h('button', { 'aria-label': 'Somebody with a hand up', style: `left: ${(FOLK[ASKS] - 60) / 10}%; width: 12%; --high: 130`, onclick: () => host.decide?.('why') }));
     const goes = (i: number | undefined) => {
       const was = near;
       near = i;
       show(host.life());
       if (i === undefined && was !== undefined) (roofs.children[was] as HTMLElement).focus({ preventScroll: true });
     };
+    /** What throws a shadow on the wall, for whoever has nothing to do. */
+    const things = h('div', { class: 'shades', role: 'group', 'aria-label': 'The shadows on the wall', hidden: true }, ...(Object.keys(SHADES) as Shade[]).map((what) =>
+      h('button', { 'data-what': what, style: `left: ${(SHADES[what][0] - 15) / 10}%; width: ${(SHADES[what][1] + 30) / 10}%`, onclick: () => host.deed('peer', { what }) }, what === 'coat' ? 'your coat' : `the ${what}`)));
     const wallOf = theatre();
-    stage.append(way, hall, roofs, by.news, by.el, watch.el, hands.el, says);
+    stage.append(way, hall, roofs, things, by.news, by.el, watch.el, hands.el, says);
     function show(life: Life) {
       const s = state(life);
       sits &&= ending(s);
@@ -169,19 +190,33 @@ export const emberView: View = {
       if (plays) hands.update(s);
       // They are there to be asked about once an evening has left something.
       const { lamps: lit, best, roofs: up } = s.hall;
-      roofs.hidden = sits || plays || !s.hall.open || !(lit > 0 || best);
+      const evening = s.hall.open && (lit > 0 || !!best);
+      const thing = isDone(life, 'ember') ? built(s) : 0;
+      roofs.hidden = sits || plays || !(evening || thing > 0 || isAsked(s));
       if (roofs.hidden || !s.lit) near = undefined;
       says.hidden = near === undefined;
       roofs.dataset.near = String(near ?? '');
-      const seen = JSON.stringify([roofs.hidden, lit, up, near, s.hall.burn <= NEXT]);
+      const wonders = isAsked(s);
+      const seen = JSON.stringify([roofs.hidden, lit, up, near, s.hall.burn <= NEXT, evening, thing, wonders]);
       if (seen !== asks) {
         asks = seen;
-        [...roofs.children].forEach((b, i) => {
-          b.setAttribute('aria-label', `${lives(i)}, with a ${i < lit ? 'bright' : 'dark'} window${up[i] ? `, and ${CALLED[up[i]]} on the roof` : ''}`);
+        raise.hidden = !s.hall.open;
+        [...roofs.children].forEach((x, i) => {
+          const b = x as HTMLElement;
+          b.hidden = i > THING ? !wonders : i === THING ? thing === 0 : !evening;
+          if (i > THING) return;
           b.setAttribute('aria-expanded', String(near === i));
+          if (i === THING) return;
+          b.setAttribute('aria-label', `${lives(i)}, with a ${i < lit ? 'bright' : 'dark'} window${up[i] ? `, and ${CALLED[up[i]]} on the roof` : ''}`);
         });
-        if (near !== undefined) about.replaceChildren(h('p', {}, house(s, near)), h('p', {}, windows(s)));
+        if (near === THING) about.replaceChildren(h('p', {}, 'You ask them what it is going to be.'), h('p', {}, askedOf(s)));
+        else if (near !== undefined) about.replaceChildren(h('p', {}, house(s, near)), h('p', {}, windows(s)));
       }
+      const open = shades(s);
+      const held = things.contains(document.activeElement);
+      things.hidden = open.length === 0;
+      for (const b of things.children) (b as HTMLElement).hidden = !open.includes((b as HTMLElement).dataset.what as Shade);
+      if (held && !document.activeElement?.checkVisibility()) (things.querySelector<HTMLElement>('button:not([hidden])') ?? bar?.querySelector('button'))?.focus({ preventScroll: true });
       by.update(s, sits || plays || near !== undefined);
       way.hidden = sits || plays || near !== undefined || !ending(s);
       const wants = asked(s) ? 'Sit down before them' : s.hall.theirs ? 'Sit down again' : 'Hold up your hands';
@@ -205,7 +240,8 @@ export const emberView: View = {
       fit();
       brow = voice?.offsetTop || brow;
       Object.assign(roofs.style, { width: `${Math.min(w, 640)}px`, bottom: `${hgt * 0.6}px` });
-      roofs.style.setProperty('--u', String(Math.min(w, 640) / 1000));
+      Object.assign(things.style, { width: `${Math.min(w, 640)}px`, bottom: `${hgt * 0.6}px` });
+      for (const x of [roofs, things]) x.style.setProperty('--u', String(Math.min(w, 640) / 1000));
       ceiling = voice ? voice.offsetTop + Math.max(TWO_LINES, voice.offsetHeight) : 0;
       const keys = (bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0);
       stage.style.setProperty('--keys', `${keys}px`);
@@ -222,7 +258,7 @@ export const emberView: View = {
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: 0, fox: 0, dog: 0, windows: 0, night: 0, shows: 0, thief: 0, flare: 0, moth: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: 0, fox: 0, dog: 0, windows: 0, night: 0, shows: 0, thief: 0, flare: 0, moth: 0, idle: 0, coat: 0 };
     /** The same for each flame, from the left. */
     const fires = [0, 1].map(() => ({ wick: 0.4, tall: 0.6, glow: 1 }));
     let last = 0;
@@ -254,6 +290,8 @@ export const emberView: View = {
         toward('glow', lit ? 1 : 0, lit ? 4 : 9, dt);
         toward('turn', s.looking ? 1 : 0, 1.6, dt);
         toward('seen', s.met.shadow ? 0.12 + (0.88 * s.seen) / WATCHED : 0, 1, dt);
+        toward('idle', s.idle && !s.met.shadow ? 1 : 0, 1.4, dt);
+        toward('coat', s.idle && !life.pastimes.ember!.folded ? 1 : 0, 1.4, dt);
         toward('foot', Math.min(0.78, ground), 4, dt);
         toward('dark', lit ? 0 : 1, 0.4, dt);
         toward('sits', sits ? 1 : 0, 2, dt);
@@ -311,7 +349,7 @@ export const emberView: View = {
         g.fillRect(0, 0, w, hgt);
 
         if (eye.shows > 0.02) sees();
-        if (eye.seen > 0.01 && eye.shows < 0.98) wall(light * (1 - 0.85 * eye.night) * (1 - eye.shows), sway);
+        if (Math.max(eye.seen, eye.coat) > 0.01 && eye.shows < 0.98) wall(light * (1 - 0.85 * eye.night) * (1 - eye.shows), sway);
         // Whoever has asked for a dark night has seen them, and they have not gone since.
         if (eye.dark > 0.3 && host.world<Readonly<Record<string, number>>>('had', {})['hamlet.stars']) {
           const [left, up, wide, tall] = [w * 0.68, hgt * 0.38, Math.min(w * 0.26, 200), hgt * 0.2];
@@ -476,8 +514,8 @@ export const emberView: View = {
           const floor = hgt * (0.4 + 0.28 * eye.turn) * (1 - eye.sits) + foot * eye.sits;
           const rise = 1 + 2.6 * eye.gone;
           // Once somebody has looked back out of it, the wall is never quite without light again.
-          const aside = eye.clear * (1 - eye.turn) * (1 - eye.sits);
-          const strength = Math.min(1, bright * (0.3 + 0.55 * aside + 1.1 * eye.turn + 0.8 * eye.sits));
+          const aside = Math.max(eye.clear, eye.coat) * (1 - eye.turn) * (1 - eye.sits);
+          const strength = Math.min(1, bright * (0.3 + 0.55 * aside + 0.35 * eye.idle * (1 - eye.turn) + 1.1 * eye.turn + 0.8 * eye.sits));
           if (aside > 0.02) {
             const lit = g.createRadialGradient(w / 2, floor, 4, w / 2, floor, wide * 0.62);
             lit.addColorStop(0, `rgba(196, 116, 56, ${0.4 * bright * aside})`);
@@ -499,8 +537,8 @@ export const emberView: View = {
           const n = built(s);
           const on: Wall = { g, left, floor, u, ink, light: (much) => `rgba(255, 196, 112, ${much * strength})`, lean, rise, t: t * calm };
           works(on, n, eye.grown);
-          HOUSES.forEach(([hx, hw, hh], i) => {
-            const shown = Math.max(0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
+                    HOUSES.forEach(([hx, hw, hh], i) => {
+            const shown = Math.max(i === COAT ? eye.coat : 0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
             if (shown <= 0) return;
             const tilt = lean * hh * u * 0.5;
             const roof = hh * u * shown * rise;
@@ -529,15 +567,19 @@ export const emberView: View = {
               g.fillRect(left + (hx + hw * 0.42) * u + tilt * 0.3, floor - roof * 0.42, hw * 0.16 * u, hw * 0.16 * u);
             }
           });
+          if (eye.idle > 0.01) throws(on, eye.idle);
           if (eye.seen < 0.45) return;
           if (eye.clear > 0.5) leaves(on, host.world<Readonly<Record<string, number>>>('had', {}));
           const alone = eye.seen > 0.9 && eye.clear < 0.5;
+          const [does, wonders] = [gesture(s), isAsked(s)];
           FOLK.forEach((fx, i) => {
             const goes = alone ? { x: fx, y: 0 } : busyAt(i, n, eye.grown, fx, t * calm);
             if (goes.sits) chair(on, goes.x);
+            // Whoever shuts a door stands behind it.
+            if (INSIDE.includes(does) && !(wonders && i === ASKS)) return;
             const px = left + (goes.x) * u;
             const floor = on.floor - (goes.y + (goes.sits ? 9 : 0)) * u * rise;
-            const tallness = (24 + (i % 3) * 5) * u * (1 + 0.5 * eye.sits + 0.35 * aside) * rise;
+            const tallness = (24 + (i % 3) * 5) * u * (1 + 0.5 * eye.sits + 0.35 * aside) * rise * (wonders && i === ASKS ? 1.5 : does === 'claps' ? 0.6 : 1);
             g.fillStyle = `rgba(14, 7, 4, ${strength * Math.min(1, (eye.seen - 0.45) * 5)})`;
             const broad = tallness / (24 + (i % 3) * 5);
             dot(px, floor - tallness, 5 * broad);
@@ -546,6 +588,19 @@ export const emberView: View = {
             g.lineTo(px + 8 * broad, floor + 1);
             g.lineTo(px - 8 * broad, floor + 1);
             g.fill();
+            const arms = (...points: (readonly [side: number, up: number])[]) => {
+              g.strokeStyle = g.fillStyle;
+              g.lineWidth = Math.max(1.2, 3 * broad);
+              g.beginPath();
+              for (const [side, up] of points) {
+                g.moveTo(px, floor - tallness * 0.6);
+                g.lineTo(px + side * broad, floor - tallness * up);
+              }
+              g.stroke();
+            };
+            if (wonders && i === ASKS) arms([5, 1.55]);
+            else if (WAVES.includes(does)) arms([-9 - 3 * Math.sin(t * calm * 9 + i), 1.15], [9 + 3 * Math.sin(t * calm * 9 + i), 1.15]);
+            else if (does === 'who') { g.fillRect(px + 6 * broad, floor - tallness * 1.35, 11 * broad, 2 * broad); g.fillRect(px + 8 * broad, floor - tallness * 1.35 - 6 * broad, 7 * broad, 6 * broad); }
             if (alone && i === 3) {
               g.strokeStyle = g.fillStyle;
               g.lineWidth = 3 * u;
