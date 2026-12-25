@@ -9,7 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayMost, sayMostFirst, tallied } from '../src/ui/again.ts';
 import { sayWaking, tryCures, undoneShare } from '../src/ui/odds.ts';
-import { helps, isCounted, isOfDays, nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
+import { AS_IT_IS, helps, isCounted, isOfDays, nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
 import { sayPromise } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayFor } from '../src/ui/together.ts';
@@ -38,15 +38,10 @@ const night = (counts: Record<string, number>, signals: Record<string, number> =
 const four = (was: Counted, now: Counted) => Array.from({ length: 4 }, () => [was, now] as const);
 
 test('of a habit it is said what became of what it was written for, with it and without it', () => {
-  const say = (x: HabitDraft, was: Counted, now: Counted, had?: Counted) => sayPurpose(game, village, purposeOf(game, x, four(was, now))!, had && purposeOf(game, x, four(had, now)));
+  const say = (x: HabitDraft, was: Counted, now: Counted) => sayPurpose(game, village, purposeOf(game, x, four(was, now))!);
   const cough = put('cough', 'edge');
   expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }))).toBe('Coughs passed on: 2 a night with it, and 29 without it.');
-  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }), night({ 'hamlet.spread': 11 }))).toBe('Coughs passed on: 2 a night like this, 11 as you had it, and 29 without it.');
-  // One more or less than they had is what nights are like, and no news of a word that is good for something else.
-  const some = [[2, 3], [3, 3], [2, 2], [2, 4]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
-  expect(sayPurpose(game, village, purposeOf(game, cough, four(night({ 'hamlet.spread': 3 }), night({ 'hamlet.spread': 3 })))!, purposeOf(game, cough, some))).toBe('Coughs passed on: 3 a night, with it or without it.');
-  // Where it makes no difference that is said, and what it was like before the change all the same.
-  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: 8 a night like this or without it, and none as you had it.');
+  expect(sayPurpose(game, village, purposeOf(game, cough, four(night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 })))!, AS_IT_IS)).toBe('Coughs passed on: 2 a night like this, and 29 as you have it.');
   // Whatever else there is more of is no answer to that.
   expect(say(put('thins', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Times the soil gave out: none on nights like this one.');
   // All that shows it is counted.

@@ -555,7 +555,7 @@ seen('one press leads back to the warmest words, and what is put aside is there 
   }, [called, value] as const); };
   const where = () => on(page, () => [...document.querySelectorAll<HTMLSelectElement>('.editor select')].find((x) => x.getAttribute('aria-label') === 'to')!.value);
   const goesOn = () => on(page, () => [...document.querySelectorAll('.begun')].filter((x) => x.textContent!.startsWith('Go on with what you were writing')).length);
-  const judged = () => until(page, () => /without it\./.test(document.querySelector('.editor .ahead')!.textContent!) && !document.querySelector('.editor .not-known'), 600);
+  const judged = () => until(page, () => /than what you have/.test(document.querySelector('.editor .ahead')!.textContent!) && !document.querySelector('.editor .not-known'), 600);
   await goes('Write one from nothing');
   await choose('What to wait for', 'hamlet.grown');
   await goes('What to do');

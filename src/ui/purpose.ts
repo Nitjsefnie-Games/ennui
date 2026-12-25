@@ -90,22 +90,22 @@ export const listOf = (x: Subject, all: readonly (readonly [n: number, of: strin
   const first = all.findIndex(([n]) => n > 0);
   return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(n)}${i === first ? each(x) : ''} ${of}`).join(', ');
 };
+/** What the two are called that are held against each other: a habit and none, or a change and what somebody has. */
+type Two = readonly [this_: string, that: string];
+export const WITH: Two = ['with it', 'without it'];
+export const AS_IT_IS: Two = ['like this', 'as you have it'];
 /**
- * “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. Two numbers stand there only where they are
- * apart on every night: whoever reads two takes them for the answer. The one of the nights without it is the same whatever words are tried on it, and that of the nights with all habits the same beside each of them.
- * What happens to somebody who is there, and hardly ever at night, is said to be that: no night can speak for a habit against it.
+ * “Coughs passed on: 2 a night with it, and 29 without it.” Two numbers stand there only where they are apart on every night: whoever reads two takes them for the answer. The one of the nights without it is the same whatever words are tried on it, and that of the nights with all habits the same
+ * beside each of them. What happens to somebody who is there, and hardly ever at night, is said to be that: no night can speak for a habit against it.
  */
-export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
+export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, [with_, without] = WITH): string {
   const [name, { was, now, differs, never }] = [nameSubject(game, life, x), x];
   if (!isCounted(x)) return '';
   if (x.half) return never ? '' : `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
-  // A few more or less than they had is what nights are like.
-  const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
-  if (mine !== undefined) return `${name}: ${listOf(x, now === was ? [[was, 'like this or without it'], [mine, 'as you had it']] : [[now, 'like this'], [mine, 'as you had it'], ...(differs ? [[was, 'without it'] as const] : [])])}.`;
   if (isOfDays(life, x)) return `${name}: ${here(life, x)} this evening while you were here, and ${never ? 'none in a whole night' : now === 0 ? 'hardly any in a whole night' : `${now} in a whole night`} without you. Only an evening can tell whether it helps with that.`;
   if (never) return `${name}: none on nights like this one.`;
-  if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
-  return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, with it or without it.`;
+  if (differs) return `${name}: ${listOf(x, [[now, with_], [was, without]])}.`;
+  return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, ${with_} or ${without}.`;
 }
 /** How often it was told since the last night with somebody there. */
 const here = (life: Life, { of, shows = [] }: Subject): number => shows.reduce((n, key) => n + thisEvening(life, `${of.p}.${key}`), 0);
@@ -132,11 +132,10 @@ export const sayBut = (one: string, other: string): string => `${one} But ${othe
 const NEAR = 0.05;
 export const isApart = ({ was, now }: Pick<Purpose, 'was' | 'now'>): boolean => Math.abs(now - was) > Math.max(1, Math.max(now, was) * NEAR);
 /** What it was written for, for whoever is told what came of it before anything else: also where that is no other thing on every night. Two numbers that are apart all the same are told, and that it may be chance. Nothing where nobody counts it, or nobody knows how it is without. */
-export function sayFirst(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, had?: Purpose): string {
+export function sayFirst(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose | undefined, than = WITH): string {
   if (!x || x.half) return '';
-  if (!isCounted(x) || x.differs || had?.differs || isOfDays(life, x)) return sayPurpose(game, life, x, had);
-  const [y, now, was] = had && isSameCount(had, x) && isApart(had) ? [had, 'like this', 'as you had it'] as const : [x, 'with it', 'without it'] as const;
-  return isApart(y) ? `${nameSubject(game, life, x)}: ${listOf(x, [[y.now, now], [y.was, was]])}. That may be chance.` : sayPurpose(game, life, x, had);
+  if (!isCounted(x) || x.differs || isOfDays(life, x) || !isApart(x)) return sayPurpose(game, life, x, than);
+  return `${nameSubject(game, life, x)}: ${listOf(x, [[x.now, than[0]], [x.was, than[1]]])}. That may be chance.`;
 }
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {

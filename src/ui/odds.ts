@@ -1,8 +1,8 @@
-import { again, gain, withDraft, type Change, type Night } from '../core/again.ts';
+import { again, gain, withDraft, type Night } from '../core/again.ts';
 import { lastEvening, lastNight, thisEvening, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith, placeOf } from '../core/habits.ts';
-import { addTook, counts, inAll, isHopeless, moreOf, oddsOf, OTHERS, SURE, type Asked, type Brief, type Odds, type Took } from '../core/odds.ts';
+import { addTook, counts, isHopeless, moreOf, oddsOf, OTHERS, SURE, type Asked, type Brief, type Odds, type Took } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { headsAt, movedIn, SAME } from './age.ts';
@@ -74,8 +74,6 @@ export function* oddsBetween(game: Game, seconds: Tick, was: Eve, now: Eve, n = 
   yield* liveOthers(game, seconds, [was, now], SURE);
   return knownOdds(seconds, was, now, n)!;
 }
-/** In what the second of these evenings goes better and worse on the other nights together, however little that is: for whoever has been told that it comes to the same, and sees that one thing does not. */
-export const differenceOf = (seconds: Tick, was: Eve, now: Eve): readonly Change[] => inAll(nightsSoFar(seconds, was, now), 1).changes;
 /** Whether nothing can come of the others any more. */
 export const isLuck = (seconds: Tick, was: Eve, now: Eve, n: number): boolean => isHopeless(nightsSoFar(seconds, was, now, n), placeBetween(was, now));
 /** By how much each of the other nights goes better or worse for it. */
@@ -242,17 +240,19 @@ export function moveOn(game: Game, session: Session): boolean {
   const [p, key] = moved[0].split('.') as [string, string];
   const { name, fares } = game.pastimes.get(p)!;
   // A village goes on while that is read, so whoever reads it is told how many there are by then.
-  const say = (x: Life): string => { const n = headsAt(game, x, [p])[moved[0]]!; return n === moved[1] ? '' : `${name}, ${fares!.counted![key]!.many}: ${n} now, and not ${moved[1]}.`; };
+  const say = (x: Life): string => { const n = headsAt(game, x, [p])[moved[0]]!; return n === moved[1] ? '' : sayMoved(name, fares!.counted![key]!.many, moved[1], n); };
   if (lived.has(old)) turned.set(session, { at: life.now, say });
   over(session, old);
   eves.delete(session);
   if (session.promise) outdated.add(session.promise);
   return true;
 }
+/** How many there are of something by now, for whoever has not counted them. */
+export const sayMoved = (place: string, many: string, was: number, now: number): string => `There ${now === 1 ? 'is' : 'are'} ${now || 'no'} ${many} in the ${place} by now, where there ${was === 1 ? 'was' : 'were'} ${was || 'none'}.`;
 /** That it has only just become another evening, for whoever has the numbers of the one before in mind. */
 export function sayTurned(session: Session): string {
   const [of, { life }] = [turned.get(session), session];
-  return of && life.now - of.at < MINDED ? `${of.say(life) || 'Things have moved on.'} So the page works out its numbers anew.` : '';
+  return of && life.now - of.at < MINDED ? `${of.say(life) || 'Things have moved on.'} So all numbers here are of other nights than a while ago.` : '';
 }
 
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */

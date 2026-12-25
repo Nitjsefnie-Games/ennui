@@ -172,7 +172,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** A habit, and what is said of it wherever it is spoken of. */
   const verdict = (x: Habit, go: (x: Habit) => void, more = '', among: readonly Habit[] = [x]) => {
     const v = verdictOf(game, session, x);
-    return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(game, v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, among)) : ''}`.trimEnd());
+    return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(game, v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v, 0, isSaidBefore(game, session, x, among)) : ''}`.trimEnd());
   };
   /** What came of a habit that was changed, for whoever paid for it. */
   const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };

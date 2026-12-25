@@ -7,7 +7,7 @@ import type { DoCard, HabitDraft, IfCard, WhenCard } from '../src/core/types.ts'
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { isVain, judgeWords, sayAtOnce, sayWarmer, warmer } from '../src/ui/ahead.ts';
+import { isVain, judgeWords, type Answer, sayAtOnce, sayWarmer, warmer } from '../src/ui/ahead.ts';
 import { blank } from '../src/ui/habits.ts';
 import { liveOthers, nightAhead, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
@@ -38,27 +38,29 @@ const on = (key: string): WhenCard => ({ p: 'hamlet', key });
 const does = (key: string, args = {}): DoCard => ({ p: 'hamlet', key, args });
 const write = (when: WhenCard, ifs: IfCard[], ...dos: DoCard[]): HabitDraft => ({ name: nameOf(game.pastimes, { when, dos }), when, ifs, dos });
 /** What the page says of it before it is paid for. */
-function told(draft: HabitDraft): string {
+function told(draft: HabitDraft): Answer {
   const { life } = session;
   const habits = withDraft(life, draft);
   const id = draft.id ?? life.nextHabit;
-  let said = '';
-  whole(judgeWords(game, session, habits, habits.find((x) => x.id === id)!, life.habits.find((x) => x.id === id), (_, say) => { said = say; }));
-  return said;
+  let said: Answer | undefined;
+  whole(judgeWords(game, session, habits, habits.find((x) => x.id === id)!, life.habits.find((x) => x.id === id), (_, answer) => { said = answer; }));
+  return said!;
 }
 const nights = (draft: HabitDraft) => ({ draft, habits: withDraft(session.life, draft) });
-test('before there is an answer it is said what a habit is written for, as that is without it, and then as far as it is known with it', () => {
+test('before there is an answer it is said what a habit is written for, as that is on the nights that it is held against, and that number stays', () => {
   const { life } = session;
   const [eve, draft] = [tonight(game, session), write(on('grown'), [], does('put', { who: '@it', to: 'wood' }))];
   const [was, now] = [{ life: eve, habits: life.habits }, { life: eve, habits: nights(draft).habits }];
-  const say = () => sayAtOnce(game, life, nightAhead(session), was, now, draft, 'without it');
+  const say = () => sayAtOnce(game, life, nightAhead(session), was, draft, 'without it');
   expect(say()).toMatch(/^(|Days on which work was left undone: \d+ last night\.)$/);
   whole(liveOthers(game, nightAhead(session), [was], 1));
-  expect(say()).toMatch(/^Days on which work was left undone: \d+ a night without it\.$/);
+  expect(say()).toMatch(/^Days on which work was left undone: \d+ a night without it, so far\.$/);
+  whole(liveOthers(game, nightAhead(session), [was]));
+  const known = say();
   whole(liveOthers(game, nightAhead(session), [now], 1));
-  expect(say()).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it, so far\.$/);
+  expect([say(), known]).toEqual([known, expect.stringMatching(/^Days on which work was left undone: \d+ a night without it\.$/)]);
   // Of what nobody counts it is said how often it comes up.
-  expect(sayAtOnce(game, life, nightAhead(session), was, now, write(on('post'), [], does('leave-goat')), 'without it')).toMatch(/^“There is something on the post at the Edge”: (\d+ a night|not once in a night)\.$/);
+  expect(sayAtOnce(game, life, nightAhead(session), was, write(on('post'), [], does('leave-goat')), 'without it')).toMatch(/^“There is something on the post at the Edge”: (\d+ a night|not once in a night)\.$/);
 });
 
 test('each wording is told to be warmer or colder than the one before it, and the same both ways round', () => {
@@ -80,18 +82,19 @@ test('each wording is told to be warmer or colder than the one before it, and th
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
 const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
 
-test('what comes of a habit of which most nights come to the same is told in the words of its place, what it was written for before all else', () => {
-  expect(told(write(on('snow'), [], does('cradle', { who: '@knows' })))).toMatch(/^(.+(, with it or without it| with it, and \d+ without it\. That may be chance)\. )?Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same without it\./);
+test('what comes of a habit of which most nights come to the same is told in the words of its place, and what it was written for stands behind that', () => {
+  expect(told(write(on('snow'), [], does('cradle', { who: '@knows' })))).toMatchObject({ number: '', say: expect.stringMatching(/^No better and no worse than what you have\. Children who slept in the cradle: \d+ a night like this, and none as you have it\.$/) });
   // Somebody has two that take turns: one of them has something to do only because of the other.
   session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
-  expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and nothing without it\. All in all/);
+  expect(told(goat).rest).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night like this, and nothing as you have it\./);
 });
 
 test('a price that has no part in the number is told as one', () => {
-  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it\. It helps(?: with that|, on each of 4 nights tried)\. .*But days without bread: \d+ a night with it, and \d+ without it\./);
+  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatchObject({ bad: false, number: expect.stringMatching(/^\+\d+$/),
+    say: expect.stringMatching(/^Better than what you have, with fewer days on which work was left undone: \d+ a night, and \d+ as you have it\. But fewer births: \d+ a night, and \d+ as you have it\.$/), rest: expect.stringMatching(/Against it: more days without bread: \d+ a night, and \d+ as you have it/) });
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
-  expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);
+  expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatchObject({ bad: true, number: expect.stringMatching(/^−\d+$/), say: 'Worse than what you have, with less light.', rest: expect.stringMatching(/^Times the sky went out: \d+ a night like this, and none as you have it\./) });
 });
 
 test('nobody is told the name of something bad that they have not met, but that there is something', () => {
@@ -131,13 +134,16 @@ test('what is said of a habit before it is paid for is said after that as well',
   const { life } = session;
   const x = life.habits.at(-1)!;
   const worth = whole(judgeOne(game, session, life.habits, x));
-  expect(sayInFull(game, life, x, { ...worth, word: 'leave' }, 2)[0]).toBe(before);
+  const after = sayInFull(game, life, x, { ...worth, word: 'leave' }, 2).join(' ');
+  const numbers = [...`${before.say} ${before.rest}`.matchAll(/(\w[^.:]*: \d+ a night) like this/g)].map(([, y]) => y!);
+  expect(numbers.length).toBeGreaterThan(0);
+  for (const y of numbers) expect(after).toContain(`${y} with it`);
 });
 
 test('in the line about an evening what is clear is not lost behind what is wanted', () => {
   const same = { better: 0, by: 0 } as const;
-  expect(sayPromiseShort(1, same, [{ say: 'more births', way: 1 }], { say: 'more light', way: 0 })).toBe('Your change: more births, and no clear difference to what you want most.');
-  expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: much the same, and no clear difference to what you want most.');
+  expect(sayPromiseShort(1, same, [{ say: 'more births', way: 1 }], { say: 'more light', way: 0 })).toBe('Your change: more births, and no clear sign of more light.');
+  expect(sayPromiseShort(1, same, [], { say: 'more light', way: 0 })).toBe('Your change: much the same, and no clear sign of more light.');
 });
 
 test('one that is written from nothing has no card on it that the page has chosen, and cannot be kept like that', () => {

@@ -8,7 +8,7 @@ import { headsAt, movedIn } from './age.ts';
 import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type Gapped } from './decided.ts';
 import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Hint } from './hints.ts';
-import { isEvening } from './odds.ts';
+import { isEvening, sayMoved } from './odds.ts';
 import type { Tried } from './tried.ts';
 import { add } from './watched.ts';
 import { Reasons } from './why.ts';
@@ -213,7 +213,7 @@ export function sayHeads(game: Game, was: Life, now: Life): string {
   if (!moved) return '';
   const [p, key] = moved[0].split('.') as [string, string];
   const { name, fares } = game.pastimes.get(p)!;
-  return `${name}, ${fares!.counted![key]!.many}: ${moved[2]} now, and not ${moved[1]}.`;
+  return sayMoved(name, fares!.counted![key]!.many, moved[1], moved[2]);
 }
 
 /** Something has to have gone wrong so many times as often as on the others, and so many times more, to be what made a night another one. */
