@@ -7,11 +7,11 @@ import { variants } from '../core/vary.ts';
 import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
-import { isMostlyIdle, mindedOf, nightAhead, nightsSoFar, liveOthers, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
+import { isMostlyIdle, nightAhead, nightsSoFar, liveOthers, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
 import { giversIn, sayGivers } from './inname.ts';
 import { changedAt } from './moment.ts';
 import type { Session } from './session.ts';
-import { isAdvised, judgeOne, looksInto, onLastEve, sayAlso, sayTurnedBack, isWorth, weightOf, wordFor, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
+import { advises, isAdvised, isSure, judgeOne, looksInto, onLastEve, sayAlso, sayTurnedBack, isWorth, weightOf, wordFor, type Found, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn, sayWhen } from './words.ts';
 import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
@@ -43,7 +43,7 @@ export interface Answer {
   /** What was tried, where nothing helped: other ways to write it, other numbers on it and on others, and how many habits were left out. */
   tried?: { ways: number; numbers: number; out: number };
   /** Where nothing helps against this: what the page of habits says is to be done about it all the same, for most nights. */
-  own?: Pick<Verdict, 'word' | 'by' | 'gains'>;
+  own?: Found;
   /** How often it would have happened that night without the habit, where that is less often and the night was no better for it. */
   spared?: number;
 }
@@ -87,8 +87,11 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
     if (wish) return { found: it, numbers: 0, out: 0 };
     if (odds.better > 0) {
       // What is better at a price that somebody minds, or for doing nothing, is no way to help.
-      if (odds.by < ACT || (way && isMostlyIdle(seconds, both[1], x.id)) || mindedOf(game, life, seconds, ...both).some((y) => !y.good)) continue;
-      return { found: it, numbers: 0, out: 0 };
+      if (odds.by < ACT || (way && isMostlyIdle(seconds, both[1], x.id))) continue;
+      // The best of so many is the luckiest as well, so it takes what it takes on the page of habits.
+      const sure = yield* isSure(game, session, both[0].habits, both[1].habits);
+      if (sure) return { found: { ...it, by: sure.by }, numbers: 0, out: 0 };
+      continue;
     }
     once ??= { ...it, once: { by, torn: odds.torn === true } };
   }
@@ -105,8 +108,15 @@ function* forWish(game: Game, session: Session, { id }: Habit, { word, child, wa
   return habits && (yield* wishBetween(game, session, { life: eve, habits: life.habits }, { life: eve, habits }));
 }
 
-/** What makes that very trouble smaller, last night and on others, or that nothing does. `others` had a hand in it as well, whoever had most of it first. Without `kinds` it is only about the habit. */
+/** What makes that very trouble smaller, last night and on others, or that nothing does. `others` had a hand in it as well, whoever had most of it first. Without `kinds` it is only about the habit. The page of habits says the same from then on. */
 export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kinds: readonly string[], card?: number, others: readonly Habit[] = []): Generator<void, Answer> {
+  const it = yield* bestOf(game, session, book, h, kinds, card, others);
+  const { word, way, by, wish, costs, turned, of = h, once, own } = it;
+  if (own) advises(game, session, h, own);
+  else if ((word === 'rest' || word === 'change') && !once) advises(game, session, of, { word, by, ...(way && { way }), ...(wish && { gains: wish }), ...(costs !== undefined && { costs }), ...(turned && { turned }) });
+  return it;
+}
+function* bestOf(game: Game, session: Session, book: Book, h: Habit, kinds: readonly string[], card?: number, others: readonly Habit[] = []): Generator<void, Answer> {
   const { habits } = session.life;
   const was = often(kinds, book.was!);
   // Whatever is found is what the page of habits says of it as well.
@@ -119,7 +129,8 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     const { night, worth: { odds } } = yield* other(child.ifs, child.dos);
     if (odds!.better > 0 && odds!.by >= ACT && (yield* isAdvised(game, session, habits, withDraft(session.life, { id: h.id, name: h.name, when: h.when, ifs: child.ifs, dos: child.dos }), odds!.by)) && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
-  const { word, way, gains, turned, costs, by: ownBy } = yield* wordFor(game, session, habits, h, worth);
+  const asIs = yield* wordFor(game, session, habits, h, worth);
+  const { word, way, gains, turned, costs } = asIs;
   // The way of its child is the child's to take, and may have been named by now.
   if (word === 'change' && way!.child) {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
@@ -158,7 +169,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   const [best] = those.sort((a, b) => Number(!!b.wish) - Number(!!a.wish) || b.by - a.by);
   if (best) return best;
   const { found, spared, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
-  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), ...((word === 'rest' || word === 'change') && { own: { word, by: gains ? 0 : word === 'rest' ? -worth.odds.by : ownBy ?? 0, gains } }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
+  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), ...((asIs.word === 'rest' || asIs.word === 'change') && { own: asIs }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -169,7 +180,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
     if (own) {
       const [name, rests] = [`“${nameIn(game, life, h)}”`, own.word === 'rest'];
       const how = rests ? `without ${name}` : `with something else on ${name}`;
-      return `Nothing that the page tried helps against this. All the same ${own.gains ? `on most nights ${sayMuch(game, own.gains)} ${how}` : `most nights are better ${how}, by about ${points(own.by!)}`}: ${rests ? 'let it rest' : 'the page of habits says with what'}.`;
+      return `Nothing that the page tried helps against this. All the same ${own.gains ? `on most nights ${sayMuch(game, own.gains)} ${how}` : `most nights are better ${how}, by about ${points(own.by ?? 0)}`}: ${rests ? 'let it rest' : 'the page of habits says with what'}.`;
     }
     if (named) return `Leave it as it is. “${capital(named)}” would have done something, and most nights are no better for it.`;
     const good = worth.odds.better > 0 && !(vain && worth.idle);
@@ -192,7 +203,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   // Whoever wants one thing most is told what it costs before they press it.
   const price = costs < ACT ? '' : `, but all in all worse by ${points(costs)}`;
   if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}${price}.` : `On most nights ${sayMuch(game, wish)}${spared}${price}: ${what}${known}`;
-  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Of other nights some do, and some go worse.' : 'Most other nights come to the same.'}`;
+  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Of other nights some do, and some go worse' : 'Most other nights come to the same'}, so that is no reason to change it.`;
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}${known}`;
 }
 

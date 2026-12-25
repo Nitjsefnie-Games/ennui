@@ -19,6 +19,7 @@ import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayInstead, subjectOf, wishBetween } from './wish.ts';
 import { nameIn, sayWord } from './words.ts';
+import { bookOf } from './worth.ts';
 
 const NOT_YET = 'No answer yet. Nights like this one that have been tried, with it and without it:';
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
@@ -245,7 +246,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         tell(v, main);
         tellMore(rest);
         const since = yield* sayOtherwise(game, session, it, { ...v.odds, wish: v.wish });
-        const that = sayThatNight(game, session, it);
+        const that = sayThatNight(game, session, bookOf(session)?.proofs, it);
         if (since || that) tell(v, main, since, that);
         if (side(game, v) === 0 && isAtLoss(it, v)) tellMore(rest, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id));
         return;

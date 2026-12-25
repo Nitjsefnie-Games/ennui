@@ -913,6 +913,8 @@ function tellUnread() {
   session.theirs.wakes(lastNight(session.life)?.from ?? -1);
   waiting.push(...session.theirs.unread.filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
 }
+/** Whether it is from before the last night. */
+const isOld = (t: Pick<Tale, 'at'>): boolean => t.at <= (lastNight(session.life)?.from ?? -1);
 /** Somebody has come to this page. What stands there of another place goes back to that, if they have not read it, and what has waited here has its turn at once. */
 function arrives() {
   const now = performance.now();
@@ -921,8 +923,7 @@ function arrives() {
   for (const { tale, el, text, stands } of gone) {
     el.remove();
     // What is from before the last night greets once, and is in the Chronicle for whoever went past it.
-    const isOld = tale!.at <= (lastNight(session.life)?.from ?? -1);
-    if (stands.read || isOld) {
+    if (stands.read || isOld(tale!)) {
       session.theirs.reads(tale!);
       if (!stands.read) misses(tale!);
       continue;
@@ -992,7 +993,7 @@ function speak() {
   // With too much to say, it leaves out what matters least, and what is not on screen first.
   const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
   leaves(atMost(enough(waiting, (t) => stays(t) || isElsewhere(t), worth), isElsewhere, (t) => t.w + (session.theirs.of(t) ? GRAVE : 0)));
-  session.waits = [...[lines.under, lines.top].flatMap((x) => x?.tale ?? []), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
+  session.waits = [...[lines.under, lines.top].flatMap((x) => (x?.tale && !isOld(x.tale) ? x.tale : [])), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
   inSight();
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
@@ -1139,7 +1140,7 @@ function stand(text: string, of: HTMLElement | false, ask: (() => void) | undefi
 function inSight() {
   const { top } = lines;
   top?.stands.passes(performance.now(), !sheet.open && !document.hidden && top.el.isConnected && top.el.checkVisibility());
-  if (top?.tale && top.stands.rested) session.theirs.stands(top.tale);
+  if (top?.tale && (top.stands.rested || isOld(top.tale))) session.theirs.stands(top.tale);
 }
 /** The large line is over. What it had stood over is in its place again, and whatever has been said beside it stays there. */
 function uncovers(el: HTMLElement) {
@@ -1897,15 +1898,15 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, does: (
     // Beside what a hand can do nobody is told to leave it as it is.
     const ways = [false, true].map((brief) => sayAnswer(game, life, x, answer, m.vain !== undefined, brief)).map((say) => (eased ? say.replace(/^Leave it as it is\. /, '') : say));
     const idle = m.vain !== undefined && answer.worth.idle;
-    // Where nothing helps there is nothing to press: its name leads to its cards.
-    if (word === 'leave' && !idle) { thing.none(...ways); return false; }
+    // Where nothing helps, or only that night would have been better for it, there is nothing to press: its name leads to its cards.
+    if ((word === 'leave' && !idle) || once) { thing.none(...ways); return false; }
     const which = `h${x.id}`;
     const [own, other] = [`“${nameIn(game, life, x)}”`, `“${nameIn(game, life, of)}”`];
     if (word === 'child' && game.offers(life, (p, k) => p === 'children' && k === 'let').some((o) => o.args.which === which)) thing.tell(ways, 'Let it have its way', does(`The child of ${own} has its way from now on, and ${own} rests.`, `Have ${own} back`, { do: 'deed', p: 'children', key: 'let', args: { which } }, { do: 'deed', p: 'children', key: 'home', args: { which: `h${life.nextHabit}` } }));
     else if (word === 'change') thing.tell(ways, 'Try it like that', () => edit(of, way!.at, back, back, undefined, undefined, way!.draft));
-    else if ((word === 'rest' && !once) || (word === 'leave' && idle)) thing.tell(ways, 'Let it rest', does(`${other} rests from now on.`, 'Wake it again', { do: 'rest', id: of.id, on: false }, { do: 'rest', id: of.id, on: true }));
+    else if (word === 'rest' || (word === 'leave' && idle)) thing.tell(ways, 'Let it rest', does(`${other} rests from now on.`, 'Wake it again', { do: 'rest', id: of.id, on: false }, { do: 'rest', id: of.id, on: true }));
     else thing.tell(ways, 'Rewrite it', () => edit(of, of === named ? card : -1, back, back));
-    return word !== 'leave' && !once;
+    return word !== 'leave';
   } };
   return { who: whose ? [] : who, els: [...(whose ? [whose.el] : []), ...(reason ? [reason.el] : [])], wait, ...(prove && { prove }), ask };
 }
@@ -2064,6 +2065,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const soon = function* (book: Book): Generator<void, void> {
     const how = heads && between(game, heads, book);
     if (how) { meanwhile.textContent = how; count!.opens(true); }
+    // Its two numbers are taken for somebody's doing by whoever reads them, so whether they are is said first of all.
+    if (wanted) {
+      const x = yield* wantedBy(game, session, book, session.wished!);
+      const now = x?.by && session.life.habits.find((y) => y.id === x.by!.id);
+      const name = x?.by && quoted(sayName(game, session.life, x.by));
+      if (x) wanted.adds(quoted(x.brief(name ?? '')), ...(now ? [wayIn(name!, () => edit(now, -1, back, back)), '. '] : []), ...(x.full ? [x.full] : []));
+    }
     const chosen = !!blame?.prove && blame.prove.found(yield* proofOf(game, session, book, worst!, blame.prove.habits));
     const { rests } = blame?.prove?.known ?? {};
     const woken = rests && (rests.nature || cardsHeld(session.life) + roomFor(session.life, rests) <= mind(session.life)) ? yield* ifWoken(game, session, rests, worst!.kinds) : undefined;
@@ -2090,12 +2098,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     // Nobody is told twice of the same child.
     answered = true;
     kin.tell(book);
-    if (wanted) {
-      const x = yield* wantedBy(game, session, book, session.wished!);
-      const now = x?.by && session.life.habits.find((y) => y.id === x.by!.id);
-      const name = x?.by && quoted(sayName(game, session.life, x.by));
-      if (x) wanted.adds(quoted(name ? `${x.brief} ${name}.` : x.brief), ...(now ? [wayIn(name!, () => edit(now, -1, back, back)), '. '] : []), ...(x.full ? [x.full] : []));
-    }
     const hand = heads && (yield* handIn(game, session, heads, book));
     yield* mine.judge(hand, heads?.many);
     if (!hand) return void (how && hand === null && (meanwhile.textContent = `${how} ${NOBODY}`));

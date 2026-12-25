@@ -237,7 +237,7 @@ export function* isDenied(game: Game, session: Session, was: readonly Habit[], n
   return isAgainstIt(way, then, -onAverage(gainsOf(seconds, { life: eve, habits: was }, { life: eve, habits: now })));
 }
 /** Whether these nights go better by enough for having the one set of habits in the place of the other, on twice as many of them, and nothing is lost by it that somebody minds, or wants. */
-function* isSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, Odds | undefined> {
+export function* isSure(game: Game, session: Session, was: readonly Habit[], now: readonly Habit[]): Generator<void, Odds | undefined> {
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const both: [Eve, Eve] = [{ life: eve, habits: was }, { life: eve, habits: now }];
@@ -386,6 +386,8 @@ interface Court {
   lots: ReadonlyMap<string, readonly { all: readonly Habit[]; wish: Wished }[]>;
   /** Those that somebody looks into for a reason of their own: see `looksInto`. */
   asked: Set<string>;
+  /** What the morning has said that is to be done about one, by its cards and all habits that there were. */
+  given: Map<string, Found>;
   /** What comes of waking several at once, by their numbers: what has been said of that stays said for the evening. */
   waking: Map<string, Told>;
   /** What comes of leaving several out at once, by their numbers and all habits that there were. */
@@ -415,7 +417,7 @@ function courtOf(game: Game, session: Session): Court {
   const [last] = old ? [] : earlier(session).flatMap((x) => courts.get(x) ?? []);
   const from = old ? { worth: old.worth as [string, Worth][], words: old.words as [string, Found][] } : last;
   // What is to be done is found out anew for each evening.
-  const court: Court = { worth: new Map(from?.worth), words: new Map(from?.words), tried: old?.tried ?? '', lots: new Map(last?.lots), asked: new Set(), waking: new Map(), without: new Map(), laid: new Map(), from: new Map(last && [...last.from].filter(([key]) => last.worth.has(key))), was: new Map(), asking: new Set() };
+  const court: Court = { worth: new Map(from?.worth), words: new Map(from?.words), tried: old?.tried ?? '', lots: new Map(last?.lots), asked: new Set(), given: new Map(), waking: new Map(), without: new Map(), laid: new Map(), from: new Map(last && [...last.from].filter(([key]) => last.worth.has(key))), was: new Map(), asking: new Set() };
   // It is of the same evening for as long as it would have been with the page open.
   if (old) {
     began.set(court, old.at);
@@ -467,6 +469,12 @@ export function looksInto(game: Game, session: Session, x: Habit): void {
   // Where all has been found out already it is gone through once more, which takes no longer than that one.
   if (!court.words.has(keyOf(x))) court.tried = '';
 }
+/** Has the page say of one what the morning has just said that is to be done about it, for as long as there are the same habits: whoever goes from there to its cards is told nothing else. */
+export function advises(game: Game, session: Session, x: Habit, found: Found): void {
+  looksInto(game, session, x);
+  courtOf(game, session).given.set(`${keyOf(x)} ${allOf(session)}`, found);
+}
+const givenTo = (game: Game, session: Session, x: Habit): Found | undefined => courtOf(game, session).given.get(`${keyOf(x)} ${allOf(session)}`);
 /** Those of which it takes more nights to say what is to be done: whoever is asked about, the worst, and the one that is worn the most. */
 function suspects({ worth, asked }: Court, habits: readonly Habit[]): Habit[] {
   const awake = habits.filter((x) => x.on && !x.nature && worth.has(keyOf(x)));
@@ -483,8 +491,9 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   // Nobody has to wait for the others where it is plain what is to be done.
   const [age, was] = [ageIn(game, session, x), court.was.get(keyOf(x))];
   // An old number has the advice that was given with it, and both look old.
-  const known = court.tried === allOf(session) || (!!age && court.words.has(keyOf(x)));
-  const found = known ? { word: 'leave' as const, ...court.words.get(keyOf(x)) } : { word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' as const : undefined };
+  const given = givenTo(game, session, x);
+  const known = court.tried === allOf(session) || !!given || (!!age && court.words.has(keyOf(x)));
+  const found = known ? { word: 'leave' as const, ...court.words.get(keyOf(x)), ...given } : { word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' as const : undefined };
   const since = worth.idle && { since: session.since(x) };
   const v = settled({ ...worth, ...found, ...since, ...(age && { age: { ...age, asked: court.asking.has(keyOf(x)) } }), ...(was && !age && !worth.wish && { before: was.odds.better === 0 ? '0' : `${was.odds.better > 0 ? '+' : '−'}${points(was.odds.by)}` }) });
   const why = v.word === 'leave' ? inTheWay(game, session, x) : undefined;
@@ -624,7 +633,7 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   let left: readonly Habit[] = habits;
   for (const x of suspects(court, habits)) {
     const worth = court.worth.get(keyOf(x))!;
-    const found = yield* beside(game, session, x, worth, yield* wordFor(game, session, habits, x, worth, left));
+    const found = yield* beside(game, session, x, worth, givenTo(game, session, x) ?? (yield* wordFor(game, session, habits, x, worth, left)));
     words.set(keyOf(x), found);
     if (found.word === 'rest') left = without(left, x.id);
   }
@@ -678,7 +687,7 @@ export function* judgeOne(game: Game, session: Session, habits: readonly Habit[]
 export function* judgeWhole(game: Game, session: Session, habits: readonly Habit[], x: Habit, tell: (v: Verdict) => void = () => {}): Generator<void, Verdict> {
   const worth = yield* judgeOne(game, session, habits, x);
   tell(worth);
-  return settled({ ...worth, ...(yield* clashes(game, session, habits)).get(x.id), ...(yield* beside(game, session, x, worth, doesHarm(worth) ? yield* wordFor(game, session, habits, x, worth) : { word: 'leave' })) });
+  return settled({ ...worth, ...(yield* clashes(game, session, habits)).get(x.id), ...(yield* beside(game, session, x, worth, givenTo(game, session, x) ?? (doesHarm(worth) ? yield* wordFor(game, session, habits, x, worth) : { word: 'leave' }))) });
 }
 /** What has been said of each habit this evening, as it is written now, for the morning after: whoever is told something else then is told why, and what a change was to come to stands beside what came of it. */
 export function foretoldIn(game: Game, { life, judged }: Pick<Session, 'life' | 'judged'>): Readonly<Record<string, Foretold>> {

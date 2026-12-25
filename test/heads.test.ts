@@ -131,6 +131,8 @@ test('what is to be done about a habit is what the page of habits says of it, an
   const against = first(session, (book) => bestFor(game, session, book, h, worst.kinds));
   expect(against.word === 'leave' || against.then < against.was).toBe(true);
   const answer = first(session, (book) => bestFor(game, session, book, h, []));
+  // Whoever goes from the morning to its cards at once reads the same there.
+  expect(verdictOf(game, session, h)).toMatchObject({ word: 'change', way: answer.way });
   for (const work = judgeAll(game, session, () => {}); !work.next().done;);
   expect(allJudged(game, session)).toBe(true);
   expect(answer.word).toBe('change');
@@ -226,6 +228,9 @@ test('what would have helped is looked for in the numbers of the others that had
   expect(answer).toMatchObject({ word: 'change', of: { id: late.id }, way: { at: 1, draft: { ifs: [{ key: 'wax', op: 'atLeast', v: 300 }] } } });
   expect(sayAnswer(game, session.life, other, answer)).toContain('“if the tallow is at least 3 tenths”');
   expect(sayAnswer(game, session.life, other, answer)).toContain('on “Strike a match”');
+  // It is none of what the page of habits tries by itself, and it says so all the same.
+  for (const work = judgeAll(game, session, () => {}); !work.next().done;);
+  expect(verdictOf(game, session, late)).toMatchObject({ word: 'change', way: answer.way });
 });
 
 test('an answer that is the way somebody had it before says so, and so does one that lies there at rest', () => {
@@ -252,8 +257,8 @@ test('where nothing helped it says what was tried, and what did only that night 
   // It would have spared them that, and that is no reason to do it.
   expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Leave it as it is. No habit that the page tried helps against this: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Leave it as it is. Nothing that came to mind helps against this.');
-  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Of other nights some do, and some go worse.');
-  expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
+  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Of other nights some do, and some go worse, so that is no reason to change it.');
+  expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same, so that is no reason to change it\.$/);
 });
 
 test('where nothing helps against the worst the one thing to do is what helps most nights most, whatever it is about, and it says so in few words', () => {

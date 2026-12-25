@@ -3,7 +3,7 @@ import { again, type Night } from '../src/core/again.ts';
 import { undoAll } from '../src/core/evening.ts';
 import { createGame, fresh, type Game } from '../src/core/game.ts';
 import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
-import { proofOf, sayProven, wantedBy, type Proof } from '../src/ui/blame.ts';
+import { proofOf, sayProven, sayThatNight, wantedBy, type Proof } from '../src/ui/blame.ts';
 import { isTheirDoing } from '../src/ui/doer.ts';
 import { Ebbs, sayBehind, sayNobody, sayTried, waning, whoseEbb, type Behind } from '../src/ui/ebb.ts';
 import type { Session } from '../src/ui/session.ts';
@@ -181,14 +181,38 @@ test('what became of what somebody wanted most is laid to the change that did mo
   };
   const life = having(['sweep', 'carry', 'send'], { bell: true });
   const found = ask(life, { 1: {}, 2: {} })!;
-  expect([found.brief, found.by?.name]).toEqual(['Most of that comes of', 'carry']);
-  expect(found.full).toMatch(/^It would have been \d+ without that change\. So it is on other nights that begin like it\.$/);
-  expect(ask(life, { 2: {} })!.brief).toBe('That comes of');
+  expect([found.brief('“X”'), found.by?.name]).toEqual(['“X”, which is new, did most towards that.', 'carry']);
+  expect(found.full).toMatch(/^\d+ last night without it, and not \d+\. So it is on other nights that begin like it\.$/);
+  expect(ask(life, { 2: {} })!.brief('“X”')).toBe('“X”, which is new, did that.');
+  // One that was laid to rest is not to blame for what it does no more.
+  const { name, on, when, ifs, dos } = life.habits[0]!;
+  const guard = { ...inn, chosen: () => [], deeds: { ...inn.deeds, sweep: { say: 'sweep', can: () => true, act: (s: Inn) => { s.held = -1; return true; } } }, beat(s: Inn, ctx: Parameters<typeof inn.beat>[1]) { if (s.held === 0 && ctx.roll(3, 2) === 0) ctx.tell('plate', 5); s.held = 0; ctx.signal('morning'); return 20; } };
+  const rested = { ...having(['sweep', 'send']), habits: life.habits.slice(0, 1).map((x) => ({ ...x, on: false })) };
+  const gone = ask(rested, { 1: { was: { name, on, when, ifs, dos } } }, createGame([guard] as unknown as Pastime[]))!;
+  expect([gone.brief('“X”'), gone.full]).toEqual(['Laying “X” to rest did that.', expect.stringMatching(/^(None|\d+) last night with it, and not \d+\./)]);
+  // Two that each make up for the other: to take back one of them alone is not enough, and nobody is cleared by that.
+  const both = having(['carry', 'carry'], { bell: true });
+  const half = createGame([{ ...inn, chosen: () => [], deeds: { ...inn.deeds, carry: { say: 'carry plates', can: () => true, act: (s: Inn, _: unknown, ctx: Parameters<typeof inn.beat>[1]) => { if (s.held === 0) ctx.tell('plate', 5, {}, 'morning'); s.held = 1; return true; } } }, beat(s: Inn, ctx: Parameters<typeof inn.beat>[1]) { s.held = 0; ctx.signal('morning'); return 20; } }] as unknown as Pastime[]);
+  const together = ask(both, { 1: {}, 2: {} }, half)!;
+  expect([together.brief(''), together.by, together.full]).toEqual(['That comes of both together.', undefined, 'To take back any one of them makes no clear difference. So it is on other nights that begin like it.']);
   // It makes no difference to the plates that somebody sweeps.
   expect(ask(life, { 1: {} })).toBeUndefined();
   // Here every habit makes other plates fall, and no more of them.
   const luck = createGame([{ ...inn, chosen: () => [], beat(s: Inn, ctx: Parameters<typeof inn.beat>[1]) { if (ctx.roll(5, 60) === s.held % 60) ctx.tell('plate', 5); ctx.signal('morning'); return 20; } }] as unknown as Pastime[]);
-  const said = Array.from({ length: 12 }, (_, i) => ask({ ...having(['carry']), seed: i }, { 1: {} }, luck)?.brief).filter((x) => x !== undefined);
+  const said = Array.from({ length: 12 }, (_, i) => ask({ ...having(['carry']), seed: i }, { 1: {} }, luck)?.brief('')).filter((x) => x !== undefined);
   expect(said.length).toBeGreaterThan(6);
   expect(said.filter((x) => /chance/.test(x)).length).toBeGreaterThanOrEqual(said.length - 1);
+});
+
+test('over the cards of a habit it is said what it did last night, and whether other nights say the same', () => {
+  const life = having(['carry', 'sweep'], { bell: true });
+  const { session } = morning(life);
+  const [carry, sweep] = life.habits as [Life['habits'][number], Life['habits'][number]];
+  const key = (id: number) => JSON.stringify(['inn', ['inn.plate'], [id]]);
+  const say = (proof: Proof, x = carry) => sayThatNight(game, session, new Map([[key(carry.id), proof]]), x);
+  expect(say({ was: 8, without: 4, once: true })).toBe('Last night, plates that fell: 8, and 4 without it. On other nights that is not so.');
+  expect(say({ was: 8, without: 0, by: { h: carry } })).toBe('Last night, plates that fell: 8, and none without it. So it is on other nights that begin as that one did.');
+  expect(say({ was: 8, without: 4, by: { h: carry }, how: 'rewritten' })).toContain('8, and 4 as you had it.');
+  // Of another one, of one that made no difference and of one that is another by now there is nothing to say.
+  expect([say({ was: 8, without: 4, once: true }, sweep), say({ was: 8, without: 8 }), say({ was: 8, without: 4, once: true }, { ...carry, made: life.now + 7200 })]).toEqual(['', '', '']);
 });
