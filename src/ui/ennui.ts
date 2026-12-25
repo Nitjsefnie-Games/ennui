@@ -407,7 +407,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       (went.length > 0 || keep) && h('div', {}, h('h3', {}, 'Where it goes, beside habits'), went.length > 0 && h('ul', {}, ...went), keep),
       (!!some || more || went.length > 0 || !!keep) && h('h3', {}, 'Where it comes from'),
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
-      h('p', {}, `Where nothing has asked for it there is little ennui in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} more ennui in all, for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
+      h('p', {}, `Doing what nothing has asked for bores you too, but not for ever: there ${idle(life) > 0 ? `${idle(life) === 1 ? 'is' : 'are'} ${idle(life)} ennui left in all of that together` : 'is no ennui left in any of that'}. Each new thing that you meet adds one, and an hour away brings back all of it.`),
       h('p', {}, `Of one page there is only so much at a time, and more again after some minutes.${sated.length > 0 ? ` Just now there is little left in ${listed(sated)}.` : ''}`),
       h('p', {}, `What a habit does bores nobody, but for the first time that a new one does what you have written it for, in your own words: there is nothing so dull as having been right. The same with another word on it has been thought of already. A night that somebody had asked for is worth more than that.`),
       h('p', {}, 'Being away bores nobody, unless something kept coming up and nobody answered it.'),
