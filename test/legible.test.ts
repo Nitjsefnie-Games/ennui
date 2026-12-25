@@ -162,7 +162,7 @@ const beloved = (life: Life) => { quiet(life); const s = village(life); Object.a
 const SIGHTS: readonly Sight[] = [
   { name: 'a village that gets smaller', save: VILLAGE, change: fewer, press: ['Hamlet'], all: '.about-them' },
   { name: 'an evening for somebody who has hardly a day left', save: VILLAGE, change: fewer, press: ['Hamlet', 'can wait', 'Sit up'], all: '.evening .spoken' },
-  { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up', '▾'] },
+  { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
   { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
@@ -309,6 +309,16 @@ seen('on a phone the picture of pastime 2 is as high whatever is asked, said or 
     // More than half of the screen is theirs.
     expect(high[0]! / size[1]).toBeGreaterThan(0.5);
   }
+});
+
+seen('where an evening of pastime 2 runs on below on a low screen there is a key that says so and leads to it', async () => {
+  const page = await opens({ save: VILLAGE, change: long }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Hamlet', 'can wait', 'Sit up', '▾']) {
+    expect(await press(page, x), x).toBe(true);
+    await pause(700);
+  }
+  expect(await on(page, () => { const it = document.querySelector('.evening .spoken')!; return it.scrollHeight - it.clientHeight - it.scrollTop; })).toBeLessThan(2);
+  await page.close();
 });
 
 seen('over one of one’s own that is put beside another there are the nights with both, and with each by itself', async () => {

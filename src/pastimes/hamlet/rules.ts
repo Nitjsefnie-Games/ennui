@@ -108,8 +108,6 @@ export interface Person {
   left?: Place | '';
   /** It was a hand that sent them there, and is waiting to hear what came of it. */
   sent?: true;
-  /** Whom they had gone home with, who has died. */
-  widowed?: { id: number; name: string };
   /** They have set out to ask others who are getting fewer, and those will come, whatever becomes of the village meanwhile. */
   seeks?: true;
   /** Of how many of the dead they have been told, all of it, and of which of those who have a name left. */
@@ -269,6 +267,8 @@ export interface Hamlet {
   courts?: Courts;
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
   kin?: number;
+  /** Whoever has outlived the one they went home with (`who`), and who that was. It stands here and not with them, since whoever has a field more than the others takes longer to look at. */
+  widowed?: { who: number; id: number; name: string }[];
   /** What they lack most, while they get fewer or are about to with somebody there. */
   plight?: Plight | undefined;
   /** For how many days running somebody has had this page before them. */
@@ -775,6 +775,8 @@ const REMEMBERED = 3;
 const ASKED = 5;
 const awaited = (s: Hamlet) => s.dead.filter((d) => d.asked !== undefined && d.told === undefined && s.day - d.asked < YEAR).sort((a, b) => b.asked! - a.asked!).slice(0, ASKED);
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
+/** So many who go home alone since are remembered with whom they went before. */
+const WIDOWED = 12;
 /** From so many days on they call it a long life. */
 const LONG = 26;
 /** So many of the things that go with somebody are named, the last of them standing for the rest where there are more. */
@@ -830,7 +832,10 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   while (s.dead.length > Math.min(WASHED, (s.bucket.at === 'hill' ? WASHED : STONES) + waits.length)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
   today(s).died.push({ who: p.name, at: how === 'strayed' ? 'into the dark' : how === 'taken' ? '' : diedAt(s, p) });
   for (const other of s.people) {
-    if (other.love === p.id) [other.love, other.widowed] = [0, { id: p.id, name: p.name }];
+    if (other.love === p.id) {
+      other.love = 0;
+      s.widowed = [...(s.widowed ?? []).filter((x) => x.who !== other.id && x.who !== p.id), { who: other.id, id: p.id, name: p.name }].slice(-WIDOWED);
+    }
     if (other.hate === p.id) other.hate = 0;
   }
   ctx.first('failure', how);
