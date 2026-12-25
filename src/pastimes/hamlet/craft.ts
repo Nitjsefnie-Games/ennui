@@ -1,5 +1,5 @@
 import type { Habit } from '../../core/types.ts';
-import { crafts, FINDINGS, learning, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
+import { crafts, FINDINGS, isTold, learning, PLACE_SAY, spelt, TEACH, wise, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
 import { inDays } from './since.ts';
 
 /** What each day beside somebody who knows something comes to, of the `TEACH` that it takes: at the School, where it is taught best or on the bench, and anywhere else. */
@@ -7,7 +7,7 @@ const [SCHOOL, HOME, HEDGE] = [4, 2, 1];
 export const lettered = (s: Hamlet): boolean => s.people.some((p) => p.knows & FINDINGS.find((f) => f.craft === 'letters')!.bit);
 export const pace = (s: Hamlet, p: Person, taught: Place, letters: boolean): number => (p.at === 'school' && letters ? SCHOOL : taught === p.at || (s.bench.at !== '' && p.at === s.bench.at) ? HOME : HEDGE);
 /** Whoever has seen through the card that has put them there only listens every other day. */
-const slow = (s: Hamlet, p: Person): number => (wise(s) && !p.kept ? 2 : 1);
+const slow = (s: Hamlet, p: Person): number => (wise(s) && isTold(p) ? 2 : 1);
 const taughtAt = (craft: Craft): Place => FINDINGS.find((f) => f.craft === craft)!.taught;
 const daysOf = (s: Hamlet, p: Person, craft: Craft, points: number): number => Math.ceil(points / pace(s, p, taughtAt(craft), lettered(s))) * slow(s, p);
 /** For how many days yet somebody has to stand where they are until they know what they are learning, and for how many whoever knows nothing yet would: nothing where they would learn something else first, since one learns things one after the other. */

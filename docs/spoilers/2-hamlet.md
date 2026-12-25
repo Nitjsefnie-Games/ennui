@@ -267,9 +267,11 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **Drift:** traits run in families, so a habit that gives everyone what they wish breeds a village of one temper, and the field tires under
   many hands. Whoever asks the Field hears which way its soil is going and what makes it so, and not how many hands are too many. And they
   get bored too: there is a children's song about the card that moved most of them nine years running, and after twenty-four, which is more
-  than a night, it is seen through. Until most of them are told something else everybody a habit has placed does half of what they did.
-  Whoever a hand has put somewhere does not mind, until something else moves them: in spring the procession does, and the line about it then
-  says whom it took along.
+  than a night, it is seen through. From then on whoever was sent by those words does half of what they could, and whoever a habit has sent in
+  other words does all of it. Whoever a hand has put somewhere does not mind either, until something else moves them: in spring the procession
+  does, and the line about it then says whom it took along. A village has forty habits, and one of them always says the most, so the page has to
+  say which: where the Field is short it says beside the grain that they know “…” by heart, which opens that habit, and how many of those who dig
+  do half for it. The bowls say the same without the name. It is a trouble of its own that looks like too few hands: the soil stays black under it.
 - **Crack:** the first one to look up comes back about ten days after each death, once there are stones to have their name on, and asks for
   the place they had before. They can be nodded to. Granted three times, they remember you and quote something you really did. The last
   return waits until there is a post and somebody out there has twice left something on it, or for day 130, and for a hand. Then they

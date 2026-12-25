@@ -1,6 +1,7 @@
 import type { Habit, HabitDraft, Life } from '../../core/types.ts';
-import { isAble, lacks, lasting, listed, season, spelt, type Hamlet } from './rules.ts';
+import { isAble, isTold, lacks, lasting, listed, season, spelt, wise, type Hamlet } from './rules.ts';
 import { empty } from './table.ts';
+import { cap } from './tales.ts';
 import { helps } from './wanes.ts';
 
 /** Whom each habit has put in the Field, and taken from there while something grew, by its number and as it was written then: this year, and in the one before it. */
@@ -33,6 +34,18 @@ export function against(s: Hamlet, habits: readonly Habit[]): string {
   const [took, put] = [side('took'), side('put')];
   if (took.n === 0) return '';
   return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.one ? `${put.who} has` : 'others have'} put ${spelt(put.n)} there`}.`;
+}
+
+/** The habit whose words they know by heart, where some of those who dig were sent there by them: of several with the same words the one that has said them most. With what that costs, for whoever asks why so few bowls are filled. */
+export function byHeart(s: Hamlet, habits: readonly Habit[]): { h: Habit; say: string } | undefined {
+  if (!wise(s)) return undefined;
+  const dig = s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p));
+  const half = dig.filter(isTold).length;
+  const says = habits.filter((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'put' && `${d.args.who}|${d.args.to}` === s.rule));
+  const [h] = says.sort((a, b) => b.done - a.done);
+  if (!h || half === 0) return undefined;
+  const who = half === dig.length ? (half === 1 ? 'The one who digs does' : half === 2 ? 'Both of those who dig do' : `All ${spelt(half)} who dig do`) : `${cap(spelt(half))} of the ${spelt(dig.length)} who dig ${half === 1 ? 'does' : 'do'}`;
+  return { h, say: `${who} half of what they could, since they have heard the same for ${spelt(s.years)} years. Whoever is told in other words does all of it.` };
 }
 
 /** Whatever waits for one of these is asked while something still grows. */

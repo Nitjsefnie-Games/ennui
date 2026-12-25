@@ -88,6 +88,8 @@ export interface Person {
   moved: number;
   /** Put where they are by a hand, and moved by nothing since. A habit that wants just anybody takes somebody else first. */
   kept: boolean;
+  /** Put where they are by a habit, in other words than those that have moved most of them for years: these they do not know by heart. */
+  fresh?: true;
   /** The day until which habits leave them where a hand has put them, or 0. */
   held: number;
   /** The habit that has put them where they are, or 0. */
@@ -851,8 +853,10 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
 /** The worst and the best that the soil can be. */
 export const WORN = 480;
 export const RICH = 1000;
+/** Whether nobody has said anything else to them than what everybody knows by heart, once it is known. */
+export const isTold = (p: Person): boolean => !p.kept && !p.fresh;
 /** How much one of them does in a day, in tenths. */
-const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
+const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && isTold(p) ? SLACK : 10)) / 10);
 /** What a day under the snow gives back to the soil, and twice as much to one that is thin or worse: nobody has worn it out for good. */
 const [SNOWED, THINNER] = [30, 700];
 /** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. */
@@ -2245,7 +2249,7 @@ function lessons(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
     // Whoever has gone from there, or has been told by somebody else, has no stone any more.
     if (p.stone && (p.at !== 'hill' || !s.lost.includes(p.stone))) unread(p);
-    if (p.at === '' || p.hurt > s.day || p.ill > s.day || p.trait === 'goat' || (dull && !p.kept && s.day % 2 === 0)) continue;
+    if (p.at === '' || p.hurt > s.day || p.ill > s.day || p.trait === 'goat' || (dull && isTold(p) && s.day % 2 === 0)) continue;
     if (p.at === 'school' && lettered && goat === 'school') continue;
     let teacher: Person | undefined;
     if (there[p.at] & ~p.knows && !bent(s, p)) for (const t of s.people) {
@@ -3480,6 +3484,8 @@ export const hamlet: Pastime<Hamlet> = {
           tell(s, ctx, 'thinly', s.told.thinly ? 5 : 12, { who: p.name, at: PLACE_SAY[to], places: spelt(s.open.length - Number(s.open.includes('edge'))) });
         }
         const rule = `${args.who}|${args.to}`;
+        if (ctx.habit !== 0 && s.rule !== rule) p.fresh = true;
+        else delete p.fresh;
         if (ctx.habit !== 0 && p.trait !== 'goat') s.uses[rule] = (s.uses[rule] ?? 0) + 1;
         const stale = ctx.habit !== 0 && p.trait !== 'goat' && wise(s) && s.rule === rule;
         if (stale) {
