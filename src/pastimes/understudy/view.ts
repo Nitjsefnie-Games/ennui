@@ -16,7 +16,7 @@ import { backsOf, doorOf, keepable, nameOn, UNREAD, wallTonight, type Understudy
 import { pencilOf, sayPencil } from './pencil.ts';
 import { doesOf, doings, FOLK, GLUE, isPlain, nameOf, pageOf, PAGES_OF, parts, PLAIN, priceOf, rings as ringsOf, shortOf, YOU, type Sat } from './sitters.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
-import { fooledWith, sayKind, SENSE, wentBy } from './words.ts';
+import { fooledWith, sayGrey, sayKind, sayNoUse, SENSE, wentBy, type Use } from './words.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -497,15 +497,15 @@ export const understudyView: View = {
         return `They know that one: this card has fooled them ${fooledWith([w.kind])}. ${free.length > 0 && about(w) !== 'when' ? `${cap(free.join(', or '))}: that would be news to them.` : others.length > 0 ? `There is something about ${others.join(' and ')} that they do not know.` : ways.some((x) => x.card === 0 && !known(x) && uses!.has(x.key)) ? 'It could wait for something else.' : 'It will have to be another card.'}`;
       };
       const uses = chosen && !whose ? use(s, tonight, chosen) : undefined;
-      const [pale, others] = [READ.filter((k) => !uses?.has(k)).length, both && mine.some((x) => x.id !== open)];
-      const theirs = tricks(open).length > 0 ? ', or they know it' : '';
-      /** What cannot be chosen says why, before anybody has touched it. */
-      const grey = (say: string) => (pale === 0 ? say : pale === READ.length ? `The lines are grey: nothing that this card could ask ${others ? 'goes with your other card' : 'does anything tonight'}${theirs}. It could wait for something else.`
-        : `${say} What is grey ${others ? 'does nothing beside your other card' : both ? 'does not put it out at all' : 'does nothing tonight'}${theirs}.`);
+      const own = mine.some((x) => x.id === open);
+      const pale = uses ? READ.filter((k) => !uses.has(k)).length : 0;
+      const use_: Use = { pale, where: both && mine.length > 0 && !own ? 'beside' : both ? 'out' : 'tonight', known: tricks(open).length > 0 };
       const nothing = uses && line && !uses.has(line) && !changes[line];
-      const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`)
-        : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight${theirs}.`
-        : chosen ? uses!.size === 0 ? `Nothing that this card could ask does anything tonight${tricks(open).length > 0 ? ', but for what they know' : ''}.` : tricks(open).length > 0 ? grey(`This card has fooled them already, ${fooledWith(tricks(open))}. They know that.`) : grey(DRAW)
+      const comes = () => wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`);
+      // On the second of two cards what is grey there comes before what the first one does.
+      const text = refused ? refused : mine.length > 0 && !told && (!chosen || own || (pale === 0 && !nothing)) ? comes()
+        : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? sayNoUse(`Whatever this card asks about ${SENSE[line as Sense]}, it`, use_)
+        : chosen ? uses!.size === 0 ? sayNoUse('Whatever this card asks, it', use_) : sayGrey(mine.length > 0 ? comes() : use_.known ? `This card has fooled them already, ${fooledWith(tricks(open))}. They know that.` : DRAW, use_)
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 && (opened || !isNew) ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : both || kind === 'burn' ? WHOSE : HOW);
       now.replaceChildren(gone && `${gone} `, text, ...(told && told !== text ? [h('span', { class: 'unseen' }, ` ${told}`)] : []));
       said.replaceChildren();
@@ -880,7 +880,7 @@ export const understudyView: View = {
       strips.replaceChildren();
       strips.dataset.of = '';
       wish.textContent = 'It is still light.';
-      now.textContent = `${s.writing ? 'Next door somebody is writing.' : 'Nobody has gone to bed yet.'} That is seldom more than a minute, also while you are somewhere else. ${s.folk.sat?.open ? 'There are pages to be read meanwhile.' : 'These are the cards that see to their candle.'}`;
+      now.textContent = `${s.writing ? 'Next door somebody is writing.' : 'Nobody has gone to bed yet.'} That is seldom more than a minute, also while you are on another page. ${s.folk.sat?.open ? 'There are pages to be read meanwhile.' : 'These are the cards that see to their candle.'}`;
       said.replaceChildren();
       wall.replaceChildren(...s.wall.map((c) => h('div', { class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}` }, cardSaid(c))));
       [leave.hidden, go.hidden] = [true, true];
