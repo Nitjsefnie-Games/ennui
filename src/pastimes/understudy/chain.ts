@@ -88,7 +88,7 @@ const MORE: Readonly<Record<string, string>> = { light: 'strikes a match', feed:
 /** What gives way at last, where nothing has to be told of the card. */
 const THEN = {
   early: () => 'Then a hand goes up, and is gone when the draught arrives.', full: () => 'Then there is a hand round it already, and that lets go too soon.', air: () => 'Then there is no air left in the hand.',
-  empty: () => 'Then a match is struck over an empty dish.', lent: () => 'Then it is out, and there is no match in the house.', late: () => 'Then it is fed, and that is not enough.',
+  empty: () => 'Then a match is struck over an empty dish.', lent: () => 'Then it is to be lit again, and there is no match in the house.', late: () => 'Then it is fed, and that is not enough.',
   drown: () => 'Then there is more tallow in the dish than a flame can stand in.', out: () => 'Then it goes out.',
 };
 const lower = (x: string) => x[0]!.toLowerCase() + x.slice(1);
@@ -100,7 +100,7 @@ export function sayChain(on: readonly Card[], night: Lived, x: Chain, changed: r
   const goes = (t: number) => `it goes out${WENT[night.wrongs.find((w) => w.at - night.from >= t && w.at - night.from <= t + 2 * STEP && w.kind in WENT)?.kind ?? ''] ?? ''}`;
   if (x.how === 'waits') return [`${its} waits for something else now: at ${clock(x.at)} ${comes(x.gave!.key!)}, and nobody does anything.`];
   const { what, gave } = x;
-  const did = x.how === 'no' ? `${SENSE[x.key!]} is ${valueSaid(x.key!, x.saw!)}, so ${lower(its)} says no` : `${lower(its)} ${x.how === 'left' ? 'waits for something else' : `${MORE[on.find((c) => c.id === x.id)!.dos[0]!.key]}, and would not have`}`;
+  const did = x.how === 'no' ? `${SENSE[x.key!]} is ${valueSaid(x.key!, x.saw!)}, so ${lower(its)} says no` : `${lower(its)} ${x.how === 'left' ? 'waits for something else' : `${MORE[on.find((c) => c.id === x.id)!.dos[0]!.key]} where it did not before`}`;
   const then = !what ? '' : what.key === 'out' ? `, and ${clock(what.by) === clock(x.at) ? '' : `at ${clock(what.by)} `}${goes(what.by)}` : `, and by ${clock(what.by)} ${SENSE[what.key]} is at ${tenths(what.now)} and not at ${inTenths(what.was)}`;
   const last = (): string => {
     if (!gave) return !what || what.key === 'out' ? '' : `Then ${goes(what.by - STEP)}.`;
