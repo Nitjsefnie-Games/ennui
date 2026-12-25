@@ -434,6 +434,29 @@ seen('whoever has looked for habits keeps what they have found while the page fi
   await page.close();
 }, 120_000);
 
+seen('whose doing something is can be asked where there are many habits, and no error comes of it', async () => {
+  const page = await opens({ save: 'v6-last-night' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  await on(page, () => {
+    const wrong: string[] = Object.assign(globalThis, { wrong: [] }).wrong;
+    addEventListener('error', (e) => wrong.push(e.message));
+  });
+  // Whoever has looked for one before that has it still.
+  await press(page, 'Habits');
+  await on(page, () => { const field = document.querySelector<HTMLInputElement>('.find-one input')!; field.value = 'Field'; field.dispatchEvent(new Event('input')); document.querySelector<HTMLDialogElement>('dialog[open]')!.close(); });
+  await press(page, 'Hamlet');
+  await pause(500);
+  await press(page, 'What the Field is for');
+  await pause(300);
+  expect(await press(page, 'Whose doing is this?')).toBe(true);
+  // The last night has been gone through once it is known what each of them did there.
+  await until(page, () => { const it = document.querySelector('dialog[open] .by-place'); return !!it && !it.textContent!.includes('goes through your last absence'); }, 900);
+  await pause(1000);
+  expect(await on(page, () => (globalThis as unknown as { wrong: string[] }).wrong)).toEqual([]);
+  expect(await on(page, () => { document.querySelector<HTMLElement>('dialog[open] .by-place p .who-did')!.click(); return document.querySelectorAll('dialog[open] .habit[open]').length; })).toBe(1);
+  expect(await on(page, () => (globalThis as unknown as { wrong: string[] }).wrong)).toEqual([]);
+  await page.close();
+}, 120_000);
+
 seen('one press leads back to the warmest words, and what is put aside is there again until it is thrown away', async () => {
   const page = await heaped({ save: VILLAGE });
   /** Each step waits until there is what it presses or chooses from: a machine may be busy with the nights, and a press that did nothing has to be told from one that was too early. */

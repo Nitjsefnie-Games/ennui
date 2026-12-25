@@ -390,7 +390,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const ofAll = () => (!many ? sayAll(game, session) : allJudged(game, session) ? sayForWish(game, session) : '');
   if (judges) so.textContent = ofAll();
   const visit = (id: number) => {
-    if (many && sought !== '') look('');
+    if (many && !thing && sought !== '') look('');
     const { row } = rows.get(id)!;
     for (let door = row.closest<HTMLDetailsElement>('.by-place'); door; door = door.parentElement!.closest<HTMLDetailsElement>('.by-place')) door.open = true;
     row.open = true;
@@ -714,7 +714,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         if (row.open) lastNight(habit, book);
         if (row.open) inFull(habit);
         if (row.open) akin(habit.id, book);
-        else if (many && !thing) arrange();
+        else if (many) arrange();
       },
     },
     h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', { class: 'its-cards' }, ...brief(habit)), ' ', under(life) === habit && h('small', { class: 'lost' }, 'The cat lies on it, and it does not get up.'), astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
@@ -831,8 +831,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const sayWants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : inVain(life, x, session) ? `${capital(sayInVain(session, x))}. ` : asksFor(x));
   /** Puts those that want something where they are seen at once, and all others in their place. Nothing moves while somebody reads one of them. */
   function arrange() {
-    // Whoever looks for one has those that they have found, and each of them is in one place only.
-    if (sought !== '') return;
+    // Those that have a hand in one thing are laid out by `tellHands`, and there is nothing else on that page. Whoever looks for one has those that they have found, and each of them is in one place only.
+    if (thing || sought !== '') return;
     const known = allJudged(game, session);
     const worn = known ? wornLots(game, session, verdict) : [];
     const few = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
