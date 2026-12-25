@@ -30,15 +30,15 @@ const FEW = 2;
 const NAMELESS = 'The same in another order';
 const AS_THEY_ARE = 'Your habits as they are';
 /** What is another word on a card of the same kind, and what stood there before, with nothing of what both of them say. Nothing where they are not about the same. */
-function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: WhenCard | IfCard | DoCard): string | undefined {
+function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: WhenCard | IfCard | DoCard): [now: string, was?: string] | undefined {
   if (was.p !== now.p || was.key !== now.key) return undefined;
   // Of the same word it is enough to say that it is so now, or is not.
-  if ('op' in was && 'op' in now && was.v === now.v && [was.op, now.op].every((x) => x === 'is' || x === 'isNot')) return `${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}`;
-  if ('op' in was && 'op' in now) return `${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}, and not ${was.op === now.op ? '' : `${OPS[was.op].replace(/^is /, '')} `}${sayValue(game, was)}`;
+  if ('op' in was && 'op' in now && was.v === now.v && [was.op, now.op].every((x) => x === 'is' || x === 'isNot')) return [`${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}`];
+  if ('op' in was && 'op' in now) return [`${sayWord(game, 'senses', now, life)} ${OPS[now.op]} ${sayValue(game, now)}`, `${was.op === now.op ? '' : `${OPS[was.op].replace(/^is /, '')} `}${sayValue(game, was)}`];
   if (!('args' in was && 'args' in now)) return undefined;
   const slots = Object.keys(now.args).filter((x) => now.args[x] !== was.args[x]);
   const say = (c: DoCard) => listed(slots.map((x) => sayChoice(game, c, x, life.pastimes[c.p]?.s)));
-  return slots.length === 0 ? undefined : `${say(now)}, and not ${say(was)}`;
+  return slots.length === 0 ? undefined : [say(now), say(was)];
 }
 /** So much of what was done is named, and the rest counted. */
 const NAMED = 2;
@@ -69,7 +69,7 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
     const anew: string[] = [];
     // A card that asks the same with another word says that word.
     const more = come.filter((i) => {
-      const [k, words] = gone.flatMap((j, n) => { const y = sayOther(game, life, at(old, j), at(x, i)); return y ? [[n, y] as const] : []; })[0] ?? [];
+      const [k, words] = gone.flatMap((j, n) => { const y = sayOther(game, life, at(old, j), at(x, i)); return y ? [[n, y.join(', and not ')] as const] : []; })[0] ?? [];
       if (words !== undefined) { anew.push(words); gone.splice(k!, 1); }
       return words === undefined;
     });
@@ -90,24 +90,25 @@ export function callTry(game: Game, life: Life, now: Some, tried: readonly (Some
   const { anew: [first], more, n } = leastBetween(now, tried);
   const title = (x: HabitDraft) => titleOf(game.pastimes, x, life);
   const named = (x: HabitDraft) => { const name = nameIn(game, { ...life, habits: withSlate(life.habits, { drafts: now.drafts, struck: [] }, life.now) }, { ...x, id: SLATE + now.drafts.indexOf(x) }); return `“${name.length > LONG ? title(x) : name}”`; };
-  const one = first ? sayWritten(game, life, now, first, title) : more[0] && `with ${named(more[0])}`;
+  const [one, cards] = first ? sayWritten(game, life, now, first, title) : [more[0] && `with ${named(more[0])}`, 1];
   if (full === AS_THEY_ARE || !one || (tried.length === 0 && n > NAMED)) return full;
-  const rest = n > 1 ? `, and ${n - 1} more` : '';
+  const others = n - 1 + cards - 1;
+  const rest = others > 0 ? `, and ${others} more` : '';
   const ways = [one, ...(first && title(first[0]) !== title(first[1]) ? [`with “${title(first[1])}”, and not “${title(first[0])}”`] : [])].map((x) => capital(x + rest));
   return ways.find((way) => !tried.some((x) => x.say === way)) ?? full;
 }
-/** One that was written anew, by the first card on it that is another one now. */
-function sayWritten(game: Game, life: Life, { drafts }: Some, [old, now]: [HabitDraft, HabitDraft], title: (x: HabitDraft) => string): string {
+/** One that was written anew, by the first card on it that is another one now, and how many there are. */
+function sayWritten(game: Game, life: Life, { drafts }: Some, [old, now]: [HabitDraft, HabitDraft], title: (x: HabitDraft) => string): [say: string, cards: number] {
   const [was, is] = [old, now].map(({ when, ifs, dos }) => [when, ...ifs, ...dos]) as [(WhenCard | IfCard | DoCard)[], (WhenCard | IfCard | DoCard)[]];
   const others = (all: typeof was, but: typeof was) => all.filter((x) => !but.some((y) => JSON.stringify(x) === JSON.stringify(y)));
   const [come, gone] = [others(is, was), others(was, is)];
   // With another deed, or another moment for it as well, it is another habit.
-  if (come.some((x) => 'args' in x) && (drafts.length > 1 || come.length > 1)) return `with “${title(now)}”`;
+  if (come.some((x) => 'args' in x) && (drafts.length > 1 || come.length > 1)) return [`with “${title(now)}”`, 1];
   const x = come[0] ?? gone[0];
-  if (!x) return `“${title(now)}” in another order`;
-  const changed = come[0] && gone.map((y) => sayOther(game, life, y, x)?.split(', and not ')[0]).find((y) => y !== undefined);
+  if (!x) return [`“${title(now)}” in another order`, 1];
+  const changed = come[0] && gone.map((y) => sayOther(game, life, y, x)?.[0]).find((y) => y !== undefined);
   const on = drafts.some((y) => y !== now && y.ifs.some((c) => 'op' in x && c.p === x.p && c.key === x.key)) ? `, in “${title(now)}”` : '';
-  return `${changed ?? `${come[0] ? '' : 'without '}“${sayCard(game, life, come[0] ? now : old, (come[0] ? is : was).indexOf(x))}”`}${come.length > 1 ? `, and ${come.length - 1} more` : ''}${on}`;
+  return [`${changed ?? `${come[0] ? '' : 'without '}“${sayCard(game, life, come[0] ? now : old, (come[0] ? is : was).indexOf(x))}”`}${on}`, Math.max(1, come.length)];
 }
 
 /** The best of them, and then the last few, the latest first. All others stand behind them. `but` stands somewhere else already. */

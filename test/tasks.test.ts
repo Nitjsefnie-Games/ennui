@@ -10,7 +10,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
+import { byWorth, GIFTS, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
 import { countDeed, MEASURED, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { aboutOf, inTheWay, limitOf, tryNight, withAsked } from '../src/ui/trial.ts';
 import { eveOf, leaving } from '../src/ui/sleeper.ts';
@@ -400,7 +400,7 @@ test('what was tried is called by what was done to the slate that is most like i
 const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [700, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [160, 85], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
   .flatMap((n): TaleData[] => [{ n, ...MEASURED, words: n ? 'water*not' : '' }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])]);
 
-test('in the list of all that was tried each is called by one thing that sets it apart, and no two of them by the same', () => {
+test('in the list of all that was tried each is called by one thing that sets it apart, and by more where another is called so already', () => {
   const life = evening(everybody);
   const slates = [2, 4, 2].map((v) => ({ drafts: [candle('draught', 'shield', { ...fresher, v }), candle('smoke', 'trim', { p: 'ember', key: 'wick', op: 'atLeast', v: 800 })], struck: [] }));
   const tries: (typeof slates[number] & { say: string })[] = [{ drafts: [], struck: [], say: callTry(game, life, { drafts: [], struck: [] }, []) }];
@@ -445,6 +445,17 @@ test('whoever asks for something else can go back to what they had put together,
   expect(tasksOf(pass(given, 600))).toMatchObject({ now: { p: 'ember', key: 'box' }, slate, dropped: [] });
   expect(deed(life, 'resume')).toBe(life);
   expect(deed(life, 'resume', { at: '0' })).toBe(life);
+});
+
+test('what had been put together for a night is there again when it is asked for with another limit, in a save from before that', () => {
+  const life = load('v25-first-morning');
+  const old = tasksOf(life)!.dropped.find((x) => x.now.key === 'stool');
+  expect(old!.now).toMatchObject({ key: 'stool', d: { n: 800 } });
+  const place = life.pastimes[TASKS]!;
+  const given = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, shut: true, now: null, last: null, slate: { drafts: [], struck: [] }, tries: [], done: { 'ember.box': 2, 'ember.thirteen': 2 } } } } };
+  const again = tasksOf(deed({ ...given, at: 'hamlet' }, 'open'))!;
+  expect(again).toMatchObject({ now: { key: 'stool', d: { n: 700 } }, slate: old!.slate, dropped: [] });
+  expect(again.tries).toEqual(old!.tries);
 });
 
 test('there is ennui in a night that was as somebody had asked, once, and in none that was not', () => {
@@ -682,7 +693,7 @@ test('the answers to earlier nights do not bring the later ones about, and two o
 function onThePage(life: Life, p: string, key: string, d: TaleData, drafts: readonly HabitDraft[], struck: readonly number[], chances = [1, 2, 3, 4]): boolean[] {
   // Somebody opens the sheet before they have agreed to anything.
   const evening: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { p, key, d, at: life.now, nights: 0 }, slate: { drafts: [], struck: [] } } } } };
-  const eve = withAsked(game, leaving(game, evening, p), tasksOf(evening)!.now!, ['chalk', 'egg']);
+  const eve = withAsked(game, leaving(game, evening, p), tasksOf(evening)!.now!, GIFTS);
   return chances.map((i) => {
     const begins = eveOf(game, eve, i);
     let next = begins.next();
@@ -720,6 +731,25 @@ test('the tightest of them are solved in two ways on the evenings on which the p
     expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, plain, key === 'lamp' ? lit : [], [1, 4]), `${key} ${n}, plain`).toEqual([false, false]);
     for (const [i, [drafts, struck]] of ways.entries()) expect(onThePage(life, 'hamlet', key, { n, ...MEASURED }, drafts, struck).filter(Boolean).length, `${key} ${n}, way ${i}`).toBeGreaterThanOrEqual(3);
   }
+});
+
+test('a wedding and a list of who has asked are had on those evenings as well', () => {
+  const life = load('v22-pastime-2');
+  const swap = (who: string, ifs: string[], ...give: string[]) => card('bazaar.comes', ifs, ...give.map((x) => `bazaar.swap give=${x} who=${who}`));
+  const own = life.habits.filter((h) => h.on && h.dos.some((d) => d.p === 'bazaar')).map((h) => h.id);
+  // A ring that lies there is taken away by hand before anybody goes.
+  const table = life.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] };
+  const eve: Life = { ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...table, table: table.table.map((x) => (x?.kind === 'ring' ? null : x)) } } } };
+  // Whoever sits there gets what they came for, anything goes until there is a ring, all but ring and flowers goes by its name from then on, and the voice sees to the flowers.
+  const names = (life.pastimes.bazaar!.s as { met: string[] }).met.filter((x) => !['ring', 'flowers'].includes(x));
+  const wedding = [card('bazaar.comes', [], 'bazaar.hand who=@any'), swap('@any', ['bazaar.n-ring under 1'], '@fit'), ...[0, 6, 12, 18].map((n) => swap('@any', [], ...names.slice(n, n + 6))), swap('@any', ['bazaar.n-ring atLeast 2'], 'ring'), card('bazaar.comes', ['bazaar.n-flowers under 1'], 'bazaar.cry how=bring what=sweet')];
+  expect(onThePage(eve, 'bazaar', 'wedding', { n: 0 }, [swap('@any', [], '@fit')], own, [1, 4])).toEqual([false, false]);
+  expect(onThePage(eve, 'bazaar', 'wedding', { n: 0 }, wedding, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+  const town = load('v24-pastime-2');
+  const wishes = town.habits.filter((h) => h.on && h.when.key === 'wish').map((h) => h.id);
+  const there = 'hamlet.put who=@it to=@wish';
+  expect(onThePage(town, 'hamlet', 'ask', { by: 'list', ...MEASURED }, [card('hamlet.wish', [], there)], wishes, [1, 4])).toEqual([false, false]);
+  expect(onThePage(town, 'hamlet', 'ask', { by: 'list', ...MEASURED }, [card('hamlet.wish', [`${TASKS}.listed is on`], there), card('hamlet.wish', [], `${TASKS}.enter`)], wishes).filter(Boolean).length).toBeGreaterThanOrEqual(3);
 });
 
 test('a night that is under way in a save keeps what was asked, and what is asked for from now on has other limits', () => {
