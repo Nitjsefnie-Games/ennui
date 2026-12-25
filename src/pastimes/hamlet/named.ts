@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/typ
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
 import { STRUNG } from './hung.ts';
-import { FINDINGS, isAble, isHeld, kin, LARGE, mayStand, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
+import { FINDINGS, gives, isAble, isHeld, kin, LARGE, mayStand, putsOff, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
 
 /**
@@ -113,7 +113,7 @@ const WAYS: Partial<Record<Trait, Way>> = {
   hungry: { note: 'On that day everybody would have a second helping, if there is one, and be two days the younger for it.', hangs: 'a bowl', scene: '“One more,” they say to each other, whatever it is about.', came: (n) => `${some(tenth(n), 'sack')} went on second helpings`, keep(s) {
     if (bare(s)) return 0;
     s.grain -= s.people.length * 10;
-    for (const p of grownUps(s)) p.till += 2;
+    for (const p of grownUps(s)) gives(p, 2);
     return s.people.length * 10;
   } },
   gentle: { note: 'On that day all grudges would end, and whoever is ill or hurt would be up again.', hangs: 'a heart', scene: 'They ask each other how it is, and wait for the answer.', came: (n) => `${some(n, 'grudge')} came to an end`, keep(s) {
@@ -177,8 +177,7 @@ export function awaitsCount(s: Hamlet): void {
     if (x.trait !== 'counts' || left > 6) continue;
     for (const p of s.people) if (p.trait !== 'goat' && p.till <= s.day + left) {
       x.did = (x.did ?? 0) + 1;
-      p.due ??= p.till;
-      p.till = s.day + left + 1;
+      putsOff(p, s.day + left + 1);
     }
   }
 }

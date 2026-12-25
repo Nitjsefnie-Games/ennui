@@ -231,7 +231,9 @@ test('a village from before the winter could be seen to goes on as it was', () =
   const [was, life] = [village(old.life), saved('v19-pastime-2')];
   const s = village(life);
   expect(life.pastimes.hamlet!.v).toBe(hamlet.v);
-  expect(s.people).toEqual(was.people);
+  // One of them had waited for four hundred days, which were counted as lived: see `lived.test.ts`.
+  const apart = ({ people }: Hamlet) => people.map(({ due: _, ...p }) => p);
+  expect(apart(s)).toEqual(apart(was));
   expect([s.grain, s.day, s.hunger.why]).toEqual([was.grain, was.day, was.hunger.why]);
   expect(s.hunger.bare).toBe(s.day);
   expect(hamletView.describe(life)).toBeTruthy();

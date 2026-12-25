@@ -11,7 +11,7 @@ import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
-import { borrowed, lendDeeds, lendTales, repaid, type Loan } from './lend.ts';
+import { borrowed, DAYS, lendDeeds, lendTales, repaid, type Loan } from './lend.ts';
 import { empty, isFewer, missed as missedAt, starved, table, wears } from './table.ts';
 import { cap, tales } from './tales.ts';
 import { tasks } from './tasks.ts';
@@ -43,6 +43,8 @@ const SLACK = 5;
 const GROWN = 4;
 /** Nobody is born to more days than this. */
 const OLDEST = 35;
+/** So many days more somebody may have had of days that were added for all of them. */
+const ADDED = 10;
 export const MOST = 20;
 const FULL = 900;
 /** What the barn holds: a winter for as many of them as there can be. */
@@ -405,6 +407,17 @@ export const age = (s: Hamlet, p: Person): number => s.day - p.born;
 export const span = (p: Person): number => (p.due ?? p.till) - p.born;
 /** How many of them they have lived. */
 export const lived = (s: Hamlet, p: Person): number => Math.min(age(s, p), Math.max(1, span(p)));
+/** They do not die before that day. What comes after the one on which they would have is waiting. */
+export function putsOff(p: Person, till: number) {
+  if (till <= p.till) return;
+  p.due ??= p.till;
+  p.till = till;
+}
+/** So many days more to live, also for whoever only waits by now. */
+export function gives(p: Person, days: number) {
+  p.till += days;
+  if (p.due !== undefined) p.due += days;
+}
 /** From so many days on it is said that somebody has waited: a few are only the time that it takes to get up. */
 export const WAITED = 12;
 export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
@@ -612,8 +625,7 @@ const needed = (s: Hamlet, p: Person) => p.knows !== 0 && !(s.word.given && s.wo
 function putOff(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
     if (p.till - s.day >= TEACH || !needed(s, p)) continue;
-    p.due ??= p.till;
-    p.till = s.day + TEACH + 6;
+    putsOff(p, s.day + TEACH + 6);
     // Of whoever goes on putting it off that is said once.
     if (age(s, p) <= OLDEST || age(s, p) > OLDEST + 7 || !overnight(ctx)) continue;
     const craft = crafts(alone(s, p))[0]!;
@@ -653,10 +665,7 @@ export function tellsEye(life: Pick<Life, 'at' | 'pastimes'>, chosen: number): n
   return held === chosen ? undefined : chosen;
 }
 /** Nobody dies under a finger. They do as soon as it has gone. */
-function holdsOut(s: Hamlet, p: Person) {
-  p.due ??= p.till;
-  p.till = s.day + 1;
-}
+const holdsOut = (s: Hamlet, p: Person) => putsOff(p, s.day + 1);
 
 /** News that changes how things go and asks nothing of anybody. */
 const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4'];
@@ -677,7 +686,7 @@ function show(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
 
 function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   // Whoever has put it off for this is there for some days yet, to be looked at.
-  if (holder && s.holder === holder.id) holder.till = Math.max(holder.till, s.day + LINGERS);
+  if (holder && s.holder === holder.id) putsOff(holder, s.day + LINGERS);
   s.waits = '';
   s.holder = 0;
   s.news = s.story;
@@ -802,7 +811,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     if (other.hate === p.id) other.hate = 0;
   }
   ctx.first('failure', how);
-  const days = age(s, p);
+  const [days, waited] = [lived(s, p), age(s, p) - lived(s, p)];
   // Nobody gives a feast out of what they need themselves.
   if (custom(s, 'wake') && p.at !== '' && s.grain >= 50 + s.people.length * 10 * LOW && spares(s, 50 + s.people.length * 10 * TIGHT)) {
     s.grain -= 50;
@@ -826,7 +835,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     else tell(s, ctx, `yours-${s.missed}`, s.missed === 1 ? LARGE : 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   }
   else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : how.startsWith('fasted') ? HEAVY : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }),
-    temper: p.trait, ...more, ...(more && { here: 1, ...(days - lived(s, p) >= WAITED && { waited: days - lived(s, p) }), ...(s.just.died.length > 1 && { second: 1 }), ...(alive(s, 'candles') && { candle: 1 }), ...(s.grain >= s.people.length * 10 && { bread: 1 }) }) }, about);
+    temper: p.trait, ...more, ...(more && { here: 1, ...(waited >= WAITED && { waited }), ...(s.just.died.length > 1 && { second: 1 }), ...(alive(s, 'candles') && { candle: 1 }), ...(s.grain >= s.people.length * 10 && { bread: 1 }) }) }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
   if (gone === 0) return;
@@ -1277,7 +1286,7 @@ function waitsFor(s: Hamlet, ctx: Ctx) {
   const soul = s.memory.lives > s.memory.nod ? s.people.find((p) => p.name === s.soul) : undefined;
   if (s.losses.length === 0 && !soul) return;
   if (!inquires(s, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60))) readLosses(s);
-  else if (soul) soul.till += 1;
+  else if (soul) putsOff(soul, soul.till + 1);
 }
 /** What was said in the snow was said about the snow: whoever goes without in spring is asked about again. */
 function thaws(s: Hamlet, ctx: Ctx) {
@@ -1843,7 +1852,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
       key: 'stone-back', say: 'have it put back',
       guess: (s) => `It was not doing anybody at ${PLACE_SAY[s.spot]} any harm down there. They would sleep better.`,
       go(s, ctx) {
-        for (const p of s.people) if (p.at === s.spot && p.trait !== 'goat') p.till += 4;
+        for (const p of s.people) if (p.at === s.spot && p.trait !== 'goat') gives(p, 4);
         tell(s, ctx, 'stone-back', 9);
       },
     },
@@ -1915,7 +1924,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
       key: 'choir-hush', say: 'hush them',
       guess: 'Everybody would get some sleep, and be the younger for it.',
       go(s, ctx) {
-        for (const p of s.people) p.till += 2;
+        for (const p of s.people) gives(p, 2);
         tell(s, ctx, 'choir-hush', 9);
       },
     },
@@ -3059,7 +3068,7 @@ export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 23,
+  v: 24,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
       people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
@@ -3137,6 +3146,16 @@ export const hamlet: Pastime<Hamlet> = {
     21: (old) => ({ ...(old as Hamlet), bench: noBench(), calendar: noCalendar() }),
     // Nobody has written down how it came that something was lost, and it is said of what is lost from now on.
     22: (old) => ({ ...(old as Hamlet), near: {} }),
+    // Whoever had waited to show something had all of those days counted as lived. Beyond what anybody is born to, what they were lent and what a feast, a quiet night or a stone put back adds, they can only have been waiting.
+    23(old) {
+      const s = old as Hamlet;
+      const had = (id: number) => OLDEST + DAYS * s.loans.filter((x) => x.who === id).length;
+      return {
+        ...s,
+        people: s.people.map((p) => (p.trait !== 'goat' && span(p) > had(p.id) + ADDED ? { ...p, due: p.born + had(p.id) } : p)),
+        dead: s.dead.map((d) => (d.trait !== 'goat' && (d.days ?? 0) > had(d.id) + ADDED ? { ...d, days: had(d.id), waited: d.days! - had(d.id) + (d.waited ?? 0) } : d)),
+      };
+    },
   },
 
   begin(ctx) {
@@ -3780,7 +3799,7 @@ export const hamlet: Pastime<Hamlet> = {
         s.hand = ctx.now;
         s.memory.nod = s.memory.lives;
         s.memory.nods += 1;
-        p.till += 6;
+        gives(p, 6);
         tell(s, ctx, `nod-${Math.min(s.memory.nods, 3)}`, 12, { who: p.name });
         return true;
       },
