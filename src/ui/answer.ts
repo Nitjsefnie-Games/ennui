@@ -11,7 +11,7 @@ import { isMostlyIdle, nightAhead, nightsSoFar, liveOthers, oddsBetween, othersL
 import { giversIn, sayGivers } from './inname.ts';
 import { changedAt } from './moment.ts';
 import type { Session } from './session.ts';
-import { advises, isAdvised, isSure, judgeOne, looksInto, onLastEve, sayAlso, sayTurnedBack, isWorth, weightOf, wordFor, type Found, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
+import { advises, isAdvised, isSure, judgeOne, lasts, looksInto, onLastEve, sayAlso, sayTurnedBack, isWorth, weightOf, wordFor, type Found, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn, sayWhen } from './words.ts';
 import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
@@ -156,7 +156,7 @@ function* bestOf(game: Game, session: Session, book: Book, h: Habit, kinds: read
   if (at !== undefined && JSON.stringify([draft.ifs, draft.dos]) !== JSON.stringify([h.ifs, h.dos])) {
     const { night, worth: { odds } } = yield* other(draft.ifs, draft.dos);
     const then = yield* onLastEve(game, session, habits, withDraft(session.life, draft));
-    if (odds!.better > 0 && isWorth(odds!.by, then)) all.push({ worth, word: 'change', way: { at, draft }, ...(then !== undefined && { turned: { then, now: odds!.by } }), by: odds!.by, was, then: often(kinds, night) });
+    if (odds!.better > 0 && isWorth(odds!.by, then) && (yield* lasts(game, session, habits, withDraft(session.life, draft)))) all.push({ worth, word: 'change', way: { at, draft }, ...(then !== undefined && { turned: { then, now: odds!.by } }), by: odds!.by, was, then: often(kinds, night) });
   }
   const those: Answer[] = [];
   for (const x of all) {
@@ -261,6 +261,12 @@ export function* borneOut(game: Game, { left, life }: Pick<Session, 'left' | 'li
 }
 /** The same in a sentence that goes on after what most nights say. */
 export const sayLastNight = ({ by, idle }: LastNight): string => (idle ? 'Last night it would have done nothing.' : by <= -MOVED ? `Last night would have been worse for it, by ${points(by)}.` : by >= MOVED ? 'So it is of last night.' : 'Last night would have come to the same.');
+/** What there is to do about the habit that something went wrong with, for whoever has not read of either yet: each by its name, and then, where there is room, that it is about what went most wrong. */
+export function sayAtTop(game: Game, life: Life, h: Habit, { word, way, of = h, by, wish, costs, turned, was, worth }: Answer): string[] {
+  const v: Verdict = { ...worth, ...(word === 'child' ? { word: 'change', way: { at: 0, draft: { ...h }, child: true } } : { word, way }), by, gains: wish, ...(costs !== undefined && { costs }), ...(turned && { turned }) };
+  const said = sayMost(game, life, { x: of, v });
+  return was > 0 ? [`${said} There is less of what went most wrong for it.`, said] : [said];
+}
 export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;

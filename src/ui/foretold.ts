@@ -9,7 +9,8 @@ import { lateFold } from './late.ts';
 import { sayOccasion, sayWaking } from './odds.ts';
 import type { Session } from './session.ts';
 import { BUDGET, inFrames } from './frames.ts';
-import { doesHarm, ifSure, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
+import { sayHadIt, sayOtherwise } from './since.ts';
+import { doesHarm, ifSure, isGood, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
 
 /** What there is to do with something that is offered, where the list says of one that is there to keep it, and where it says to let it rest. */
 export type Answers = readonly [yes: string, no: string];
@@ -43,7 +44,11 @@ export function foretold(game: Game, session: Session, draft: HabitDraft, answer
     const v = yield* judgeWhole(game, session, habits, x, (y) => { if (doesHarm(y)) tell(y); });
     // One that rests was laid to rest for a reason, and four nights are no reason to wake it.
     const wakes = answers === ASLEEP && v.word === 'leave' && !v.wish && v.odds.better > 0;
-    tell(wakes ? { ...v, odds: yield* ifSure(game, session, habits.filter((y) => y.id !== x.id), habits, v.odds) } : v);
+    const told = wakes ? { ...v, odds: yield* ifSure(game, session, habits.filter((y) => y.id !== x.id), habits, v.odds) } : v;
+    tell(told);
+    // Whoever has laid it to rest because they were told to, and is to wake it now, hears what has changed.
+    const since = answers === ASLEEP && isGood(game, told) && ((yield* sayHadIt(game, session, x)) || (yield* sayOtherwise(game, session, x, { ...told.odds, wish: told.wish })));
+    if (since) line.tell(`${sayOffered(game, session, x, told, answers)} ${since}`);
   })() };
 }
 /** The same for a sheet on which nothing else is found out. */
