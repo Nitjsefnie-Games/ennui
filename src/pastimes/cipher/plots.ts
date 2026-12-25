@@ -80,7 +80,7 @@ export const PLOTS: Readonly<Record<string, Plot>> = {
   sleepless: { who: 'moon', opens: 'bed', asks: [
     { kind: 'warm', say: (w) => `The moon has heard about ${w(0)}. It has been up every night since there have been any, and nobody has ever offered. It would like to try it, with something warm.` },
     { kind: 'sound', times: 3, say: (w) => `The moon has ${w(0)}, and ${w(1)} up to its chin, and cannot sleep. It would like something to listen to, three times, and not from you: when you open your mouth it is awake. A habit would have to say it.` },
-  ], ends: (w) => `At the third ${w(2)} the moon was asleep. They have all gone about on tiptoe, the water too. Then it woke, and has folded ${w(1)}, and has thanked ${w(0)}. It has dreamt that it was noon, it says, and that somebody had left it on.` },
+  ], ends: (w) => `At the third ${w(2)} the moon was asleep. Everybody went on tiptoe. Then it woke, and has folded ${w(1)}, and has thanked ${w(0)}. It has dreamt that it was noon, it says, and that somebody had left it on.` },
   seeking: { who: 'wind', opens: 'toy', asks: [
     { kind: 'guest', say: (w) => `The wind has been playing with ${w(0)}, all by itself, and has won. It says that it was no pleasure. It would like somebody there who can lose.` },
     { kind: 'hide', say: (_, W) => `${W(1)} is to count to twenty, and the wind is to hide. It has never been anywhere where one could not hear it. It needs somewhere to hide.` },
@@ -91,12 +91,12 @@ export const PLOTS: Readonly<Record<string, Plot>> = {
   ], ends: (w) => `The bird has given them ${w(2)} from ${w(1)}, with all the verses. In the morning there was a second ${w(0)}, and beside it the print of a paw. The bird has decided not to have seen that.` },
   brave: { who: 'cat', opens: 'fright', asks: [
     { kind: 'excuse', say: (_, W) => `${W(0)}, somebody has said, and the cat was on top of the wall before the word was out. It had been going there in any case. Now they are all looking up at it. It needs something to say for itself.` },
-    { kind: 'fright', times: 3, say: (_, W) => `${W(1)}, the cat has said, and nobody has laughed aloud. It is going to get used to it: ${W(0)}, or something else to be frightened of, three times, and not from you. With you it sees it coming. A habit would have to do it.` },
+    { kind: 'fright', times: 3, say: (_, W) => `${W(1)}, the cat has said, and nobody has laughed aloud. It is going to get used to it: ${W(0)}, or something else to be frightened of, three times, and from a habit. With you it sees it coming.` },
   ], ends: (w, W) => `At ${w(2)}, the third time, the cat has only opened one eye. There is nothing left that it is afraid of, it says, ${w(0)} least of all. Then a leaf came down. ${W(1)}, says the cat, from the top of the wall.` },
   fingers: { who: 'door', opens: 'excuse', asks: [
     { kind: 'gift', say: (_, W) => `The door has shut on somebody’s fingers. ${W(0)}, it has said, and has been told that this will not do, and that one gives people something. It needs something to give.` },
     { kind: 'warm', say: (w) => `They have taken ${w(1)} with the other hand. The fingers are to go into something warm, for an hour, and the door has offered to see to it.` },
-  ], ends: (w) => `They have sat there for an hour, with their fingers in ${w(2)}, and the door has stood beside them, ajar, and has told them how it is when everybody only ever goes through. When they left they had ${w(1)} with them. They come by every day now, and it is always ${w(0)}.` },
+  ], ends: (w) => `They have sat there for an hour, with their fingers in ${w(2)}, and the door has told them how it is when everybody only ever goes through. They have left with ${w(1)}. They come by every day now, and it is always ${w(0)}.` },
   notice: { who: 'fire', opens: 'warm', asks: [
     { kind: 'joy', say: (w) => `With ${w(0)} one needs no fire, somebody has said, and it has heard. It is thinking of giving notice. Unless there were something to look forward to.` },
     { kind: 'toy', say: (_, W) => `${W(1)} is still a good way off, and until then the evenings are long. The fire would like something to play with. It has been told all its life that it is not to.` },
@@ -112,10 +112,10 @@ export const PLOTS: Readonly<Record<string, Plot>> = {
   lost: { who: 'moon', opens: 'box', asks: [
     { kind: 'gift', say: (w) => `At night people lose things, and the moon sees where. Now that there is ${w(0)} it could keep them there. It would like to begin with something that somebody could be fond of.` },
     { kind: 'guest', say: (_, W) => `${W(1)} has been handed in, and lies there. Now somebody would have to come and ask for it. The moon has put on its good side, and hopes for somebody to talk to.` },
-  ], ends: (w, W) => `${W(2)} has come, and has asked for ${w(1)}, and had to describe it, and to sit down for a moment. It got light over that. It was not theirs at all, and is back in ${w(0)}. But the moon had been so pleased, and they had not liked to say so.` },
+  ], ends: (w, W) => `${W(2)} has come for ${w(1)}, and had to describe it, and it got light over that. It was not theirs at all, and is back in ${w(0)}. But the moon had been so pleased, and they had not liked to say so.` },
   uninvited: { who: 'wind', opens: 'joy', asks: [
     { kind: 'gift', say: (w) => `Everybody has been told about ${w(0)} but the wind, on account of the last time. If it brought something they could not very well send it away. It needs something to give.` },
-    { kind: 'food', times: 3, say: (w) => `They have let the wind in, for the sake of ${w(1)}. It stands by the wall and touches nothing. It would like something to eat, again and again, so as to have something in its hands: three times. You are going to forget it over the others. A habit is not.` },
+    { kind: 'food', times: 3, say: (w) => `They have let the wind in, for the sake of ${w(1)}. It stands by the wall and touches nothing. It would like something to eat, three times, so as to have something in its hands. You would forget it over the others. A habit would not.` },
   ], ends: (w, W) => `Nothing has blown over. The wind stood there all through ${w(0)} with ${w(2)} in both hands, and said thank you four times. Only at the end, by the door, it has sighed. They are still looking for the hats. ${W(1)} is in the tree.` },
   nobodys: { who: 'bird', asks: [
     { kind: 'box', say: (w) => `The bird has heard ${w(0)}, and has asked what one does with it. Nobody could say. It is going to keep it until somebody can, and needs something to put it in.` },
