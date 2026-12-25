@@ -2605,9 +2605,9 @@ const ASKING = 30;
 const EVENINGS = [2, 8, 14, 19, 22];
 /** Of whom there is something to tell. It is not over with the one who comes back, and nobody has understood a goat. */
 export const tellable = (s: Hamlet): Dead[] => s.dead.filter((d) => d.trait !== undefined && d.trait !== 'goat' && d.name !== s.soul);
-/** A day of theirs takes as long to tell as it took. In winter nobody has to be up in the morning. Whoever had your word is to be told about whole, whatever the season. */
 /** Nobody is told of for less ennui than that. */
 const CHEAPEST = 3;
+/** A day of theirs takes as long to tell as it took. In winter nobody has to be up in the morning. Whoever had your word is to be told about whole, whatever the season. */
 export const price = (s: Hamlet, d: Dead): number => Math.max(CHEAPEST, season(s.day) === 3 && d.id !== s.word.who ? Math.ceil((d.days ?? 0) / 2) : (d.days ?? 0));
 /** Whoever has your word, alive or dead. */
 export const promised = (s: Hamlet): { name: string } | undefined => (s.word.given ? (find(s, s.word.who) ?? s.dead.find((d) => d.id === s.word.who)) : undefined);
@@ -3688,7 +3688,7 @@ export const hamlet: Pastime<Hamlet> = {
       },
     },
     eye: {
-      say: 'keep an eye on {who}', handOnly: true, light: true, needs: () => false,
+      say: 'keep an eye on {who}', handOnly: true, light: true,
       // The page does it with whoever is in hand, and with nobody once they are put down.
       slots: [{ name: 'who', options: () => [] }],
       can: () => true,
