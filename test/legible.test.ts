@@ -315,6 +315,22 @@ seen('what somebody has worked for is said as they do the last of it, and not wh
   expect(await said()).toMatch(/^(The play was|In the second part|They have put on the play)/);
   await page.close();
 });
+seen('what somebody has worked for is not told on another page, and is there for whoever comes back in time', async () => {
+  const page = await opens({ save: 'v11-pastimes-3-and-6', change: nearly }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  const isSaid = () => on(page, () => [...document.querySelectorAll('.voice p')].some((x) => x.checkVisibility() && x.textContent!.includes('a lock and thread')));
+  /** So much later all at once. */
+  const later = async (ms: number) => {
+    await on(page, (ms) => { for (const clock of [Date, performance]) { const now = clock.now.bind(clock); clock.now = () => now() + ms; } }, ms);
+    await pause(1200);
+  };
+  for (const x of ['Bazaar', 'A goose', 'Sal, from', 'Ember']) { expect(await press(page, x), x).toBe(true); await pause(300); }
+  await later(20_000);
+  expect(await isSaid()).toBe(false);
+  await press(page, 'Bazaar');
+  for (let n = 0; n < 3 && !(await isSaid()); n++) await later(9000);
+  expect(await isSaid()).toBe(true);
+  await page.close();
+});
 
 seen('on a phone the picture of pastime 2 is as high whatever is asked, said or offered under it', async () => {
   for (const size of SIZES) {

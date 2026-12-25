@@ -9,6 +9,7 @@ import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.t
 import { bazaarView, sayAlone, sayLying } from '../src/pastimes/bazaar/view.ts';
 import { clue, isSaid, isWay, takes as accepts } from '../src/pastimes/bazaar/yours.ts';
 import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, wanting, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { minutes } from '../src/pastimes/bazaar/sale.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { goneAsWell, isLarge, lostTales } from '../src/pastimes/bazaar/lost.ts';
 import { canReturn, isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
@@ -577,6 +578,8 @@ test('how long the third stool stays free is counted down from any page, and who
   // It goes down by as much as has gone by, also between two beats of a table that nobody looks at.
   for (let i = 1; i < all.length; i++) expect(all[i - 1]! - all[i]!).toBe(20);
   expect(all.at(-1)).toBeLessThan(60);
+  // Nobody reads the same words for a minute and a half.
+  expect([20, 60, 100].map(minutes)).toEqual(['half a minute', 'a minute', '2 minutes']);
   goes(50, 'bazaar');
   expect(at(life).sale).not.toBeNull();
   goes(20, 'bazaar');
