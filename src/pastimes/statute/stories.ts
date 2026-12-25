@@ -17,17 +17,30 @@ export interface Story {
   /** They have got there first. */
   end: string;
 }
+/** Where both of them wait for one and the same person, that is whoever is after what the story of one of them (`of`) is about. What the other one waits for then, with the reason: three things for the first time and three for the next. */
+export interface Shared { of: 'a' | 'b'; waits: Story['waits'] }
 /**
  * Six quarrels, each about something that can only be had by one of the two, unless somebody sees to both: how it begins, and how once more, when `p` would like to have back what `q` has, how it ends when you
  * have `sat` between them, and when both have it in any case.
  */
-export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [string, string]; sat: string; both: string; a: Story; b: Story }>> = {
+export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [string, string]; sat: string; both: string; one: Shared; a: Story; b: Story }>> = {
   night: {
     open: '{a} has not slept since the bell went up. {b} has not slept either, and would not like to be alone with it. They live wall to wall.',
     again: ['{p} has thought about it all night, which is not hard, as things are, and would like to go through it with {q} once more.',
       '{p} has knocked on the wall, and has said that it was only about the wall. {q} has knocked back.'],
     sat: 'You have sat between them until it was light, with your back to the wall.',
     both: '{a} has slept. {b} has heard somebody breathe all night, on the other side of the wall, and that was enough.',
+    one: {
+      of: 'b',
+      waits: [
+        [['act:knock'], 'If somebody knocked, {w} could get up, and lie down again. Lying down again is the best of it.'],
+        [['act:practise', 'when:dusk'], 'If somebody practised at dusk, says {w}, they would have had enough of it by the time it is dark.'],
+        [['act:sing', 'thing:pan'], 'Nobody can sing to a pan for long. {w} would lie there and wait for the end of it, and that is nearly sleep.'],
+        [['thing:door'], 'After a bell one lies waiting for the next. After a door, says {w}, one knows that they have gone in.'],
+        [['act:knock', 'when:dusk'], 'Whoever knocks at dusk has said good night with it, {w} thinks, and need not say it later.'],
+        [['act:practise', 'thing:pan'], 'Whoever practises gets better, and whoever is good at it stops. {w} is thinking a long way ahead.'],
+      ],
+    },
     a: {
       theme: 'dark', wants: 'would like to sleep',
       waits: [
@@ -63,6 +76,17 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [
       'There is a please lying about in the street, and nobody can say whose it is. {p} says that it is not theirs. {q} has not picked it up.'],
     sat: 'You have sat on the ladder, between them, until it was light.',
     both: '“May I?” said {b}. “You need not ask,” said {a}. They have said it again several times, and the other way round.',
+    one: {
+      of: 'a',
+      waits: [
+        [['act:lie'], 'Whoever lies down on a chair has not asked, and everybody can see it. {w} would like that to be seen.'],
+        [['act:fall', 'when:dusk'], 'Whoever falls off something in the half dark says a good deal, {w} has noticed, and none of it is a question.'],
+        [['act:lean', 'when:dusk'], 'At dusk one leans on whatever is there. {w} has never heard anybody put it to a chair first.'],
+        [['act:stand'], 'Nobody gets up on a chair and says please. {w} has gone through everybody that they know.'],
+        [['act:lie', 'thing:bed'], '“May I lie down in your bed?” Nobody has ever said that, says {w}, and yet people have lain in beds.'],
+        [['act:lean', 'thing:bed'], 'If one only leans against a bed, that is nobody’s business. {w} would begin with that.'],
+      ],
+    },
     a: {
       theme: 'seat', wants: 'would like to be asked, for once',
       waits: [
@@ -98,6 +122,17 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [
       '{p} has sent somebody to {q} to say that it is not over. It was a mistake, and {p} knows it.'],
     sat: 'You have sat there until it was light, and nobody has sent you for anything.',
     both: 'In the end {b} got up and went for the milk, and {a} had gone as well. They have met at the well, each with a jug, and neither of them had been told to.',
+    one: {
+      of: 'b',
+      waits: [
+        [['thing:curtain'], 'Behind a curtain nobody is told to go anywhere. {w} would like to see one put to use.'],
+        [['act:lean', 'thing:keyhole'], 'Whoever leans against a keyhole has the time. {w} would give a good deal to look like that for once.'],
+        [['act:clean', 'when:dawn'], 'If that were done before breakfast, says {w}, there would be one errand less in the day.'],
+        [['act:lean'], 'Nobody sends anybody who is leaning. {w} has seen it work, on others.'],
+        [['act:clean', 'thing:curtain'], 'Whoever has a wet curtain in both hands cannot be sent for milk. {w} has gone into it.'],
+        [['act:draw', 'when:dawn'], 'If somebody else drew it before breakfast, {w} could hear that from bed.'],
+      ],
+    },
     a: {
       theme: 'pie', wants: 'would like not to be sent any more',
       waits: [
@@ -133,6 +168,17 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [
       'Something else has occurred to {p}. {q} has asked whether it would not keep.'],
     sat: 'You have sat between them until it was light, and have held the pencil.',
     both: '{a} has written all of it down, and {b} has read it, and then they have put it on the fire together. {a} knows it by heart. {b} asks, now and then, what it was, and is told.',
+    one: {
+      of: 'a',
+      waits: [
+        [['act:glance'], 'Whoever has only glanced at it has read it wrong, and tells it wrong, and then it is as good as gone, says {w}.'],
+        [['act:borrow', 'when:dusk'], 'What is borrowed at dusk is looked for in the wrong place for years. {w} knows that from the other side.'],
+        [['act:glance', 'thing:diary'], 'Somebody ought to look into a diary and find it dull, says {w}. It would get about.'],
+        [['act:copy'], 'With every copy there is a word less in it. {w} has patience.'],
+        [['act:hold', 'thing:diary'], 'Against the light one can read both sides of a page at once, and so neither. {w} has tried it.'],
+        [['act:copy', 'when:dusk'], 'Whoever copies at dusk makes mistakes. {w} would be content with three.'],
+      ],
+    },
     a: {
       theme: 'letter', wants: 'would like it to be written down',
       waits: [
@@ -168,6 +214,17 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [
       '“By how much, exactly?” {p} has asked {q}, and now there is no going back.'],
     sat: 'You have sat between them until it was light, with both measures across your knees.',
     both: 'The board is longer now by a gate, and it says on the new part that one can leave that empty.',
+    one: {
+      of: 'a',
+      waits: [
+        [['act:lean'], 'Whoever leans there wants nothing of anybody. {w} could watch that for hours.'],
+        [['act:paint', 'thing:hedge'], 'If somebody painted a hedge, and nobody said a word about it, it would all be as {w} would like it.'],
+        [['act:straighten', 'when:dusk'], 'Let them put it straight when it is too dark to see whether it is, says {w}. Then there is nothing to discuss.'],
+        [['thing:hedge'], 'A fence is an opinion, says {w}. A hedge only grows.'],
+        [['act:lean', 'thing:gate'], 'Whoever leans on a gate is neither in nor out, and nobody can ask them which.'],
+        [['act:paint', 'when:dusk'], 'At dusk everything has the one colour. {w} would have it painted then, and no words about which.'],
+      ],
+    },
     a: {
       theme: 'fence', wants: 'would like a larger board',
       waits: [
@@ -203,6 +260,17 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [
       'Chairs were heard at {q}’s until late, and {p} has moved one as well, so as to be heard.'],
     sat: 'You have sat on the wall between them until it was light.',
     both: '{a}’s table goes as far as {b}’s chair now, but for a hand’s breadth. Nobody puts anything there.',
+    one: {
+      of: 'a',
+      waits: [
+        [['act:lead'], 'Somebody who walks home with a goose has company already, and does not look in at {w}’s. It would be a beginning.'],
+        [['act:borrow', 'thing:duck'], 'What is only borrowed goes home again, says {w}. It is the best that one can say of a duck.'],
+        [['act:find', 'thing:duck'], 'Whoever finds something keeps quiet about it. {w} would only like to know that this still happens.'],
+        [['thing:egg'], 'An egg is for one. {w} has never heard of anybody passing an egg round.'],
+        [['act:lead', 'when:dawn'], 'If they were all led away before breakfast, says {w}, one could have breakfast.'],
+        [['act:win', 'thing:duck'], 'What somebody has won they have alone. {w} does not even want the duck.'],
+      ],
+    },
     a: {
       theme: 'bird', wants: 'would like everybody to come to supper',
       waits: [

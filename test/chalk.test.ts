@@ -10,7 +10,7 @@ import { between, goal, minds, other, wishOf, type Which } from '../src/pastimes
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { fits } from '../src/pastimes/statute/street.ts';
 
-/** From the second quarrel on the other one has chalk as well, and what they write is got past by what its words mean. */
+/** In some quarrels after the first the other one has chalk as well, and what they write is got past by what its words mean. */
 
 const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
 const of = (life: Life) => life.pastimes.statute!.s as Statute;
@@ -50,7 +50,7 @@ function closed(life: Life): Life {
 }
 const all = Object.keys(QUARRELS).flatMap((key) => (['a', 'b'] as const).flatMap((x) => [1, 2].map((step) => ({ key, x, step }))));
 
-test('in the first quarrel nobody but you writes anything, and from the second on the other one does once yours has got something', () => {
+test('nobody but you writes anything where the other one has no chalk, and where they have some they do once yours has got something', () => {
   expect(theirLine(of(board('night', 'a', 0)))).toBeUndefined();
   const s = of(board('night', 'a', 1));
   const law = theirLine(s)!;
@@ -104,7 +104,7 @@ test('what has been made of it holds for a day, and is set right in the evening 
   expect(turnings(s).length).toBeGreaterThan(0);
 });
 
-test('in every other quarrel everybody has to do something instead, and nobody does anything of their own until it is something that nobody minds', () => {
+test('in some quarrels everybody has to do something instead, and nobody does anything of their own until it is something that nobody minds', () => {
   let written = 0;
   for (const { key, x, step } of all) {
     const life = closed(board(key, x, step, (s) => { s.sides.open!.chalk = noChalk(true); s.can.must = true; }));
@@ -244,14 +244,21 @@ function begins(name: string, n?: number): Statute {
   }
   return of(life);
 }
-test('the first two who want something of each other have no chalk, and after them it is once the one kind of line and once the other', () => {
+test('the first two who want something of each other have nothing, the next two wait for the same person, and after them it is once the one kind of line and once the other', () => {
   const first = begins('v12-pastime-6');
   expect(first.sides.ends).toEqual({});
   expect(first.sides.open).toBeTruthy();
-  expect(first.sides.open!.chalk).toBeUndefined();
+  for (const x of ['chalk', 'one', 'asks'] as const) expect(first.sides.open![x], x).toBeUndefined();
   expect(Object.keys(begins('v22-pastime-6').sides.ends)).toHaveLength(1);
-  expect(begins('v22-pastime-6', 1).sides.open!.chalk).toEqual(noChalk(false));
-  expect(begins('v22-pastime-6', 2).sides.open!.chalk).toEqual(noChalk(true));
+  const second = begins('v22-pastime-6', 1);
+  expect(second.sides.open).toMatchObject({ one: QUARRELS[second.sides.open!.key]!.one.of, asks: { n: 0 } });
+  expect(second.sides.open!.chalk).toBeUndefined();
+  expect(second.cast.filter((p) => p.for)).toHaveLength(1);
+  for (const [n, must] of [[2, false], [3, true]] as const) {
+    const { open } = begins('v22-pastime-6', n).sides;
+    expect(open).toMatchObject({ chalk: noChalk(must), asks: { n: 0 } });
+    expect(open!.one).toBeUndefined();
+  }
 });
 
 test('a quarrel from before anybody else had chalk goes on without it, and nothing in it changes', () => {

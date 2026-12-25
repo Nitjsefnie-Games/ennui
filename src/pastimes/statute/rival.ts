@@ -4,15 +4,15 @@ import { ALONE } from '../tongue.ts';
 import { boardOf, countsAs, edited, harms, meanings, MOST, opener, outcome, sayLaw, wayOf, waysOf, type Edit, type Law, type Way } from './law.ts';
 import { hurt, taken, type Move, type Step } from './near.ts';
 import { lawOf, learn, retold, type Statute } from './rules.ts';
-import { brinks, costs, goal, leaves, LINE, missing, other, STEPS, storyOf, walled, wishOf, type Which } from './sides.ts';
-import { fits, streetOf } from './street.ts';
+import { brinks, costs, doer, goal, leaves, LINE, missing, other, STEPS, storyOf, walled, wishOf, type Which } from './sides.ts';
+import { fits, streetOf, thinkable } from './street.ts';
 import { WANTS } from './wants.ts';
 import { speak } from './tongue.ts';
 import { isCoined, kindOf, sayAtom, sayCount, type Kind } from './words.ts';
 
 /**
- * From the second quarrel on the one whose side you have not taken has chalk as well. Once yours has got something they write a line against the next of it, which is theirs: nobody else can change it or
- * strike it out. In every other quarrel it says that nobody may, and in the ones between that everybody has to do something else first, which keeps people from anything of their own. It is kept to the letter,
+ * In two of three quarrels after the first the one whose side you have not taken has chalk as well. Once yours has got something they write a line against the next of it, which is theirs: nobody else can change it or
+ * strike it out. In the one it says that nobody may, and in the other that everybody has to do something else first, which keeps people from anything of their own. It is kept to the letter,
  * and what a word means is for you to say. So it can be made to speak of something else, for a day. They come by every evening, set right what they find, and leave a
  * finger on it. Or they can be let have something for it. While nobody looks they have nobody to write it for.
  */
@@ -52,7 +52,8 @@ const turnedOf = (s: Statute, law: Law): Kind[] => WORDS.filter((k) => !meanings
 /** Whether it does not keep yours from anything as it is. */
 function idle(s: Statute, law: Law): boolean {
   if (!law.must) return turnedOf(s, law).length > 0;
-  const p = s.last.cast.find((q) => q.for && q.for === s.sides.open?.mine);
+  const { mine } = s.sides.open ?? {};
+  const p = mine ? s.last.cast[doer(s, mine)] : undefined;
   const { off: _, ...day } = s.last;
   const o = p && !s.last.still && !s.last.fest ? outcome(boardOf(s), day, { ...p, wit: MOST }, s.words) : undefined;
   return !!o && !(o.law === law.id && (o.made || o.end === 'stuck'));
@@ -151,6 +152,30 @@ export function comesBy(s: Statute, ctx: Ctx) {
   s.asis = false;
   speak(s, ctx, 'righted', 8, { r, what: sayCount(was.atom, law.thing, false) });
 }
+/**
+ * Where both of them wait for one and the same person the other one has no chalk, but a sponge: in the evening they take back a word that keeps that one from doing it for them, the last one that was said, where that would come before what yours waits
+ * for. So to forbid it holds for a day, and whatever else that word had forbidden comes back with it. What comes sooner than that is what is in their way, and in yours.
+ */
+export function takesBack(s: Statute, ctx: Ctx) {
+  const q = s.sides.open;
+  const now = q?.one && q.mine && watched(ctx) ? missing(s, q.mine) : undefined;
+  if (!q || !now || now.theirs !== undefined) return;
+  const [y, street] = [other(q.mine as Which), streetOf(s.street)];
+  const mine = goal(s, q.mine as Which);
+  const theirs = waysOf(now.p.want, now.p.trait).filter((w) => (!mine || w.cost < mine.cost) && fits(wishOf(q, y), w) && thinkable(street, w, WANTS[now.p.want]!)).slice(0, FEW);
+  for (const a of s.amends.toReversed()) {
+    if (!a.on || !theirs.some((w) => w[kindOf(a.atom)] === a.atom)) continue;
+    const board = edited(s, { do: 'count', atom: a.atom, word: a.word, on: false }, 0, s.day);
+    const open = opener(boardOf({ ...s, ...board }), now.p.name);
+    if (!theirs.some((w) => open(w))) continue;
+    [s.amends, s.asis] = [board.amends, false];
+    // Whoever says it again tomorrow has not come back to a board that was of no use.
+    q.tried = [];
+    ctx.first('rule', 'sponge');
+    speak(s, ctx, 'sponged', 9, { r: q[y].who, what: sayCount(a.atom, a.word, false), p: now.p.name });
+    return;
+  }
+}
 /** Yours has got the next of it, although a line of theirs said that nobody may. */
 export function outread(s: Statute, ctx: Ctx, x: Which) {
   const [q, law] = [s.sides.open!, theirLine(s)];
@@ -160,7 +185,7 @@ export function outread(s: Statute, ctx: Ctx, x: Which) {
   if (law.must) q.chalk!.no = [...q.chalk!.no, bent(s)!.as].slice(-RECALLS);
   else if (k) q.chalk!.held = k;
   ctx.first('rule', 'outread');
-  speak(s, ctx, law.must ? 'outdone' : 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast.find((p) => p.for === x)?.name ?? 'Somebody' });
+  speak(s, ctx, law.must ? 'outdone' : 'outread', 11, { r: q[other(x)].who, law: sayLaw(law), p: s.last.cast[doer(s, x)]?.name ?? 'Somebody' });
 }
 
 export interface Turn extends Step { word: Kind; to: string }
@@ -314,6 +339,14 @@ export const rivalTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `${d.r} has asked eleven people in the night, from door to door, and they were all of one mind. “${d.what}.”`,
     (d) => `“${d.what},” says ${d.r}, with one finger on it, and does not take the finger away.`,
     (d) => `Something was said about the board that ${d.r} has not slept after. “${d.what},” it says there now, and below that: “Still.”`,
+  ] },
+  sponged: { many: 'words that somebody else has taken back', say: [
+    (d) => `“${d.what},” says ${d.r}, and has a wet sleeve. ${d.p} has been told, and was not even asleep yet.`,
+    (d) => `${d.r} has gone over the board with a sponge, and has left everything as it was, but for one thing. “${d.what}.”`,
+    (d) => `There is a clean place on the board this morning. “${d.what},” it says beside it. ${d.r} is drying both hands.`,
+    (d) => `${d.r} has brought ${d.p} a cake, and has told them that “${d.what}”. It was a small cake.`,
+    (d) => `“That was surely a mistake,” says ${d.r}, about something that you had said, and has wiped it away for you. “${d.what}.”`,
+    (d) => `Somebody was seen at the board after dark, on a box. “${d.what}.” The box has ${d.r}’s name on it.`,
   ] },
   outread: { many: 'times that somebody was forbidden something, and it was not that', say: [
     (d) => `“But that is forbidden,” says ${d.r}, and reads it out to ${d.p}, and stops in the middle.`,

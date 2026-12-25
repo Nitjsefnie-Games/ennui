@@ -56,6 +56,8 @@ export interface Person {
   for?: 'a' | 'b';
   /** They have said that they will get past a line, and whoever has said so does not ask first. */
   dares?: true;
+  /** The one thing that they do on this day, and nothing in its place, by its words: they have made up their mind. */
+  tries?: string;
 }
 export interface Day {
   n: number;
@@ -314,7 +316,7 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   let done: Way | undefined;
   let first: { way: Way; law: number } | undefined;
   let honest: { way: Way; law: number } | undefined;
-  for (const way of waysIn(street, person.want, person.trait, street.asks && !person.for && !person.dares)) {
+  for (const way of person.tries ? [wayOf(person.tries)] : waysIn(street, person.want, person.trait, street.asks && !person.for && !person.dares)) {
     if (way.cost > wit) break;
     // Nobody thinks of asking before somebody has.
     if (way.why === 'why:asked' && (!met[ASKED] || person.dares)) continue;

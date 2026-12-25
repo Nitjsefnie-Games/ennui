@@ -6,7 +6,7 @@ import { pledged as kept } from './keeping.ts';
 import { bad, boardOf, forbidders, opener, KEEN, meanings, MOST, outcome, sayWay, tell, waysOf, type Amend, type Day, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { away, overhears, sitting } from './dare.ts';
 import { offers, rested, retold, sufferer, type Statute } from './rules.ts';
-import { chalks, comesBy, noChalk, outread, rubs, theirLine, type Chalk } from './rival.ts';
+import { chalks, comesBy, noChalk, outread, rubs, takesBack, theirLine, type Chalk } from './rival.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, STAYS, streetOf, thinkable } from './street.ts';
 import { roomFor } from './head.ts';
@@ -46,9 +46,15 @@ export interface Quarrel {
   asked?: true;
   /** The boards that have been changed since the one whose side you have taken last got anything, by their marks, and when. */
   tried: { at: number; was: number }[];
-  /** From the second quarrel on the one whose side you have not taken has chalk as well. */
+  /** In some of the quarrels after the first the one whose side you have not taken has chalk as well. */
   chalk?: Chalk;
+  /** In others both of them wait for one and the same person, who is after what the story of this one is about. So what lets that one do it for the one may let them do it for the other first. */
+  one?: Which;
+  /** From the second quarrel on nobody says of a word what would come of it, but to whoever asks: how often somebody has, whether they have been told, until they say something, and whether they are going to be in the morning. */
+  asks?: { n: number; told?: true; due?: true };
 }
+/** How the last one has ended, until a hand has let it be morning after that, or somebody has had it before them for some days. */
+export interface Over { key: string; how: Which | 'both'; a: string; b: string; days: number; kept?: true; by?: string }
 export interface Sides {
   open: Quarrel | null;
   /** How each has ended, and how often. `both` is for good. */
@@ -57,8 +63,9 @@ export interface Sides {
   over: Record<string, number>;
   /** The day on which there can be another one. */
   next: number;
+  done: Over | null;
 }
-export const noSides = (): Sides => ({ open: null, ends: {}, over: {}, next: 0 });
+export const noSides = (): Sides => ({ open: null, ends: {}, over: {}, next: 0, done: null });
 
 export const STEPS = 3;
 const BOTH = ['a', 'b'] as const;
@@ -72,17 +79,24 @@ const SEASON = 40;
 const FOLK = 5;
 /** Mornings after which somebody does the one whose side you have not taken a favour. */
 export const RUSH = 8;
+/** So many mornings nearer the other one is for each word after the first of a morning: from the second quarrel on it is better to think about one than to say two. */
+export const extra = (q: Pick<Quarrel, 'asks'>): number => (q.asks ? 2 : 1);
+/** Days with somebody at the page for which it says how the last one has ended. */
+const READ = 3;
 /** What it takes to see to both, and how much more each time. */
 const LEAST = 40;
 const MORE = 20;
 
 export const storyOf = (q: Quarrel, x: Which): Story => QUARRELS[q.key]![x];
+/** What somebody has to be after to do it for this one. */
+export const themeOf = (q: Quarrel, x: Which): string => storyOf(q, q.one ?? x).theme;
 export function wishOf(q: Quarrel, x: Which): readonly string[] {
   return waiting(q, x)?.wish ?? [];
 }
 /** The next thing somebody waits for, and why it has to be that. */
 export const waiting = (q: Quarrel, x: Which): { wish: readonly string[]; why: string } | undefined => {
-  const it = q[x].step < STEPS ? storyOf(q, x).waits[STEPS * (q.round % 2) + q[x].step] : undefined;
+  const { waits } = q.one && q.one !== x ? QUARRELS[q.key]!.one : storyOf(q, x);
+  const it = q[x].step < STEPS ? waits[STEPS * (q.round % 2) + q[x].step] : undefined;
   return it && { wish: it[0], why: put(it[1], { w: q[x].who, o: q[other(x)].who }) };
 };
 /** “leads something home at dusk”: a wish, by its words. */
@@ -95,7 +109,7 @@ export function sayWish(wish: readonly string[], theme: string): string {
 /** It does not count when they had to. */
 export const happens = (o: Outcome, wish: readonly string[]): boolean => !o.made && (o.end === 'wrong' || o.end === 'fine' || o.end === 'back') && fits(wish, o.way);
 /** Whoever would have to do it, by their place in yesterday. */
-export const doer = (s: Statute, x: Which): number => s.last.cast.findIndex((p) => p.for === x);
+export const doer = (s: Statute, x: Which): number => s.last.cast.findIndex((p) => p.for === (s.sides.open?.one ?? x));
 
 /** The nearest way in which somebody could do what is waited for. */
 export function goal(s: Statute, x: Which): Way | undefined {
@@ -120,6 +134,8 @@ export interface Missing {
   shut?: { way: Way; laws: Law[] };
   /** The nearest way that nothing forbids but the line of the other one, which is not among `laws`: no word of yours takes it away. */
   wall?: { way: Way; law: Law };
+  /** Where they would do it for the other one before that: the place of the nearest way of it among what comes sooner. */
+  theirs?: number;
 }
 /** Whether that line is what stands before it, and there is no other way that would do. */
 export const walled = ({ wall, way }: Pick<Missing, 'wall' | 'way'>): boolean => !!wall && wall.way === way;
@@ -144,7 +160,11 @@ export function missing(s: Statute, x: Which): Missing | undefined {
   /** The line because of which they have to do something else, and may not or would not, so that they do nothing of their own. */
   const must = board.laws.some((l) => l.must) ? outcome(board, day, { ...p, wit: MOST }, s.words) : undefined;
   const bound = must && (must.end === 'stuck' || must.made) ? board.laws.find((l) => l.id === must.law) : undefined;
-  const held = (it: Missing): Missing => (bound && bound.id === line ? { ...it, wall: { way: it.way, law: bound } } : it);
+  const other_ = q.one ? wishOf(q, other(x)) : [];
+  const held = (it: Missing): Missing => {
+    const theirs = it.sooner.findIndex((w) => fits(other_, w));
+    return { ...it, ...(bound && bound.id === line && { wall: { way: it.way, law: bound } }), ...(theirs >= 0 && { theirs }) };
+  };
   for (const way of waysOf(p.want, p.trait)) {
     if (!thinkable(street, way, WANTS[p.want]!)) continue;
     if (!fits(wish, way)) { if (open(way)) sooner.push(way); continue; }
@@ -191,11 +211,14 @@ export function leaves(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
   if (!q?.mine || ctx.habit !== 0 || q.at === ctx.now) return;
   [q.at, q.said] = [ctx.now, q.said + 1];
-  q.before = { rush: q.rush + Number(q.said > 1 && !q.help), bad: badly(s) };
+  if (q.asks) delete q.asks.told;
+  q.before = { rush: q.rush + (q.said > 1 && (q.asks || !q.help) ? extra(q) : 0), bad: badly(s) };
   q.rush = q.before.rush;
   const was = markOf(s);
   q.tried = [...q.tried.filter((t) => t.was !== was), { at: ctx.now, was }].slice(-TRIED);
 }
+/** Whether it is said of each word what would come of it: always in the first quarrel, and after that where somebody has asked, until they have said something. */
+export const isTold = ({ sides: { open: q } }: Statute): boolean => !q?.asks || !!q.asks.told;
 const plain = new WeakMap<Day, Day>();
 /** The same yesterday with every line in it: which of them had its day off says nothing about the days to come. */
 export function withAll(s: Statute): Statute {
@@ -205,14 +228,22 @@ export function withAll(s: Statute): Statute {
   return { ...s, last };
 }
 /** For whom yesterday is a matter for the law, one letter for each, but for whoever is waited for. */
-const badly = (s: Statute, all = retold(withAll(s))): string => all.map((o, i) => Number(bad(o) && s.last.cast[i]!.for !== s.sides.open!.mine)).join('');
+const badly = (s: Statute, all = retold(withAll(s))): string => { const mine = doer(s, s.sides.open!.mine as Which); return all.map((o, i) => Number(bad(o) && i !== mine)).join(''); };
 /** A hand has changed the board. Whoever is the worse for it opens the door when the other one comes round. All that is changed in one go is held against the board from before it. */
 export function costs(s: Statute, ctx: Ctx) {
   const q = s.sides.open;
-  if (!q?.mine || !q.before || ctx.habit !== 0 || q.at !== ctx.now || q.help) return;
+  if (!q?.mine || !q.before || ctx.habit !== 0 || q.at !== ctx.now || (q.help && !q.asks)) return;
   const { rush, bad: was } = q.before;
   const all = retold(withAll(s));
   q.rush = rush + new Set([...badly(s, all)].flatMap((x, i) => (x > was[i]! ? [sufferer(s.last.cast[i]!, all[i]!)] : []))).size;
+  opens(s, q);
+}
+/** From the second quarrel on somebody is found on the same evening as soon as there have been enough words for it. */
+function opens(s: Statute, q: Quarrel) {
+  if (!q.asks || !q.mine || q.help || q.rush < RUSH - 1) return;
+  q.help = { x: other(q.mine), who: friendOf(s) };
+  q.rush -= RUSH - 1;
+  if (q.before) q.before.rush -= RUSH - 1;
 }
 /** The words that have come to mean what they wait for, and so forbid it. */
 export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {
@@ -289,9 +320,11 @@ function finds(s: Statute, key: string, whom: readonly Which[], nice: (p: Person
 /** Whoever they wait for may have turned to something else, as people do. */
 export function stands(s: Statute, pin: (p: Person, x: Which) => void, nice: (p: Person) => boolean, self: (p: Person) => boolean) {
   const q = s.sides.open;
-  const gone = q ? BOTH.filter((x) => !s.cast.some((p) => p.for === x)) : [];
+  const gone = q ? BOTH.filter((x) => (!q.one || q.one === x) && !s.cast.some((p) => p.for === x)) : [];
   if (gone.length > 0) finds(s, q!.key, gone, nice, self, [q!.a.who, q!.b.who])?.forEach((p, i) => pin(p, gone[i]!));
 }
+/** What is another thing about a quarrel after so many others: nothing in the first, and then one after the other that both wait for the same one, and that the other one writes a line, of either kind. */
+export const kindAfter = (n: number): 'one' | 'may' | 'must' | undefined => (n === 0 ? undefined : (['must', 'one', 'may'] as const)[n % 3]!);
 /** Another two, on a day on which nothing else is the matter. */
 export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void, nice: (p: Person) => boolean, self: (p: Person) => boolean, all: readonly Outcome[]): boolean {
   const { sides } = s;
@@ -302,7 +335,11 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const key = fresh.length > 0 ? fresh[ctx.roll(500, fresh.length)] : keys.sort((a, b) => sides.ends[a]!.n - sides.ends[b]!.n)[0];
   if (!key) return false;
   const was = sides.ends[key];
-  const doers = finds(s, key, BOTH, nice, self, [was?.a, was?.b]);
+  const n = Object.values(sides.ends).reduce((k, e) => k + e.n, 0);
+  const kind = kindAfter(n);
+  const one = kind === 'one' ? QUARRELS[key]!.one.of : undefined;
+  const whom = one ? [one] : BOTH;
+  const doers = finds(s, key, whom, nice, self, [was?.a, was?.b]);
   if (!doers) return false;
   const left = s.cast.filter((p) => !doers.includes(p) && !self(p) && !away(s, p.name)).sort((a, b) => Number(nice(b)) - Number(nice(a)));
   const at = ctx.roll(501, Math.max(1, left.length));
@@ -311,14 +348,15 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const a = here(was?.a) ?? names.find((n) => n !== was?.b);
   const b = here(was?.b) ?? names.find((n) => n !== a);
   if (!a || !b) return false;
-  const q: Quarrel = { key, a: { who: a, step: 0 }, b: { who: b, step: 0 }, mine: '', put: false, round: was?.n ?? 0, since: s.day, rush: 0, said: 0, at: 0, tried: [], ...(Object.keys(sides.ends).length > 0 && { chalk: noChalk(Object.values(sides.ends).reduce((n, e) => n + e.n, 0) % 2 === 0) }) };
+  const q: Quarrel = { key, a: { who: a, step: 0 }, b: { who: b, step: 0 }, mine: '', put: false, round: was?.n ?? 0, since: s.day, rush: 0, said: 0, at: 0, tried: [], ...(one ? { one } : kind && { chalk: noChalk(kind === 'must') }), ...(kind && { asks: { n: 0 } }) };
   // Nobody waits for what is done every day in any case.
   if (BOTH.some((x) => all.some((o) => happens(o, wishOf(q, x))))) q.round += 1;
   sides.open = q;
-  BOTH.forEach((x, i) => pin(doers[i]!, x));
+  whom.forEach((x, i) => pin(doers[i]!, x));
   minds(s);
   ctx.first('rule', 'sides');
   ctx.first('place', `sides-${key}`);
+  if (one) ctx.first('rule', 'one');
   ctx.tell(`sides-${key}`, 12, was ? { again: was.n, p: was.how === 'a' ? b : a, q: was.how === 'a' ? a : b } : { a, b });
   ctx.signal('sides');
   return true;
@@ -340,6 +378,7 @@ function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat: true | string = ''
   const { sides } = s;
   const q = sides.open!;
   const kept = sides.ends[q.key]?.how === how;
+  sides.done = { key: q.key, how, a: q.a.who, b: q.b.who, days: 0, ...(kept && how !== 'both' && { kept }), ...(typeof sat === 'string' && sat && { by: sat }) };
   sides.ends[q.key] = { how, a: q.a.who, b: q.b.who, n: (sides.ends[q.key]?.n ?? 0) + 1 };
   over(s);
   ctx.first('rule', `stays-${q.key}-${how}`);
@@ -355,20 +394,26 @@ const ownerOf = (s: Statute, { who, x }: NonNullable<Quarrel['help']>): string =
 /** A day has been lived: whether one of them has got nearer. The last of it is never without somebody there. */
 export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean) {
   const q = s.sides.open;
+  // It is there for as long as nobody has looked, and then for some days more.
+  const { done } = s.sides;
+  if (done && ctx.looked) s.sides.done = done.days < READ ? { ...done, days: done.days + 1 } : null;
   if (!q) return;
   const { help } = q;
   // Whoever has nobody on their side goes round and asks. What waits for you waits also for that.
-  if (seen && q.mine && !q.put && !help) q.rush += 1;
+  if (seen && q.mine && !q.put && (!help || q.asks)) q.rush += 1;
   if (seen) { q.said = 0; delete q.before; }
+  if (seen && q.asks?.due) q.asks = { n: q.asks.n, told: true };
   const may = (x: Which) => q[x].step < STEPS - 1 || (seen && !q.put);
   const got = BOTH.filter((x) => (all.some((o) => happens(o, wishOf(q, x))) || (seen && help?.x === x)) && may(x));
   if (help && seen) {
     const way = goal(s, help.x);
-    if (got.includes(help.x) && way) speak(s, ctx, 'favour', 8, { who: help.who, w: q[help.x].who, what: sayWay({ name: help.who, of: ownerOf(s, help), want: storyOf(q, help.x).theme }, way), ...yes({ yours: help.yours }) });
+    if (got.includes(help.x) && way) speak(s, ctx, 'favour', 8, { who: help.who, w: q[help.x].who, what: sayWay({ name: help.who, of: ownerOf(s, help), want: themeOf(q, help.x) }, way), ...yes({ yours: help.yours }) });
     delete q.help;
   }
-  if (q.mine && got.includes(other(q.mine))) q.rush = 0;
-  else if (q.mine && q.rush >= RUSH - 1 && !q.help) { q.help = { x: other(q.mine), who: friendOf(s) }; q.rush = 0; }
+  // After the first quarrel nothing of that is forgotten, or whoever said all there is on one morning would pay for no more than a few words of it.
+  if (q.mine && got.includes(other(q.mine)) && !q.asks) q.rush = 0;
+  else if (q.mine && q.rush >= RUSH - 1 && !q.help && !q.asks) { q.help = { x: other(q.mine), who: friendOf(s) }; q.rush = 0; }
+  opens(s, q);
   for (const x of got) {
     q[x].step += 1;
     q.since = s.day;
@@ -379,7 +424,8 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
     ctx.tell(`nearer-${q.key}-${x}`, 10, { w: q[x].who, o: q[other(x)].who, n: q[x].step, ...yes({ next: q.round % 2 }) });
   }
   const there = BOTH.filter((x) => q[x].step >= STEPS);
-  if (there.length > 0) return ends(s, ctx, there.length > 1 ? 'both' : there[0]!);
+  // What is done as a favour is done before breakfast, so of two who would have it on the same day that one was first.
+  if (there.length > 0) return ends(s, ctx, there.length > 1 ? (q.asks && help?.x) || 'both' : there[0]!);
   // It is for them that it was done, until the evening is over.
   if (got.length > 0) s.wish = q.mine ? [wishOf(q, q.mine), ...s.wish] : [];
   // Days that nobody has seen are not held against anybody.
@@ -393,6 +439,7 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
   // Where yours has got the next of it that line has had its day.
   if (!q.mine || !got.includes(q.mine)) comesBy(s, ctx);
   chalks(s, ctx);
+  takesBack(s, ctx);
 }
 /** Both of them are one thing short of it, which is said once. */
 export function brinks(s: Statute, ctx: Ctx) {
@@ -471,6 +518,17 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
       const who = sitting(s)!;
       s.dares.large = s.dares.large.toSpliced(s.dares.large.indexOf(who), 1);
       ends(s, ctx, 'both', who);
+      hold(s, ctx);
+      return true;
+    },
+  },
+  ask: {
+    say: 'ask what would come of each thing that could be said', handOnly: true, light: true,
+    can: (s) => { const q = s.sides.open; return !!q?.mine && !isTold(s) && !q.asks!.due; },
+    act(s, _, ctx) {
+      const q = s.sides.open!;
+      // The first time somebody happens to know. After that they go round with it, and it is known in the morning: whoever has everything read out to them is slower than whoever reads.
+      q.asks = { n: q.asks!.n + 1, ...(q.asks!.n === 0 ? { told: true } : { due: true }) };
       hold(s, ctx);
       return true;
     },
