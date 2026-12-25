@@ -92,7 +92,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'It is about the dance. All those have complained who had to sit and watch. So it is to be six of them this time, in one ring: each holds on to the one before it, and none of them comes round again before the other five have. And a fire, as before. Nobody has said what happened when it was out for a moment.'
       : 'They have noticed something about your words. Each of them is made of two signs, and so it has two hands. “Nest” ends with the bird, and “egg” begins with it, and so the one can hold on to the other. They would like to see four of them dance in a ring, all night: each holds on to the one before it, and the first one to the last, and none comes round again before the other three have. Which four is your affair. Only one at a time, or somebody gets trodden on. And there should be a fire. In the dark one never knows whose hand it is.'),
     needs: (d) => [
-      { say: `steps hand in hand, forty at least, no word twice in ${wide(d) ? 'six' : 'four'}`, of: 'tale', name: 'cipher.heard', least: STEPS },
+      { say: `steps hand in hand, forty, none twice in ${wide(d) ? 'six' : 'four'}`, of: 'tale', name: 'cipher.heard', least: STEPS },
       { say: `a fire that is awake, ${hours(LIGHT)}`, of: 'time', so: [cipher('fire', 'isNot', 'gone'), cipher('fire', 'isNot', 'asleep')], least: LIGHT },
     ],
     well: (d) => (wide(d)

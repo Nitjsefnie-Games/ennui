@@ -1,14 +1,15 @@
 import { LOOKS, setBack } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { isMet, toldIn, type Came } from '../core/tasks.ts';
+import { isMet, soThat, toldIn, type Came } from '../core/tasks.ts';
 import type { Call, Habit, Life, Need, Tick, Told } from '../core/types.ts';
-import { SLATE, TASKS, withSlate, type Slate } from '../twists/tasks.ts';
+import { needsOf, SLATE, TASKS, tasksOf, withSlate, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { headsAt, movedIn } from './age.ts';
 import { nameOf as habitOf, sayDoers, sayGaps, sayPast, sayTooFew, times, type Gapped } from './decided.ts';
 import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Hint } from './hints.ts';
 import { isEvening, sayMoved } from './odds.ts';
+import { sameEve } from './sleeper.ts';
 import type { Tried } from './tried.ts';
 import { add } from './watched.ts';
 import { Reasons } from './why.ts';
@@ -17,6 +18,16 @@ import { capital, nameIn, sayIf, sayTime } from './words.ts';
 export type { Tried } from './tried.ts';
 
 /** A night that somebody asks for, tried: what it comes to, what was in the way, and why a habit makes no difference to it. */
+
+/**
+ * The evening `of` with what is asked for in it, as the night begins that somebody sees to: with no marks on the door frame, and nothing of the slate, since what is lent is among the habits that are tried and not to be there twice. What has to be so as somebody leaves is so on
+ * all the others that begin with it if it is on this one.
+ */
+export function withAsked(game: Game, of: Life, task: Asked, gifts: readonly Gift[]): Life {
+  const place = of.pastimes[TASKS]!;
+  const dusk = needsOf(game.pastimes, task).map((x) => x.of === 'evening' && soThat(x, of, game.pastimes, (p) => game.look(of, p)));
+  return sameEve(of, { ...of, pastimes: { ...of.pastimes, [TASKS]: { ...place, s: { ...tasksOf(of)!, now: { ...task, taken: true, dusk }, gifts: [...gifts], marks: 0, slate: { drafts: [], struck: [] }, out: null, tally: null, was: null } } } });
+}
 
 /** One night with these habits, and what was in the way: see `tried.ts`. */
 export const tryNight = (game: Game, life: Life, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, `${seconds} ${livedWith(habits)}`, { what: 'tried', life, habits, seconds });

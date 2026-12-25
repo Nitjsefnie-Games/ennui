@@ -1,5 +1,6 @@
 import { hours, limit, MEASURED, nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
+import { sent } from './post.ts';
 import type { Ember } from './rules.ts';
 
 /** Matches in the box. The second time it is about what else lies in the drawer, and that is asked for under a number of its own. */
@@ -20,11 +21,12 @@ const AWAKE = 820;
 const [HANDS, FED] = [4, 145];
 /** It goes out twice for a short time and then for a long one, over and over: every third time for so much of the night, light for so much, and so many times. Whoever makes all of them long has 140 to 230 and light for 350 to 590, and no more than 16 of them. Whoever goes by the winters has 150 to 170 of the first, or not enough light. */
 const [LONG, BETWEEN, KNOCKS] = [190, 530, 15];
-/** Thieves with a place at the wick, and dogs no larger than a thumb. By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23, and by whoever keeps the dish full and the wick short all night 12 to 24 and 12 to 25. */
+/** Thieves with a place at the wick, and dogs no larger than a thumb, each as it is asked for now and as it was before (`limit`). By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23, and by whoever keeps the dish full and the wick short all night 12 to 24 and 12 to 25. */
 const [SUPPERS, THUMBS] = [[12, 15], [12, 14]] as const;
 /** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 157. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
 const BARE = { '': 160, same: 160, bees: 80 } as const;
-const bare = (s: Ember): number | undefined => (BARE as Partial<Record<Ember['kind'], number>>)[s.kind];
+/** With felt under the door nothing gets in that one of beeswax would not lie down for: then nobody needs a hand, and nothing would have to be found out. */
+const bare = (s: Ember): number | undefined => (s.kind === 'bees' && sent(s, 'felt') ? undefined : (BARE as Partial<Record<Ember['kind'], number>>)[s.kind]);
 
 /** Nights that those on the wall ask for. */
 export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
@@ -38,7 +40,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       : 'They have looked into your box, those on the wall. There are twelve matches in it, and whoever made them has been dead for some time. They would like it to be light when they get up. They have not said how, only that they can count to twelve.'),
     needs: (d) => [
       { say: 'matches, twelve at most', of: 'deed', name: 'ember.light', most: BOX },
-      { say: 'a light when you are back', of: 'morning', so: lit },
+      { say: 'a light in the morning', of: 'morning', so: lit },
       ...(again(d) ? [
         { say: `cuts with the scissors, ${CUTS} at most`, of: 'deed' as const, name: 'ember.trim', most: CUTS },
         { say: `times that it is fed, ${SPOONS} at most`, of: 'deed' as const, name: 'ember.feed', most: SPOONS },
@@ -64,10 +66,10 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       ? 'It is about the clock. It has struck thirteen, they all agree on that. But some say that they have only seen somebody blink. You are so quick with the match. A stroke has to be let ring: one sits up, one says “listen”, one looks for the slippers, and then it may be light again. So it is thirteen, as before, and each of them for about as long as an egg takes. And no longer than that, or somebody goes to bed.'
       : 'They have no clock down there. They have you: when the candle goes out it has struck, and when it is light again they say how late it is. Now one of them has heard of a clock that struck thirteen, and that nothing was the same after that. They would like to see. Only the scissors count. A draught has no idea what time it is.'),
     needs: (d) => [
-      { say: 'scissors put it out, thirteen times, and no more', of: 'tale', name: 'ember.snipped', least: STRIKES, most: STRIKES },
+      { say: 'scissors put it out, thirteen times, no more', of: 'tale', name: 'ember.snipped', least: STRIKES, most: STRIKES },
       ...(d.long ? [{ say: 'dark for a while, thirteen times at least', of: 'tale' as const, name: 'ember.night', least: STRIKES }] : []),
       { say: `light, ${hours(d.long ? AWAKE : 800)}`, of: 'time', so: [lit], least: d.long ? AWAKE : 800 },
-      { say: 'a light when you are back', of: 'morning', so: lit },
+      { say: 'a light in the morning', of: 'morning', so: lit },
     ],
     well: (d) => (d.long
       ? 'It has struck thirteen, and they have heard every one of them to the end. Between the seventh and the eighth somebody has finished a sock. In the morning they were all wide awake, and had their slippers on, and nowhere to go.'
@@ -91,7 +93,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       { say: 'habits at the candle, four at most', of: 'hands', p: 'ember', most: HANDS },
       { say: 'matches, twelve at most', of: 'deed', name: 'ember.light', most: BOX },
       { say: `times that it is fed, ${FED} at most`, of: 'deed', name: 'ember.feed', most: FED },
-      { say: 'a light when you are back', of: 'morning', so: lit },
+      { say: 'a light in the morning', of: 'morning', so: lit },
     ],
     well: () => 'The child knows it by heart. It has said it to all of them, and to the hens. Then it has asked what happens if one leaves out the third one, and since then everybody has had something to do at home.',
     amiss: [
@@ -110,7 +112,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     needs: (d) => [
       { say: `thieves at the wick, ${limit(d, SUPPERS)} at least`, of: 'tale', name: 'ember.joined', least: limit(d, SUPPERS) },
       { say: `small dogs for the fox, ${limit(d, THUMBS)} at least`, of: 'tale', name: 'ember.thumb', least: limit(d, THUMBS) },
-      { say: 'a light when you are back', of: 'morning', so: lit },
+      { say: 'a light in the morning', of: 'morning', so: lit },
     ],
     well: () => 'They have all been. The thieves have eaten, and have given light for it. The fox has sat before the small dog, and neither of them has said a word all evening. There is a feather on the sill. It is meant kindly.',
     amiss: [
@@ -146,7 +148,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     needs: ({ n }) => [
       { say: 'a hand held round it, never', of: 'deed', name: 'ember.shield', most: 0 },
       { say: `matches, ${n} at most`, of: 'deed', name: 'ember.light', most: Number(n) },
-      { say: 'a light when you are back', of: 'morning', so: lit },
+      { say: 'a light in the morning', of: 'morning', so: lit },
     ],
     well: () => 'No hand has come. For the first half of the night they looked up now and then. Later on somebody has waved, to see whether it was still there. It was only dark up there, and quite friendly.',
     amiss: [
