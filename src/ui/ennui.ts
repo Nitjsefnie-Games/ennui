@@ -122,8 +122,8 @@ const CHEAP = 10;
 /** Whether it takes so much of what there is that it is said before it is paid for: more than half of it, or a hundred. */
 export const isDear = (n: number, ennui: number): boolean => n >= PLENTY || (n >= CHEAP && 2 * n > ennui);
 export const sayLeft = (n: number, ennui: number): string => `You have ${ennui}, and ${ennui - n === 0 ? 'none' : ennui - n} would be left.`;
-/** What a hand is about to pay, and what for, where that is dear. What is paid for bit by bit is told of when it is begun, all of it, and not again by whoever goes on. What only a hand can do cannot be taken back, and is told of however much there is. */
-export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Life, card: DoCard): { n: number; what: string } | undefined {
+/** What a hand is about to pay, and what for, where that is dear. What is paid for bit by bit is told of when it is begun, all of it, and not again by whoever goes on. What only a hand can do cannot be taken back, and is told of however much there is. What is only promised takes nothing before it is kept (`later`). */
+export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Life, card: DoCard): { n: number; what: string; later?: true } | undefined {
   const { p, key, args } = card;
   const deed = game.pastimes.get(p)?.deeds[key];
   const costs = deed?.costs?.(life.pastimes[p]?.s, args, game.look(life, p));
@@ -131,6 +131,8 @@ export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Lif
   // Whether it takes anything is what somebody is about to find out, and nobody tells them.
   const [, most, unless] = /^(\d+) ennui(, unless .*)$/.exec(costs) ?? [];
   if (unless !== undefined) return isDear(Number(most), life.ennui) ? { n: Number(most), what: unless } : undefined;
+  const [, owed] = /^about (\d+) ennui, later$/.exec(costs) ?? [];
+  if (owed !== undefined) return isDear(Number(owed), life.ennui) && game.step(life, { do: 'deed', ...card }) !== life ? { n: Number(owed), what: '', later: true } : undefined;
   const last = (x: Life) => x.spent.findLast((y) => y.by === 0);
   const next = game.step(life, { do: 'deed', ...card });
   const [was, paid] = [last(life), last(next)];

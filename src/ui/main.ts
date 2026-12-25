@@ -399,15 +399,16 @@ function isAskedFirst(p: string, deed: string, args: Record<string, string>): bo
   const cost = !known && !sheet.open && dearly(game, session.life, { p, key: deed, args });
   if (!cost) return false;
   const [on, { ennui }] = [key, session.life];
-  open(`${cost.n} of your ${ennui} ennui`, h('div', {},
-    h('p', {}, `It takes ${cost.n} ennui${cost.what}.`), h('p', {}, sayLeft(cost.n, ennui)),
+  open(cost.later ? `About ${cost.n} ennui, later` : `${cost.n} of your ${ennui} ennui`, h('div', {},
+    ...(cost.later ? [`It takes nothing now, and about ${cost.n} ennui on the day on which you keep it. You have ${ennui}.`, 'Until then you can take it back, and that takes no ennui.']
+      : [`It takes ${cost.n} ennui${cost.what}.`, sayLeft(cost.n, ennui)]).map((x) => h('p', {}, x)),
     h('div', { class: 'row' },
       h('button', { class: 'main', onclick: () => {
         sheet.close();
         agreed = what;
         if (on?.isConnected) on.click();
         if (agreed === what) doDeed(p, deed, args);
-      } }, `So be it (${cost.n} ennui)`),
+      } }, cost.later ? 'Promise it' : `So be it (${cost.n} ennui)`),
       h('button', { onclick: () => sheet.close() }, 'Not now'))));
   return true;
 }
