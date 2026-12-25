@@ -75,8 +75,9 @@ const CONFIDES: Readonly<Record<Exclude<Beside['told'], 'temper'>, readonly Say[
     (n, x) => `${n} is saying something over, very quietly. It is ${x}, from the beginning. “So that it does not get out of practice,” says ${n}.`,
   ],
 };
-/** What whoever has nothing of the kind to say says instead, by what they are like. */
+/** What whoever is the only one who knows something says of it. */
 export const LAST_TO_KNOW = (n: string, x: string): string => `“When I am gone nobody will know ${x},” says ${n}. “I have mentioned it. They all said that it was a pity.”`;
+/** What whoever has nothing of the kind to say says instead, by what they are like. */
 const TEMPER: Readonly<Record<Trait, readonly Say[]>> = {
   looks: [(n) => `“There is somebody up there,” says ${n}. “I wave, now and then. It would be rude not to.”`,
     (n) => `“It has not waved back yet,” says ${n}. “I think that it has its hands full.”`],
@@ -105,18 +106,20 @@ const TEMPER: Readonly<Record<Trait, readonly Say[]>> = {
 
 /** What only one of them can say, about what the hand has done with them. */
 export type Odd = 'hand' | 'rule' | 'paid' | 'bucket';
-/** From this day in the coat on it is no secret any more. */
+/** From this day in the coat on it is no secret any more: the evening before it they say so (the last of `EVENINGS` in `among.ts`). */
 export const KNOWN = 4;
 /** What of a kind there is to say: about the hand, and then about themselves. */
 export const aboutHand = (n: number): readonly Say[] => (n >= KNOWN ? TO_YOU : ABOUT);
 export const aboutThem = (told: Beside['told'], trait: Trait): readonly Say[] => (told === 'temper' ? TEMPER[trait] : CONFIDES[told]);
 
-/** A coat from before anybody took note of that: what was said then went by the day and the hour, and always began with the first of a kind. */
+/** So many of each kind there were before anybody took note of what was said. On whoever knows who is in the coat it was one of two. */
+const WERE = { goat: 1, small: 3, cross: 4, sulks: 2, wish: 4, knows: 3 } as const;
+/** A coat from then: any of those may have been said on the last day in it. */
 function before(n: number): Record<string, number> {
   if (n === 0) return {};
-  const own = [...Object.keys(CONFIDES), ...Object.keys(TEMPER).map((x) => `temper-${x}`)].flatMap((kind) => (kind === 'goat' || kind.startsWith('temper') ? [0] : kind === 'soul' ? [(n - 1) % 2] : [0, 1, 2]).map((i) => `${kind} ${i}`));
+  const own = [...Object.entries(WERE), ...Object.keys(TEMPER).map((x) => [`temper-${x}`, 1] as const)].flatMap(([kind, all]) => Array.from({ length: all }, (_, i) => `${kind} ${i}`));
   const hand = [0, 1, 2].map((i) => `${n - 1 >= KNOWN ? 'you' : 'hand'} ${((n - 1) * HOURS + i) % aboutHand(n - 1).length}`);
-  return Object.fromEntries([...own, ...hand, 'odd hand', 'odd rule', 'odd paid', 'odd bucket', 'last'].map((x) => [x, n - 1]));
+  return Object.fromEntries([...own, ...hand, 'odd hand', 'odd rule', 'odd paid', 'odd bucket', `soul ${(n - 1) % 2}`, 'last'].map((x) => [x, n - 1]));
 }
 /** Which of it is said by somebody who could say this of themselves. `odd` is what only they can say of the hand, and `last` that they are the only one who knows something. */
 export function chooses(coat: Coat, told: Beside['told'], trait: Trait, odd: Odd | undefined, last: boolean): Pick<Beside, 'about' | 'mine' | 'odd'> {
