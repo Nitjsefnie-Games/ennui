@@ -13,8 +13,11 @@ import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import type { Statute } from '../src/pastimes/statute/rules.ts';
 import type { Understudy } from '../src/pastimes/understudy/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { minds, type Which } from '../src/pastimes/statute/sides.ts';
+import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -46,6 +49,8 @@ interface Sight {
   all?: string;
   /** This is to be seen, whatever else has to go for it. */
   shows?: string;
+  /** One of these is in sight as a whole. */
+  whole?: string;
   /** It is about the lower screen, and there is room for it on the other. */
   low?: true;
 }
@@ -207,7 +212,21 @@ const alone = (life: Life) => {
 const wants = (life: Life) => { quiet(life); const s = village(life); const p = s.people.find((x) => x.at === 'field')!; p.till = s.day + 9; Object.assign(s, { thing: true, word: { ...s.word, who: p.id, given: false, till: s.day + 8 } }); };
 const why = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'why', until: s.day + 6, about: s.people[1]!.id }); };
 const beloved = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); };
+/** Two who want something of each other and wait for the same person, on a crowded board, and what yours waits for is somewhere on the sheet. */
+const sameOne = (key: string, mine: Which, step: number) => (life: Life): void => {
+  const s = life.pastimes.statute!.s as Statute;
+  const { of: one } = QUARRELS[key]!.one;
+  Object.assign(s, { petition: null, reader: '', unread: false, told: 0, hand: life.now, until: life.now + 600, due: s.day + 9 });
+  Object.assign(s.dares, { open: null, done: null });
+  for (const p of s.cast) { delete p.for; delete p.dares; }
+  Object.assign(s.sides, { done: null, open: { key, a: { who: 'Kit', step }, b: { who: 'Hesper', step }, mine, put: false, round: 0, since: s.day, rush: 0, said: 0, at: 0, tried: [], one, asks: { n: 0 } } });
+  Object.assign(s.cast.find((p) => p.want !== 'kid' && p.want !== 'goat' && p.name !== 'Kit' && p.name !== 'Hesper')!, { for: one, want: QUARRELS[key]![one].theme, wit: 60 });
+  s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark: false, shy: false, keen: false, still: false };
+  minds(s);
+};
+const ONES = [['night', 'a', 1], ['sending', 'a', 1], ['board', 'a', 1], ['night', 'b', 0], ['memory', 'a', 0], ['board', 'b', 1], ['asking', 'b', 0], ['table', 'a', 1]] as const;
 const SIGHTS: readonly Sight[] = [
+  ...ONES.flatMap(([key, mine, step], i): Sight[] => [['Statute'], ['Statute', 'Ask what would come']].slice(0, i < 5 ? 2 : 1).map((press) => ({ name: `what can be said in pastime 6, ${key} ${mine} ${step}${press.length > 1 ? ', and what would come of it' : ''}`, save: ALL, low: true as const, change: sameOne(key, mine, step), press, whole: '.panel .thoughts button' }))),
   { name: 'a village that gets smaller', save: VILLAGE, change: fewer, press: ['Hamlet'], all: '.about-them' },
   { name: 'an evening for somebody who has hardly a day left', save: VILLAGE, change: fewer, press: ['Hamlet', 'can wait', 'Sit up'], all: '.evening .spoken' },
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
@@ -319,6 +338,7 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   const lines = (await on(page, unreadable)).filter((x) => !(x.how === 'covered' && WAITS.test(x.at))).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
   if (sight.all && (await on(page, (all) => { const its = [...document.querySelectorAll(all)]; return its.length === 0 || its.some((it) => it.scrollHeight > it.clientHeight + 1 || [...it.querySelectorAll('.over, .under')].some((x) => x.checkVisibility())); }, sight.all))) missing.push(`Some of “${sight.all}” is out of sight.`);
   if (sight.shows && !(await on(page, (one) => !!document.querySelector(one)?.checkVisibility(), sight.shows))) lines.push(`${sight.shows} is not to be seen`);
+  if (sight.whole && !(await on(page, (some) => [...document.querySelectorAll(some)].some((x) => { const [a, b] = [x.getBoundingClientRect(), x.closest('.panel')!.getBoundingClientRect()]; return a.top >= b.top - 1 && a.bottom <= b.bottom + 1; }), sight.whole))) lines.push(`none of ${sight.whole} is in sight as a whole`);
   if (process.env.ENNUI_PICTURES) {
     const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(process.env.ENNUI_PICTURES, `${sight.name}-${size.join('x')}.png`), Buffer.from(String(data), 'base64'));

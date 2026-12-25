@@ -201,8 +201,9 @@ test('to mind something again is a word like any other, and is held against whoe
 test('a board from before there was anything to be told of a dare goes on as it was, with the dare that was open on it', () => {
   const { life: was } = JSON.parse(text('v22-pastime-6')) as { life: Life };
   const { v, s: old } = was.pastimes.statute! as unknown as { v: number; s: Statute };
-  expect(v).toBe(statute.v - 1);
+  expect(v).toBeLessThan(statute.v);
   const life = read(text('v22-pastime-6'), game.pastimes).life;
-  expect(of(life)).toMatchObject({ laws: old.laws, amends: old.amends, day: old.day, dares: { ...old.dares, done: null } });
+  const { who, line, day, on, marks, did } = old.dares.open!;
+  expect(of(life)).toMatchObject({ laws: old.laws, amends: old.amends, day: old.day, dares: { ...old.dares, open: { who, line, day, on, marks, did }, done: null } });
   expect(of(pass(tries(life, 'morning'), 9)).dares.open?.marks).toHaveLength(old.dares.open!.marks.length + 1);
 });

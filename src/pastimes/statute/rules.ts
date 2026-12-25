@@ -6,7 +6,7 @@ import {
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { away, challenges, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, settlesDare, staked, thinksOn, type Dares } from './dare.ts';
+import { away, challenges, NEED, concedes, dareDeeds, dareSignals, dareTales, daring, noDares, owed, repays, ruleFor, settlesDare, staked, thinksOn, type Dare, type Dares } from './dare.ts';
 import { chalks, guarded, keptBusy, ours, rivalDeeds, rivalTales, rubs, theirLine, watched } from './rival.ts';
 import { allSaid, begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, occurs, putBy, sideDeeds, sideSenses, sideSignals, stands, stay, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
@@ -634,7 +634,8 @@ function dawn(s: Statute, ctx: Ctx) {
   }
 
   // Once it has been found out what that is like, somebody carries a lantern for a while.
-  const dark = s.can.when && s.day - s.dim > LANTERN && ctx.world('light', 1000) < DIM;
+  // Whoever is dared is beaten by what they have not thought of, and not by the candle.
+  const dark = s.can.when && !daring(s) && s.day - s.dim > LANTERN && ctx.world('light', 1000) < DIM;
   if (dark) s.dim = s.day;
   if (ctx.written > s.wrote) [s.routine, s.wrote] = [0, ctx.written];
   else if (!seen) s.routine += 1;
@@ -646,7 +647,7 @@ function dawn(s: Statute, ctx: Ctx) {
   const upside = lawOf(s, s.head.next);
   s.head.next = 0;
   const off = upside ? undefined : dayOff(s, ctx);
-  thinksOn(s, keen);
+  thinksOn(s, seen);
   s.last = { n: s.day, cast: s.cast.filter((p) => !away(s, p.name)).map((p) => ({ ...p })), dark, shy: !seen, keen, still: false, ...(off !== undefined && { off }), ...(upside && { fest: { line: upside.id, ways: festive(s, upside, ctx) } }) };
   live(s, ctx, ctx.counts(RARE) || !!s.called);
   delete s.called;
@@ -1378,12 +1379,19 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 11,
+  v: 12,
   migrations: {
     // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
     1: (old, life) => {
       for (const h of [...life.habits, ...(life.before as Habit[])]) h.name = h.name.replace('asking the thing itself', WHY.askit!.ing);
       return old;
+    },
+    // Whoever was trying to get past a line goes on as they are, by whatever they had come with last.
+    11: (old) => {
+      const s = old as Statute;
+      const open = s.dares.open as (Dare & Partial<Record<'from' | 'pace' | 'more', number>>) | null;
+      const { from: _, pace: __, more: ___, ...d } = open ?? ({} as NonNullable<typeof open>);
+      return { ...s, sides: { ...s.sides, done: null }, dares: { ...s.dares, open: open && { ...d, rule: ruleFor(s, d), by: d.last ? kindOf(d.last) : 'act', worked: d.marks.endsWith('1'), plan: '', had: d.last, ...(d.stake && { need: NEED }) } } };
     },
     2: (old) => ({ ...(old as Statute), keep: noKeep(), how: '', rota: [], off: 0 }),
     3: (old) => ({ ...(old as Statute), ...unspoken() }),
@@ -1784,7 +1792,7 @@ export const statute: Pastime<Statute> = {
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;
         // Whoever goes on has read how it has ended.
-        if (ctx.habit === 0) [s.called, s.same, s.dares.done] = [true, s.same + 1, null];
+        if (ctx.habit === 0) [s.called, s.same, s.dares.done, s.sides.done] = [true, s.same + 1, null, null];
         s.until = ctx.now + (ctx.habit === 0 ? 1 : 5);
         return true;
       },

@@ -4,7 +4,8 @@ import { NAMES } from './keeping.ts';
 import { boardOf, excusing, forbidder, meanings, misses, sayLaw, type Edit, type Law, type Way } from './law.ts';
 import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, wouldGo, type Statute, type WouldBe } from './rules.ts';
 import { ours } from './rival.ts';
-import { happens, LINE, markOf, missing, other, wishOf, withAll, type Missing, type Which } from './sides.ts';
+import { fits } from './street.ts';
+import { doer, happens, LINE, markOf, missing, other, wishOf, withAll, type Missing, type Which } from './sides.ts';
 import { kindOf, KINDS, sayAct, sayAtom, sayCount, sayWord, type Kind } from './words.ts';
 
 /** What a hand can do so that somebody does what is waited for, and what is missing after that. */
@@ -82,12 +83,14 @@ function closing(s: Statute, { p, i }: Missing, way: Way): Move[][] {
 const next = ({ o, sooner }: Missing): Way | undefined => (o.end === 'wrong' || o.end === 'fine' ? o.way : sooner[0]);
 /** Whether one of them takes back what the other has just said, which nobody would say in one breath. */
 const unsays = (a: Move, b: Move): boolean => a.do === 'count' && b.do === 'count' && a.atom === b.atom && a.word === b.word;
-/** Every step after which less is missing, the one after which least is first. What else would come sooner than what they do now is counted, and nobody says beforehand what it is. */
-export function steps(s: Statute, x: Which): Step[] {
+/** Every step after which less is missing, the one after which least is first, and the `whole` of them where somebody is to choose. What else would come sooner than what they do now is counted, and nobody says beforehand what it is. */
+export function steps(s: Statute, x: Which, whole = true): Step[] {
   const now = missing(s, x);
   if (!now) return [];
   const first = next(now);
-  return search(s, x, now, opening(s, now), now.laws.length === 0 && first ? closing(s, now, first) : []);
+  // Where both wait for the same one, it can be better to leave what is first, and to stop what comes after it.
+  const later = whole && s.sides.open!.one && now.laws.length === 0 && first ? behind(now, first, wishOf(s.sides.open!, other(x))).flatMap((w) => closing(s, now, w)) : [];
+  return search(s, x, now, opening(s, now), now.laws.length === 0 && first ? [...closing(s, now, first), ...later] : []);
 }
 function search(s: Statute, x: Which, now: Missing, opens: readonly Move[][], closes: readonly Move[][]): Step[] {
   const [seen, found] = [new Set<string>(), [] as Step[]];
@@ -126,6 +129,11 @@ function sweeping(s: Statute, { sooner, p }: Missing, through: readonly Way[] = 
     return [[...said.values(), ...(s.how !== 'names' || l.names?.includes(p.name) ? [] : [{ do: 'name', law: l.id } as const])]];
   }));
 }
+/** So many of what comes after the first are tried one by one. */
+const LATER = 3;
+/** One of each deed done to each thing, those first that come after what the other one waits for, of which there is none among them. */
+const behind = ({ sooner, theirs = 0 }: Missing, first: Way, wish: readonly string[]): Way[] =>
+  [...new Map([...sooner.slice(theirs), ...sooner.slice(0, theirs)].filter((w) => !fits(wish, w) && (w.act !== first.act || w.thing !== first.thing)).toReversed().map((w) => [w.act + w.thing, w])).values()].toReversed().slice(0, LATER);
 /** Whether it makes another line of one that there is, or takes one away. */
 const isLarge = ({ moves }: Step): boolean => moves.some((m) => m.do === 'strike' || (m.do === 'word' && (m.kind === 'act' || m.kind === 'thing')));
 /** So many are offered, no more than can be held against each other, and so many of them at most lead there. The rest do more than they should. */
@@ -180,7 +188,7 @@ function leads(s: Statute, x: Which, n = FAR_ENOUGH): boolean {
   const id = [markOf(s), s.how, x, q.key, q.round, q[x].step, now.p.trait, now.o.way.at, free(s), s.room, s.can.when, s.last.dark, s.last.keen, now.p.wit, s.words.length, s.street, q.tried.map((t) => t.was)].join(' ');
   let yes = known.get(id);
   if (yes === undefined) {
-    yes = steps(s, x).filter((y) => !y.again).slice(0, 2).some((y) => leads(after_(s, y.moves, now.p.name), x, n - 1));
+    yes = steps(s, x, false).filter((y) => !y.again).slice(0, 2).some((y) => leads(after_(s, y.moves, now.p.name), x, n - 1));
     if (known.size > 2000) known.clear();
     known.set(id, yes);
   }
@@ -218,16 +226,23 @@ export function advice(s: Statute, x: Which): Advice {
 function advise(s: Statute, x: Which): Advice {
   const all = steps(s, x);
   const now = missing(s, x);
-  const name = s.last.cast.find((p) => p.for === x)?.name ?? '';
+  const name = s.last.cast[doer(s, x)]?.name ?? '';
   const wide = now && now.laws.length === 0 ? search(s, x, now, [], sweeping(s, now)) : [];
   const said = new Set(all.map((y) => JSON.stringify(y.moves)));
   const right = (y: Step) => leads(after_(s, y.moves, name), x);
-  const fresh = offered(s, x, [...all, ...wide.filter((y) => !said.has(JSON.stringify(y.moves)))].filter((y) => !y.again), right);
+  const some = [...all, ...wide.filter((y) => !said.has(JSON.stringify(y.moves)))].filter((y) => !y.again);
+  // Where both wait for the same one, what takes most is no use if it leaves them to do it for the other one first.
+  const safe = some.filter((y) => !gives(s, x, y) && !vain(now, y));
+  const fresh = offered(s, x, safe.length > 0 ? safe : some, right);
   const been = all.filter((y) => y.again).sort(brief).slice(0, 2);
   // Without a line it is only done where no word that is nearest does it.
   const out = all.some((y) => !y.again && right(y)) || s.room < 2 || s.laws.length < 2 ? undefined : sharing(s).find((l) => leads(after_(s, [{ do: 'strike', law: l.id }], name), x));
-  return { fresh, wrong: fresh.length > 0 ? snares(s, x, fresh) : [], been, ...(out && { out }) };
+  return { fresh, wrong: fresh.length > 0 ? snares(s, x, fresh, safe.length > 0 ? some.filter((y) => !safe.includes(y)) : []) : [], been, ...(out && { out }) };
 }
+/** Whether it forbids what the other one waits for too soon, by what a word means: that is taken back in the evening, with whatever else it had forbidden. What the line itself says stays. */
+export const vain = (now: Missing | undefined, { left, moves }: Pick<Step, 'left' | 'moves'>): boolean => moves.some((m) => m.do === 'count' && m.on) && now?.theirs !== undefined && left.theirs === undefined && left.sooner.length > 0;
+/** Whether somebody would do it for the other one on the next day, by the board after that. */
+const gives = (s: Statute, x: Which, { left: { o } }: Step): boolean => !!s.sides.open!.one && happens(o, wishOf(s.sides.open!, other(x)));
 /** The same said so that a line gives up a word for it: another word in the place of one, no hour any more, or no exception. */
 function looser(s: Statute, { p }: Missing, way: Way): Move[][] {
   const means = meanings(s);
@@ -240,7 +255,7 @@ function looser(s: Statute, { p }: Missing, way: Way): Move[][] {
   });
 }
 /** What else would stop what they do now, or would think of first, or would let them do it: one of each kind of what is wrong with it, before there are two of any. Nobody is lost by saying one, so something leads there after that as well. */
-function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
+function snares(s: Statute, x: Which, right: readonly Step[], more: readonly Step[]): Advice['wrong'] {
   const now = missing(s, x)!;
   const first = now.laws.length > 0 ? undefined : next(now);
   const [name, said, was] = [now.p.name, new Set(right.map((y) => sayStep(s, y))), retold(withAll(s))];
@@ -266,6 +281,9 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
     const is: Wrong | undefined = first && left.laws.length > 0 && forbidder(boardOf(then), now.way) ? 'shuts' : !goes && would.then.some((o) => happens(o, theirs)) ? 'gives' : hurt(s, step, would).length > 0 ? 'hurts' : (first ? far(left, then) > far(now, s) : left.sooner.length > least + MORE) ? 'opens' : undefined;
     if (is) found.push({ ...step, is });
   };
+  // What would do most, if it were not for the other one.
+  const [most] = [...more].sort((a, b) => a.left.sooner.length - b.left.sooner.length || brief(a, b));
+  if (most) { said.add(sayStep(s, most)); found.push({ ...most, is: 'gives' }); }
   for (const moves of all) look(moves);
   // Everything of one kind with what is waited for among it: the row and the column that have the ring in them.
   if (first) for (const moves of sweeping(s, { ...now, sooner: [...now.sooner, now.way] }, [now.way])) look(moves, now.way);

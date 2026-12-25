@@ -4,18 +4,19 @@ import { keptElsewhere } from '../gifts.ts';
 import { from, has, yes } from '../tongue.ts';
 import { roomFor } from './head.ts';
 import { pledged } from './keeping.ts';
-import { bad, boardOf, edited, forbidders, KEEN, meanings, opener, outcome, sayLaw, sayWay, waysIn, type Board, type Edit, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { atomsOf, bad, boardOf, forbidders, opener, sayLaw, sayWay, wayOf, waysIn, type Edit, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { retold, sharing, valid, type Statute } from './rules.ts';
 import { putBy } from './sides.ts';
-import { streetOf, type Street } from './street.ts';
+import { streetOf } from './street.ts';
 import { QUARRELS } from './stories.ts';
 import { speak } from './tongue.ts';
-import { cap, kindOf, KINDS, sayAtom, sayCount, type Kind } from './words.ts';
+import { cap, kindOf, sayAtom, type Kind } from './words.ts';
 import { WANTS } from './wants.ts';
 
 /**
- * Somebody has read a line and says that they will be past it on three mornings of five. They think a little further every night, and the player may say one word each morning. To forbid what they
- * did yesterday comes a day late every time, so what has to be forbidden is what they will think of next. It comes between two quarrels, and what it leaves is of use in the next one.
+ * Somebody has read a line and says that they will be past it on three mornings of five. For each morning they make up their mind the evening before, and come with one thing out of the ordinary, by one kind of word. Which kind that is goes by
+ * how they came the last time and whether it worked, and by what they are like, which they say themselves. So whoever listens to them knows it, and the player may say one word before it is morning. To forbid what they did yesterday comes a day
+ * late: nobody comes with the same thing on two days running. It is played between two quarrels, and what it leaves is of use in the next one.
  */
 export interface Dare {
   who: string;
@@ -25,20 +26,27 @@ export interface Dare {
   on: boolean;
   /** The day on which it was said. */
   day: number;
-  /** How far they thought when it began, and how much further they think with every night. */
-  from: number;
-  pace: number;
+  /** What they would do if it were not for that line, by its words. */
+  rule: string;
+  /** By which kind of word they came the last time, and whether it worked, and the same of the time before that, once there has been one here. */
+  by: Kind;
+  worked: boolean;
+  was?: { by: Kind; worked: boolean };
+  /** What they are going to come with in the morning, as a word in the place of the one in the line, or '' as long as there is nothing. */
+  plan: string;
+  /** What they came with the last time, which they do not come with again on the next day. */
+  had: string;
   /** One for each morning: 1 when they got what they are after, 0 when not. */
   marks: string;
-  /** The words that a hand has said since it was last morning, when the last of them was, and how many of all of them were one too many. */
+  /** The words that a hand has said since it was last morning, and when the last of them was. */
   said: number;
   at: number;
-  more: number;
   /** What they last got past with, and that in a sentence, as it was on that morning. */
   last: string;
   did: string;
-  /** What the player has put on it. */
+  /** What the player has put on it, and how many mornings whoever tries needs all the same, where that was said before it took fewer. */
   stake?: number;
+  need?: number;
 }
 export interface Dares {
   open: Dare | null;
@@ -59,18 +67,32 @@ export interface Dares {
 export interface Ended { day: number; who: string; law: string; marks: string; won: boolean; came: 'favour' | 'large' | 'mends' | 'custom'; act: string; stake: number }
 export const noDares = (): Dares => ({ open: null, owes: [], large: [], minds: [], asks: 0, next: 0, was: '', done: null });
 
-/** Whoever has so many mornings first has it. */
+/** Whoever has so many mornings first has it, but whoever tries needs only so many where there is ennui on it. */
 export const NEED = 3;
-const PACES = [2, 3, 4, 5, 7, 9, 12] as const;
+const DEAR = 2;
+export const needs = (d: Pick<Dare, 'stake' | 'need'>, theirs = true): number => (theirs && d.stake ? d.need ?? DEAR : NEED);
 /** Days between two of them, after one that was turned down, and for which it is asked. */
 const REST = 1;
 const DECLINED = 3;
 const ASKED = 3;
-/** So many things there have to be that they could think of, and no more, or it is no question or too much of one. */
-const LEAST = 2;
-const MOST = 8;
-/** So many of their own words are to choose from where there are so many, as many as there are mornings: some of them come to nobody's mind in time. */
-const WORDS = 5;
+/** So many kinds of word there ought to be that they could come by, and on a crowded board, where nobody has so many, one less. */
+const LEAST = [3, 2] as const;
+/** So many of the things that a line forbids somebody are looked at closely. */
+const TRIES = 4;
+/** The kinds of word that somebody can come by, in the order in which they go through them, which is that on the page. */
+export const ROWS = ['act', 'thing', 'when', 'who', 'why'] as const satisfies readonly Kind[];
+/** What somebody does who came by one kind of word, once it has worked and once it has not: the same again, or the next one down. Each of these is somebody, and stays like that: it goes by their name. */
+const GOES = [
+  { worked: 'same', not: 'next', say: (x: string) => `“What has worked works again,” says ${x}, “and what has not I leave alone.”` },
+  { worked: 'next', not: 'next', say: (x: string) => `“Nobody catches me twice running in the same way,” says ${x}, “whether it has worked or not.”` },
+  { worked: 'next', not: 'same', say: (x: string) => `“What works bores me,” says ${x}. “But what somebody has forbidden me I want all the more.”` },
+  { worked: 'same', not: 'same', say: (x: string) => `“There is one way in which I do things,” says ${x}, “and I do them in that way until there is nothing left of it.”` },
+] as const;
+const goesBy = (who: string) => GOES[[...who].reduce((n, c) => mix(n, c.charCodeAt(0)), 6) % GOES.length]!;
+/** What they are like, in their own words. */
+export const saysOf = (who: string): string => goesBy(who).say(who);
+/** Whether they come by the same kind of word again after that. */
+export const again = (who: string, worked: boolean): boolean => goesBy(who)[worked ? 'worked' : 'not'] === 'same';
 /** So many favours are remembered. */
 const OWED = 3;
 /** What there has to be on it for a large favour, and how much more for each two who have what they wanted: it is worth as much as sitting between the next two, for somebody who thinks ahead. */
@@ -85,102 +107,86 @@ const darer = (s: Statute, d: Dare): Person | undefined => s.cast.find((p) => p.
 /** Whether that is going on. */
 export const daring = (s: Statute): Dare | undefined => (s.dares.open?.on ? s.dares.open : undefined);
 
-type Idea = { edit: Edit & { do: 'count' }; cost: number };
-interface Near { atom: string; kind: Kind; cost: number }
-/** Every word that there is in what they think of, the nearest first, and how far out of their way the first thing is that has it. That goes by who they are and by the street, and by nothing on the board. */
-const near = new Map<string, readonly Near[]>();
-function wordsOf({ want, trait }: Person, street: Street): readonly Near[] {
-  const id = `${want} ${trait} ${street.id}`;
-  const known = near.get(id);
-  if (known) return known;
-  const all = new Map<string, Near>();
-  for (const way of waysIn(street, want, trait)) {
-    if (way.why === 'why:asked') continue;
-    for (const kind of KINDS) if (!all.has(way[kind])) all.set(way[kind], { atom: way[kind], kind, cost: way.cost });
+/** A word that somebody could come with, all that they would do then, and what would have to be said so that the line speaks of it. */
+export type Idea = Edit & { do: 'count' } & { way: Way };
+/** Everything that somebody could do, as a block with an edge for each kind of word, so that what differs in one word is found by going along an edge: the place of each in the list, or -1 where nobody thinks of it. */
+interface Block { all: readonly Way[]; atoms: readonly (readonly string[])[]; steps: readonly number[]; at: Int16Array; of: Int16Array }
+const blocks = new WeakMap<readonly Way[], Block>();
+function blockOf(s: Statute, p: Pick<Person, 'want' | 'trait'>): Block {
+  const all = waysIn(streetOf(s.street), p.want, p.trait);
+  let known = blocks.get(all);
+  if (!known) {
+    const atoms = ROWS.map((k) => Object.keys(WANTS[p.want]![k]).map((key) => `${k}:${key}`));
+    const steps = atoms.map((_, i) => atoms.slice(i + 1).reduce((n, x) => n * x.length, 1));
+    const at = new Int16Array(steps[0]! * atoms[0]!.length).fill(-1);
+    const of = Int16Array.from(all, (w) => ROWS.reduce((n, k, i) => n + steps[i]! * atoms[i]!.indexOf(w[k]), 0));
+    of.forEach((c, i) => { at[c] = i; });
+    blocks.set(all, (known = { all, atoms, steps, at, of }));
   }
-  const list = [...all.values()];
-  near.set(id, list);
-  return list;
+  return known;
 }
-/** Every word that they could get past the line with, how far out of their way it is, and what would have to be said so that it is of no use to them. The nearest comes first. */
-function ideas(s: Statute, law: Law, p: Person, board: Board = s): Idea[] {
-  const means = meanings(board);
-  const then = { ...s, amends: board.amends } as Statute;
-  // Whether a word gets them past the line does not depend on what else they do.
-  return wordsOf(p, streetOf(s.street)).filter(({ atom, kind }) => law[kind] !== '' && means(law[kind], atom) === (kind === 'why') && atom !== law[kind])
-    .map(({ atom, kind, cost }) => ({ cost, edit: { do: 'count' as const, atom, word: law[kind], on: kind !== 'why' } })).filter(({ edit }) => valid(then, edit));
+/** The nearest of each kind that they could still come with, each kind in its place in `ROWS`: what they do as a `rule` but for one word, and no line speaks of it. */
+function ideas(s: Statute, law: Law, p: Person, rule: Way, had: string): Map<Kind, Idea> {
+  const { all } = blockOf(s, p);
+  const open = opener(boardOf(s), p.name);
+  const found = new Map<Kind, Idea>();
+  // They are in the order in which they come to mind.
+  for (const way of all) {
+    const [kind, more] = ROWS.filter((k) => way[k] !== rule[k]);
+    if (!kind || more || found.has(kind) || law[kind] === '' || way[kind] === 'why:asked' || way[kind] === had || !open(way)) continue;
+    const edit = { do: 'count' as const, atom: way[kind], word: law[kind], on: kind !== 'why' };
+    if (valid(s, edit)) found.set(kind, { ...edit, way });
+  }
+  return new Map(ROWS.flatMap((k) => { const it = found.get(k); return it ? [[k, it] as const] : []; }));
 }
-/** How far they will have thought by the morning. */
-const reach = (d: Dare): number => d.from + d.pace * (d.marks.length + 1 + d.more + Math.max(0, d.said - 1));
-/** The line, who is trying, and every word that they could still get past it with, the nearest first. */
-function still(s: Statute): { d: Dare; law: Law; p: Person; all: Idea[] } | undefined {
+/** The line, who is trying, and what they could still come with. */
+function still(s: Statute): { d: Dare; law: Law; p: Person; all: Map<Kind, Idea> } | undefined {
   const d = s.dares.open;
   const [law, p] = d ? [s.laws.find((l) => l.id === d.line), darer(s, d)] : [];
-  return d && law && p ? { d, law, p, all: ideas(s, law, p) } : undefined;
+  return d && law && p && d.rule !== '' ? { d, law, p, all: ideas(s, law, p, wayOf(d.rule), d.had) } : undefined;
 }
-/** What they could still think of before it is over. */
-export function reachable(s: Statute): (Edit & { do: 'count' })[] {
+/** What the page asks about: one thing of each kind, of which one is what they are going to come with. */
+export const guesses = (s: Statute): Idea[] => [...(still(s)?.all.values() ?? [])];
+/** The kind of word that they come by next, of those by which there is anything left to come with. */
+export function turnsTo({ who, by, worked }: Pick<Dare, 'who' | 'by' | 'worked'>, left: (k: Kind) => boolean): Kind | undefined {
+  const at = ROWS.indexOf(by) + Number(!again(who, worked));
+  return ROWS.map((_, i) => ROWS[(at + i) % ROWS.length]!).find(left);
+}
+/** They make up their mind. */
+function plans(s: Statute) {
   const it = still(s);
-  return it ? it.all.filter((x) => x.cost <= it.d.from + it.d.pace * (2 * NEED + it.d.more)).map((x) => x.edit) : [];
+  if (!it) return;
+  const kind = turnsTo(it.d, (k) => it.all.has(k));
+  it.d.plan = kind ? it.all.get(kind)!.atom : '';
 }
-/** Words that are of no use, since only somebody else would do that: what the others are after can be seen on the page, and what this one is after as well. */
-function beside(s: Statute, { law, p, d }: { law: Law; p: Person; d: Dare }): Idea['edit'][] {
-  const want = WANTS[p.want]!;
-  const own = (atom: string) => atom.slice(atom.indexOf(':') + 1) in want[kindOf(atom)];
-  const atoms = s.last.cast.flatMap((q) => (q.name === p.name ? [] : (['act', 'thing'] as const).flatMap((k) => Object.keys(WANTS[q.want]![k]).map((key) => `${k}:${key}`)))).filter((a) => s.words.includes(a) && !own(a));
-  const turn = (atom: string) => [...atom].reduce((n, c) => mix(n, c.charCodeAt(0)), d.day);
-  return [...new Set(atoms)].sort((a, b) => turn(a) - turn(b)).map((atom): Idea['edit'] => ({ do: 'count', atom, word: law[kindOf(atom)], on: true })).filter((e) => valid(s, e));
-}
-/** The words for whoever has to say which of it comes next: in no order that would give it away, and always more of them than there are mornings. At least one is about somebody else. */
-export function guesses(s: Statute): (Edit & { do: 'count' })[] {
-  const it = still(s);
-  const n = it ? reachable(s).length : 0;
-  if (!it || n === 0) return [];
-  const some = it.all.slice(0, Math.max(n, WORDS)).map((x) => x.edit);
-  const say = (e: Idea['edit']) => sayCount(e.atom, e.word, e.on);
-  return [...some, ...beside(s, it).slice(0, Math.max(1, WORDS + 1 - some.length))].sort((a, b) => (say(a) < say(b) ? -1 : 1));
-}
+/** What they do with that in the morning. */
+const doing = ({ plan, rule }: Dare): Way | undefined => (plan === '' ? undefined : wayOf(atomsOf({ ...wayOf(rule), [kindOf(plan)]: plan })));
 
 const got = (o: Outcome): boolean => o.end === 'wrong' || o.end === 'fine' || o.end === 'back';
-/** A board on one of the mornings, what they could get past it with, and the boards that come of saying one word more. Every pace is tried on the same ones. */
-interface Leaf { board: Board; all?: Idea[]; then: Map<string, Leaf> }
-const leaf = (board: Board): Leaf => ({ board, then: new Map() });
-/** How it goes when nothing is said but the next word every morning, or only ever the last one: the first has to win it, and the second must not. */
-function goes(s: Statute, law: Law, p: Person, from: number, pace: number, ahead: boolean, at: Leaf): boolean {
-  let [mine, theirs] = [0, 0];
-  let did: Way | undefined;
-  const { off: _, fest: __, ...rest } = s.last;
-  const day = { ...rest, dark: false, shy: false, keen: false };
-  for (let n = 1; mine < NEED && theirs < NEED; n++) {
-    if (ahead || did) {
-      const all = (at.all ??= ideas(s, law, p, at.board));
-      const word = ahead ? all[0]?.edit : all.find((x) => did![kindOf(x.edit.atom)] === x.edit.atom)?.edit;
-      if (word) {
-        if (!at.then.has(word.atom)) at.then.set(word.atom, leaf(edited(at.board, word, 0, s.day)));
-        at = at.then.get(word.atom)!;
-      }
-    }
-    const o = outcome(at.board, day, { ...p, dares: true, wit: from + pace * n }, s.words);
-    did = got(o) ? o.way : undefined;
-    if (did) theirs += 1;
-    else mine += 1;
-  }
-  return mine >= NEED;
+/** What the board forbids this one that at least so many kinds of word would get them past it with, the more the better, and of those the first that comes to mind. */
+function tempting(s: Statute, p: Person, least: number): Way[] {
+  const { all, atoms, steps, at, of } = blockOf(s, p);
+  const is = opener(boardOf(s), p.name);
+  const open = Uint8Array.from(all, (w) => Number(is(w)));
+  const asked = atoms[ROWS.indexOf('why')]!.indexOf('why:asked');
+  const kinds = (i: number): number => atoms.reduce((n, list, k) => {
+    const from = of[i]! - steps[k]! * (Math.floor(of[i]! / steps[k]!) % list.length);
+    return n + Number(list.some((_, a) => { const x = k === ROWS.length - 1 && a === asked ? -1 : at[from + a * steps[k]!]!; return x >= 0 && open[x] === 1; }));
+  }, 0);
+  return all.flatMap((w, i) => (open[i] === 1 || w.why === 'why:asked' ? [] : [{ w, n: kinds(i) }])).filter(({ n }) => n >= least).sort((a, b) => b.n - a.n).map(({ w }) => w);
 }
-/** What it would be about, if this one were after that: a line that forbids what comes to them first, and a pace at which it can be won by thinking ahead, and not by coming after. */
-function fair(s: Statute, p: Person, turn: number): Pick<Dare, 'line' | 'from' | 'pace'> | undefined {
-  const board = boardOf(s);
-  const ways = waysIn(streetOf(s.street), p.want, p.trait);
-  const line = ways[0] && forbidders(board, ways[0], p.name).find((l) => !l.must && l.by === 'you' && sharing(s).includes(l));
-  const open = opener(board, p.name);
-  const first = line && ways.find((w) => w.why !== 'why:asked' && open(w));
-  if (!line || !first) return undefined;
-  const from = Math.max(0, first.cost - 1);
-  const start = leaf(board);
-  const all = (start.all = ideas(s, line, p));
-  for (const pace of [...PACES.slice(turn), ...PACES.slice(0, turn)]) {
-    const n = all.filter((x) => x.cost <= from + pace * 2 * NEED).length;
-    if (n >= LEAST && n <= MOST && goes(s, line, p, from, pace, true, start) && !goes(s, line, p, from, pace, false, start)) return { line: line.id, from, pace };
+/** What somebody from an older save has been trying to do, whose dare said nothing about it. */
+export function ruleFor(s: Statute, { who, line }: Pick<Dare, 'who' | 'line'>): string {
+  const p = s.cast.find((c) => c.name === who);
+  const way = p && (tempting(s, p, 1).find((w) => forbidders(boardOf(s), w, who).some((l) => l.id === line)) ?? waysIn(streetOf(s.street), p.want, p.trait)[0]);
+  return way ? atomsOf(way) : '';
+}
+/** What it would be about, if this one were after that: something that a line of yours forbids them, and that several kinds of word would get them past it with. */
+function fair(s: Statute, p: Person, turn: number, least: number): Pick<Dare, 'line' | 'rule' | 'by' | 'worked'> | undefined {
+  for (const w of tempting(s, p, least).slice(0, TRIES)) {
+    const line = forbidders(boardOf(s), w, p.name).find((l) => !l.must && l.by === 'you' && sharing(s).includes(l));
+    const left = line ? [...ideas(s, line, p, w, '').keys()] : [];
+    if (line && left.length >= least) return { line: line.id, rule: atomsOf(w), by: left[(turn >> 1) % left.length]!, worked: turn % 2 === 0 };
   }
   return undefined;
 }
@@ -190,13 +196,13 @@ export function challenges(s: Statute, ctx: Ctx, after: readonly string[], turnT
   const turned = <T>(all: readonly T[], salt: number): T[] => { const at = ctx.roll(salt, Math.max(1, all.length)); return [...all.slice(at), ...all.slice(0, at)]; };
   const all = turned(s.cast.filter((p) => !WANTS[p.want]!.nice && !WANTS[p.want]!.self && !p.for && !away(s, p.name)), 520).sort((a, b) => Number(a.name === s.dares.was) - Number(b.name === s.dares.was));
   const some = [...all.map((p) => ({ p, want: p.want })), ...turned(after, 522).flatMap((want) => all.slice(0, 2).map((p) => ({ p, want })))];
-  for (const { p, want } of some) {
-    const is = fair(s, { ...p, want }, ctx.roll(521, PACES.length));
+  for (const least of LEAST) for (const { p, want } of some) {
+    const is = fair(s, { ...p, want }, ctx.roll(521, 2 * 60), least);
     if (!is) continue;
     if (want !== p.want) turnTo(p, want);
     p.dares = true;
     s.dares.done = null;
-    s.dares.open = { who: p.name, ...is, on: false, day: s.day, marks: '', said: 0, at: 0, more: 0, last: '', did: '' };
+    s.dares.open = { who: p.name, ...is, on: false, day: s.day, plan: '', had: '', marks: '', said: 0, at: 0, last: '', did: '' };
     ctx.first('rule', 'dare');
     speak(s, ctx, 'dares', 12, { who: p.name, law: sayLaw(s.laws.find((l) => l.id === is.line)!) });
     ctx.signal('dared', p.name);
@@ -209,26 +215,27 @@ export function challenges(s: Statute, ctx: Ctx, after: readonly string[], turnT
 /** A hand says something about the board. The first word of a morning is free. */
 export function overhears(s: Statute, ctx: Ctx) {
   const d = daring(s);
-  if (d && ctx.habit === 0 && d.at !== ctx.now) [d.at, d.said] = [ctx.now, d.said + 1];
-}
-/** With something on it they think as fast as they can and still be beaten by whoever thinks ahead, which may be no faster than they do in any case. */
-export function hurried(s: Statute, d: Dare): number {
-  const [law, p] = [s.laws.find((l) => l.id === d.line), darer(s, d)];
-  if (!law || !p) return d.pace;
-  const start = leaf(boardOf(s));
-  const all = (start.all = ideas(s, law, p));
-  return PACES.findLast((pace) => pace > d.pace && all.filter((x) => x.cost <= d.from + pace * 2 * NEED).length <= MOST && goes(s, law, p, d.from, pace, true, start)) ?? d.pace;
+  if (!d || ctx.habit !== 0 || d.at === ctx.now) return;
+  // One from an older save has not made up their mind yet.
+  if (d.plan === '') plans(s);
+  [d.at, d.said] = [ctx.now, d.said + 1];
 }
 /** The line that somebody has staked something on: nobody can take it from the board meanwhile. */
 export const staked = (s: Statute): number | undefined => (s.dares.open?.stake ? s.dares.open.line : undefined);
-/** The night before a day: whoever has said so thinks as far as they can, and nobody further than that while nobody looks. */
-export function thinksOn(s: Statute, keen: boolean) {
-  const d = s.dares.open;
+/** The night before a day. Whoever has heard more than one word knows what is forbidden, and comes with whatever is left. Nobody comes with anything while nobody looks. */
+export function thinksOn(s: Statute, seen: boolean) {
+  const d = daring(s);
   const p = d && darer(s, d);
-  if (p) p.wit = Math.max(0, (d.on ? reach(d) : d.from) - (keen ? KEEN : 0));
+  if (!p) return;
+  delete p.tries;
+  if (!seen) return;
+  const open = (way: Way | undefined) => !!way && opener(boardOf(s), p.name)(way);
+  if (d.plan === '' || (d.said > 1 && !open(doing(d)))) plans(s);
+  const way = doing(d);
+  if (way) p.tries = atomsOf(way);
 }
 function over(s: Statute, rest: number) {
-  for (const p of s.cast) delete p.dares;
+  for (const p of s.cast) { delete p.dares; delete p.tries; }
   s.dares = { ...s.dares, open: null, next: s.day + rest, was: s.dares.open!.who };
 }
 /** Whoever owes you a favour and could do it now: nobody does one for themselves. */
@@ -289,11 +296,13 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
   if (!d.on) { if (s.day - d.day > ASKED) over(s, DECLINED); return; }
   const o = all[i]!;
   const past = got(o);
-  Object.assign(d, { more: d.more + Math.max(0, d.said - 1), said: 0, marks: d.marks + Number(past), ...(past && { last: o.way.act, did: sayWay(s.last.cast[i]!, o.way) }) });
+  Object.assign(d, { said: 0, marks: d.marks + Number(past), ...(past && { last: o.way.act, did: sayWay(s.last.cast[i]!, o.way) }) });
+  if (d.plan !== '') Object.assign(d, { was: { by: d.by, worked: d.worked }, by: kindOf(d.plan), worked: past, had: d.plan });
+  plans(s);
   const n = [...d.marks].filter((m) => m === String(Number(past))).length;
   // Whoever has nothing left to try gives up, and nobody waits for mornings on which there is nothing to say.
-  const early = !past && n < NEED && reachable(s).length === 0;
-  if (n < NEED && !early) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
+  const early = !past && n < NEED && d.plan === '';
+  if (n < needs(d, past) && !early) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
   if (!past) return wins(s, ctx, d, early, mends);
   // One cannot well mind something that everybody has clapped for.
   const has = s.customs.some((c) => c.act === d.last);
@@ -327,11 +336,10 @@ function wins(s: Statute, ctx: Ctx, d: Dare, early: boolean, mends: (p: Person) 
 export function concedes(s: Statute, ctx: Ctx, mends: (p: Person) => void) {
   const it = ctx.habit === 0 && daring(s) ? still(s) : undefined;
   if (!it || s.last.still || s.last.fest) return;
-  const { d, p } = it;
-  const { off: _, ...day } = s.last;
-  if (got(outcome(boardOf(s), { ...day, dark: false, shy: false, keen: false }, { ...p, wit: reach(d) }, s.words))) return;
-  const early = reachable(s).length === 0;
-  if (!early && [...d.marks].filter((m) => m === '0').length < NEED - 1) return;
+  const { d, p, all } = it;
+  const early = all.size === 0;
+  const way = doing(d);
+  if (!early && (d.said > 1 || !way || opener(boardOf(s), p.name)(way) || [...d.marks].filter((m) => m === '0').length < NEED - 1)) return;
   d.marks += '0';
   wins(s, ctx, d, early, mends);
   // It is still the evening before the morning on which they would have found that out.
@@ -361,11 +369,13 @@ export const dareDeeds = (hold: (s: Statute, ctx: Ctx) => void, mends: (s: Statu
         over(s, DECLINED);
         // Then somebody else has the days.
         s.sides.next = Math.min(s.sides.next, s.day + 1);
-      } else [d.on, d.said] = [true, 0];
+      } else {
+        [d.on, d.said] = [true, 0];
+        plans(s);
+      }
       if (what === 'dear') {
         d.stake = stakeOf(s);
         ctx.spend(d.stake, `to have something on it that ${d.who} does not get past you`);
-        d.pace = hurried(s, d);
         ctx.first('rule', 'stake');
       }
       speak(s, ctx, what === 'no' ? 'dare-no' : what === 'dear' ? 'dare-dear' : 'dare-on', what === 'dear' ? 9 : 6, { who: d.who });
@@ -463,9 +473,9 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `You were ahead three times, and ${d.who} has gone over to those who mean no harm. They have moved up a little on the bench, and are holding on to their things.`,
   ] },
   'dare-lost': { bad: true, many: 'dares that you lost', say: [
-    has('stake', (d) => `${d.who} has got past you for the third time, and has picked up your ennui, all ${d.stake} of it, and has looked bored at once. Nobody minds ${d.act} any more.${d.gone ? ` They have let go of ${d.gone} for it.` : ''}`),
-    (d) => `${d.who} has got past you for the third time, and has bowed. They clapped, all of them, and so nobody can very well mind ${d.act} any more.${gone(d.gone)}`,
-    (d) => `That was three. ${d.who} was carried round the board, twice, and set down where it had begun. Since then nobody minds ${d.act}.${d.gone ? ` They have had enough of ${d.gone}, for that.` : ''}`,
+    has('stake', (d) => `${d.who} has got past you once too often, and has picked up your ennui, all ${d.stake} of it, and has looked bored at once. Nobody minds ${d.act} any more.${d.gone ? ` They have let go of ${d.gone} for it.` : ''}`),
+    (d) => `${d.who} has got past you once more, and has bowed. They clapped, all of them, and so nobody can very well mind ${d.act} any more.${gone(d.gone)}`,
+    (d) => `That was enough. ${d.who} was carried round the board, twice, and set down where it had begun. Since then nobody minds ${d.act}.${d.gone ? ` They have had enough of ${d.gone}, for that.` : ''}`,
     (d) => `${d.who} has won, and would like it to be remembered. It is to be ${d.act}: nobody minds that from today.${d.gone ? ` It has been put where ${d.gone} was, and one does not do that any more.` : ''}`,
   ] },
   'favour-back': { many: 'people who would have liked to be rid of a favour', stays: (s) => s.dares.owes.length + s.dares.large.length > 0, so: stillOwes, help: (s, d) => (stillOwes(s, d) ? '' : undefined), say: [

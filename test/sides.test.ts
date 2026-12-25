@@ -141,7 +141,7 @@ test('nobody is after what nobody is after any more, but for whoever somebody wa
   const life = structuredClone(begun);
   const s = of(life);
   Object.assign(s, { petition: null, unread: false, reader: '', told: 0, hand: -99, due: 9999 });
-  s.sides = { open: null, ends: { table: { how: 'both', a: 'Oda', b: 'Bram', n: 1 } }, over: { table: 0 }, next: 9999 };
+  s.sides = { open: null, ends: { table: { how: 'both', a: 'Oda', b: 'Bram', n: 1 } }, over: { table: 0 }, next: 9999, done: null };
   minds(s);
   const after = of(pass(deed(life, 'morning'), 8));
   expect(after.cast.map((p) => p.want).filter((w) => ['bird', 'pie', 'fence', 'seat'].includes(w))).toEqual([]);

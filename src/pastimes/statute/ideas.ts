@@ -108,6 +108,8 @@ export interface Cell {
   n: number;
   /** Whether it is what is waited for, and whether a line forbids that, or the nearest of it while something else still comes sooner than what is left open. */
   goal?: 'open' | 'shut';
+  /** The places of these in the order in which they come to mind, the first being 1. */
+  at: number[];
 }
 export interface Sheet {
   /** Words for the columns, and for each row one, with a cell for each column. */
@@ -132,6 +134,7 @@ export function sheet(s: Statute, now: Missing, wish: readonly string[], had: re
   return { cols, rows: words('act').map((act) => ({ act, cells: cols.map((c) => {
     const at = (w: Way) => w.act === act && w[by] === c;
     const some = goals.filter(at);
-    return { n: sooner.filter(at).length, ...(some.length > 0 && { goal: some.some(open) && !(shut && at(shut.way)) ? 'open' as const : 'shut' as const }) };
+    const places = sooner.flatMap((w, i) => (at(w) ? [i + 1] : []));
+    return { n: places.length, at: places, ...(some.length > 0 && { goal: some.some(open) && !(shut && at(shut.way)) ? 'open' as const : 'shut' as const }) };
   }) })).filter((r) => r.cells.some((c) => c.n > 0) || near.some((w) => w.act === r.act) || had.some(([act]) => act === r.act)) };
 }
