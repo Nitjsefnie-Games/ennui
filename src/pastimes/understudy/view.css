@@ -176,7 +176,7 @@
 .nextdoor:has(.asked + .pinned) .eves { min-height: 64px; max-height: 96px; }
 .nextdoor:has(.asked + .pinned) :is(.told, .by-name, .eve:not(.mine)) { display: none; }
 .nextdoor:has(.asked + .pinned) .papered { gap: 5px; }
-.nextdoor .asked + .pinned, .nextdoor .asked ~ .pinned { min-height: 44px; padding: 7px 9px 4px; font-size: 0.84rem; }
+.nextdoor .asked + .pinned, .nextdoor .asked ~ .pinned { flex: none; min-height: 44px; padding: 7px 9px 4px; font-size: 0.84rem; }
 .nextdoor .asked { padding: 5px 9px; font-size: 0.86rem; line-height: 1.24; background: rgb(219 227 207 / 0.93); border-radius: 3px; }
 
 /* All that a card could ask, one line for each thing, with a curtain to be drawn in from either side. */
