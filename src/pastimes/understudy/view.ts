@@ -198,6 +198,7 @@ export const understudyView: View = {
     /** The two at the lower edge stay where they are, and change what they do. */
     const set = (one: HTMLButtonElement, label: string, act: () => void, why: string | false = false, small = '') => {
       one.hidden = false;
+      one.classList.remove('easier');
       one.replaceChildren(label, ...(small ? [h('small', {}, small)] : []));
       one.setAttribute('aria-disabled', String(!!why));
       one.onclick = () => { [refused, gone] = [why || '', '']; if (!why) act(); again(); };
@@ -554,6 +555,7 @@ export const understudyView: View = {
           // Whoever begins in the middle, with somebody else's story perhaps, has the easier half of it within reach.
           const door = doorOf(s);
           if (!hasDone && s.evenings > 0 && mine.length === 0 && door && door !== 'stuck') set(go, 'First find a card that they changed', () => { if (door === 'shut') host.deed('invite'); goHome(); }, false, 'on your own wall, and easier');
+          go.classList.add('easier');
           return;
         }
       } else if (whose) {

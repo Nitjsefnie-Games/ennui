@@ -133,7 +133,8 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
     let nays = w.card === -1 ? 0 : 1;
     // Somebody else has been at that card, and it was tried on nothing.
     if (l.kind !== 'whose') for (const [i, e] of l.book.entries()) {
-      if (says[i + 1] === 0) continue;
+      // Whoever is asked after another card finds what that one has just done, a dish that has been filled for example: what they would say is known only once it is lived.
+      if (says[i + 1] === 0 && wall.find((x) => x.when.key === h.when.key) === h) continue;
       time.left--;
       const night = glance(beside, e, wall, next, nights[i + 1]);
       if (w.card !== 0) nays += night.calls.filter((c) => c.h === h.id && c.card === cardOf(w)).length;

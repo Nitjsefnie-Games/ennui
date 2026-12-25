@@ -326,7 +326,8 @@ describe('whoever is there for the first time', () => {
   test('has something to find out within twenty seconds, on their own wall, before anything is wanted of them next door', () => {
     for (const life of news) {
       expect(isFirstHere(at(life))).toBe(true);
-      expect(at(pass(life, 300)).tonight).toBeNull();
+      expect(at(life).tonight).toBeNull();
+      expect(at(pass(life, 300)).own).toMatchObject({ done: null });
       const { own } = at(life);
       const night = live(beside(life), own!.e, own!.wall, asItWent(beside(life), own!));
       const h = asItWent(beside(life), own!).find((c) => c.id === own!.id)!;
@@ -557,7 +558,7 @@ describe('over here', () => {
 
 test('what their book would say to a card is seen beforehand on two evenings, and after that only on a page that has shown one up', () => {
   const all = games[0]!.filter((l) => at(l).end === 0);
-  expect(all.slice(0, 4).map((l) => at(l).peeks)).toEqual([2, 1, 0, 0]);
+  expect(all.slice(0, 4).map((l) => at(l).peeks)).toEqual([2, 1, 1, 0]);
   const life = all.find((l) => at(l).peeks === 0 && at(l).tonight!.goal.kind === 'dark' && !at(l).none)!;
   const { wall, tonight, book } = at(life);
   const page = (f: { id: number; key: string }) => book.findIndex((e) => !holds(live(beside(life), e, wall), live(beside(life), e, wall, changed(life, e, wall, f))));
@@ -628,7 +629,7 @@ test('a habit slips in what it was told to look for, also when nobody is there, 
     const draft: HabitDraft = { name: 'x', when: { p: 'understudy', key: 'evening' }, ifs: [], dos: [{ p: 'understudy', key: 'slip', args: { way, habit } }] };
     return { ...life, habits: [], ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:understudy.evening': 0, 'deed:understudy.slip': 0 }, draft };
   };
-  const { draft, ...start } = write(games[0]![1]!, `@${at(games[0]![1]!).open[0]!.tags[0]}`);
+  const { draft, ...start } = write(games[0]![2]!, `@${at(games[0]![2]!).open[0]!.tags[0]}`);
   const kept = game.step(start, { do: 'write', habit: draft });
   const morning = pass(kept, 8 * 3600, false);
   expect(at(morning).won).toBeGreaterThan(at(kept).won);
@@ -804,6 +805,8 @@ describe('whoever has sat there', () => {
     expect(at(life).folk).toMatchObject({ by: 'counts', since: at(life).evenings });
     const evenings = [life];
     for (let i = 0; i < 4; i++) evenings.push(on(answered(evenings.at(-1)!)));
+    // Two of these cards wait for a draught, and the first of them feeds the candle before the second is asked: what is listed gets past their pages all the same.
+    for (const l of evenings) expect(at(answered(l)).slipped!.end).not.toBe('caught');
     expect(evenings.map((l) => at(l).folk.weary ?? false)).toEqual([false, false, false, true, true]);
     expect(said(evenings[3]!)).toBe(1);
     const old = structuredClone(life);
