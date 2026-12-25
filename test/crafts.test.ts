@@ -141,7 +141,7 @@ test('where a soil goes and more hands are wanted all the same the one is not sa
   expect(wantsHands(village(life))).toBe(true);
   const told = day(life).lately.find((t) => t.kind === 'thins');
   expect(told?.d.more).toBe(1);
-  expect(hamlet.tales.thins!.say[told!.way!]!(told!.d)).toMatch(/more of them all the same|is wanted there/);
+  expect(hamlet.tales.thins!.say[told!.way!]!(told!.d)).toMatch(/a day with none|running|every day/);
 });
 
 test('a habit that puts somebody else where a hand had put somebody has undone nothing', () => {

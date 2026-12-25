@@ -1,5 +1,5 @@
 import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
-import { helpsToLie, lieDown, sayField } from './fallow.ts';
+import { helpsToLie, lieDown, offers, sayField } from './fallow.ts';
 import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
@@ -94,7 +94,7 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   const n = Math.max(1, s.people.length);
   if (at === 'field' && (s.grain < n * 10 * LOW || falls(s, light))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}${helpsToLie(s, light) ? sayField(s, light) : `The soil is ${soilSay(s.soil)}.`}`];
+    return [[none && 'There is no grain.', falls(s, light) && winterEats(s, light), grain(s, o, none, light)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}${offers(s) ? sayField(s, light) : `The soil is ${soilSay(s.soil)}.`}`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];

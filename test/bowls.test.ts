@@ -454,14 +454,14 @@ test('what the bowls say of the next year is so if everybody stays, and so is wh
     expect(table(s).full).toBeGreaterThan(later(s).full);
     expect(Math.abs(lived(s) - later(s).full), `${n} in the Field`).toBeLessThan(1.7);
     const [rest, more] = ways(s);
-    expect([rest!.to, more!.to]).toEqual(['wood', 'field']);
+    expect([rest!.to, more!.to]).toEqual(['rest', 'field']);
+    expect(rest!.full).toBeGreaterThan(later(s).full);
     expect(more!.full).toBeGreaterThan(later(s).full);
-    const some = (to: Place, k: number) => moved(s, s.people.filter((p) => (to === 'wood' ? p.at === 'field' : p.at !== 'field')).slice(0, k), to);
-    expect(later(some('wood', rest!.n)).full).toBe(rest!.full);
-    expect(later(some('field', more!.n)).full).toBe(more!.full);
+    const some = moved(s, s.people.filter((p) => p.at !== 'field').slice(0, more!.n), 'field');
+    expect(later(some).full).toBe(more!.full);
     const [first, second] = laid(s);
     expect(first).toMatch(/^(Five|Seven|Nine) dig, and .* bowls are filled for seventeen of them\. Next year it is /);
-    expect(second).toMatch(/^With .* at the Wood it would be .* With .* more in the Field it would be /);
+    expect(second).toMatch(/^With a day to itself whenever .* it would be .* With .* more in the Field it would be /);
   }
 });
 
