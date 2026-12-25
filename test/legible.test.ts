@@ -330,19 +330,19 @@ seen('whoever has looked for habits keeps what they have found while the page fi
   const page = await heaped({ save: 'v6-last-night', change: (life) => { life.wonder = 9999; } });
   const now = () => on(page, () => ({
     // A heap that is known by now is out of sight while somebody looks for something.
-    known: [...document.querySelectorAll('.heap > summary .does')].filter((x) => /^\d+ could rest$/.test(x.textContent!)).length,
+    known: [...document.querySelectorAll('.heap > summary .does')].filter((x) => /^\d+ could rest: see which$/.test(x.textContent!)).length,
     said: Number(/^\d+/.exec(document.querySelector('.find-one > .note')!.textContent!)?.[0]), rows: document.querySelectorAll('.find-one .habit').length,
   }));
   await on(page, () => { const field = document.querySelector<HTMLInputElement>('.find-one input')!; field.value = 'Field'; field.dispatchEvent(new Event('input')); });
   const before = await now();
   expect(before.rows).toBeGreaterThan(4);
   expect(before.rows).toBe(before.said);
-  await until(page, () => [...document.querySelectorAll('.heap > summary .does')].some((x) => /^\d+ could rest$/.test(x.textContent!)), 900);
+  await until(page, () => [...document.querySelectorAll('.heap > summary .does')].some((x) => /^\d+ could rest: see which$/.test(x.textContent!)), 900);
   expect((await now()).rows).toBe(before.rows);
   await on(page, () => { const field = document.querySelector<HTMLInputElement>('.find-one input')!; field.value = ''; field.dispatchEvent(new Event('input')); field.blur(); });
   await on(page, () => { for (const x of document.querySelectorAll<HTMLDetailsElement>('.folded-up > .by-place, .heap')) x.open = true; });
-  await until(page, () => [...document.querySelectorAll('.heap .does')].some((x) => /^\d+ could rest$/.test(x.textContent!)), 900);
-  const heaps = await on(page, () => [...document.querySelectorAll('.heap')].map((x) => ({ says: Number(/(\d+) could rest$/.exec(x.querySelector('.does')!.textContent!)?.[1] ?? 0), marked: x.querySelectorAll('.spare .habit').length })));
+  await until(page, () => [...document.querySelectorAll('.heap .does')].some((x) => /^\d+ could rest: see which$/.test(x.textContent!)), 900);
+  const heaps = await on(page, () => [...document.querySelectorAll('.heap')].map((x) => ({ says: Number(/(\d+) could rest: see which$/.exec(x.querySelector('.does')!.textContent!)?.[1] ?? 0), marked: x.querySelectorAll('.spare .habit').length })));
   for (const { says, marked } of heaps) expect(marked).toBe(says);
   await page.close();
 }, 120_000);

@@ -193,7 +193,7 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   expect(sayCure('“X”', { better: 0, by: 0 })).toBe('A suggestion that changes little: “X”.');
   expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('A suggestion that helps on some nights, and does harm on others: “X”.');
   expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('A suggestion that changes little else: “X”. Births: 4 a night, and not 2.');
-  expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with a suggestion, “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
+  expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with a suggestion, “X”. But coughs passed on: 9 a night with it, and 2 without it.');
 });
 
 test('in the place of what does harm only what helped is offered, and otherwise nothing, and its number is the one that stands over its cards', () => {
@@ -247,7 +247,7 @@ test('of a place that was not there yet last night, and of what nothing calls or
     whole(liveOthers(game, seconds, [now]));
     return whole(sayUntried(game, session, seconds, now, { ...draft, id: draft.id! }));
   };
-  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/^“Something” does not come up on nights like this one\..* It can be tried once you have been here for some minutes\.$/);
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/^“Something”: never on nights like this one\..* It can be tried once you have been here for some minutes\.$/);
   // Whoever has been there for a while has it tried on that.
   for (let i = 0; i < 200; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'ember' });
   expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/It did not come up in the last 3 minutes either: ask again when it has\.$/);
@@ -260,8 +260,8 @@ test('what hardly ever comes up with nobody there is said to be that, with how o
   const evening = (n: number): Life => ({ ...life, past: [], story: { ...life.story, unanswered: { 'hamlet.post': n } } });
   const say = (n: number, called?: readonly [number, number]) => sayOccasion(game, evening(n), { when: { p: 'hamlet', key: 'post' } }, called ? { called } : {});
   const what = '“There is something on the post at the Edge”';
-  expect(say(5, [0, 4])).toBe(`${what} does not come up on nights like this one. This evening it has, 5 times. With you away it has nothing to do.`);
-  expect(say(1, [1, 4])).toBe(`${what} came up on 1 of 4 nights like this one. This evening it has, once. With you away it has little to do.`);
+  expect(say(5, [0, 4])).toBe(`${what}: 5 times this evening, and never on nights like this one. With you away it has nothing to do.`);
+  expect(say(1, [1, 4])).toBe(`${what}: once this evening, and on 1 of 4 nights like this one. With you away it has little to do.`);
   // What most nights call has something to do, and of what nobody has counted nothing is said.
   expect([say(5, [2, 4]), say(5)]).toEqual(['', '']);
 });
