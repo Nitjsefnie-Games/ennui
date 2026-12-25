@@ -294,8 +294,7 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .row { margin: 8px 0 2px; }
 /* Whoever looks for one has only what they have found before them. */
-:has(> .finding) > :not(.finding) { display: none; }
-.gate.finding > :not(.find-one) { display: none; }
+:has(> .finding) > :not(.finding), .finding > :not(.find-one) { display: none; }
 /* The field stays under the finger that writes in it, however few there are. */
 .sheet:has(.finding) { height: 86dvh; }
 .find-one { margin: 4px 0 10px; }
@@ -303,11 +302,12 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .find-one input::placeholder { color: var(--dim); opacity: 1; }
 .find-one > .note { margin: 6px 0; }
 .find-one > .note:empty { display: none; }
+/* A box and what comes after it do not touch. */
+.all-habits > :is(.wide, .weighed) { margin-block: 10px; }
 /* Of many habits a few stand out, and the others are folded up by place. */
-.standing-out h3, .folded-up h3 { margin: 0.8em 0 0.2em; }
 .by-place .habit:not([open]) > summary small:not(.lost) { display: inline; }
 .by-place .habit > summary small:not(.lost, .worth)::before { content: '\A' / ''; white-space: pre; }
-.standing-out .habit > summary, .by-place .habit > summary { line-height: 1.3; }
+.by-place .habit > summary { line-height: 1.3; }
 .by-place > summary { text-decoration: none; padding: 6px 0; border-top: 1px solid var(--edge); }
 .by-place > summary::before { content: '▸'; flex: 0 0 1.4em; color: var(--dim); }
 .by-place[open] > summary::before { content: '▾'; }
@@ -418,7 +418,6 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .for-good > summary { min-height: 0; text-decoration: none; }
 /* A name and what came of it are two lines, and the next name is not a third. */
 .late-door.two { margin-bottom: 4px; }
-.new-words { margin-bottom: 12px; }
 .came-to ul, .harms ul, .whose ul { margin: 0; padding-left: 1.2em; }
 /* What the evening promises is in sight wherever somebody is on the page of habits, and so is the way back from what has just been done there. */
 .at-foot { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); z-index: 2; margin: 0 -18px calc(-18px - env(safe-area-inset-bottom)); padding: 0 18px calc(4px + env(safe-area-inset-bottom)); background: #2a1c10; border-top: 1px solid var(--edge); }
@@ -426,6 +425,9 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 :is(.at-foot, .foot)::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--uncut, 0); background: inherit; pointer-events: none; }
 .at-foot::before { background: #17100a; }
 .at-foot:empty { display: none; }
+/* What unfolds there leaves the page above it in sight, and the line that folds it up again. */
+.at-foot > [open] { max-height: 50dvh; overflow-y: auto; }
+.at-foot > [open] > summary { position: sticky; top: 0; z-index: 1; background: #2a1c10; }
 .at-foot .pays { margin: 2px 0; }
 .unread.pays { margin: 0; color: inherit; }
 .promise { color: var(--light); }
@@ -460,7 +462,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .weak > .how { padding-left: 10px; border-left: 2px solid var(--edge); }
 .weak > .how p { margin: 0 0 6px; font-size: 0.9rem; line-height: 1.35; }
 #game .open-card { min-width: 6em; background: #fbf4e4; border: 1px solid #b9a37c; color: #2b1d10; }
-.gate > summary { font-size: 1.05rem; }
+.folded-up > .by-place > summary small { color: var(--dim); }
 /* Most evenings are told in one line, and it is over everything else: a second one is there only when it is needed. */
 .late-door.promise.two:not(.whole) > summary > .cut { height: auto; max-height: 2.7em; }
 .each p { margin: 0 0 4px; }
@@ -553,9 +555,8 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .worth-number.asked, .figure.asked { animation: asked 1.6s ease-in-out infinite alternate; }
 @keyframes asked { from { opacity: 1; } to { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) { .worth-number.asked, .figure.asked { animation: none; } }
-.of-then, .not-known:not(.nights-asked), .nights-asked.not-known .came-of-it { font-style: italic; color: var(--dim); }
+.not-known:not(.nights-asked), .nights-asked.not-known .came-of-it { font-style: italic; color: var(--dim); }
 .what-changed { margin: 4px 0 8px; padding-left: 1.1em; }
-.note.not-yet { visibility: hidden; }
 @media (max-width: 379px) { .ahead { min-height: 104px; } }
 /* Said once, and it stays while other words are tried. */
 .what-is-wrong:not(:empty) { margin: 0 0 12px; padding: 2px 0 2px 12px; border-left: 3px solid var(--edge); }
@@ -774,9 +775,11 @@ ul.came-to .met b { color: #e9c46a; }
 .on-slate > summary small { display: block; color: var(--dim); font-size: 0.8rem; }
 .on-slate .row { margin: 0 0 8px; }
 /* Whoever is at work on what somebody has asked for is not led to something else. */
-.asked:not(.aside) + .editor .ahead-below > :is(.other-words, .ahead-more, .what-is-wrong), .asked:not(.told, .aside) + .editor :is(.last-night.ahead, .ahead-below, .not-yet) { display: none; }
+.asked:not(.aside) + .editor .ahead-below > :is(.other-words, .ahead-more, .what-is-wrong), .asked:not(.told, .aside) + .editor :is(.last-night.ahead, .ahead-below) { display: none; }
 .in-hand { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
-.in-hand .wide { margin-top: 0; flex: 1; min-width: 0; }
+.in-hand :is(.wide, .left-out) { margin-top: 0; flex: 1; min-width: 0; }
+.left-out { align-self: center; padding-left: 12px; }
+.left-out small { display: block; color: var(--dim); }
 /* The numbers of the four nights stay in sight while somebody goes through what could be otherwise. */
 .asked > .nights-asked:not(.brief) { display: contents; }
 .asked > .nights-asked:not(.brief) th { padding: 3px 8px 3px 0; font-size: 0.86rem; line-height: 1.2; }

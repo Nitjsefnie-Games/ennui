@@ -24,7 +24,6 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { sayAge } from './ahead.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
@@ -139,7 +138,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: habit.id === undefined ? 'Keep it' : 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: 'Try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Keep it for good', take: slate.real } }) }), done: () => refresh() });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -1346,7 +1345,7 @@ function showHabits(at = 0) {
   }, (these) => showTogether(undefined, these), undefined, { asked, open: !tasksOf(session.life)?.slate.lent, ways }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session), tollLine(game, session, true))));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
-  sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
+  sheet.querySelector(':is(.first-calls, .by-place) .habit:is([open], .was-at)')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
 }
 
 /** To whoever stands at the door (each an article), or to those who have come together (a section), and not to the habit that was read last. */
@@ -1471,7 +1470,7 @@ function showThanks() {
   const tell = () => {
     for (const x of unthanked(life)) {
       const v = verdictOf(game, session, x);
-      lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayAge(v)} ${sayVerdict(game, life, x, v)}`.replace(/ {2,}/g, ' ').trim() : '…';
+      lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
     }
   };
   open('Say thank you', h('div', { class: 'on-offer' },

@@ -4,6 +4,8 @@ import { saysAll, wordsIn } from './words.ts';
 
 /** More than so many are looked through by a word or by their headings, and not one after the other. */
 const LONG = 15;
+/** What is chosen in a list that shows only what is near, for all the rest. */
+const ELSE = '?';
 /** So many of those that were met last stand together. */
 const LATE = 8;
 
@@ -66,16 +68,19 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
 
 /**
  * A list that shows all of what is chosen in it, in as many lines as that takes: a list by itself cuts it off where its arrow is. The list lies over the words, unseen, and is what is pressed.
- * A long one is laid out by `lookThrough` when it is opened. It is still a list for whoever goes by keys or has it read out: the arrows and first letters change it where it stands.
+ * A long one is laid out by `lookThrough` when it is opened, and so are `all` words, where the list has only those that are near, once somebody wants another one. It is still a list for whoever goes by keys or has it read out: the arrows and first letters change it where it stands.
  */
-export function whole(list: HTMLSelectElement): HTMLElement {
+export function whole(list: HTMLSelectElement, all?: readonly Shelf<Choice>[]): HTMLElement {
   const said = h('span', { 'aria-hidden': 'true' });
   const isLong = () => list.options.length > LONG;
-  const open = (keys: boolean) => lookThrough((list.getAttribute('aria-label') ?? list.labels[0]?.firstChild?.textContent ?? '').trim().replace(/:$/, ''), shelvesOf(list), list.value, keys, (value) => {
+  let now = list.value;
+  if (all) list.append(h('option', { value: ELSE }, 'something else: look for it'));
+  const open = (keys: boolean) => lookThrough((list.getAttribute('aria-label') ?? list.labels[0]?.firstChild?.textContent ?? '').trim().replace(/:$/, ''), all ?? shelvesOf(list), list.value, keys, (value) => {
     // By now the press is over, and a phone does not take this for one on the list.
     list.focus({ preventScroll: true });
     if (value === undefined || value === list.value) return;
     list.value = value;
+    if (list.value !== value) list.append(h('option', { value, selected: true }, all?.flatMap((x) => x.of).find(([v]) => v === value)?.[1] ?? value));
     list.dispatchEvent(new Event('change'));
   });
   const el = h('span', { class: 'in-full', onclick: (e: Event) => {
@@ -84,6 +89,13 @@ export function whole(list: HTMLSelectElement): HTMLElement {
     e.preventDefault();
     open(false);
   } }, said, list);
+  // Before anybody else hears of it: that is no word for a card.
+  list.addEventListener('change', (e) => {
+    if (list.value !== ELSE) return void (now = list.value);
+    e.stopImmediatePropagation();
+    list.value = now;
+    open(false);
+  }, { capture: true });
   const tell = () => { said.textContent = list.selectedOptions[0]?.textContent ?? ''; el.classList.toggle('long', isLong()); };
   list.addEventListener('change', tell);
   list.addEventListener('keydown', (e) => {

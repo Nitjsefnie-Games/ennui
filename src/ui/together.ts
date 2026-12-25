@@ -4,7 +4,7 @@ import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { figure, howOf, looksLike, sayAge, SCALE } from './ahead.ts';
+import { figure, howOf, looksLike } from './ahead.ts';
 import { points, sayFor as saySide } from './again.ts';
 import { h, isSeen } from './dom.ts';
 import { ASLEEP, foretoldAlone, sayWake } from './foretold.ts';
@@ -130,7 +130,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const tell = (x: Habit) => {
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
-    line.textContent = !v ? '…' : saysSomething(game, v) ? `${v.age ? `${v.age.asked ? 'Asked again just now.' : sayAge(v)} ` : ''}${sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all))}` : '';
+    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
     number.textContent = v ? numberOf(game, v) : '';
     looksLike(number, v && howOf(v));
     el.classList.toggle('harm', !!v && isBad(v));
@@ -256,7 +256,6 @@ export function together(game: Game, session: Session, own: string, back: () => 
     h('p', {}, 'You go through nights like this one, and leave out all that are marked.'),
     mark, first, others,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',
-    h('p', { class: 'note' }, SCALE),
     h('div', { class: 'row foot' }, hint, names, missed, sum, rest, leave, spare));
   // It is lived as soon as it is on the page.
   requestAnimationFrame(live);

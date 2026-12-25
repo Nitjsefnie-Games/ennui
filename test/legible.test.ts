@@ -49,7 +49,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'Sit up'] },
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
-  ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', 'All your habits', down] })),
+  ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', down] })),
   { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },
   { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
   { name: 'the Chronicle', save: VILLAGE, press: ['Chronicle'] },

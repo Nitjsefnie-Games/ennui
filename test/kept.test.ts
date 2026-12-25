@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayDoor, sayYielded, theFew, theHands, undoesHands, wants } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayHand, sayLatest, sayMore, sayYielded, theFew, theHands, undoesHands, wants } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import type { Verdict } from '../src/ui/verdict.ts';
 import { Reasons } from '../src/ui/why.ts';
@@ -211,8 +211,7 @@ test('of many habits those stand out that want an answer, that something is to b
   expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b].map((h) => h.id));
   // Only those that want something are counted for anybody.
   expect([asks, c, b, d, e].map((h) => wants(h, verdict, (x) => x === asks))).toEqual([true, true, true, false, false]);
-  expect([sayDoor(0), sayDoor(1), sayDoor(3)]).toEqual(['All your habits', 'All your habits, and 1 more that wants something of you', 'All your habits, and 3 more that want something of you']);
-  expect([sayFolded([d, e, i]), sayFolded([d, e], true), sayFolded([i])]).toEqual(['All the others, by place', 'All of them, by place', 'Those that rest']);
+  expect([sayMore(1), sayMore(3)]).toEqual(['1 more wants something of you', '3 more want something of you']);
   // Whoever has just undone what a hand had done is not praised for the good that they do.
   session.worked.hand('hamlet', [{ what: 'p7', say: 'gave them your word' }], session.life.now);
   const put = (say: string, what: string): Touched => ({ p: 'hamlet', what, say, by: d.id, at: session.life.now });

@@ -92,12 +92,12 @@ test('the number stays while somebody does something else, and is asked again wh
   expect(all.map((x) => [verdictOf(game, session, x)!.odds.by, verdictOf(game, session, x)!.age])).toEqual(was.map((by) => [by, undefined]));
   session.send({ do: 'write', habit: drowns });
   expect(allJudged(game, session)).toBe(false);
-  const ages = () => all.map((x) => verdictOf(game, session, x)!.age?.say);
-  expect(ages()).toEqual(all.map(() => 'From before “drowns” was there.'));
+  const ages = () => all.map((x) => !!verdictOf(game, session, x)!.age);
+  expect(ages()).toEqual(all.map(() => true));
   // Only those that somebody sees are asked again, and the others go on looking old.
   const [seen, ...others] = all as [Habit, ...Habit[]];
   whole(judgeAll(game, session, () => {}, undefined, (x) => x.id === seen.id));
-  expect(ages()).toEqual([undefined, ...others.map(() => 'From before “drowns” was there.')]);
+  expect(ages()).toEqual([false, ...others.map(() => true)]);
   expect(others.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was.slice(1));
   judge(session);
   expect(ages()).toEqual(all.map(() => undefined));

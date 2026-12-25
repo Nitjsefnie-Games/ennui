@@ -343,8 +343,8 @@ interface Row {
   tried: string;
   of: Weak;
 }
-/** The place on the page of habits where that is said, with one press from each to a habit that waits for it and has nothing else on it yet, and another one for what the page would do. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. */
-export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false): { el: HTMLElement; work: Generator<void, void> } {
+/** The place on the page of habits where that is said, with one press from each to a habit that waits for it and has nothing else on it yet, and another one for what the page would do. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. Where it is `folded` it is a line that opens, and is there once there is anything behind it. */
+export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false, folded = false): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
   const rows = new Map<string, Row>();
@@ -389,9 +389,10 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;
     // Where there is nothing to suggest nobody need read that.
-    if (over) el.hidden = now.length === 0;
+    if (over || folded) el.hidden = now.length === 0;
   };
-  const el = h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list);
+  const name = 'What nobody sees to';
+  const el = folded ? h('details', { class: 'nobody-sees by-place', hidden: true }, h('summary', {}, name), list) : h('section', { class: 'nobody-sees', 'aria-label': name }, h('h3', {}, name), line, list);
   return { el, work: weakSpots(game, session, tell) };
 }
 

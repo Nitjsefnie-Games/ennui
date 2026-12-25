@@ -6,7 +6,6 @@ import { putByElsewhere } from '../pastimes/gifts.ts';
 import { LARGE, wantsOf, type Soon, type Want } from '../pastimes/wants.ts';
 import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
-import { sayAge } from './ahead.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Session } from './session.ts';
@@ -342,7 +341,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const tell = () => {
       for (const x of all) {
         const v = verdictOf(game, session, x);
-        lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayAge(v)} ${sayVerdict(game, life, x, v)}`.replace(/ {2,}/g, ' ').trim() : '…';
+        lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
       }
     };
     draw(h('div', { class: 'on-offer' },

@@ -425,11 +425,11 @@ function courtOf(game: Game, session: Session): Court {
   return court;
 }
 const began = new WeakMap<Court, Tick>();
-/** Why the number that is known of one is not of now, among these habits: nothing where it is, or where none is known. */
+/** Whether the number that is known of one is not of now, among these habits: nothing where it is, or where none is known. */
 export function ageIn(game: Game, session: Session, x: Habit, habits: readonly Habit[] = session.life.habits): Age | undefined {
   const court = courtOf(game, session);
   const worth = court.worth.get(keyOf(x));
-  return worth && ageOf(game, session.life, habits, x, worth.of, court.from.get(keyOf(x))?.habits, settledIn(session));
+  return worth && ageOf(game, session.life, habits, x, worth.of, settledIn(session));
 }
 /** Whether what is to be done about one may be something else by what has been found out about it. */
 const isNews = (was: Worth | undefined, now: Worth): boolean => !was || was.idle !== now.idle || (was.wish?.way ?? 0) !== (now.wish?.way ?? 0) || !isSameNumber(was.odds, now.odds);

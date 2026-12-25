@@ -7,7 +7,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { goesBy, isAbout } from '../src/ui/habits.ts';
-import { inOrder, inSorts, metOnly, namedOn, nobodyIs, seek, type Bearing, type Choice } from '../src/ui/lists.ts';
+import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, seek, type Bearing, type Choice } from '../src/ui/lists.ts';
 
 const to: Bearing = {
   own: 'b', places: ['a', 'b', 'c'], name: (p) => p.toUpperCase(),
@@ -26,6 +26,11 @@ test('what a habit is about comes first, then its place, then the others as on t
     { label: 'C', of: [['c.new', 'something'], ['c.z', 'the zeal']] },
     { label: 'MIND', of: [['mind.x', 'an odd one']] },
   ]);
+});
+test('what is near is what it is about and its own place, and all of it where there is neither', () => {
+  expect(nearOf(inOrder(words, to), to).map((g) => g.label)).toEqual(['What this is about', 'B']);
+  const others = inOrder(words.filter(([v]) => !v.startsWith('b.') && v !== 'c.draught'), to);
+  expect(nearOf(others, to)).toEqual(others);
 });
 test('nothing is lost or said twice', () => {
   expect(inOrder(words, to).flatMap((g) => g.of).sort()).toEqual([...words].sort());

@@ -45,6 +45,9 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
   const ways = [...tried].reverse().map((x) => between(x, now));
   const least = ways.reduce((a, b) => (b.n < a.n ? b : a), ways[0] ?? between({ drafts: [], struck: [] }, now));
   const nameOf = (x: HabitDraft, all: readonly HabitDraft[]) => { const at = all.indexOf(x); return `“${nameIn(game, at < 0 ? life : { ...life, habits: withSlate(life.habits, { drafts: [...all], struck: [] }, life.now) }, { ...x, id: SLATE + Math.max(0, at) })}”`; };
+  /** What has been kept for good, or laid to rest, since it was tried is no part of the slate any more, and nobody has done without it. */
+  const isKept = (x: HabitDraft) => life.habits.some((y) => y.on && cardsOf(y).join() === cardsOf(x).join());
+  const rests = (id: number) => life.habits.some((x) => x.id === id && !x.on);
   const own = (id: number) => { const x = life.habits.find((y) => y.id === id); return x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'; };
   const written = ([old, x]: [HabitDraft, HabitDraft]) => {
     const [a, b] = [cardsOf(old), cardsOf(x)];
@@ -65,7 +68,7 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
     });
     return `${[...(more.length > 0 ? [`${say(x, more)}${gone.length > 0 && gone.length <= FEW ? `, and not ${say(old, gone)}` : ''}`] : gone.length > 0 ? [`without ${say(old, gone)}`] : []), ...anew].join('; ')}${on}`;
   };
-  const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => `without “${titleOf(game.pastimes, x, life)}”`), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => `with ${own(id)} again`)];
+  const all = [...least.anew.map(written), ...least.more.map((x) => `with ${nameOf(x, now.drafts)}`), ...least.less.map((x) => (isKept(x) ? `“${titleOf(game.pastimes, x, life)}” is yours for good` : `without “${titleOf(game.pastimes, x, life)}”`)), ...least.struck.map((id) => `without ${own(id)}`), ...least.back.map((id) => (rests(id) ? `${own(id)} rests for good` : `with ${own(id)} again`))];
   // What was there before anybody took note of what is tried is nothing that was done to another.
   if (tried.length === 0 && all.length > NAMED) return 'The slate as it was';
   if (all.length === 0) return NAMELESS;
