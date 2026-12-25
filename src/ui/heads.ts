@@ -2,6 +2,7 @@ import type { Night } from '../core/again.ts';
 import { changed } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { OTHERS } from '../core/odds.ts';
+import type { Heads } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
 import { nightsOf } from './again.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
@@ -9,18 +10,6 @@ import { headsIn } from './purpose.ts';
 import type { Session } from './session.ts';
 import { capital } from './words.ts';
 import type { Book } from './worth.ts';
-
-/** What became overnight of those of whom anybody can say how many there are: the morning begins with it, in plain numbers. */
-export interface Heads {
-  p: string;
-  /** The part of `fares` that counts them, and what a lot of them are called. */
-  part: string;
-  many: string;
-  was: number;
-  now: number;
-  /** It is what the player wanted most when they left. */
-  wanted?: true;
-}
 
 /** So many more or fewer are news in any case, or such a share of them. */
 const [SOME, SHARE] = [3, 0.25];
@@ -40,8 +29,8 @@ export function headsOf({ pastimes }: Pick<Game, 'pastimes'>, session: Pick<Sess
   return all.find((x) => x.wanted) ?? all[0];
 }
 const count = (n: number) => (n === 0 ? 'none' : String(n));
-/** After the name of the place: “Hamlet, people: 9 when you left, 12 now.” */
-export const sayHeads = ({ many, was, now }: Pick<Heads, 'many' | 'was' | 'now'>): string => `, ${many}: ${count(was)} when you left, ${count(now)} now.`;
+/** After the name of the place: “Hamlet, people: 9 when you left, 12 when you came back.” It can be read again when there are more of them. */
+export const sayHeads = ({ many, was, now }: Pick<Heads, 'many' | 'was' | 'now'>): string => `, ${many}: ${count(was)} when you left, ${count(now)} when you came back.`;
 /** The most or the fewest that there were in between, where that is news, or else how far it went both ways. The night is looked at now and then, and the place itself may know of one more or one fewer, so nothing is said to be the utmost. */
 export function sayBetween({ was, now }: Pick<Heads, 'was' | 'now'>, all: readonly number[]): string {
   const [least, most, low, high] = [Math.min(...all), Math.max(...all), Math.min(was, now), Math.max(was, now)];

@@ -78,6 +78,30 @@ export interface Went {
   said: Readonly<Record<string, string>>;
   /** Signals that the player has taken a habit away from: that nobody answers them is no news to them. */
   cured?: readonly string[];
+  /** What the first sheet about it said that would be found otherwise later on. */
+  sheet?: Sheet;
+}
+/** What was there for good, what had become of whom the player had to do with and what had become well, place by place, and how many there were of those whom one of them counts. */
+export interface Sheet {
+  news: readonly Tale[];
+  became: readonly Became[];
+  better: readonly Became[];
+  heads?: Heads;
+}
+export interface Became {
+  p: string;
+  say: string;
+}
+/** What became overnight of those of whom anybody can say how many there are: the morning begins with it, in plain numbers. */
+export interface Heads {
+  p: string;
+  /** The part of `fares` that counts them, and what a lot of them are called. */
+  part: string;
+  many: string;
+  was: number;
+  now: number;
+  /** It is what the player wanted most when they left. */
+  wanted?: true;
 }
 export interface Lacked {
   at: Tick;
@@ -164,7 +188,7 @@ function whole(kept: Old, life: Old): Old {
 }
 
 /** What a habit was worth used to be kept as well, and how a place was said to stand: nothing is held against either any more. */
-const wentOf = ({ to, said, cured }: Went): Went => ({ to, said, ...(cured && { cured }) });
+const wentOf = ({ to, said, cured, sheet }: Went): Went => ({ to, said, ...(cured && { cured }), ...([sheet?.news, sheet?.became, sheet?.better].every(Array.isArray) && { sheet: sheet! }) });
 
 interface Raw {
   went?: unknown;

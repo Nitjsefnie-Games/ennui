@@ -1,7 +1,7 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said, type Told } from '../core/evening.ts';
-import { read, write, type Begun, type Ended, type Judged, type Kept, type Lacked, type Save, type Went, type Wish } from '../core/save.ts';
+import { read, write, type Begun, type Ended, type Judged, type Kept, type Lacked, type Save, type Sheet, type Went, type Wish } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { canPromise, promisedBy, type Vow } from './inname.ts';
 import { rightOf } from '../twists/right.ts';
@@ -467,6 +467,12 @@ export class Session {
   /** What is remembered of the absence that ended then. */
   wentAt(to: Tick | undefined): Went | undefined {
     return this.#went.find((x) => x.to === to);
+  }
+  /** What the first sheet about the absence that ended then said, which any other says after it. */
+  sheet(to: Tick, found: () => Sheet): Sheet {
+    const sheet = this.wentAt(to)?.sheet ?? found();
+    if (!this.wentAt(to)?.sheet) this.#note(to, { sheet });
+    return sheet;
   }
   #note(to: Tick, more: Partial<Went>): void {
     this.#went = [...this.#went.filter((x) => x.to < to), { said: {}, ...this.wentAt(to), ...more, to }].slice(-WENT);

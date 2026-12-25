@@ -2686,7 +2686,7 @@ function diedThere(was: Hamlet, s: Hamlet): string | undefined {
 /** What came, while nobody was there, of your word, of whoever has died where a hand had put them, and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
-  if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, and ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days are` : 'one day is'} left.`;
+  if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, with ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days` : 'one day'} left as you came back.`;
   // A word is the player's own, whoever has kept it for them.
   const word = spent.findLast(({ what }) => what.startsWith(KEPT))?.what;
   // Whoever was told may have died in the evening already, and is known by name alone.
