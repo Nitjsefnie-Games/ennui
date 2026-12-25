@@ -1076,7 +1076,7 @@ export const hamletView: View = {
         el.style.setProperty('--drop', `${Math.max(0, at[i]!.line) * (size + 0.5)}px`);
       });
     }
-    /** Puts every place where it has room for all who stand there. True when anything has moved. */
+    /** Puts every place where it has room for all who stand there. True when anything has moved. What is `long` has a room of its own below. */
     let arranged = '';
     /** The room there is while nobody reads. */
     let ample = 0;
@@ -1087,24 +1087,24 @@ export const hamletView: View = {
       const low = innerHeight <= LOW;
       return stage.parentElement!.clientHeight - voice.offsetTop - (low ? OVER_LOW + UNDER : OVER_HIGH + UNDER_HIGH);
     };
-    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean, bowls: boolean): boolean {
+    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean, bowls: boolean, long: boolean): boolean {
       if (!stage.classList.contains('whole')) ample = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
       const room = ample;
       const across = stage.clientWidth - 2 * SIDE;
       const desk = stage.clientWidth >= WIDE;
       const said = shown.map((at) => (at === '' ? [] : bowls && at !== 'edge' ? FILLS : [...new Set((desk ? [false] : [false, true]).map((brief) => caption(s, at, sky(), brief)))].filter((x) => x !== '')));
       const high = steady();
-      const now = JSON.stringify([room, high, across, graves, shown.map((at, i) => [at, crowd(at), said[i]])]);
+      const now = JSON.stringify([room, high, across, graves, long, shown.map((at, i) => [at, crowd(at), said[i]])]);
       if (now === arranged || across <= 0) return false;
       arranged = now;
       const rooms = shown.map((at, i) => ({
         site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, at === 'field' || at === 'wood' ? 'italic bold' : 'italic') * 11) + (at === 'edge' ? SLIP : 4)), ...(at === 'edge' && { alone: true as const }),
       }));
-      const told = graves || bowls ? STONES : TOLD;
+      const told = long ? STONES : TOLD;
       const large = high === undefined ? lay(rooms, across, room - told - LINES - ABOVE, HIGH) : undefined;
       const { cells, tall, height } = large && large.tall >= LARGE ? large : lay(rooms, across, (high === undefined ? room - told : Math.min(high, room - TWO)) - ABOVE, HIGH);
       // What the picture has no use for goes to the text, and what it lacks comes from there as far as that can be read. On a phone it is the text that takes what is left.
-      const text = high !== undefined ? Math.max(graves || bowls ? STONES : TWO, room - Math.min(high, room - TWO)) : Math.max(graves || bowls ? STONES : LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
+      const text = high !== undefined ? Math.max(long ? STONES : TWO, room - Math.min(high, room - TWO)) : Math.max(long ? STONES : LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
       stage.style.setProperty('--told', `${text}px`);
       stage.style.setProperty('--high', `${tall}px`);
       stage.classList.toggle('low', tall < 58);
@@ -1375,6 +1375,8 @@ export const hamletView: View = {
       let told = false;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
+        // How much room there is is asked anew: what was read before may have taken some of the picture.
+        stage.classList.remove('whole');
         const about = soon?.of;
         const lacks = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lacking!);
         const next = about && h('button', { class: 'who-did', onclick: () => (typeof about === 'string' ? ask(about) : pick(about.id)) }, soon!.say);
@@ -1424,7 +1426,7 @@ export const hamletView: View = {
       }
       if (!late && !heard) {
         // The text may have been given more room, or less.
-        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, graves, bowls)) told = true;
+        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, graves, bowls, graves || (bowls && !only))) told = true;
         if (bowls) fills(s, me);
         for (const [at, x] of cellOf) if (!band(at).row.hidden) writeAll(band(at), x);
       }
