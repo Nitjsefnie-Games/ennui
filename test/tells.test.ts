@@ -11,7 +11,7 @@ import { isVain, judgeWords, type Answer, sayAtOnce, sayWarmer, warmer } from '.
 import { blank } from '../src/ui/habits.ts';
 import { liveOthers, nightAhead, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
-import { sayFirst } from '../src/ui/purpose.ts';
+import { sayFirst, sayUnder } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { soonOf } from '../src/ui/soon.ts';
 import { tellsOf } from '../src/ui/tells.ts';
@@ -82,6 +82,9 @@ test('each wording is told to be warmer or colder than the one before it, and th
   expect(say(1, days(21, 27))).toBe('Warmer, all in all. At the Wood, and not at the Field.');
   expect([sayFirst(game, session.life, days(29, 26)), sayFirst(game, session.life, days(29, 30))])
     .toEqual(['Days on which work was left undone: 26 a night with it, and 29 without it. That may be chance.', 'Days on which work was left undone: 30 a night, with it or without it.']);
+  // Under a line that says how many there are as they have it.
+  expect([days(29, 26), days(90, 27, true), days(29, 30), days(9, 0), days(1, 0)].map((x) => sayUnder(game, session.life, x).replace('Days on which work was left undone: ', '')))
+    .toEqual(['26 a night like this. That may be chance.', '27 a night like this.', '30 a night like this.', 'none like this. That may be chance.', 'hardly any like this.']);
 });
 
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));

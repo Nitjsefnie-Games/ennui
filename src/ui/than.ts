@@ -169,7 +169,7 @@ function sayAim(game: Game, life: Life, { purpose, after, lean = { way: 0, chang
   const of = after?.differs ? after : purpose;
   if (!of || of.part !== undefined || of.never || of.half || !isCounted(of)) return '';
   const mine = facts.find((y) => y.of?.some((z) => countedBy(of).includes(z)));
-  const first = mine ? `${capital(mine.say)}.` : countedBy(of).join() === over ? sayUnder(game, life, of) : sayFirst(game, life, of, AS_IT_IS);
+  const first = mine ? `${capital(mine.say)}.` : countedBy(of).join() === over && !isOfDays(life, of) ? sayUnder(game, life, of) : sayFirst(game, life, of, AS_IT_IS);
   const good = mine && mine.way > 0;
   // What can be counted comes first, and what it goes by where nothing can.
   const other = facts.find((y) => y !== mine && y.was !== undefined && (!mine || y.way !== mine.way));
