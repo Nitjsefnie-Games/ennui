@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
-import { OTHERS, withChances } from '../src/core/odds.ts';
+import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import { shortBy } from '../src/core/tasks.ts';
 import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
@@ -14,7 +14,7 @@ import { leaving, nightAhead } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
 import { atHome, lackingIn, lackOwedTo, owedTo, sayHome } from '../src/ui/home.ts';
-import { isOfUse, Nights } from '../src/ui/tasks.ts';
+import { eight, isOfUse, Nights, othersThan } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, withAsked, type Tried } from '../src/ui/trial.ts';
 import { Watch } from '../src/ui/watched.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
@@ -248,7 +248,7 @@ test('there is one answer to whether it will do tonight, and the four nights abo
   const { page, look, matches } = sheetOf(life);
   const said = look();
   const eve = withAsked(game, leaving(game, life, 'ember'), tasksOf(life)!.now!, tasksOf(life)!.gifts);
-  const tonight = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => whole(tryNight(game, { life: eve, i: OTHERS + i, later: Math.round((600 * (((i - 1) * 3) % 8)) / 7) }, withSlate(life.habits, SAME, life.now), nightAhead(page))).came[0]!);
+  const tonight = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => whole(tryNight(game, eight(eve)[i - 1]!, withSlate(life.habits, SAME, life.now), nightAhead(page))).came[0]!);
   expect(tonight.every((x) => !x.ok)).toBe(true);
   expect(said.match(/\d of \d nights would do/g)).toEqual(['0 of 8 nights would do']);
   expect(matches()).toEqual(tonight.slice(0, 4).map((x) => x.n));
@@ -480,6 +480,22 @@ test('an attempt of long ago that would do it tonight is named in the evening, o
   // In the first minutes there is a morning to be read, and what did it this evening they know.
   expect(told([does], 60)).toEqual(['', '']);
   expect(told([{ ...does, ok: true }], 300)).toEqual(['', '']);
+});
+
+test('the nights of tonight begin at any time at which somebody may go, and the first few of them are as far apart as all are', () => {
+  const later = eight(evening([])).map((x) => x.later!);
+  expect([Math.min(...later), Math.max(...later), new Set(later).size]).toEqual([0, 600, 8]);
+  expect(Math.max(...later.slice(0, 4)) - Math.min(...later.slice(0, 4))).toBeGreaterThan(500);
+});
+test('what had to be so as somebody left is so on all nights that theirs is held against, whatever comes to the table before those begin', () => {
+  const task = { p: 'bazaar', key: 'wedding', d: { n: 0 }, at: 0, nights: 0 };
+  const life = evening([]);
+  const i = needsOf(game.pastimes, task).findIndex((x) => x.of === 'evening');
+  const table = (life.pastimes.bazaar!.s as { table: (null | { kind: string; since: number })[] }).table;
+  const left = (kind: string): Life => ({ ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...life.pastimes.bazaar!.s as object, table: table.map((_, k) => (k === 0 ? { kind, since: 0 } : null)) } } } });
+  const dusk = (kind: string) => othersThan(game, left(kind), task).map((x) => tasksOf(x.life)!.now!.dusk![i]);
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect([dusk('wool'), dusk('ring')]).toEqual([Array(8).fill(true), Array(8).fill(false)]);
 });
 
 test('whoever has read that tonight is as good as sure hears once that it is not so any more, with no habit changed, and also on a page that has been opened anew', () => {

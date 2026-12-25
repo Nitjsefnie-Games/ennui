@@ -30,13 +30,14 @@ export function withAsked(game: Game, of: Life, task: Asked, gifts: readonly Gif
 }
 
 /** One night with these habits, and what was in the way: see `tried.ts`. */
-export const tryNight = (game: Game, eve: Begins, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, keyOf(eve, habits, seconds), { what: 'tried', ...eve, habits, seconds });
-const keyOf = ({ i, later }: Begins, habits: readonly Habit[], seconds: Tick): string => `${i} ${later} ${seconds} ${livedWith(habits)}`;
+export const tryNight = (game: Game, eve: Begins, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> => liveOne(game, nightKey(eve, habits, seconds), { what: 'tried', ...eve, habits, seconds });
+/** What tells it from all others that begin with the same evening: where it stands among those that somebody asks for is no matter, since they are asked for in another order the next time. */
+export const nightKey = ({ i, later }: Pick<Begins, 'i' | 'later'>, habits: readonly Habit[], seconds: Tick): string => `${i} ${later} ${seconds} ${livedWith(habits)}`;
 
 /** The same evening begun in several ways, side by side where that can be done. `tell` hears of those that are over each time that one is. */
 export function* tryNights(game: Game, eves: readonly Begins[], habits: readonly Habit[], seconds: Tick, tell: (over: readonly Tried[]) => void = () => {}): Generator<void, Tried[]> {
   const all: Tried[] = [];
-  yield* liveAll(game, eves.map((eve, i): Wanted<'tried'> => ({ key: keyOf(eve, habits, seconds), asked: { what: 'tried', ...eve, habits, seconds }, then: (one) => { all[i] = one; tell(all.filter(Boolean)); } })));
+  yield* liveAll(game, eves.map((eve, i): Wanted<'tried'> => ({ key: nightKey(eve, habits, seconds), asked: { what: 'tried', ...eve, habits, seconds }, then: (one) => { all[i] = one; tell(all.filter(Boolean)); } })));
   return all;
 }
 
@@ -215,7 +216,7 @@ export function sayMissed(needs: readonly Need[], tried: readonly Tried[]): stri
   if (soon) return `${capital(need.say)}: gone ${soon} too soon on ${missed.length} of them.`;
   if (need.of === 'evening' || need.of === 'morning') return `${capital(need.say)}: missing on ${missed.length} of them.`;
   const n = [...new Set(missed.map((x) => Number(sayCame(need, x))))].sort((a, b) => a - b);
-  return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}${need.of === 'time' ? ` of a hundred hours, and not ${need.least / 10}` : ''}.`;
+  return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}${need.of === 'time' ? ` hours, and not ${need.least / 10}` : ''}.`;
 }
 /** On how many of them it was what is wanted. */
 export const goodOf = (tried: readonly Tried[]): number => tried.filter((x) => isMet(x.came)).length;
