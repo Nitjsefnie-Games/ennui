@@ -33,8 +33,9 @@ export function keepLast<T>(list: T[], x: T, most: number): void {
  * tellings, if it has several: once each has been heard twice, there is no more to be heard, and it only goes into the story. With 0 the pastime
  * itself sees to it that nobody hears one too often, and what it has to say is worth as much as it says.
  * `n` is how many of its kind there are with this one, for whoever has counted them: nothing of the kind may be told between counting and this call.
+ * `known` is where its like stood in that story when this was last called for one, for whoever keeps that: most tales are of a kind that is there already, or is worth too little to get there.
  */
-export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = 1, n = (story.counts[key] ?? 0) + 1): Tale {
+export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = 1, n = (story.counts[key] ?? 0) + 1, known?: Stood): Tale {
   story.counts[key] = n;
   const worth = Math.floor((tale.w * 2) / (n + 1));
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
@@ -46,11 +47,10 @@ export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, 
   const last = own ? tale : { ...tale };
   last.w = ways === 0 ? tale.w : ways > 1 && n > TWICE * ways && tale.w < GRAVE ? Math.min(worth, ALOUD - 1) : worth;
   // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
-  for (let i = 0; i < story.best.length; i++) {
-    const mine = story.best[i]!;
-    if (mine.kind !== tale.kind || mine.p !== tale.p) continue;
-    if (below(n, tale.at, n) === 0) story.best[i] = { ...tale, w: worth };
-    else mine.w = worth;
+  const at = standsAt(story, tale, known);
+  if (at >= 0) {
+    if (below(n, tale.at, n) === 0) story.best[at] = { ...tale, w: worth };
+    else story.best[at]!.w = worth;
     return last;
   }
   if (worth < 1) return last;
@@ -62,7 +62,18 @@ export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, 
     story.best.splice(least, 1);
   }
   story.best.push({ ...tale, w: worth });
+  if (known) known.at = story.best.length - 1;
   return last;
+}
+/** Where one of a kind stood in a story, or -1 where there was none: only another of its kind can put one there. */
+export interface Stood { story: Story | undefined; at: number }
+function standsAt(story: Story, { kind, p }: Tale, known: Stood | undefined): number {
+  const { best } = story;
+  const isLike = (x: Tale | undefined): boolean => x !== undefined && x.kind === kind && x.p === p;
+  if (known && known.story?.best === best && (known.at < 0 || isLike(best[known.at]))) return known.at;
+  const at = best.findIndex(isLike);
+  if (known) Object.assign(known, { story, at });
+  return at;
 }
 
 export function closeStory(life: Life): void {

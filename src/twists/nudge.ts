@@ -70,12 +70,16 @@ export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
 }
 /** Where a habit belongs, and those after it that belong there as well, awake or not. */
 interface Row { h: Readonly<Habit>; p: string; after: readonly Habit[] }
-/** That of each habit by its number, for the list that was last asked about: it is asked a hundred thousand times in a month, and what a habit does never changes. Whoever changes which habits there are puts another list there or makes it longer. */
-let rows: { habits: readonly Habit[]; among: number; of: (Row | undefined)[] } = { habits: [], among: 0, of: [] };
-function rowOf({ habits }: Life, h: Readonly<Habit>): Row {
-  if (rows.habits !== habits || rows.among !== habits.length) rows = { habits, among: habits.length, of: [] };
-  const known = rows.of[h.id];
-  return known?.h === h ? known : (rows.of[h.id] = rowIn(habits, h));
+/** That of each habit by its number, for the list that was last asked about: it is asked a hundred thousand times in a month, and what a habit does never changes. `waits` are those that wait for a nudge, awake or not. Whoever changes which habits there are puts another list there or makes it longer. */
+let rows: { habits: readonly Habit[]; among: number; of: (Row | undefined)[]; waits: readonly Habit[] } = { habits: [], among: 0, of: [], waits: [] };
+function rowsOf({ habits }: Life): typeof rows {
+  if (rows.habits !== habits || rows.among !== habits.length) rows = { habits, among: habits.length, of: [], waits: habits.filter((h) => h.when.p === 'nudge') };
+  return rows;
+}
+function rowOf(life: Life, h: Readonly<Habit>): Row {
+  const { of } = rowsOf(life);
+  const known = of[h.id];
+  return known?.h === h ? known : (of[h.id] = rowIn(life.habits, h));
 }
 function rowIn(habits: readonly Habit[], h: Readonly<Habit>): Row {
   const p = placeOf(h);
@@ -174,7 +178,10 @@ export const nudge: Twist<Nudge> = {
   unanswered: (s, when, about, ctx) => s.at === ctx.now && s.fell.length > 0 && didAlready(s, ctx.mind!.life, when, about),
 
   beat(s, ctx) {
-    for (const id of Object.keys(s.often)) if (!ctx.mind!.life.habits.some((h) => h.id === Number(id))) delete s.often[id];
+    for (const id of Object.keys(s.often)) {
+      const gone = Number(id);
+      if (!ctx.mind!.life.habits.some((h) => h.id === gone)) delete s.often[id];
+    }
     const away = ctx.now - ctx.here > ABSENCE;
     if (away && !s.away) s.sore = false;
     // Whoever comes back to what they have made of it may have had enough.
@@ -310,11 +317,8 @@ function push(s: Nudge, h: Habit, about: string, ctx: Ctx): boolean {
   return false;
 }
 
-/** Whether any habit waits for something that is only so because habits nudge each other. Written out, like the others. */
-function isAwaited({ habits }: Life): boolean {
-  for (const h of habits) if (h.on && h.when.p === 'nudge') return true;
-  return false;
-}
+/** Whether any habit waits for something that is only so because habits nudge each other. */
+const isAwaited = (life: Life): boolean => rowsOf(life).waits.some((h) => h.on);
 
 function whomOf(s: Nudge, whom: string, ctx: Ctx): Habit | undefined {
   const { life } = ctx.mind!;

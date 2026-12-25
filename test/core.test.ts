@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
-import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
+import { ALOUD, closeStory, moments, newStory, quoted, record, sayTale, type Stood } from '../src/core/chronicle.ts';
 import { but, cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, THOUGHT, titleOf } from '../src/core/habits.ts';
+import { below } from '../src/core/rand.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -464,6 +465,21 @@ test('of what matters the same, a story tells the later: everybody remembers how
   for (const [at, kind] of [[1, 'winter'], [2, 'thaw'], [3, 'shadow'], [900, 'night'], [901, 'moved'], [902, 'wall1']] as const)
     record(life, { at, p: 'ember', kind, d: {}, w: 12, h: 0, card: 0 });
   expect(moments(life.story).map((t) => t.at)).toEqual([900, 901, 902]);
+});
+
+test('a story is the same whether or not it is known where the like of a tale stood in it', () => {
+  // More kinds than there is room for, so that they drive each other out, and a new story halfway.
+  const kinds = Array.from({ length: 12 }, (_, i) => ({ kind: `kind${i}`, stood: { story: undefined, at: -1 } as Stood }));
+  const lived = (known: boolean) => {
+    const life = game.begin(1);
+    for (let at = 1; at <= 900; at++) {
+      if (at === 450) closeStory(life);
+      const { kind, stood } = kinds[below(12, 7, at)]!;
+      record(life, { at, p: 'ember', kind, d: {}, w: 1 + below(16, 8, at), h: 0, card: 0 }, false, undefined, false, 1, undefined, known ? stood : undefined);
+    }
+    return [...life.past, life.story];
+  };
+  expect(lived(true)).toEqual(lived(false));
 });
 
 test('a deed done many times in one go tires once, and is remembered as one', () => {
