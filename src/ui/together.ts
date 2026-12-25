@@ -17,7 +17,7 @@ import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { SPARE, spoilt } from './spoilt.ts';
 import { BELOW, inFrames } from './frames.ts';
-import { allJudged, ifAwake, isBad, isGood, isSaidBefore, judgeAll, numberOf, opposite, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { allJudged, ifAwake, isBad, isGood, isSaidBefore, judgeAll, opposite, sayNumber, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { isAgainst, isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 
@@ -131,7 +131,8 @@ export function together(game: Game, session: Session, own: string, back: () => 
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
     line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
-    number.textContent = v ? numberOf(game, v) : '';
+    // Of what is wanted the line has the number itself.
+    number.textContent = v && !(v.wish && line.textContent) ? sayNumber(game, v) : '';
     looksLike(number, v && howOf(v));
     el.classList.toggle('harm', !!v && isBad(v));
     el.classList.toggle('good', v?.word === 'leave' && weightOf(v) > 0);
@@ -246,7 +247,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
         asFound = false;
         if (!chosen.delete(x.id)) chosen.add(x.id);
         live();
-      } }, h('span', {}, nameIn(game, life, x), line), much);
+      } }, h('span', {}, nameIn(game, life, x), much, line));
       rows.set(x.id, { el, line, much });
       tell(x);
       return el;

@@ -273,7 +273,7 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
 /** What is said of it unasked: where it comes from, whose doing it is, and how far the page has got with it. How is for whoever asks, and the number is one to beat: once they have `asked` it stands there with that. */
 export function sayHelp(game: Game, life: Life, { helps: it, cause, whose }: Weak, asked = false): string {
   return [cause && sayCause(game, cause), whose?.h && `“${nameIn(game, life, whose.h)}” does most towards it: ${times(whose.without)} a night without that.`,
-    it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : !asked && `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
+    it === undefined ? '' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : !asked && `Something can be done about it: ${sayPar(game, it)}.`].filter(Boolean).join(' ');
 }
 function sayPar(game: Game, { odds, purpose, wish }: Helps): string {
   if (wish) return sayMuch(game, wish);
