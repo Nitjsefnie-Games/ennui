@@ -44,7 +44,7 @@ const inTurn = (lines: readonly string[], from = 0) => [(d: Readonly<Record<stri
 }];
 
 export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
-  begin: { say: [() => 'Somebody has moved in next door. They have your candle, your habits and your handwriting, and it goes well. Nobody has slipped a card in yet.'] },
+  begin: { say: [({ over }) => `Somebody has moved in next door. They have your candle, your habits and your handwriting, and it goes well. ${over ? 'They have been over here to look at how you do it.' : 'Nobody has slipped a card in yet.'}`] },
   'begin-again': { say: [() => 'Next door they have moved in again. This time they have heard about you: they know what everybody asks a card first, and they have hung up one that you do not know.'] },
   kept: { say: [() => 'They have moved in next door again, and brought their own cards. There is a chair by the window. It is turned towards yours.'] },
   caught: {
@@ -223,7 +223,7 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
   called: { ...WAITS, many: 'visits while you were out', say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
   waited: { many: 'nights on which they sat up for you', say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
   reading: { many: 'nights on which they read it all again', say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
-  here: { ...WAITS, say: [() => 'Over here it has gone out as well, and you had changed nothing. For one evening something else stood on one of your own cards. It hangs there as you wrote it now, a little straighter than before.'] },
+  here: { ...WAITS, say: [({ too }) => `${too ? 'Over here it has gone out as well' : 'It has gone out over here'}, and you had changed nothing. For one evening something else stood on one of your own cards. It hangs there as you wrote it now, a little straighter than before.`] },
   'here-past': {
     ...WAITS,
     bad: true,

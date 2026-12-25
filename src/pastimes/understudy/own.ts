@@ -79,6 +79,8 @@ export interface Trick {
   long: number;
   /** So many things that the card could have asked come to the same on that evening. */
   like: number;
+  /** It said yes twice at least that evening as well: with less than that there is hardly anything to tell apart. */
+  clear?: true;
 }
 /** What stands on a changed card, whatever its number is. */
 const lineOf = (w: Way, h: Card) => (w.card === 0 || w.key.startsWith('-') ? w.key : `${readingOf(w.key, h)} ${w.key.split('.')[1]}`);
@@ -104,7 +106,7 @@ export function tricks(beside: Beside, { wall, e, book }: Pick<Own, 'wall' | 'e'
     if (!theirs.some((yes, i) => !yes && mine[i]) || !theirs.some((yes, i) => yes && mine[i])) return [];
     // On an evening on which it says yes and no at the same times it is the same evening.
     const like = ways.filter((x) => x.card !== 0 && says(night, { ...x.draft, id: h.id }).join() === theirs.join());
-    return new Set(like.filter(isHidden).map((x) => lineOf(x, h))).size === 1 ? [{ ...is, like: new Set(like.map((x) => lineOf(x, h))).size }] : [];
+    return new Set(like.filter(isHidden).map((x) => lineOf(x, h))).size === 1 ? [{ ...is, like: new Set(like.map((x) => lineOf(x, h))).size, ...(theirs.filter((yes, i) => yes && mine[i]).length > 1 && { clear: true as const }) }] : [];
   });
 }
 
@@ -167,14 +169,15 @@ export function seek(beside: Beside, l: Seeking, { from, learnt, lately, easy }:
       const name = asTried({ wall, id: t.id, key: t.key });
       if (lately.slice(0, LATELY).includes(name)) continue;
       const yours = learnt.includes(t.kind);
-      const worth = ((t.like === 1) === easy ? 3 : 0) + (yours ? 1 : 0) - (last === h.when.key ? SAME : 0) + (t.long >= DARK * STEP ? 1 : 0);
+      // On the first of them there is a curtain to be drawn, since that is what every card next door will ask for.
+      const worth = ((t.like === 1) === easy ? 3 : 0) + ((easy ? /^\d/.test(t.key) : yours) ? 1 : 0) + (easy && t.clear ? 1 : 0) - (last === h.when.key ? SAME : 0) + (t.long >= DARK * STEP ? 1 : 0);
       if (worth > (l.spare?.worth ?? -Infinity)) l.spare = { wall, hands, e, book, id: t.id, key: t.key, yours, worth };
     }
     l.at += 1;
     return null;
   }
   [l.e, l.at, l.tried] = [null, 0, l.tried + 1];
-  if (!l.spare || !(l.spare.worth >= 5 || ENOUGH.some(([n, least]) => l.tried >= n && l.spare!.worth >= least))) return null;
+  if (!l.spare || !(l.spare.worth >= (easy ? 6 : 5) || ENOUGH.some(([n, least]) => l.tried >= n && l.spare!.worth >= least))) return null;
   const { worth: _, ...is } = l.spare;
   return is;
 }
