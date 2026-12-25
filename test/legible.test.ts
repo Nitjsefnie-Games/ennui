@@ -171,14 +171,17 @@ const threeWays = (life: Life) => {
 const dark = (life: Life) => {
   quiet(life);
   const s = village(life);
-  Object.assign(s, { way: 2, lost: ['graves'], open: s.open.filter((x) => x !== 'shrine' && x !== 'school') });
-  s.people = s.people.slice(0, 19);
-  s.people.forEach((p, i) => { if (p.trait !== 'goat') p.at = i < 15 ? 'field' : i < 16 ? 'wood' : 'watch'; });
+  for (const x of life.habits) x.on = false;
+  Object.assign(s, { way: 2, lost: ['graves'], open: s.open.filter((x) => x !== 'shrine' && x !== 'school'), bucket: { ...s.bucket, whose: '' } });
+  s.people = s.people.filter((p) => p.trait !== 'goat').slice(0, 19).map((p, i) => ({ ...p, born: s.day - 12, till: s.day + 14, at: i < 16 ? 'field' : i < 17 ? 'wood' : 'watch' }));
 };
+/** Nobody sees to the table while the player is away, and there is a good deal to say about that. */
 const alone = (life: Life) => {
+  for (const x of life.habits) x.on = false;
   const s = life.pastimes.bazaar!.s as Bazaar;
-  Object.assign(s, { sale: null, known: s.known.slice(0, 1), sitters: [], missed: { ...s.missed, tended: true, by: { sharp: 40, warm: 30 } } });
-  delete s.past.post;
+  Object.assign(s, { sale: null, known: s.known.slice(0, 1), missed: { ...s.missed, by: { sharp: 40, warm: 30 } }, sitters: [], guests: [], table: s.table.map(() => null), signs: { ...s.signs, up: [], offer: [], aim: '', rest: 9999 } });
+  life.ennui = 0;
+  for (const x of ['post', 'home', 'listens']) delete s.past[x];
 };
 const why = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'why', until: s.day + 6, about: s.people[1]!.id }); };
 const beloved = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); };
