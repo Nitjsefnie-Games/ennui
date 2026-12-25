@@ -25,6 +25,8 @@ const [PAGES, DEEDS] = [3, 3];
 /** So often a thing can be done in one go before it has come to harm, or is not there to be done any more. */
 const GO = 4;
 
+/** What there is in knowing something by heart, for whoever is about to pay for it. What becomes of the word is not said: that is told, step by step. */
+const GOOD_FOR = 'A habit can wait for the like of it to happen again, also where there is no other card for that. And one word of it will be yours, and good for something by itself.';
 /** What somebody does with a moment to know it by heart, one after the other. The last of each four makes room for one thing more to be kept. */
 const BY_HEART: readonly string[] = [
   'You say it until there is nothing left in it but the words.',
@@ -166,7 +168,7 @@ export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Sess
   const [want, ...others] = newlyWanted(game, session).sort((a, b) => b.n - a.n);
   if (want) return { keys: news(game, session), text: `You have ${ennui} ennui. For ${want.n} there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
-  if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
+  if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you. After that a habit can wait for it to happen again.` };
   const free = freeOf(life).find((x) => !said[`free ${x.p}.${x.key}`]);
   if (!ahead && free) return { keys: [`free ${free.p}.${free.key}`], text: `There is something to do in the ${game.pastimes.get(free.p)!.name} that takes no ennui: ${free.say}.` };
   return ahead;
@@ -269,7 +271,7 @@ export function byHeart(game: Game, session: Session, then: () => void, write?: 
       known.length > 0 && h('ul', { class: 'by-now' }, ...known.toReversed().map(([slot, l]) => h('li', {}, `“${text(l)}” `, h('small', {}, `${l.step >= WORD ? `One word is enough: “${capital(l.word)}”` : STEPS[l.step]!}. ${l.old ? 'It is from another life.' : l.n > 0 ? `Its like has happened ${times(l.n)} since.` : ''}`),
         write && !life.habits.some((x) => x.when.p === HEART && x.when.key === slot) && h('button', { onclick: () => write(blank(l.p, { p: HEART, key: slot })) }, 'Have a habit wait for it')))),
       cost !== undefined && (about ? moment(about, cost) : left.length > 0 && h('div', { class: 'on-offer' },
-        h('p', {}, `Which moment would you like to know by heart? It takes ${cost} ennui${life.ennui < cost ? `, and you have ${life.ennui}` : ''}.`), ...front.map(offer), rest.length > 0 && more)),
+        h('p', {}, `Which moment would you like to know by heart? It takes ${cost} ennui${life.ennui < cost ? `, and you have ${life.ennui}` : ''}.`), h('p', { class: 'note' }, GOOD_FOR), ...front.map(offer), rest.length > 0 && more)),
       keeps && h('p', {}, cost === undefined ? 'At the end of this life you can keep five things. Your head is full.'
         : `${brief ? '' : `At the end of this life you keep ${NUMBERS[places]!} things. `}For every ${NUMBERS[GOES]!} moments that you know by heart it is one more.`),
       keeps && cost !== undefined && h('p', { class: 'goes', role: 'img', 'aria-label': `${n} of ${GOES} for a ${NTH[places + 1]!} thing` }, ...Array.from({ length: GOES }, (_, i) => h('i', { class: i < n && 'done' }))),
