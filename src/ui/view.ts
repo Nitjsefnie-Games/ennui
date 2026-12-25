@@ -28,7 +28,7 @@ export interface Host {
   hinder(why: string): void;
   /** Lives beside this one, for a pastime that `asks`. */
   beside(): Beside | undefined;
-  /** Opens the editor with a habit that the pastime has found, for the player to write down or not. */
+  /** Opens the editor with a habit that the pastime has found, for the player to write down or not. With the `id` of one that there is it is that one, with these cards on it. */
   write?(draft: HabitDraft): void;
 }
 

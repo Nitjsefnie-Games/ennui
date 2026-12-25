@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
+import { cardsHeld, mind } from '../src/core/habits.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, Life, Tale } from '../src/core/types.ts';
@@ -251,7 +252,7 @@ test('only those slacken whom the words have sent that they know by heart, and t
   const full = (life: Life) => table(village(life)).full;
   expect(full(worn)).toBeLessThan(full(other));
   expect(full(other)).toBeLessThan(full(young));
-  expect(byHeart(village(worn), worn.habits)).toMatchObject({ h: { id: worn.habits.at(-1)!.id - 1 }, say: expect.stringMatching(/^All four who dig do half .* thirty|30 years/) });
+  expect(byHeart(village(worn), worn.habits)).toMatchObject({ h: { id: worn.habits.at(-2)!.id }, say: 'Two of the four who dig do only half of what they could until it says something else.' });
   expect(laid(village(worn)).join(' ')).toContain('All of them know what you are going to say');
   // Nobody is to blame for it whose words they are not, and nobody has heard anything for long enough in a village that is young.
   expect(byHeart(village(other), other.habits)).toBeUndefined();
@@ -261,4 +262,22 @@ test('only those slacken whom the words have sent that they know by heart, and t
   const p = s.people.find((x) => x.at === 'hill')!;
   const now = game.step(worn, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'field' } });
   expect(bowlsAt(s, p, ['field', 'hill']).field).toBe(bowlsAt(village(now), undefined, ['field', 'hill']).field);
+});
+
+test('what the Field offers to write can be written: with less room it calls fewer, and with none it is the habit that takes most of them away', () => {
+  const life = tended(town([...of('field', 1), ...of('hill', 5), ...of('school', 3)], 14, { grain: 100 }), habit('thaw', '@from-field', 'hill'), habit('grown', '@it', 'school'));
+  const [less, most] = life.habits.slice(-2) as [Life['habits'][number], Life['habits'][number]];
+  village(life).flow = { now: { [less.id]: { made: less.made, put: 0, took: 2 }, [most.id]: { made: most.made, put: 0, took: 5 } }, last: {} };
+  /** The same with room for so many cards more. */
+  const having = (free: number): Life => ({ ...life, ennui: 100, wonder: (cardsHeld(life) + free - 6) * 4, firsts: { ...life.firsts, 'signal:hamlet.bowl': 1, 'signal:hamlet.scant': 1 } });
+  for (const [free, id, calls] of [[9, undefined, 3], [3, undefined, 2], [1, most.id, 2], [0, most.id, 1]] as const) {
+    const from = having(free);
+    expect(mind(from) - cardsHeld(from)).toBe(free);
+    const draft = inTime(from)!;
+    expect([draft.id, draft.when.key, draft.dos.length], `room for ${free}`).toEqual([id, 'bowl', calls]);
+    const now = game.step(from, { do: 'write', habit: draft });
+    expect(now.habits.filter((h) => h.when.p === 'hamlet' && h.when.key === 'bowl'), `room for ${free}`).toHaveLength(1);
+    // With that they have it, and nothing else is offered in its place.
+    expect(inTime(now)?.when.key).not.toBe('bowl');
+  }
 });
