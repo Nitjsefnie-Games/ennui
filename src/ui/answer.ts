@@ -193,7 +193,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;
-  const what = word === 'child' ? `its child, “${titleOf(game.pastimes, { ...child!, when: h.when }, life)}”.` : !way ? '' : way.at < 0 ? `add “${to}”.` : way.draft.ifs.length < of.ifs.length ? `throw away “${to}”${on}.` : `“${to}” instead${on}.`;
+  const what = word === 'child' ? `its child, “${titleOf(game.pastimes, { ...child!, when: h.when }, life)}”.` : !way ? '' : way.at < 0 ? `add “${to}”${on}.` : way.draft.ifs.length < of.ifs.length ? `throw away “${to}”${on}.` : `“${to}” instead${on}.`;
   const twin = way && word === 'change' ? twinOf(life, way.draft) : undefined;
   // What has been named already as it is, and what was had before, is known by that.
   const known = `${twin ? ` “${nameIn(game, life, twin)}” is just that, and rests.` : ''}${!turned ? '' : brief ? ' So it was until last evening.' : ` ${sayTurnedBack(turned)}`}`;

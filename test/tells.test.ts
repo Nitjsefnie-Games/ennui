@@ -73,7 +73,7 @@ test('each wording is told to be warmer or colder than the one before it, and th
   // Where nights do not agree on two numbers, whoever has read them is not told that they are the same.
   const days = (was: number, now: number) => ({ of: on('grown'), shows: ['undone'], was, now, differs: false, steady: false, never: false });
   const say = (way: 0 | 1, x: ReturnType<typeof days>) => sayWarmer(game, session.life, field.draft, wood.draft, way, x);
-  expect([say(0, days(21, 27)), say(0, days(87, 88))]).toEqual(['27 a night like this, and 21 before. That may be chance.', 'Neither warmer nor colder than before.']);
+  expect([say(0, days(21, 27)), say(0, days(87, 88))]).toEqual(['Days on which work was left undone: 27 a night like this, and 21 before. That may be chance.', 'Neither warmer nor colder than before.']);
   expect(say(1, days(21, 27))).toBe('Warmer, all in all. At the Wood, and not at the Field.');
   expect([sayFirst(game, session.life, days(29, 26)), sayFirst(game, session.life, days(29, 30))])
     .toEqual(['Days on which work was left undone: 26 a night with it, and 29 without it. That may be chance.', 'Days on which work was left undone: 30 a night, with it or without it.']);

@@ -165,12 +165,15 @@ export function extremes(all: readonly Mine[], hand?: Pick<Hand, 'h' | 'by'> | n
   const worst = [fewer && praised.includes(fewer.x.id) && !doesHarm(fewer.v) ? undefined : fewer, harm, vain].find((m) => m && m !== best);
   return { ...(best && { best }), ...(worst && { worst }) };
 }
+/** Of one that has been told of right beside it for the opposite. */
+const SAME = ' all the same';
 /** One of several in two lines, or three: what it is for (`aim`), and where that has no room or is not clear by how much it is good or harm, or `much` it does for what is wanted, before its name, so that no long one cuts that off. */
 export function sayMine(name: string, label: string, { v, called, did, than, good }: Pick<Mine, 'v' | 'called' | 'did'> & Partial<Pick<Mine, 'than' | 'good'>>, aim = '', much?: string, harm = ''): string {
   // A change can be good, or do harm, for all that the habit does nothing any more.
   if (did === 0 && !(than && (good || doesHarm(v)))) return called > 0 ? `Called ${times(called)} for nothing: ${name}.` : `Never called: ${name}.`;
   // The first word of the label is enough where there is no room for all of it.
-  const full = [label, label.split(' ')[0]!].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
+  const short = `${label.split(' ')[0]!}${label.endsWith(SAME) ? SAME : ''}`;
+  const full = [label, short].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
   const often = v.odds.better === 0 || (v.odds.better < 0 && !doesHarm(v)) ? (than ? '' : `, ${times(did)}`) : `, by about ${points(v.odds.by)}${v.odds.better < 0 && harm ? `, ${harm}` : ''}`;
   return aim && full ? full : `${label}${much === undefined ? often : `, ${much}`}: ${name}.`;
 }
@@ -228,7 +231,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const clear = several && top ? session.foretold?.[top.id]?.clear : undefined;
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
   /** One line for the only one, and two for the best and the worst of several. */
-  const lines = (several ? [`The page looks for the best of the ${mine.length + older.length} that you changed.`, 'And for the one that did harm, or nothing.'] : rule === undefined ? [] : [rule.endsWith('.') ? rule : `${rule}.`])
+  const lines = (several ? ['The page looks for the best of what you changed.', 'And for the one that did harm, or nothing.'] : rule === undefined ? [] : [rule.endsWith('.') ? rule : `${rule}.`])
     .map((say) => { const behind = h('ul', {}); return { behind, line: lateFold(say, `rule two${several ? ' grows' : rule!.length > SHORT ? ' three' : ''}`, behind) }; });
   const behindLast = h('ul', {});
   const lastLine = clear && lateFold(sayLast(top!.name, clear), 'came-to two all three', behindLast);
@@ -284,11 +287,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const bad = worst && !but().includes(worst.x.id) ? worst : undefined;
     const aimed = (m: Mine) => (hand && !m.v.wish && m.x.id === hand.h.id ? sayHeadsFor(hand, many) : '');
     const more = [...those].sort((a, b) => weightOf(b.v) - weightOf(a.v) || b.did - a.did).filter((m) => m !== best && m !== worst && !but().includes(m.x.id));
-    if (best) tellRule(0, best, 'Best of what you changed', aimed(best));
+    if (best) tellRule(0, best, `Best of what you changed${but().includes(best.x.id) ? SAME : ''}`, aimed(best));
     else lines[0]!.line.tell(`By itself none of ${clear ? 'the others' : 'them'} does much good on most nights.`, false);
     // Of one that neither did good nor harm it says nothing to whoever has only just come back, and that stands with the others.
     const second = bad ?? more.find((m) => weightOf(m.v) > 0 || m.good);
-    if (second) tellRule(1, second, second !== bad ? 'Good as well' : praised.includes(second.x.id) ? 'Worst all the same' : 'Worst', aimed(second));
+    if (second) tellRule(1, second, second !== bad ? 'Good as well' : `Worst${praised.includes(second.x.id) ? SAME : ''}`, aimed(second));
     else lines[1]!.line.el.hidden = true;
     own = [best?.x.id, second?.x.id, ...(clear ? [top!.id] : [])];
     sayBehind();

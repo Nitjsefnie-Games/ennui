@@ -24,7 +24,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges, nightsOf } from './again.ts';
 import { isWhole, type Wanted } from './bench.ts';
 import { ownHands } from './byhand.ts';
-import { h, reword, watchKeys } from './dom.ts';
+import { h, reword, watchKeys, isSeen } from './dom.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayRoom, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
@@ -2052,6 +2052,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   /** One of the first things of a morning, with its place before it. */
   const outcome = (title: string, m: Outcome, way: 'worst' | 'best', who: readonly (string | HTMLElement)[], whose: readonly HTMLElement[], before: readonly HTMLElement[] = [], after: readonly HTMLElement[] = []) => h('section', { class: `foremost ${way}` }, h('h3', {}, `${title}: `, wayTo(m.p, game.pastimes.get(m.p)!.name)), ...before,
     h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say, ' ', ...who), ...whose, ...after);
+  /** Whose doing the best was. What speaks against one of them can be known only later, and is said then where nobody loses their place over it. */
+  let praise = best && doers(best, back);
+  const praises = () => {
+    if (!best || isSeen(praise)) return;
+    const now = doers(best, back);
+    if (now.textContent !== praise!.textContent) { praise!.replaceWith(now); praise = now; }
+  };
   /** Something can be found to do where something went wrong for a habit, or where there are enough of them to look for the best. */
   const keyed = !!mine && (!!just || !!blame?.ask || !!blame?.prove || !!mine.finest);
   const against = !!blame && (!!blame.ask || !!blame.prove) && just?.at !== 'against';
@@ -2063,7 +2070,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
     worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : []), ...(ease && shared ? [ease] : [])], [...lacking(true), ...(ease && !shared ? [ease] : [])], [...(against ? [thing.el] : []), ...lossOf(lost), ...lacking(false)]) : lacks.length + (lost ? 1 : 0) > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lossOf(lost), ...lacking(false), ...(ease ? [ease] : []), lent),
-    best && outcome('What went best', best, 'best', [], [doers(best, back)]),
+    best && outcome('What went best', best, 'best', [], [praise!]),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
   const firsts = mine ? all.lines.filter((x) => x.first && ![worst, best].some((m) => m?.kinds.includes(`${x.t.p}.${x.t.kind}`))).slice(0, 1) : [];
@@ -2112,12 +2119,14 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     yield* mine.others();
     const awake = session.life.habits.filter((x) => x.on).length;
     yield* judgeAll(game, session, () => { const n = judgedSoFar(game, session); if (!settled) helpful.waits((n >= awake && sayTrying(game, session)) || `The page looks for something that would make most nights better.${n < awake ? ` It has gone through ${n} of ${awake} habits.` : ''}`); }, session.stayedAt);
+    praises();
     // What is to be done about a habit stands there at once. To look for a new one takes much longer.
     yield* helpMost();
     mine.tell();
     yield* tryCures(game, session, offered);
     yield* findBetter(game, session, offered);
     yield* helpMost(true);
+    praises();
   };
   /** What helps most nights most of all, whatever that is about. */
   const helpMost = function* (last = false): Generator<void, void> {

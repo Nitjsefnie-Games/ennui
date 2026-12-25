@@ -108,7 +108,7 @@ export function warmer(game: Game, session: Session, eve: Life, was: Tried, now:
 /** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. `x` is what the second is written for, with it and with the first: where nights do not agree on two numbers that are apart, those are told, and nobody who has read them is told that they are the same. Where only the rest of the night says which way it goes, that is said. */
 export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1, x?: Purpose): string {
   const unsure = !!x && isCounted(x) && !x.differs && isApart(x);
-  if (way === 0) return unsure ? `${capital(listOf(x, [[x.now, 'like this'], [x.was, 'before']]))}. That may be chance.` : 'Neither warmer nor colder than before.';
+  if (way === 0) return unsure ? `${nameSubject(game, life, x)}: ${listOf(x, [[x.now, 'like this'], [x.was, 'before']])}. That may be chance.` : 'Neither warmer nor colder than before.';
   return `${way > 0 ? 'Warmer' : 'Colder'}${unsure ? ', all in all' : ''}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.`;
 }
 
