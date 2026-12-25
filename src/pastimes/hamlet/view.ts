@@ -508,19 +508,19 @@ export const hamletView: View = {
     const counts = isCounting(s);
     const [two, p] = [pleaChoices(s), teller(s)];
     return [...(two.length > 0 ? [{
-      want: 'pleas', deed: 'plea', first: true as const, fresh: isNew(life, 'pleas'), say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
+      want: 'pleas', deed: 'plea', first: true as const, fresh: isNew(life, 'pleas') ? 'the doors' : undefined, say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
       lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more. After a night it would be two others.`,
       choices: two,
     }] : []), ...(p ? [{
       // The first of them bores nobody, unless it is new and in the way.
-      want: 'ears', deed: 'heed', once: true as const, fresh: isNew(life, 'ears'), say: `Listen to ${p.name}`, note: `about ${storyOf(p)}${felt(life, 'hamlet.heed') > 0 || !isKnown(p, (x) => x in life.firsts || x in life.known) ? ', and there is ennui in it' : ''}`,
+      want: 'ears', deed: 'heed', once: true as const, fresh: isNew(life, 'ears') ? 'a long story' : undefined, say: `Listen to ${p.name}`, note: `about ${storyOf(p)}${felt(life, 'hamlet.heed') > 0 || !isKnown(p, (x) => x in life.firsts || x in life.known) ? ', and there is ennui in it' : ''}`,
       lead: '', choices: [{ args: { who: `p${p.id}` }, say: '', note: '' }],
     }] : []), ...(unsat(s) ? [{
-      want: 'bench', deed: 'bench', fresh: isNew(life, 'bench'), say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
+      want: 'bench', deed: 'bench', fresh: isNew(life, 'bench') ? 'the bench' : undefined, say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
       lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
-      want: 'day', deed: 'name', fresh: isNew(life, 'day'), say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
+      want: 'day', deed: 'name', fresh: isNew(life, 'day') ? 'the day' : undefined, say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
       lead: `All of them would hear all of it, for three ennui for each day that somebody had, ${LEAST} at least and ${DEAREST} at most. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why. ${WHO_IS_ON_IT}${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
       choices: dayChoices(s),
       put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by, the least that it takes` },
@@ -675,7 +675,7 @@ export const hamletView: View = {
     const nights = h('div', { class: 'nights', 'data-ways': true }, last_, cradle, thing, hears, coat, sitUp);
     /** What each of these is called for as long as nobody has ever done it. */
     const NEW: readonly (readonly [HTMLElement, Begins, string])[] = [
-      [last_, 'days', 'somebody’s last days'], [cradle, 'cradle', 'the cradle'], [thing, 'post', 'the post'], [hears, 'bucket', 'the bucket'], [coat, 'coat', 'the coat'], [sitUp, 'evenings', 'an evening with one of the dead'],
+      [last_, 'days', 'the last days'], [cradle, 'cradle', 'the cradle'], [thing, 'post', 'the post'], [hears, 'bucket', 'the bucket'], [coat, 'coat', 'the coat'], [sitUp, 'evenings', 'the evenings'],
     ];
     stage.append(canvas, picture.el, about.el, replies, nights, night, matter.el, outing.el);
     const g = canvas.getContext('2d')!;

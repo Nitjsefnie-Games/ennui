@@ -41,8 +41,8 @@ test('what nobody has ever had before them is behind nothing but what somebody i
   const of = (begun: number, unseen: 'way' | 'offer' | undefined, called: number) => oneOf({ begun, unseen, called, ways: 3, offers: 2, deeds: 1 });
   expect([of(0, 'way', 1), of(0, 'offer', 1), of(1, 'offer', 0), of(0, undefined, 1), of(0, undefined, 0)]).toEqual(['way', 'offer', 'way', 'way', 'offer']);
   // And where there is another one of these meanwhile the line says what it is.
-  expect([sayRest(5, 2, ['the bucket']), sayRest(1, 1, ['the coat']), sayRest(5, 0, ['the bucket', 'sit on the bench']), sayRest(7, 0, ['a', 'b', 'c'])]).toEqual([
-    '5 things can wait, and one is new: the bucket', 'One thing can wait, and one is new: the coat', '5 things can wait, and 2 are new: the bucket and sit on the bench', '7 things can wait, and 3 are new: a, b …',
+  expect([sayRest(5, 2, ['the bucket']), sayRest(1, 1, ['the coat']), sayRest(5, 0, ['the bucket', 'the bench']), sayRest(7, 0, ['a', 'b', 'c'])]).toEqual([
+    '5 things can wait, one new: the bucket', 'One thing can wait, one new: the coat', '5 things can wait, 2 new: the bucket and the bench', '7 things can wait, 3 new: a, b …',
   ]);
 });
 

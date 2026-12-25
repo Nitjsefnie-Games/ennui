@@ -47,8 +47,8 @@ export interface Decision {
   choices: readonly { args: Args; say: string; note: string }[];
   /** There is only one answer to it, and a press on the offer gives it. */
   once?: true;
-  /** Nobody has done it yet, in this life or in another. Until it has stood there for a while it is not put behind anything else. */
-  fresh?: boolean;
+  /** Nobody has done it yet, in this life or in another. Until it has stood there for a while it is not put behind anything else, and this is what it is called where it is all the same: “the bench”. */
+  fresh?: string | undefined;
   /** Somebody waits there for an answer, and not for long: it stands before everything else that is on offer. */
   first?: true;
   /** For whoever has not enough yet: the deed that puts by what it takes, or takes that back, and what its key says. */

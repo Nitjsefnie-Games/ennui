@@ -189,6 +189,6 @@ export const buttonTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   'button-on': { many: 'buttons that went on to somebody else', say: [
     (d) => (d.long ? `The button that ${d.of} had from you has been through several hands since. The last were those of ${d.who}. ${d.heir} has it now, ${d.tie}, and knows whose it is.` : `${d.who} died ${d.at}, and nobody was there to give the button back to. ${d.heir} has it now, ${d.tie}, and knows whose it is.`),
     (d) => (d.long ? `${d.of} has died, and so has everybody who was given the button after that. It is on ${d.heir}, and each of them has said to the next where one has to stand so that you can see it.` : `${d.who} has died, and has left ${d.heir} the button, and has said where one has to stand so that you can see it.`),
-    (d) => (d.long ? `${d.heir} has the button that was on ${d.of}. ${d.who} had it last. They have all kept it for you, and none of them has asked for how long.` : `The button is with ${d.heir}, ${d.tie}. ${d.who} had kept it for you, up to the last day, and it is still being kept.`),
+    (d) => (d.long ? `The button that was on ${d.of} is on ${d.heir} now. ${d.who} had it last. They have all kept it for you, and none of them has asked for how long.` : `The button is with ${d.heir}, ${d.tie}. ${d.who} had kept it for you, up to the last day, and it is still being kept.`),
   ] },
 };
