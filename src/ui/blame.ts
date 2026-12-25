@@ -14,7 +14,7 @@ import { liveOthers, nightsSoFar, sameEve, type Eve } from './odds.ts';
 import { timesOf, wayOf } from './purpose.ts';
 import type { Session } from './session.ts';
 import { subjectOf } from './wish.ts';
-import { bookOf, times, type Book } from './worth.ts';
+import { times, type Book } from './worth.ts';
 
 /** Whether what went wrong in a night was the doing of the habit that did it last, of something that the player has won or chosen, of what they had changed in the evening, or of none of that. The night is lived again without each, and nobody is blamed without whom it would have been as bad. */
 export interface Proof {
@@ -96,13 +96,17 @@ export function* proofOf(game: Game, session: Asked, book: Book, { p, kinds }: P
   return found;
 }
 
-/** What has become of what somebody had wanted most, for what they changed: in a few words, and in full. */
+/** What has become of what somebody had wanted most, for what they changed: in a few words, which are about `by` where one change did most towards it, and in full. */
 export interface WantedBy {
-  brief: string;
+  brief: (name: string) => string;
   full: string;
-  /** The change that did most of it, where one did. */
   by?: Habit;
 }
+/** What did most towards something, by what was done to it, and what that is held against. */
+const MOSTLY: Record<How, [what: (name: string) => string, than: string]> = {
+  new: [(x) => `${x}, which is new,`, 'without it'], rewritten: [(x) => `${x}, as it is since last evening,`, 'as you had it'], instead: [(x) => `${x}, in the place of the old one,`, 'with the old one'],
+  rest: [(x) => `Laying ${x} to rest`, 'with it'], woken: [(x) => `Waking ${x}`, 'without it'], forgotten: [(x) => `Forgetting ${x}`, 'with it'], moved: [(x) => `The other turn that ${x} has`, 'as it was'],
+};
 /**
  * Whether it was their changes, and which of them, that made of what was `wished` in the evening what that night had of it, or whether it was that one night. One player read “6 last night, and none without your changes”, and took it for their doing: eight nights like it had as many
  * without. Undefined where the night makes no difference worth a word.
@@ -122,12 +126,13 @@ export function* wantedBy(game: Game, session: Asked, book: Book, wished: Wish):
     yield* liveOthers(game, session.night()!.to - left.now, [{ life: left, habits: left.habits }, undone], SURE);
     const [a, b] = [0, 1].map((k) => Math.round(timesOn(session, undone, many).reduce((sum, y) => sum + y[k]!, 0) / SURE)) as [number, number];
     const [maybe, some] = [isDoing(way * a, way * b), (n: number) => (n === 0 ? 'none' : String(n))];
-    return { brief: maybe ? 'That may be chance.' : 'That was chance.', full: `Eight other nights that begin like it have ${some(a)} on average with your changes, and ${some(b)} without${maybe ? ', and they do not agree' : ''}.` };
+    return { brief: () => (maybe ? 'That may be chance.' : 'That was chance.'), full: `Eight other nights that begin like it have ${some(a)} on average with your changes, and ${some(b)} without${maybe ? ', and they do not agree' : ''}.` };
   }
   const so = 'So it is on other nights that begin like it.';
-  if (!harm) return { brief: 'So it is on most nights.', full: '' };
-  return harm.by ? { brief: all === 1 ? 'That comes of' : 'Most of that comes of', full: `${harm.without === 0 ? 'There would have been none' : `It would have been ${Math.abs(harm.without)}`} without that change. ${so}`, by: harm.by.h! }
-    : { brief: `That comes of ${all === 2 ? 'both' : `all ${all}`} together.`, full: `None of them does it alone. ${so}` };
+  if (!harm) return { brief: () => 'So it is on most nights.', full: '' };
+  if (!harm.by) return { brief: () => `That comes of ${all === 2 ? 'both' : `all ${all}`} together.`, full: `To take back any one of ${all > CHANGES ? `the ${CHANGES} that were tried` : 'them'} makes no clear difference. ${so}` };
+  const [what, than] = MOSTLY[harm.how!];
+  return { brief: (name) => `${what(name)} did ${all === 1 ? 'that' : 'most towards that'}.`, full: `${harm.without === 0 ? 'None' : Math.abs(harm.without)} last night ${than}, and not ${has}. ${so}`, by: harm.by.h! };
 }
 
 const often = (n: number): string => (n === 0 ? 'none of it' : times(n));
@@ -145,14 +150,14 @@ export function sayProven(name: string, { by, how, all, was, without, once }: Pr
   return without > was && isDoing(without, was) ? `That night it would have been ${times(without)}, and not ${was}, without ${name}.` : `Much the same without ${name}.`;
 }
 /** Of one night, for whoever has read in the morning what a habit did in it, and goes from there to what most nights say of the same: how much there was with it and without it, and whether that was only that night. Nothing of one that has been written anew since. */
-export function sayThatNight(game: Pick<Game, 'pastimes'>, session: Asked, { id, made }: Pick<Habit, 'id' | 'made'>): string {
+export function sayThatNight(game: Pick<Game, 'pastimes'>, session: Asked, proofs: Book['proofs'], { id, made }: Pick<Habit, 'id' | 'made'>): string {
   const night = session.night();
   if (!night || made >= night.to) return '';
-  for (const [key, { by, how, once, was, without }] of bookOf(session)?.proofs ?? []) {
+  for (const [key, { by, how, once, was, without }] of proofs ?? []) {
     const [p, [kind = ''], ids] = JSON.parse(key) as [string, string[], number[]];
     const many = game.pastimes.get(p)?.tales[kind.slice(p.length + 1)]?.many;
-    if (!many || (how && how !== 'new') || (once ? ids[0] : by?.h?.id) !== id) continue;
-    return `Last night, ${many}: ${was}, and ${without === 0 ? 'none' : without} without it. ${once ? 'That was one night, and others go either way.' : 'So it is on other nights that begin as that one did.'}`;
+    if (!many || (how && how !== 'new' && how !== 'rewritten') || (once ? ids[0] : by?.h?.id) !== id) continue;
+    return `Last night, ${many}: ${was}, and ${without === 0 ? 'none' : without} ${how === 'rewritten' ? 'as you had it' : 'without it'}. ${once ? 'On other nights that is not so.' : 'So it is on other nights that begin as that one did.'}`;
   }
   return '';
 }
