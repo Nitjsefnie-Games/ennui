@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
-import { statute, valid, type Statute } from '../src/pastimes/statute/rules.ts';
+import { retold, statute, valid, type Statute } from '../src/pastimes/statute/rules.ts';
 import { sayLaw } from '../src/pastimes/statute/law.ts';
 import { bent, deals, noChalk, theirLine, turnings } from '../src/pastimes/statute/rival.ts';
 import { between, goal, minds, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
@@ -99,6 +99,59 @@ test('what has been made of it holds for a day, and is set right in the night af
   // The other word is free, and once they have had to see to that one, this one is again.
   expect(turnings(s).every((t) => t.word !== turn!.word)).toBe(true);
   expect(turnings(s).length).toBeGreaterThan(0);
+});
+
+test('in every other quarrel everybody has to do something instead, and nobody does anything of their own until it is something that nobody minds', () => {
+  let written = 0;
+  for (const { key, x, step } of all) {
+    const life = closed(board(key, x, step, (s) => { s.sides.open!.chalk = noChalk(true); s.can.must = true; }));
+    const s = of(life);
+    const law = theirLine(s)!;
+    const say = `${key}.${x} ${step}: ${sayLaw(law)}`;
+    // Where they think of nothing that would do it, it is a line like any other.
+    if (!law.must) continue;
+    written += 1;
+    expect(between(s, x)!.wall?.law, say).toEqual(law);
+    expect(retold(s).every((o) => o.made || o.end === 'stuck'), say).toBe(true);
+    const [best] = turnings(s);
+    const next = of(tries(life, 'turn', { word: best!.word, to: best!.to }));
+    expect(between(next, x)!.wall, say).toBeUndefined();
+    expect(retold(next).some((o) => o.made), say).toBe(false);
+  }
+  expect(written).toBeGreaterThan(all.length / 2);
+});
+
+test('of what everybody has to do it to they will not hear of the same thing twice', () => {
+  let life = board('asking', 'a', 1, (s) => { s.sides.open!.chalk = noChalk(true); });
+  const { to } = turnings(of(life))[0]!;
+  life = tries(life, 'turn', { word: 'thing', to });
+  for (let k = 0; k < 2; k++) life = pass(tries(pass(life, 9), 'morning'), 4);
+  const s = of(life);
+  if (s.sides.open!.a.step > 1) return;
+  expect(theirLine(s)?.must).toBe(true);
+  expect(bent(s)).toBeUndefined();
+  expect(turnings(s).map((t) => t.to)).not.toContain(to);
+  expect(tries(life, 'count', { what: to, as: theirLine(s)!.thing })).toBe(life);
+  expect(between(of(tries(life, 'turn', { word: 'thing', to: turnings(s)[0]!.to })), 'a')!.wall).toBeUndefined();
+});
+
+test('while nobody looks nobody has written anything', () => {
+  const life = board('night', 'a', 1);
+  expect(theirLine(of(life))).toBeDefined();
+  const away = of(pass(life, 9 * 3600, false));
+  expect(away.day).toBeGreaterThan(of(life).day);
+  expect(theirLine(away)).toBeUndefined();
+});
+
+test('where there is nothing left to say it is morning before long, and where there is it is not', () => {
+  const life = closed(board('night', 'a', 1, (s) => { delete s.sides.open!.chalk; }));
+  const s = of(life);
+  const words = s.words.filter((a) => a.startsWith('act:'));
+  const done = tries(life, 'count', { what: words[0]!, as: s.laws[0]!.act === words[0] ? words[1]! : s.laws[0]!.act });
+  if (between(of(done), 'a')!.sooner.length > 0) return;
+  expect(of(pass(done, 14)).day).toBe(s.day + 1);
+  const other = board('asking', 'a', 1);
+  expect(of(pass(tries(other, 'turn', { word: turnings(of(other))[0]!.word, to: turnings(of(other))[0]!.to }), 14)).day).toBe(of(other).day);
 });
 
 test('they wipe it out for the next thing that they wait for, once, and never for the last', () => {

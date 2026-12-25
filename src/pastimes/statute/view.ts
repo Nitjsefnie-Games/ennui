@@ -719,7 +719,7 @@ export const statuteView: View = {
       const all = turnings(s).map((turn) => ({ turn, say: sayTurn(s, turn) })).sort((a, b) => shuffled(a.say) - shuffled(b.say));
       const { common, own } = previews(s, all.map(({ turn }) => ({ x: turn, would: without(wouldStep(s, turn), it.i) })));
       const finger = held && !law.must ? ` Just now ${r} has a finger on “${held === 'act' ? sayAct(law.act, law.thing) : sayWord(law.thing)}”.` : '';
-      return [line(law.must ? `That is ${r}’s, and only ${r} strikes it out. As long as they all have to do that, nobody does anything of their own. But you say what is what. What would nobody mind having to do?` : `That is ${r}’s, and only ${r} strikes it out. But you say what is what. What does it forbid instead?`),
+      return [line(law.must ? `That is ${r}’s, and only ${r} strikes it out. As long as they all have to do that, nobody does anything of their own. But you say what is what. What would nobody mind their doing it to?` : `That is ${r}’s, and only ${r} strikes it out. But you say what is what. What does it forbid instead?`),
         h('div', { class: 'acts thoughts' }, ...all.map(({ turn, say }) => {
           const come = comesOfStep(s, x, turn);
           // That what the line forbids comes in is what all of them are for.
