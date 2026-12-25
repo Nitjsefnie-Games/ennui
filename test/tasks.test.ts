@@ -752,6 +752,26 @@ test('a wedding and a list of who has asked are had on those evenings as well', 
   expect(onThePage(town, 'hamlet', 'ask', { by: 'list', ...MEASURED }, [card('hamlet.wish', [`${TASKS}.listed is on`], there), card('hamlet.wish', [], `${TASKS}.enter`)], wishes).filter(Boolean).length).toBeGreaterThanOrEqual(3);
 });
 
+test('a wedding with a cake and a table with one of each are had in two ways each on those evenings, and not by a plain card', () => {
+  const life = load('v22-pastime-2');
+  const swap = (who: string, ifs: string[], ...give: string[]) => card('bazaar.comes', ifs, ...give.map((x) => `bazaar.swap give=${x} who=${who}`));
+  const still = (ifs: string[], ...dos: string[]) => card('bazaar.still', ifs, ...dos);
+  const own = life.habits.filter((h) => h.on && h.dos.some((d) => d.p === 'bazaar')).map((h) => h.id);
+  const table = life.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] };
+  const eve: Life = { ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...table, table: table.table.map((x) => (x?.kind === 'ring' ? null : x)) } } } };
+  // Whoever sits there is served until there is a ring, what leads to the three goes first, and what no card names after it.
+  const both = [card('bazaar.comes', ['bazaar.n-ring under 1'], 'bazaar.hand who=@any'), swap('@any', ['bazaar.n-ring under 1'], 'cake'), swap('@any', [], 'goose', 'cow', 'egg', 'drum', 'letter', 'mirror'), swap('@any', [], '@rest', '@two'), card('bazaar.comes', ['bazaar.n-flowers under 1'], 'bazaar.cry how=bring what=sweet')];
+  const spare = ['ring', 'flowers', 'cake'].map((x) => swap('@any', [`bazaar.n-${x} atLeast 2`], x));
+  const road = ['ring', 'flowers', 'cake'].map((x) => still([`bazaar.n-${x} under 1`], 'bazaar.drop what=@rest'));
+  expect(onThePage(eve, 'bazaar', 'wedding', { n: 1 }, [swap('@any', [], '@rest')], own, [1, 4])).toEqual([false, false]);
+  for (const way of [spare, road]) expect(onThePage(eve, 'bazaar', 'wedding', { n: 1 }, [...both, ...way], own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+  const once = { n: 1, ...MEASURED };
+  const two = swap('@any', [], '@two');
+  expect(onThePage(life, 'bazaar', 'drawn', once, [two], own, [1, 4])).toEqual([false, false]);
+  for (const way of [[two, still([], 'bazaar.drop what=@two', 'bazaar.swap give=@fit who=@any')], [swap('@any', ['bazaar.twice atLeast 1'], '@two', '@fit'), card('bazaar.going', [], 'bazaar.swap give=@fit who=@it')]])
+    expect(onThePage(life, 'bazaar', 'drawn', once, way, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+});
+
 test('a night that is under way in a save keeps what was asked, and what is asked for from now on has other limits', () => {
   const life = load('v24-pastime-2');
   const { now } = tasksOf(life)!;
@@ -763,6 +783,8 @@ test('a night that is under way in a save keeps what was asked, and what is aske
   // The same of one whose number says only how often it was had.
   expect(least({ n: 0 }, 'shift')).toEqual([200, 400, undefined]);
   expect(least({ n: 0, ...MEASURED }, 'shift')).toEqual([120, 300, undefined]);
+  const drawn = (d: TaleData) => specOf(game.pastimes, { p: 'bazaar', key: 'drawn' })!.needs(d).map((x) => ('least' in x ? x.least : 'most' in x ? x.most : undefined));
+  expect([{ n: 0 }, { n: 0, ...MEASURED }, { n: 1, ...MEASURED }].map(drawn)).toEqual([[700, 90], [600, 110], [700, 100]]);
 });
 
 test('what is of another kind is asked for once some nights have been had, and from one place after the other', () => {

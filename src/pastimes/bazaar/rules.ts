@@ -55,7 +55,7 @@ const RUBBISH: readonly Kind[] = ['button', 'jar', 'boot', 'smell'];
 const CARAVAN = 72;
 /** Beats into an absence after which it is told what the rules have been trading: two and a half hours. */
 const NIGHT = 60;
-/** Beats after which it is said that nothing goes any more, and again after as many. */
+/** Beats in which nothing leaves the table after which nothing goes there any more: whoever comes sees that, and it is said again after as many. */
 const STILL = 6;
 /** Beats that are an hour with nobody there, or a little more: a multiple of those. */
 const AN_HOUR = 24;
@@ -381,8 +381,14 @@ export const useful = (s: Bazaar, kind: Kind) => kind !== s.dud && GOODS[kind].i
 /** What somebody who stands there is after, in words. */
 export const sayWish = (g: Pick<Guest, 'want' | 'yours' | 'letter'>): string => (g.yours && !isWay(g.yours) ? `to come back with ${sayWant(g.yours)}` : byLetter(g, sayWant(g.want)));
 export const served = (s: Bazaar, g: Pick<Guest, 'want'>): boolean => s.table.some((t) => t !== null && fits(s, t.kind, g.want));
+/** For how many beats nothing has left the table, once something has. */
+const stood = (s: Bazaar): number => (s.gone.at < 0 ? 0 : s.n - s.gone.at);
 /** Whether it is not to be had, as nobody is there but the habits, and none of them touches it. Nobody comes all that way for such a thing. */
 const outOfReach = (s: Bazaar, place: number): boolean => !s.eyes && aside(s).includes(place);
+/** Whether nothing goes there any more, and nobody looks. */
+const atRest = (s: Bazaar): boolean => !s.eyes && stood(s) >= STILL;
+/** Whether somebody stands before this already and is not given it. */
+const inVain = (s: Bazaar, place: number): boolean => atRest(s) && s.guests.some((g) => !g.yours && fits(s, s.table[place]!.kind, g.want));
 /** Whether they can be served without taking what somebody sits waiting for, or what else is kept while somebody looks. */
 export const easy = (s: Bazaar, g: Pick<Guest, 'want'> & Partial<Pick<Guest, 'has' | 'more'>>): boolean => !unwelcome(s, g) && s.table.some((t, i) => t !== null && fits(s, t.kind, g.want) && !kept(s, i) && !outOfReach(s, i) && !(isAbout(s) && helps(s, i)));
 /** Whether habits leave somebody to the hand because of what they bring: what was left here cannot bear it, and has peace so far. */
@@ -538,7 +544,7 @@ const FIRST_COMERS: readonly [Kind, Want][] = [['thread', 'bright'], ['candle', 
 
 /** What lies there that somebody wants and nobody sits waiting for. */
 const isSpare = (s: Bazaar, i: number): boolean => { const t = s.table[i]; return !!t && useful(s, t.kind) && !kept(s, i) && !outOfReach(s, i); };
-const spare = (s: Bazaar): Kind[] => s.table.flatMap((t, i) => (isSpare(s, i) ? [t!.kind] : []));
+const spare = (s: Bazaar): Kind[] => s.table.flatMap((t, i) => (isSpare(s, i) && !inVain(s, i) ? [t!.kind] : []));
 
 /** What the stranger who is `own`-handed has to want so that the table can answer at least one of those who stand there. */
 function modest(s: Bazaar, ctx: Ctx, own: Kind | ''): Want {
@@ -610,7 +616,8 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   if (lotOf(s) === 'barrow') [want, only] = [lying.length > 0 ? lying[ctx.roll(70, lying.length)]! : want, true];
   // Nor do three people stand there who all want what is not to be had.
   const g: Guest = { ...base, name, road, has: own, more: '', want };
-  if (!easy(s, g) && !s.guests.some((x) => !x.yours && easy(s, x))) [g.want, only] = [modest(s, ctx, g.has), false];
+  // Whoever comes to a table at which nothing goes any more sees what the others stand before, and asks for something else.
+  if (atRest(s) ? spare(s).every((k) => !fits(s, k, g.want)) : !easy(s, g) && !s.guests.some((x) => !x.yours && easy(s, x))) [g.want, only] = [modest(s, ctx, g.has), false];
   // A bare table is seen from a long way off.
   const pity = free(s) > 1 && s.swaps > 6 && !only && ctx.roll(29, 2) === 0;
   if (!(only || pity) || own === '') return g;
@@ -1282,8 +1289,9 @@ function lookUp(s: Bazaar, ctx: Ctx) {
 }
 
 /** What a habit means by a thing it has not named, and since when it can be said. */
-const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: number, ctx: Ctx): boolean }> = {
-  '@fit': { say: 'whatever they will take', from: 'cow-sits', ok: () => true },
+const GIVES: Record<string, { say: string; from: string; only?: 'swap' | 'drop'; ok(s: Bazaar, place: number, ctx: Ctx): boolean }> = {
+  '@fit': { say: 'whatever they will take', from: 'cow-sits', only: 'swap', ok: () => true },
+  '@idle': { say: 'something nobody there wants', from: 'rumour', only: 'drop', ok: (s, i) => !s.guests.some((g) => takes(s, g, s.table[i]!.kind)) },
   '@spare': { say: 'something nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
   '@keep': { say: 'what the next one will not need', from: 'asleep', ok: (s, i) => covered(s, foreseen(s), i) === covered(s, foreseen(s)) },
@@ -1291,7 +1299,7 @@ const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: nu
   '@rest': { say: 'something that no card of yours names', from: 'wedding', ok: (s, i, ctx) => !isNamed(s.table[i]!.kind, ctx) },
 };
 /** Those of them that can be said by now. */
-const meanings = (s: Bazaar): Option[] => Object.entries(GIVES).filter(([, g]) => done(s, g.from)).map(([value, { say }]) => ({ value, say }));
+const meanings = (s: Bazaar, how: 'swap' | 'drop'): Option[] => Object.entries(GIVES).filter(([, g]) => done(s, g.from) && (g.only ?? how) === how).map(([value, { say }]) => ({ value, say }));
 /** Whether a card that says this means what lies there. */
 const isMeant = (s: Bazaar, what: string, place: number, ctx: Ctx): boolean => (GIVES[what] ? GIVES[what].ok(s, place, ctx) : s.table[place]!.kind === what);
 /** Where the first of what it means lies that may be left on the road, or -1. */
@@ -1402,7 +1410,7 @@ function crowdedOut(s: Bazaar): string {
 }
 /** Why nothing on the table is what a card means by this. */
 const noneSuch = (s: Bazaar, give: string): string => (lying(s).length === 0 ? 'the table was empty' : give === '@rest' ? 'a card of yours had named all that was on the table' : give === '@two' ? 'no two things on the table were alike'
-  : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give) + crowdedOut(s));
+  : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : give === '@idle' ? 'whoever stood there wanted something of all that was on the table' : lacks(give) + crowdedOut(s));
 /** Why nobody gets anything, as `match` goes about it. */
 function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
   const [give, who] = [args.give ?? '', whom(args)];
@@ -1570,10 +1578,11 @@ export const bazaar: Pastime<Bazaar> = {
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
-    const stood = s.n - s.gone.at;
-    if (s.swaps > 8 && stood > 0 && stood % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
+    if (s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
       ctx.signal('still');
-      if (stood % AN_HOUR === 0 && !watched(ctx)) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
+      // Nor are habits left alone with what everybody stands before in vain.
+      if (atRest(s) && isTended(ctx) && spare(s).length === 0 && !has(s, 'button')) lay(s, ctx, 'button');
+      if (stood(s) % AN_HOUR === 0 && !watched(ctx)) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
     }
     if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {
@@ -1680,7 +1689,7 @@ export const bazaar: Pastime<Bazaar> = {
         {
           name: 'give',
           options: (s, forHabit) => (forHabit
-            ? [...meanings(s), ...kinds(s)]
+            ? [...meanings(s, 'swap'), ...kinds(s)]
             : lying(s).map((k) => ({ value: k, say: GOODS[k].say }))),
         },
         {
@@ -1696,7 +1705,7 @@ export const bazaar: Pastime<Bazaar> = {
         if (!m) return [];
         return [
           `give=${args.give}`,
-          ...Object.keys(GIVES).filter((k) => done(s, GIVES[k]!.from) && GIVES[k]!.ok(s, m.place, ctx)).map((k) => `give=${k}`),
+          ...meanings(s, 'swap').filter(({ value }) => isMeant(s, value, m.place, ctx)).map(({ value }) => `give=${value}`),
           ...(m.guest.id === said(ctx.subject, 'g') ? ['who=@it'] : []), 'who=@any', `who=@has-${m.guest.has}`,
         ];
       },
@@ -1936,7 +1945,7 @@ export const bazaar: Pastime<Bazaar> = {
     },
     drop: {
       say: 'leave {what} on the road', light: true, called: ({ what = '' }) => `leave ${GIVES[what]?.say ?? GOODS[what as Kind]?.say ?? 'something'} on the road`,
-      slots: [{ name: 'what', options: (s, forHabit) => (roadside(s) ? forHabit ? [...meanings(s).filter((x) => x.value !== '@fit'), ...kinds(s)] : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
+      slots: [{ name: 'what', options: (s, forHabit) => (roadside(s) ? forHabit ? [...meanings(s, 'drop'), ...kinds(s)] : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
       can: (s, args, ctx) => roadside(s) && leavable(s, args.what, ctx) >= 0,
       because(s, { what = '' }, ctx) {
         if (!roadside(s)) return 'you had not thought of the road yet';

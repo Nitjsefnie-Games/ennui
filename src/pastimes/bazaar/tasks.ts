@@ -1,12 +1,15 @@
 import { hours, limit, MEASURED, share } from '../../core/tasks.ts';
-import type { TaskSpec } from '../../core/types.ts';
+import type { TaleData, TaskSpec } from '../../core/types.ts';
 import { GOODS, type Kind } from './goods.ts';
 import type { Bazaar } from './rules.ts';
 
 /** What a wedding takes, all of it on the table at the same time, the first time that somebody asks and the next. Each comes by now and then, and whatever gives away the one gives away the others as well. */
 const WEDDING: readonly (readonly Kind[])[] = [['ring', 'flowers'], ['ring', 'flowers', 'cake']];
-/** For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come, each as it is asked for now and as it was before (`limit`). With whatever they will take for everybody it is 200 to 400 and 20 of them, and by calling on it only for those who are about to give up 200 to 600 and 70. */
-const [ONCE, LET_DOWN] = [[600, 700], [110, 90]] as const;
+/**
+ * For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come. With whatever they will take for everybody it is so on one night of six, and with that for whenever nothing goes any more on one of three.
+ * A night that was asked for before habits could hear of that has none of it in `n`, and keeps the limits that it had then (`limit`).
+ */
+const drawnBy = (d: TaleData): readonly [once: number, letDown: number] => (d.n ? [700, 100] : [limit(d, [600, 700]), limit(d, [110, 90])]);
 const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${kind}`, op, v: 1 }) as const;
 
 /** Nights that somebody on the road asks for. */
@@ -36,12 +39,12 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   },
   /** Whoever swaps with everybody has five hens, and whoever swaps nothing has five things and nobody who is glad. Each has its number, and one falls as the other rises. */
   drawn: {
-    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 0, ...MEASURED } : undefined),
+    asks: (s, _, ctx) => (!ctx.folded && s.past.rumour !== undefined && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: 1, ...MEASURED } : undefined),
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
     needs: (d) => [
-      { say: `nothing there twice, ${hours(limit(d, ONCE))}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: limit(d, ONCE) },
-      { say: `people let down, ${limit(d, LET_DOWN)} at most`, of: 'tale', name: 'bazaar.left', most: limit(d, LET_DOWN) },
+      { say: `nothing there twice, ${hours(drawnBy(d)[0])}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: drawnBy(d)[0] },
+      { say: `people let down, ${drawnBy(d)[1]} at most`, of: 'tale', name: 'bazaar.left', most: drawnBy(d)[1] },
     ],
     well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',
     amiss: [
