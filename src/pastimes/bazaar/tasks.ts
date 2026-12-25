@@ -15,12 +15,12 @@ const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${
 /** Nights that somebody on the road asks for. */
 export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
   /**
-   * Whoever gives nothing away gets nothing, and there are five places. What lies there and is not wanted has to go: each thing by its name, or on the road as soon as nothing goes any more. The one with a cake is asked for as long as the
-   * page has not folded: after that there are a sixth as many deals in a night, and nobody brought the three together on more than one of three.
+   * Whoever gives nothing away gets nothing, and there are five places. What lies there and is not wanted has to go: each thing by its name, or on the road as soon as nothing goes any more. It is asked for as long as the
+   * page has not folded: after that there are a sixth as many deals in a night, and what there has to be was brought together on half of them at best.
    */
   wedding: {
     times: 2,
-    asks: (s, done, ctx) => ((done === 0 || !ctx.folded) && WEDDING[done]?.every((x) => s.met.includes(x)) && s.past.voice !== undefined && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
+    asks: (s, done, ctx) => (!ctx.folded && WEDDING[done]?.every((x) => s.met.includes(x)) && s.past.voice !== undefined && !s.table.some((x) => x?.kind === 'ring') && ctx.habits.some((h) => h.on && h.dos.some((d) => d.p === 'bazaar' && d.key === 'swap')) ? { n: done } : undefined),
     called: ({ n }) => (n ? 'a wedding with a cake by the morning' : 'a wedding on the table by the morning'),
     say: ({ n }) => (n
       ? 'It is the sister. She was at the wedding, and she has seen the ring and the flowers, and that there was nothing to eat. Hers is in the morning. She would like what they had, and a cake, and that everybody sees the cake.'

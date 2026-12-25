@@ -800,6 +800,19 @@ test('a wedding with a cake and a table with one of each are had in two ways eac
     expect(onThePage(life, 'bazaar', 'drawn', once, way, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
 });
 
+test('what is asked for at a table is asked for until its page folds, and what is under way then stays', () => {
+  const eve = load('v22-pastime-2');
+  const s = eve.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] };
+  s.table = s.table.map((x) => (x?.kind === 'ring' ? null : x));
+  eve.pastimes[TASKS]!.s = { ...tasksOf(eve)!, now: { p: 'bazaar', key: 'wedding', d: { n: 0 }, at: eve.now, nights: 0 }, tally: null, was: null };
+  const folded: Life = { ...eve, pastimes: { ...eve.pastimes, bazaar: { ...eve.pastimes.bazaar!, folded: true } } };
+  const asked = (life: Life) => [0, 1].map((had) => specOf(game.pastimes, { p: 'bazaar', key: 'wedding' })!.asks(life.pastimes.bazaar!.s, had, game.look(life, 'bazaar')));
+  expect(asked(eve)).toEqual([{ n: 0 }, { n: 1 }]);
+  expect(asked(folded)).toEqual([undefined, undefined]);
+  expect(tasksOf(pass(folded, 600))!.now).toMatchObject({ p: 'bazaar', key: 'wedding', d: { n: 0 } });
+  expect(tasksOf(sleep(folded))!.last!.task).toMatchObject({ p: 'bazaar', key: 'wedding' });
+});
+
 test('a night that is under way in a save keeps what was asked, and what is asked for from now on has other limits', () => {
   const life = load('v24-pastime-2');
   const { now } = tasksOf(life)!;
