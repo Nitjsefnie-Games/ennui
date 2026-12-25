@@ -214,7 +214,8 @@ const SO: readonly [says: RegExp, so: (was: Ember, is: Ember) => boolean][] = [
   [/heard that one on the stairs/, (was) => was.far],
   [/match was still warm/, (was) => was.steady <= 6],
   [/put a light in the window|all their windows/, (was) => was.guests.windows > 0],
-  [/while a thief was in it|A thief had been at the tallow/, (was) => was.guests.who === 'thief'],
+  // One can come in the very second in which there is none left.
+  [/while a thief was in it|A thief had been at the tallow/, (was, is) => was.guests.who === 'thief' || is.guests.who === 'thief'],
   [/the door has been shut|The door was shut fast/, (was) => was.lit],
   [/pick up their tools|go on hammering/, (_, is) => stage(is) >= 1 && stage(is) <= 6],
   [/who is sitting in it/, (was) => was.guests.ends.moth === 'catch'],

@@ -89,7 +89,7 @@ test('whoever has not been met yet is on no list, unless a card says so already'
 });
 test('of all by whom somebody can be looked for in pastime 2 those come last by which nobody would be found just now', () => {
   const spec = pastimes.find((p) => p.id === 'hamlet')!;
-  const s = JSON.parse(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8')).life.pastimes.hamlet.s as { people: { trait: string; at: string }[] };
+  const s = { told: {}, hunger: { bare: -1 }, ...JSON.parse(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8')).life.pastimes.hamlet.s } as { people: { trait: string; at: string }[] };
   const who = () => spec.deeds.put!.slots![0]!.options(s, true);
   const before = who().map((o) => o.value);
   s.people = s.people.filter((p) => p.trait !== 'hungry' && p.at !== 'wood');

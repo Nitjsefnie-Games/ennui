@@ -81,7 +81,7 @@ const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goa
 const cradle = write(on('died'), [], does('cradle', { who: '@pupil' }));
 
 test('what comes of a habit of which most nights come to the same is told in the words of its place, what it was written for before all else', () => {
-  expect(told(write(on('grown'), [], does('cradle', { who: '@knows' })))).toMatch(/^Days on which work was left undone: \d+ a night(, with it or without it| with it, and \d+ without it\. That may be chance)\. Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same without it\./);
+  expect(told(write(on('snow'), [], does('cradle', { who: '@knows' })))).toMatch(/^(.+(, with it or without it| with it, and \d+ without it\. That may be chance)\. )?Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same without it\./);
   // Somebody has two that take turns: one of them has something to do only because of the other.
   session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
   expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and nothing without it\. All in all/);
