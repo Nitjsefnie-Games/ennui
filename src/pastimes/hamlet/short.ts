@@ -140,12 +140,13 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   // More than is eaten can be too little for the winter all the same.
   const early = at === 'field' && falls(s, light);
   const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
-  // Whoever is sent there while it lies only sits down with the others.
-  const p = enough || (to === 'field' && lies(s)) ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
+  // Whoever is sent there while it lies only sits down with the others, and where a day off comes first it is not hands that are asked for.
+  const rest = at === 'field' && helpsToLie(s, light);
+  const p = enough || (to === 'field' && (rest || lies(s))) ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
   const sent: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}`, ...(left && { cost: left.trim() }) }] : [];
-  const all = [...(at === 'field' && helpsToLie(s, light) ? [lieDown(s, light)] : []), ...sent];
+  const all = [...(rest ? [lieDown(s, light)] : []), ...sent];
   // In autumn it can be said beforehand, and nobody has to go without bread altogether.
   if (early && season(s.day) === 2 && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', cost: 'Each day of it makes every one of them a day older.', ...(s.without.who === 'all' && { on: true as const }) }];
   // Nobody is told to go without while there is something for some days yet, unless somebody has been.
@@ -153,7 +154,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   if (at !== 'field' || s.grain >= s.people.length * 10 * LOW || (s.grain >= s.people.length * 10 && (soon ?? Infinity) > SOON && s.without.who === '' && !s.without.hand)) return all;
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
-  return [...sent,
+  return [...all,
     { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && (s.without.hand || old.trait === 'goat') && { on: true as const }),
       guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. A day of it is as long as five${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.`, cost: old.trait === 'goat' ? 'It eats the sacks.' : `A day of it is as long as five${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
     { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: `Nobody dies of it at once. They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, cost: `They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, ...(s.without.who === 'all' && { on: true as const }) },

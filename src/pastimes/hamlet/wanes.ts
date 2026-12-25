@@ -1,5 +1,5 @@
 import { lonely, sitting, ways } from './between.ts';
-import { helpsToLie, lieDown, lies, withRests } from './fallow.ts';
+import { helpsToLie, kept, lieDown, lies, withRests } from './fallow.ts';
 import { custom, folk, HANDFUL, isAble, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, WALK, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Ease } from '../../core/types.ts';
 import { remedies, type Remedy } from './short.ts';
@@ -77,7 +77,7 @@ function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
   // It is one of the two that it wants more, and that is the one that is said.
   const [lie, rest] = [helpsToLie(s, light), withRests(s, light)];
   const more = bowls(s, light) >= s.people.length ? `${spelt(over)} would be` : `it would be ${over < 0 ? spelt(full!) : `all of them${over > 0 ? `, and ${spelt(over)} over` : ''}`}`;
-  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. ${lie || lies(s) ? (!lie || rest <= bowls(s, light) ? '' : `With a day to itself whenever the soil begins to give less it would be ${rest >= s.people.length ? 'all of them' : spelt(rest)}.`) : `With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`}`;
+  return `${lies(s) ? 'The Field lies' : dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. ${lie || lies(s) ? (!lie || rest <= bowls(s, light) ? '' : `${kept(s) ? 'Said in other words' : 'With a day to itself whenever the soil begins to give less'} it would be ${rest >= s.people.length ? 'all of them' : spelt(rest)}.`) : `With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`}`;
 }
 /** What comes of going to the Edge once the post is found, and for as long as there are few of them: by the time that somebody is back there may be more. */
 export const comesBack = (s: Hamlet): string => (custom(s, 'post') ? 'Whoever goes out there comes back with somebody.' : `Whoever goes out there comes back with somebody, if there are still fewer than ${spelt(HANDFUL)} of them by then.`);

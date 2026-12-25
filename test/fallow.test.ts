@@ -131,8 +131,13 @@ test('a day off is advised also where there is no bread for more, in an old vill
   const s = village(town([...of('field', 8), ...of('hill', 8)], 3, { soil: 480, grain: 160 }));
   expect(helpsToLie(s)).toBe(true);
   expect(sayField(s)).toMatch(/but a day with none, and there is bread for one now\.$/);
-  // What can be pressed is for as long as there is bread.
-  expect(questions({ ...s, grain: 330 }, 'field', 700, 0)[0]).toMatchObject({ key: 'lie', args: { long: 'day' } });
+  // What can be pressed is that, for as long as there is bread, and nobody is to be sent there beside it.
+  for (const grain of [160, 330]) {
+    const all = questions({ ...s, grain }, 'field', 700, 0);
+    expect(all[0]).toMatchObject({ key: 'lie', args: { long: 'day' } });
+    expect(all.length).toBeLessThanOrEqual(4);
+    expect(all.some((x) => x.key === 'put' && x.args.to === 'field')).toBe(false);
+  }
   // A forecast is of new words, however long nobody has said any.
   const worn = village(town([...of('field', 8), ...of('hill', 11)], 3));
   const late = { ...worn, day: worn.day + 90 * YEAR, people: worn.people.map((p) => ({ ...p, born: p.born + 90 * YEAR, till: p.till + 90 * YEAR })) };
