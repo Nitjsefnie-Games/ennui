@@ -146,13 +146,17 @@ test('what belongs to a page that somebody has left is taken off, and goes on th
   lines.puts(theirs);
   expect(lines.takes(() => true)).toEqual([mine, theirs]);
   expect(lines.top).toBeUndefined();
-  // Six seconds there, a minute elsewhere, and six more.
+  // Three seconds there, a minute elsewhere, and three more: it goes on standing for whoever stays, and does not call back whoever goes.
   const { stands } = theirs;
-  stands.passes(6000, true);
-  expect([stands.stirs(6000), stands.read]).toEqual([false, false]);
-  stands.passes(66_000, false);
-  stands.passes(72_000, true);
-  expect([stands.stirs(72_000), stands.read]).toEqual([true, true]);
+  stands.passes(3000, true);
+  expect([stands.stirs(3000), stands.read]).toEqual([false, false]);
+  stands.passes(63_000, false);
+  stands.passes(66_000, true);
+  expect([stands.stirs(66_000), stands.read]).toEqual([false, true]);
+  // So it is for whoever has only watched for minutes, with their hands in their lap.
+  const watched = new Standing(0, 10_000, -100_000);
+  watched.passes(120_000, true);
+  expect([watched.stirs(120_000), watched.read]).toEqual([false, true]);
 });
 
 test('no page opens on a queue: a few large things wait for whoever comes, and of what is only part of a story the latest', () => {
@@ -179,6 +183,9 @@ test('nobody is called to a page for what they have read already, and what they 
   const begun = { text: 'It rains.', stands: new Standing(0, 10_000) };
   kept.keeps(rain, begun);
   expect([kept.takes(rain, knows()), kept.begun(rain)]).toEqual([true, begun]);
+  // Once it has been read it calls nobody any more, also where it is told again as something that may have been missed.
+  kept.reads(rain);
+  expect([kept.takes(rain, () => false), kept.takes({ ...rain }, () => false), kept.takes({ ...rain, at: rain.at + 1 }, () => false), kept.takes({ ...rain, d: { who: 'Una' } }, () => false)]).toEqual([false, false, true, true]);
 });
 
 test('nothing is said twice in the same words, and what has several is said in others', () => {

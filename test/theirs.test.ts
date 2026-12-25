@@ -196,9 +196,10 @@ test('what has stood there for as long as it takes to read greets nobody after t
   // A night that nobody has seen it before leaves it to be told.
   theirs.wakes(now);
   expect(theirs.unread).toEqual([t]);
+  // Nor is it told once more to whoever only opens the page anew.
   theirs.stands(t!);
   theirs.wakes(t!.at - 1);
-  expect(theirs.unread).toEqual([t]);
+  expect([theirs.unread, theirs.sent.map((x) => x.told)]).toEqual([[], [t]]);
   // That it has stood there goes along with the save, and one from before that was kept has only what nobody has read.
   const [sent] = read(session.text(), roads.pastimes).sent!;
   expect(sent).toMatchObject({ stood: true, told: { kind: 'back' } });

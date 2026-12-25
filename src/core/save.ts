@@ -121,7 +121,7 @@ export interface Sent {
   kinds: readonly string[];
   /** What came of it, for as long as nobody has read that. */
   told?: Tale;
-  /** That has stood on the page for as long as it takes to read, whether or not anybody has moved since: after the next night it is not told again. */
+  /** That has stood on the page for as long as it takes to read, whether or not anybody has moved since: it is not told again when the page is opened anew. */
   stood?: true;
 }
 export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'foretold' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned' | 'sent' | 'wish' | 'wished' | 'begun' | 'beside'>;

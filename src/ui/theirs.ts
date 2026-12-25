@@ -92,7 +92,7 @@ export class Theirs {
   /** Whether anything is out of which nobody has heard yet. */
   get awaits(): boolean { return this.sent.some((x) => !x.told); }
   /** What has come of any of it, and nobody has read. */
-  get unread(): Tale[] { return this.sent.flatMap((x) => x.told ?? []); }
+  get unread(): Tale[] { return this.sent.flatMap((x) => (x.told && !x.stood ? [x.told] : [])); }
   /** This has stood on the page for as long as it takes to read. */
   stands(t: Tale): void {
     if (this.sent.some((x) => x.told && !x.stood && isSame(x.told, t))) this.sent = this.sent.map((x) => (x.told && isSame(x.told, t) ? { ...x, stood: true } : x));

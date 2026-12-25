@@ -48,7 +48,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { asksItself } from '../pastimes/tongue.ts';
-import { AT_ONCE, atMost, enough, isLate, isOver as isNoMore, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
+import { AT_ONCE, atMost, enough, hasRead, isLate, isOver as isNoMore, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from './large.ts';
 import { isOfMorning, lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayAtTop, sayBriefly, sayLastNight, sayMost, type Answer, type LastNight, type Most, type Tried } from './answer.ts';
@@ -750,7 +750,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     const does = forming(life, spec, key);
     // Choosing among things is the view's business; growing sick of it is not.
     if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
-    const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
+    // What stands right beside its button does not begin with the same words, where there are others for it.
+    const say = deed.chore ? `Leave ${deed.chore} to habit` : row ? `Never ${row.say} again` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
     const what = row && does ? 'a habit does it' : does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it, once you have said when';
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
@@ -949,6 +950,11 @@ function tellUnread() {
 }
 /** Whether it is from before the last night. */
 const isOld = (t: Pick<Tale, 'at'>): boolean => t.at <= (lastNight(session.life)?.from ?? -1);
+/** It has been read, and nobody is told of it once more. */
+function hasBeenRead(t: Tale) {
+  session.theirs.reads(t);
+  kept.reads(t);
+}
 /** Somebody has come to this page. What stands there of another place goes back to that, if they have not read it, and what has waited here has its turn at once. */
 function arrives() {
   const now = performance.now();
@@ -958,7 +964,7 @@ function arrives() {
     el.remove();
     // What is from before the last night greets once, and is in the Chronicle for whoever went past it.
     if (stands.read || isOld(tale!)) {
-      session.theirs.reads(tale!);
+      hasBeenRead(tale!);
       if (!stands.read) misses(tale!);
       continue;
     }
@@ -967,9 +973,13 @@ function arrives() {
   }
   if (gone.length > 0) lines.top?.stands.passes(now, false);
   // The same goes for a line that they have not had the time to read.
+  const read = !!brief && hasRead(now - brief.until + brief.long, brief.long);
+  if (brief && read) kept.reads(brief.tale);
   if (brief && now < brief.until && belongsElsewhere(brief.tale)) {
-    kept.keeps(brief.tale, { text: brief.text, stands: new Standing(now, readingTime(brief.text.length, true), seen.ms) });
-    waiting.push(brief.tale);
+    if (!read) {
+      kept.keeps(brief.tale, { text: brief.text, stands: new Standing(now, readingTime(brief.text.length, true), seen.ms) });
+      waiting.push(brief.tale);
+    }
     brief = undefined;
     quiet = 0;
     hush();
@@ -1033,7 +1043,7 @@ function speak() {
   // With too much to say, it leaves out what matters least, and what is not on screen first.
   const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
   leaves(atMost(enough(waiting, (t) => stays(t) || isElsewhere(t) || isForThere(t), worth), isElsewhere, (t) => t.w + (session.theirs.of(t) ? GRAVE : 0)));
-  session.waits = [...onLines().filter((t) => !isOld(t)), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
+  session.waits = [...lines.all.flatMap(({ tale: t, stands }) => (t && !stands.read && !isOld(t) ? [t] : [])), ...waiting.filter(stays)].map((t) => (session.theirs.of(t) && t.w < LARGE ? { ...t, w: LARGE } : t));
   inSight();
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
@@ -1058,8 +1068,8 @@ function speak() {
   const written = heardOf.comes(tale, spec, inWords);
   // It has been heard only as far as they had read it.
   const was = kept.begun(tale);
-  const as = was ? tale : written !== undefined ? (tale.w >= GRAVE || answers.has(tale) ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? (answers.has(tale) && tale.p !== 'foretold' ? tale : undefined);
-  // Whoever has heard that in these words this evening knows it. Only a press has an answer each time, and what is crossed out is none that has to be said.
+  const as = was ? tale : written !== undefined ? (tale.w >= GRAVE || answers.has(tale) ? tale : undefined) : heardOf.fresh(tale, spec, inWords) ?? ((answers.has(tale) && tale.p !== 'foretold') || theirs?.out ? tale : undefined);
+  // Whoever has heard that in these words this evening knows it. Only a press has an answer each time, also where that comes later, and what is crossed out is none that has to be said.
   if (!as) return session.theirs.reads(tale);
   const plain = written ?? tellers.aloud(tale, theirs ? inWords(as) : sayHere(as));
   const told = byName(tale, plain);
@@ -1197,7 +1207,7 @@ function uncovers(el: HTMLElement) {
 function letGo() {
   if (!lines.top) return;
   const { tale, el, text, of, ask, long } = lines.top;
-  if (tale) session.theirs.reads(tale);
+  if (tale) hasBeenRead(tale);
   if (voice.lastElementChild === el) quiet = 0;
   uncovers(el);
   unread.said({ text, long, of, ask, until: performance.now() });
@@ -1245,7 +1255,7 @@ function aloud(text: string, long: number, of: HTMLElement | false = false, ask?
   if (brief && performance.now() < brief.until) {
     if (brief.tale.w >= EARNED) unread.said(brief);
     misses(brief.tale);
-  }
+  } else if (brief) kept.reads(brief.tale);
   brief = undefined;
   const line = h('p', { style: `--said: ${Math.max(STANDS, long + 1000)}ms`, 'data-text': text }, ...(ask ? [h('button', { class: 'ask', onclick: ask }, of, text)] : [of, text]));
   voice.querySelector('.before-that')?.remove();
