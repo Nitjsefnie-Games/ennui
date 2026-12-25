@@ -372,6 +372,8 @@ test('a rule of the evening is named with what it did and what it is worth, good
   expect(sayRule('“X”', 'rewritten', 9, 1) + sayWorth(worth(1, 31))).toBe('You rewrote “X”. It did something once, and did good by about 3');
   expect(sayRule('“X”', 'woken', 9) + sayWorth({ ...worth(0, 0), idle: true })).toBe('You woke “X”. It was called 9 times and did nothing');
   expect(sayRule('“X”', 'new', 0)).toBe('You wrote “X”. Nothing called it');
+  // Of one that was there before that is the change, and the list can say of the habit itself that it is to be kept.
+  expect([sayWorth(worth(-1, -80), 'less light', 'as you had it'), sayWorth(worth(0, 0), '', 'as you had it')]).toEqual([', and is worse than as you had it by about 8: less light', ', and it comes to the same as you had it']);
   expect(sayWorth(worth(0, 0))).toBe(', and it comes to much the same');
   expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', which helps on some nights, and does harm on others');
   expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
@@ -742,6 +744,9 @@ test('whatever was done to a habit that was there before, the morning says what 
   const [all, ...lines] = done((session, { id }) => session.send({ do: 'forget', id }));
   expect(all).toMatch(/^Your 2 changes: worse by \d+/);
   expect(lines.join(' ')).toMatch(/Worst.*, forgotten/);
+  // One that is still there says that the number is of its new words, or the page of habits would say the opposite of it.
+  const never = done((session, x) => session.send({ do: 'write', habit: { ...draftOf(x), ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] } }));
+  expect(never.join(' ')).toMatch(/Worst.*”, rewritten\./);
   // What is wanted there is less of for a rest, and nobody is told that there is more without it.
   const rests = done((session, { id }) => session.send({ do: 'rest', id, on: false }), true).join(' ');
   expect(rests).toMatch(/Worst: “.+”, laid to rest\. Less light, by \d+, than with it\./);
