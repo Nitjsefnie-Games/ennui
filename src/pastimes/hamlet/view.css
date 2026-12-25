@@ -131,9 +131,9 @@
 #game[data-pastime='hamlet'] .who > .sews { float: left; position: sticky; top: 0; display: flex; align-items: center; gap: 5px; min-height: 28px; margin: 2px 4px 0 -8px; padding: 0 3px; background: var(--ground); border: 0; border-radius: 14px; font-size: 0.8rem; font-style: italic; line-height: 1; }
 #game[data-pastime='hamlet'] .who > .sews::after { inset: -8px; }
 #game[data-pastime='hamlet'] .who > .sews > i { width: 22px; height: 22px; }
-#game[data-pastime='hamlet'] .who > .sews:not([aria-pressed='true']) > i { opacity: 0.55; border-style: dashed; }
+#game[data-pastime='hamlet'] .who > .sews:not([aria-pressed='true']) > i { border-style: dashed; background-color: transparent; }
 #game[data-pastime='hamlet'] .who > .sews[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--light); }
-#game[data-pastime='hamlet'] .who > .sews[aria-disabled='true'] > i { opacity: 0.25; }
+#game[data-pastime='hamlet'] .who > .sews[aria-disabled='true'] > i { border-color: var(--dim); background: none; }
 #game[data-pastime='hamlet'] .who > .sews > span:not(:empty) { padding-right: 6px; }
 /* The bowls, once somebody has had them put out: full, or not. */
 [data-pastime='hamlet'] .bowls .band .one:not(.pail)::after {

@@ -62,7 +62,7 @@ const BLINK = 3000;
 
 /** What the one line says, of so many things of which so many have not been seen yet. What nobody has ever had before them is named (`unseen`). */
 export function sayRest(all: number, fresh: number, unseen: readonly string[] = []): string {
-  if (unseen.length > 0) return `${all === 1 ? 'One thing' : `${all} things`} can wait, and ${unseen.length === 1 ? 'one is' : `${unseen.length} are`} new: ${unseen.length > 2 ? `${unseen.slice(0, 2).join(', ')} …` : unseen.join(' and ')}`;
+  if (unseen.length > 0) return `${all === 1 ? 'One thing' : `${all} things`} can wait, ${unseen.length === 1 ? 'one' : unseen.length} new: ${unseen.length > 2 ? `${unseen.slice(0, 2).join(', ')} …` : unseen.join(' and ')}`;
   const what = fresh > 0 && fresh === all ? 'new' : 'other';
   return `${all === 1 ? `One ${what} thing` : `${all} ${what} things`} can wait${fresh > 0 && fresh < all ? `, ${fresh === 1 ? 'one' : fresh} of them new` : ''}`;
 }
@@ -89,7 +89,7 @@ export class Fold {
   readonly #seen = new Set<string>();
 
   /** `rest` counts what is on offer, and what of it nobody has seen. `known` keeps in mind what somebody has had before them, whichever page is open. */
-  constructor(readonly root: HTMLElement, readonly stage: HTMLElement, readonly offers: HTMLElement, readonly bar: HTMLElement, readonly rest: () => { all: number; fresh: number; unseen: readonly { key: string; say: string }[]; front?: string | undefined }, readonly known: { has(name: string): boolean; add(name: string): void }) {
+  constructor(readonly root: HTMLElement, readonly stage: HTMLElement, readonly offers: HTMLElement, readonly bar: HTMLElement, readonly rest: () => { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined }, readonly known: { has(name: string): boolean; add(name: string): void }) {
     this.#rows = [offers, bar];
     offers.append(this.#line);
     // Before anything else hears of it: a finger that was on its way to what was there a moment ago has pressed nothing.
@@ -221,7 +221,7 @@ export class Fold {
     else delete this.root.dataset.one;
     this.#line.hidden = !this.is || n === 0;
     const front = this.#one === 'offer' ? this.rest().front : undefined;
-    const names = this.is ? [...this.#unseen(this.#ways()).filter((x) => this.#one !== 'way' || !x.classList.contains('first')).map((x) => x.dataset.name!), ...unseen.filter((x) => x.key !== front).map((x) => x.say.replace(/^./, (c) => c.toLowerCase()))] : [];
+    const names = this.is ? [...this.#unseen(this.#ways()).filter((x) => this.#one !== 'way' || !x.classList.contains('first')).map((x) => x.dataset.name!), ...unseen.filter((x) => x.key !== front).map((x) => x.name)] : [];
     // Where the place says what nobody has ever had before them, nothing else is called new: whoever opens the page once more has seen it all.
     const others = this.stage.querySelector(WAYS) ? 0 : fresh + deeds.filter(({ el }) => el.classList.contains('new')).length;
     const say = sayRest(n, Math.min(n, others), names);

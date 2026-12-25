@@ -18,8 +18,8 @@ export interface Offer {
   later?: true;
   /** It is news, and comes before all else for as long as it is. */
   first?: true;
-  /** Nobody has ever had it before them: it comes before all but the news until they have, and is kept in mind under its key. */
-  fresh?: true;
+  /** Nobody has ever had it before them: it comes before all but the news until they have, and is kept in mind under its key. This is what it is called where it is out of sight meanwhile: “the bench”. */
+  fresh?: string;
   /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
   goal?: boolean;
   go(): void;
@@ -106,8 +106,8 @@ export class Offers {
   }
 
   /** How much is on offer, how much of it nobody has been told of, and what of it nobody has ever had before them, the first of them in front. */
-  get rest(): { all: number; fresh: number; unseen: readonly Pick<Offer, 'key' | 'say'>[]; front?: string | undefined } {
-    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.filter((o) => o.fresh), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
+  get rest(): { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined } {
+    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.flatMap(({ key, fresh }) => (fresh ? [{ key, name: fresh }] : [])), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
   }
 
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */
