@@ -880,7 +880,7 @@ export class Nights {
 export const sayCost = (took: { habits: number; cards: number } | undefined, ennui = 0): string =>
   capital([...(took?.habits ? [`${took.habits === 1 ? 'one habit' : `${took.habits} habits`}, ${took.cards} cards`] : []), ...(ennui > 0 ? [`${ennui} ennui for it`] : [])].join(', and ')) + (took?.habits || ennui > 0 ? '.' : '');
 /** What there is of such a night in all places but one. */
-function elsewhere(x: Brief, p: string): Brief {
+export function elsewhere(x: Brief, p: string): Brief {
   const others = <V>(all: Readonly<Record<string, V>>) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== p && !key.startsWith(`${p}.`)));
   return { ...x, fared: others(x.fared), parts: others(x.parts), counts: others(x.counts) };
 }

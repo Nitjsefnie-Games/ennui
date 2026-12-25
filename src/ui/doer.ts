@@ -103,11 +103,11 @@ const sayTook = ({ did: { n, say }, moves }: Had, take: string | undefined): str
 export function sayDoerOf(names: (x: Habit) => string, { h, hands }: Pick<Doer, 'h' | 'hands'>, now: number, take?: string): string {
   const [first, ...others] = hands;
   if (!first) return `None of your habits took ${take ?? 'anything from there'}.`;
-  const since = (first.how && SINCE[first.how]) ?? `there for ${sayTime(now - first.x.made)}`;
+  const nameOf = ({ x, how }: Had) => `${names(x)}, ${(how && SINCE[how]) ?? `written ${sayTime(now - x.made)} ago`},`;
   const oftenest = others.reduce<Had>((a, b) => (b.did.n > a.did.n ? b : a), first);
-  const lead = `${names(first.x)}, ${since},`;
+  const [lead, most] = [nameOf(first), h && others.find((x) => x.x.id === h.id)];
   if (h?.id === first.x.id) return `${lead} did most towards that: it ${sayTook(first, take)}.`;
-  return `${lead} ${sayTook(first, take)}${h ? `. ${names(h)} did most towards that.` : oftenest !== first ? `, and ${names(oftenest.x)} ${times(oftenest.did.n)}.` : others.some((x) => x.did.n < first.did.n) ? ', more often than any other.' : '.'}`;
+  return `${lead} ${sayTook(first, take)}${h ? `. ${most ? `${nameOf(most)} did most towards that, ${times(most.did.n)}.` : `${names(h)} did most towards that.`}` : oftenest !== first ? `, and ${names(oftenest.x)} ${times(oftenest.did.n)}.` : others.some((x) => x.did.n < first.did.n) ? ', more often than any other.' : '.'}`;
 }
 /** What that goes by. Two numbers say what they are of: what a lot of it is called (`many`), or how often it is told. */
 export const sayProof = ({ h, hands, now, without }: Doer, many?: string): string => (hands.length === 0 ? '' : h ? many ? `${capital(many)} on nights like this one: ${now} a night, and ${without === 0 ? 'none' : without} without that one.` : `On nights like this one that is told ${times(now)}, and ${without === 0 ? 'never' : times(without)} without that one.`
