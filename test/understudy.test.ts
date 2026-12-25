@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
-import { passes } from '../src/core/habits.ts';
+import { passes, THOUGHT } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -16,9 +16,9 @@ import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
 import { backsOf, doorOf, isFirstHere, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { earns, left, QUESTIONS } from '../src/pastimes/understudy/self.ts';
-import { spotIn, spotOf } from '../src/pastimes/understudy/spot.ts';
+import { aboutOf, COMES, foxAt, LOOKS, spotIn, spotOf } from '../src/pastimes/understudy/spot.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
-import { fooledWith, sayGrey } from '../src/pastimes/understudy/words.ts';
+import { fooledWith, sayGrey, sayPage } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { forGood } from '../src/twists/telling.ts';
@@ -434,6 +434,9 @@ describe('over here', () => {
       const [mine, theirs] = [own.wall, wall].map((all) => all.find((c) => c.id === own.id)!) as [Card, Card];
       const all = answersOf(live(beside(life), own.e, own.wall, wall), mine);
       expect(fitsAll(all, theirs), `${i} ${own.key}`).toBe(true);
+      // And the fox sits at one of those times.
+      const none = all.filter((q) => q.did === false).map((q) => q.at);
+      expect(none, own.key).toContain(spotOf(beside(life), own.e, own.wall, own.id, own.key)!.at);
       older += own.book.filter((e) => live(beside(life), e, own.wall).heard!.some((x) => x.key === mine.when.key && !refuses(mine, x.saw) && refuses(theirs, x.saw))).length;
     }
     // That there are such evenings is why the page may not hold them against anybody.
@@ -968,6 +971,24 @@ test('the fox sits where a card would first do something else, before it is dark
   expect(n).toBeGreaterThan(20);
 });
 
+test('it comes once several things have led nowhere, whatever numbers they were tried with, and looks at something after some more', () => {
+  const all = [[1, '0wick.under.300'], [1, '0wick.under.700'], [1, '0wick.atLeast.300'], [1, '>low'], [2, '-1'], [2, '0wax.under.300'], [2, '1force.under.2'], [3, '>low']] as const;
+  const names = new Set(all.map(([id, key]) => aboutOf(id, key)));
+  expect(names.size).toBe(all.length - 1);
+  // What was tried last may still be it.
+  expect([COMES, COMES + 1, LOOKS, LOOKS + 1].map(foxAt)).toEqual(['away', 'sits', 'sits', 'looks']);
+});
+
+test('a page of which nobody knows yet what comes of a card says so, and only one that lies open says that nothing does', () => {
+  const page = (shut: 'noes' | 'all' | undefined, noes: number, found?: string) => sayPage({ shut, noes, found, times: 'twice' });
+  expect(page('noes', 2)).toEqual({ asks: true, say: 'no twice, and what comes of it they find out first' });
+  expect(page('all', 0).asks).toBe(true);
+  // Where it never says no nothing is any different.
+  expect(page('noes', 0)).toEqual({ asks: false, say: '' });
+  expect(page(undefined, 2).say).toMatch(/nothing comes of it/);
+  expect(page(undefined, 2, 'goes out at 4:51')).toEqual({ asks: false, say: 'goes out at 4:51' });
+});
+
 describe('what is brought home', () => {
   const one = evenings.find((l) => !isWhose(l) && !at(l).none && at(l).open.some((a) => a.tags.includes('number')))!;
 
@@ -976,7 +997,7 @@ describe('what is brought home', () => {
     const a = at(one).open.find((x) => x.tags.includes('number'));
     const byHand = slip(one, a!);
     expect(at(byHand).brought).toEqual(earns(brought));
-    expect(byHand.ennui - one.ennui).toBeGreaterThan(0);
+    expect(byHand.ennui - one.ennui).toBe(THOUGHT);
     const { when, dos } = { when: { p: 'understudy', key: 'evening' }, dos: [{ p: 'understudy', key: 'slip', args: { way: '@number', habit: '@any' } }] };
     // Whoever writes in the very second in which it begins is not told of it again.
     const then = pass(one, 2);

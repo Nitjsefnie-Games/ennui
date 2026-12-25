@@ -19,6 +19,16 @@ export const sayNoUse = (what: string, { where, known }: Use): string => `${what
 /** What cannot be chosen says why, before anybody has touched it. */
 export const sayGrey = (say: string, use: Use): string => (use.pale === 0 ? say : use.pale === READ.length ? `${sayNoUse('The lines are grey: whatever this card asks, it', use)} It could wait for something else.` : `${say} ${sayNoUse('What is grey', use)}`);
 
+/**
+ * What stands beside an evening of their book with another card on their wall. `found` is what would show it up, `noes` how often the card would say no there, and `shut` a page of which they find out first what comes of it:
+ * of its noes only, or of `all` that the card does. That nothing is red there is no answer, so it says that it has none.
+ */
+export function sayPage({ found, shut, noes, times }: { found?: string | undefined; shut?: 'noes' | 'all' | undefined; noes: number; times: string }): { say: string; asks: boolean } {
+  if (found) return { say: found, asks: false };
+  const asks = shut === 'all' || (shut === 'noes' && noes > 0);
+  return { asks, say: asks ? `${noes > 0 ? `no ${times}, and ` : ''}what comes of it they find out first` : noes > 0 ? `no ${times}, and nothing comes of it` : '' };
+}
+
 /** What there is to say of somebody, once it is known by what they went. */
 const WENT: Readonly<Record<string, string>> = {
   stubborn: 'A sigh has never been worth getting up for.',
