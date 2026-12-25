@@ -347,8 +347,8 @@ test('a village that stays small says what keeps it so today, and what can be do
   let apart = town([...of('field', 6), 'wood']);
   small(apart).people.at(-1)!.trait = 'sings';
   expect(few(village(apart))).toBe('apart');
-  const [send] = sends(village(apart), 700);
-  expect(send!.args.to).toMatch(/^(wood|field)$/);
+  const send = sends(village(apart), 700).find((x) => x.key === 'put');
+  expect(send!.args.to).toMatch(/^@by-p\d+$/);
   apart = deed(apart, send!.key, send!.args);
   for (let i = 0; i < 12 && few(village(apart)) === 'apart'; i++) apart = day(apart);
   expect(village(apart).people.some((p) => p.love !== 0)).toBe(true);

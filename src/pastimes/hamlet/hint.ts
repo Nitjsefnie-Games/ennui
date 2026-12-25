@@ -1,5 +1,6 @@
 import type { Args } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
+import { pair, sitting } from './between.ts';
 import { matters, PARTS, whole } from './bucket.ts';
 import { amid, costs, hangs, isOn, sayings } from './coat.ts';
 import { cradles, crafts, CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, rocker, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
@@ -64,6 +65,10 @@ export const hint: Hint<Hamlet> = {
         return put(fit.find((p) => p.at !== 'field' && p.at !== 'wood'), 'field');
       case 'cold':
         return put(fit.find((p) => p.at === 'field'), 'wood');
+      case 'ebb': {
+        const two = pair(s);
+        return two && ctx.ennui >= sitting(s) ? { key: 'candle', args: { who: `p${two[0].id}`, with: `p${two[1].id}` } } : undefined;
+      }
       case 'snow': {
         const p = mother(s);
         return p && { key: 'cradle', args: { who: `p${p.id}` } };
