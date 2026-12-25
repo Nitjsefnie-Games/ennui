@@ -259,6 +259,11 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
       'It goes back over the wall with your answer. They have drawn something under it by the morning. It is not flattering, and quite like you.',
     ]),
   },
+  question: { say: [({ n }) => [
+    '“How often have you said no by now?” Your cards look at each other. Nobody at home had ever asked them that.',
+    '“When did you last do anything?” It is a rude question. Every one of your cards has an answer to it.',
+    '“And the one before you, what has that one done?” Your cards look along the row. It is going to be another kind of wall.',
+  ][Number(n)]!] },
   hole: { stays: (s) => s.end === 1 && s.slipped === null, say: [() => 'You have not slipped anything in, and it is going to be dark next door. The card that does it is one of yours. They have hung it up themselves.'] },
   'hole-again': { say: [() => 'The same card, and the same minute. Nobody overlooks the same thing twice. You should know: you have watched them for weeks.'] },
   left: { say: [() => 'It was dark at that minute, and somebody stood at the window, and looked over here.'] },

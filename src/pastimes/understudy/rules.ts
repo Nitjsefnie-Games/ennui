@@ -4,6 +4,7 @@ import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, li
 import { against, asItWent, asTried, BEFORE, choose, ENOUGH_OF_IT, isFine, ownWall, seek, type Own, type Ready, type Seeking } from './own.ts';
 import { hung, think, type Writing } from './pen.ts';
 import { asks as asksAbout, nameOf, noFolk, PAGES_OF, sitterDeeds, THEM, THEY, turnUp, wearies, YOU, type Desk, type Folk } from './sitters.ts';
+import { earns, left, QUESTIONS, selfSenses, writesDown, type Brought, type Lately, type Question } from './self.ts';
 import { tales } from './words.ts';
 
 /** A card that would do it tonight, or would have if their book did not show it up. */
@@ -151,6 +152,10 @@ export interface Understudy {
   gone: boolean;
   /** Those from the village who have sat there. */
   folk: Folk;
+  /** See `self.ts`. It is there only for as long as a habit asks about that. */
+  lately?: Lately;
+  /** What has been thought out by hand over there is worth a question that can be put to any card at home. Missing before the first. */
+  brought?: Brought;
   /** For so many beats somebody has been there, and has been waiting for this evening. */
   there: number;
   waited: number;
@@ -823,6 +828,9 @@ const GOALS: Readonly<Record<string, string>> = {
 };
 export const SAY: Readonly<Record<string, string>> = { gale: 'a gale', blow: 'somebody who blows', tallow: 'too much tallow', matches: 'matches borrowed' };
 
+/** Only a hand that has thought of something itself has a question for it. */
+function finds(s: Understudy, ctx: Ctx) { if (ctx.habit === 0) s.brought = earns(s.brought); }
+
 /** Somebody has been at a card, and the player says at which: -1 is that they say nothing. */
 function answered(s: Understudy, ctx: Ctx, id: number): boolean {
   const beside = ctx.beside!;
@@ -833,6 +841,7 @@ function answered(s: Understudy, ctx: Ctx, id: number): boolean {
   have(s, a.main, [], ctx);
   over(s, ctx, { id: a.id, key: a.key, end: right ? 'right' : 'wrong', page: -1, dark: darker(was, night), long: a.long, why: blame(was, night, wall), ...(!right && id > 0 && { not: id }) });
   tellNext(s, ctx, right ? 'whose-right' : 'whose-wrong');
+  if (right) finds(s, ctx);
   return right;
 }
 
@@ -880,6 +889,7 @@ function slipIn(s: Understudy, args: Args, ctx: Ctx, forged: boolean): boolean {
     return false;
   }
   s.won += 1;
+  finds(s, ctx);
   if (forged) {
     if (s.fronts.length >= s.pens) s.fronts = s.fronts.slice(1);
     s.pens -= 1;
@@ -1007,6 +1017,7 @@ export const understudy: Pastime<Understudy> = {
   },
 
   beat(s, ctx) {
+    writesDown(s, ctx);
     if (!lives(ctx)) return 60;
     // A search is dear, and stops with whoever it is for.
     const away = ctx.now > ctx.here;
@@ -1078,11 +1089,12 @@ export const understudy: Pastime<Understudy> = {
       options: (s) => [{ value: THEM, say: THEY }, ...s.folk.found.map(({ who }) => ({ value: who, say: nameOf({ who, name: '' }) }))],
     },
     backs: { say: 'the number of cards given back tonight', read: (s) => s.backs, steps: [1, 2] },
+    ...selfSenses,
   },
 
   deeds: {
     slip: {
-      say: 'slip in {way}, on {habit}', chore: 'slipping cards in', answers: 'evening', tires: 6,
+      say: 'slip in {way}, on {habit}', chore: 'slipping cards in', answers: 'evening', tires: 6, thought: true,
       slots: slipSlots,
       called: ({ way }) => `slip in ${LOOKS_FOR[way?.slice(1) as Thought] ?? 'a card'}`,
       fits(s, { habit, way }) {
@@ -1101,7 +1113,7 @@ export const understudy: Pastime<Understudy> = {
       act: (s, args, ctx) => slipIn(s, args, ctx, false),
     },
     forge: {
-      say: 'slip in {way}, on {habit}, in their own hand', chore: 'writing in their hand', answers: 'evening', tires: 6,
+      say: 'slip in {way}, on {habit}, in their own hand', chore: 'writing in their hand', answers: 'evening', tires: 6, thought: true,
       costs: () => 'a card in their hand',
       needs: (s) => s.pens > 0,
       slots: slipSlots,
@@ -1111,7 +1123,7 @@ export const understudy: Pastime<Understudy> = {
       act: (s, args, ctx) => slipIn(s, args, ctx, true),
     },
     leave: {
-      say: 'leave them alone tonight', answers: 'evening', light: true,
+      say: 'leave them alone tonight', answers: 'evening', light: true, thought: true,
       can: (s) => !!s.tonight && s.end !== 3 && (s.hole ? !s.slipped : undecided(s) && (s.evenings > 2 || s.none)),
       because: (s) => (!s.tonight || s.slipped ? 'there was no evening to leave them alone on' : 'you had not been at it for long enough to leave them alone'),
       act(s, _, ctx) {
@@ -1128,11 +1140,12 @@ export const understudy: Pastime<Understudy> = {
         // Now and then there is not even one that they would have found.
         over(s, ctx, { id: a?.id ?? -1, key: a?.key ?? '', end, page: a?.no[0] ?? -1, dark: 0, long: a?.long ?? 0, why: [] });
         tellNext(s, ctx, end);
+        if (s.none) finds(s, ctx);
         return s.none;
       },
     },
     point: {
-      say: 'point at {card}', chore: 'saying which card it was', answers: 'evening', tires: 4,
+      say: 'point at {card}', chore: 'saying which card it was', answers: 'evening', tires: 4, thought: true,
       slots: [{ name: 'card', options: (s, forHabit) => (forHabit ? Object.entries(POINTS).map(([value, say]) => ({ value, say })) : s.wall.map((h) => ({ value: String(h.id), say: String(h.id) }))) }],
       called: ({ card }) => `point at ${POINTS[card!] ?? 'a card'}`,
       needs: isWhose,
@@ -1143,7 +1156,7 @@ export const understudy: Pastime<Understudy> = {
     },
     // Whoever lets a habit do this would never find anything: what waits over here is for the player, or is told.
     find: {
-      say: 'say that they had {way} on {card}', answers: 'own', handOnly: true,
+      say: 'say that they had {way} on {card}', answers: 'own', handOnly: true, thought: true,
       // Whoever is wrong has something new to think about, and only what is found is once more the same.
       dull: (s, { way, card }, ctx) => { const guess = isOpen(s) && !!way && wallWith(ctx.beside!, s.own!.e, s.own!.wall, Number(card), way); return !!guess && !against(ctx.beside!, s.own!, guess); },
       slots: [
@@ -1164,6 +1177,7 @@ export const understudy: Pastime<Understudy> = {
         }
         s.pens = Math.min(PENS, s.pens + 1);
         ctx.first('rule', 'pen');
+        finds(s, ctx);
         settled(s, ctx, 'found');
         return true;
       },
@@ -1201,6 +1215,18 @@ export const understudy: Pastime<Understudy> = {
         s.own!.kept = true;
         // What was looked for was not tried on this one.
         [s.ready, s.seeking] = [null, null];
+        return true;
+      },
+    },
+    bring: {
+      say: 'take home {question}', handOnly: true, light: true,
+      slots: [{ name: 'question', options: (s) => ((s.brought?.owed ?? 0) > 0 ? left(s.brought).map((value) => ({ value, say: selfSenses[value].say })) : []) }],
+      can: (s, { question }) => (s.brought?.owed ?? 0) > 0 && left(s.brought).includes(question as Question),
+      act(s, { question }, ctx) {
+        const { owed, had } = s.brought!;
+        s.brought = { owed: owed - 1, had: [...had, question as Question] };
+        ctx.first('sense', question!);
+        ctx.tell('question', 12, { n: QUESTIONS.indexOf(question as Question) });
         return true;
       },
     },
