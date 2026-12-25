@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, isOutdated, isSpoiling, leaves, livedWith, meetsNews, mind, mindful, nameOf, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, pay, priceOf, refusal, REST, rest, roomFor, spoils, titleOf, watch, wordsOn, written } from './habits.ts';
+import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, isOutdated, isSpoiling, leaves, livedWith, meetsNews, mind, mindful, nameOf, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, pay, priceOf, refusal, REST, rest, roomFor, spoils, titleOf, wasRight, watch, wordsOn, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isJustBack, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
@@ -707,7 +707,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const good = act(p, key, args) === true;
       // Where there is something to choose it can have been worth it for all that.
       const spoilt = !good && !deed.slots;
-      if (tires) bores(life, id, asked, life.ennui < ennui || (spoilt && isSpoiling(life, p)));
+      const right = good && !!deed.thought;
+      if (tires) bores(life, id, asked, right || life.ennui < ennui || (spoilt && isSpoiling(life, p)));
+      if (right) wasRight(life, p);
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits, touches: NONE });
       first('deed', id);
       [handled, righted, spoiltOn] = [true, false, p];
@@ -755,6 +757,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
 
     /** Returns the deeds that could be done. */
     function carryOut(h: Habit, call: Call, { ifs, dos }: Meaning): readonly DoCard[] {
+      doing.actor = h;
       for (let i = 0; i < h.ifs.length; i++) {
         const card = h.ifs[i]!;
         const { home, read } = ifs[i]!;
@@ -764,10 +767,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (!ok) {
           call.card = i + 1;
           if (saw !== undefined) call.saw = saw;
+          doing.actor = undefined;
           return NONE;
         }
       }
-      doing.actor = h;
       /** Mostly it is all of them, and then nobody makes a list of its own for that. */
       let some: DoCard[] | undefined;
       for (let i = 0; i < h.dos.length; i++) {
