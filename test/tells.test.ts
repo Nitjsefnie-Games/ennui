@@ -61,14 +61,12 @@ test('before there is an answer it is said what a habit is written for, as that 
 });
 
 test('each wording is told to be warmer or colder than the one before it, and the same both ways round', () => {
-  const [wood, school] = ['wood', 'school'].map((to) => nights(write(on('grown'), [], does('put', { who: '@it', to })))) as [ReturnType<typeof nights>, ReturnType<typeof nights>];
+  const [wood, field] = ['wood', 'field'].map((to) => nights(write(on('grown'), [], does('put', { who: '@it', to })))) as [ReturnType<typeof nights>, ReturnType<typeof nights>];
   const eve = tonight(game, session);
-  whole(liveOthers(game, nightAhead(session), [wood, school].map(({ habits }) => ({ life: eve, habits }))));
-  const way = warmer(game, session, eve, school, wood);
-  expect(way).not.toBe(0);
-  expect(warmer(game, session, eve, wood, school)).toBe(-way);
-  expect(sayWarmer(game, session.life, school.draft, wood.draft, 1)).toMatch(/^Warmer: .*Wood, and not .*School\.$/);
-  expect(sayWarmer(game, session.life, school.draft, wood.draft, 0)).toBe('Neither warmer nor colder than before.');
+  whole(liveOthers(game, nightAhead(session), [wood, field].map(({ habits }) => ({ life: eve, habits }))));
+  expect([warmer(game, session, eve, field, wood), warmer(game, session, eve, wood, field)]).toEqual([1, -1]);
+  expect(sayWarmer(game, session.life, field.draft, wood.draft, 1)).toBe('Warmer. At the Wood, and not at the Field.');
+  expect(sayWarmer(game, session.life, field.draft, wood.draft, 0)).toBe('Neither warmer nor colder than before.');
 });
 
 const goat = write(on('post'), [{ p: 'hamlet', key: 'gave', op: 'isNot', v: 'goat' }], does('leave-goat'));
@@ -82,7 +80,7 @@ test('what comes of a habit of which most nights come to the same is told in the
 });
 
 test('a price that has no part in the number is told as one', () => {
-  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it\. It helps(, on each of 4 nights tried)?\. .*But days without bread: \d+ a night with it, and \d+ without it\./);
+  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^Days on which work was left undone: \d+ a night with it, and \d+ without it\. It helps with that\. .*But days without bread: \d+ a night with it, and \d+ without it\./);
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
   expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);

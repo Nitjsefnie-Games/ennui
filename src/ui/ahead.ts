@@ -11,15 +11,15 @@ import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { asks, leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, knownOdds, moveOn, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
-import { countedBy, helps, isCounted, isOfDays, nameSubject, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
+import { countedBy, helps, isCounted, isOfDays, listOf, nameSubject, sayPurpose, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { inFrames, OPENED } from './frames.ts';
-import { ageIn, doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, numberOf, sayInFull, sayNeither, sayNoWish, saySure, sayFactsOf, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
+import { ageIn, doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, numberOf, sayInFull, sayNeither, sayNoWish, saySure, sayFactsOf, sayUndoes, sayUndone, sayVerdict, EITHER, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayTry } from './tries.ts';
-import { sayInstead, subjectOf, wishBetween } from './wish.ts';
+import { sayInstead, sayMuch, subjectOf, wishBetween, type Wished } from './wish.ts';
 import { capital, nameIn, sayWord } from './words.ts';
 import { bookOf } from './worth.ts';
 
@@ -67,6 +67,17 @@ const worthIn = ({ better, by }: Odds): number => (better === 0 ? 0 : better * p
 
 /** What the nights with other words are called, and those with the words that somebody has. */
 const LIKE = ['like this', 'as you had it'] as const;
+/** In a few words what all of it comes to for one that is not theirs yet, after what it was written for. Of what is wanted there is a sentence that says it, and of what speaks for it against the nights nobody says that all in all it helps. */
+export function sayHelping(game: Game, v: Verdict, isTheirs = false, asBefore = false): string {
+  const way = side(game, v);
+  if (v.wish || way === 0) return '';
+  if (way < 0) return `It ${v.word === undefined ? 'seems to do' : 'does'} harm.`;
+  const [does, before] = [!!v.purpose && helps(game, v.purpose) > 0, asBefore ? ', as much as before' : ''];
+  if (v.odds.better > 0) return `${does ? 'It' : 'All in all it'} helps${saySure(v)}${before}.`;
+  if (!does) return '';
+  // Beside their own words it is said in any case what nights come to.
+  return `It helps with that${before}.${isTheirs || v.odds.better < 0 ? '' : ` ${v.odds.torn ? EITHER : 'All in all most nights come to the same.'}`}`;
+}
 /** Finds out what comes of a habit as it is written among `habits`, and of these words in the place of those it has now (`had`), and says it: as soon as something is known, and again once it is known what is to be done. */
 export function* judgeWords(game: Game, session: Session, habits: readonly Habit[], it: Habit, had: Habit | undefined, tell: (v: Verdict, say: string, more: string) => void): Generator<void, Verdict> {
   const { life } = session;
@@ -88,13 +99,13 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   /** Two numbers for the same thing that are apart, and mean nothing by it. */
   const mine = numberOf(game, { ...worth, word: 'leave', wish: undefined });
   const apart = mine && number && mine !== number ? [mine, number] as const : undefined;
-  /** What it is for comes to another number than with the words that they had, and not on every night. */
-  const isChance = !!other && isCounted(other) && !other.differs && other.was !== other.now;
   const than = !before ? '' : evens ? sayEven(number, sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && (other?.differs || wished) ? '' : sayBefore(change, number, more, apart);
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** What else is otherwise than with the words that they had: that is what somebody has changed them for. */
   const but = [...(other ? countedBy(other) : []), ...(session.wish ? countedBy(subjectOf(session.wish)) : [])];
   const changed = had && sayTells(game, life, tellsOf(game, life, nightsSoFar(seconds, was, now), it.id, but), LIKE);
+  /** Nights are the same as with their own words, and so is the number beside it. */
+  const isEven = change.better === 0 && !change.torn && mine === number;
   const join = (...all: (string | false | undefined)[]): string => all.filter(Boolean).join(' ');
   const say = (all: Verdict) => {
     const { tells: _, unmet: __, ...bare } = all;
@@ -103,17 +114,16 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
     // One that is not kept yet is told neither to stay nor to rest, but what is wrong with it is said all the same.
     if (v.word === 'redo') return tell(v, join(sayVerdict(game, life, it, v, 2, other, false, wished), changed, than), '');
     const more = join(sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v), !wished && sayNoWish(game, v));
-    const first = isChance && !v.purpose?.differs ? `${nameSubject(game, life, other)}: ${often(other.now)} a night like this, and ${often(other.was)} as you had it. That is no more than chance.` : '';
-    if (untried) return tell(v, join(wished && sayInstead(game, wished), untried, changed, change.better !== 0 && than), more);
+    if (untried) return tell(v, join(other?.differs && v.purpose && sayPurpose(game, life, v.purpose, other), wished && sayInstead(game, wished), untried, changed, change.better !== 0 && than), more);
     if (way === 0 && !wished && !v.purpose?.differs) {
       // With other words than they had there are two things that it could be better than, and one sentence for both.
-      const isSame = change.better === 0 && !change.torn && !apart;
-      const both = before && isSame ? 'as you had it, or without it' : undefined;
-      return tell(v, join(first, sayNeither(game, life, it, { ...v, ...(first && { purpose: undefined }) }, other, both), changed, !both && than), more);
+      const isSame = isEven && !!before && side(game, before) === 0;
+      const both = isSame ? 'as you had it, or without it' : undefined;
+      return tell(v, join(sayNeither(game, life, it, v, other, both), changed, !both && than), more);
     }
     // What helps like that as it did before is told so in the same breath.
-    const asBefore = !!before && way > 0 && !evens && !apart && change.better === 0 && !change.torn;
-    const helping = way > 0 ? `${v.purpose?.differs && helps(game, v.purpose) > 0 ? 'It' : 'All in all it'} helps${saySure(v)}${asBefore ? ', as much as before' : ''}.` : way < 0 ? `It ${v.word === undefined ? 'seems to do' : 'does'} harm.` : '';
+    const asBefore = isEven && !!before && way > 0 && !evens && !wished && side(game, before) > 0;
+    const helping = sayHelping(game, v, !!before, asBefore);
     const facts = sayFactsOf(game, life, it, v, helping, other, wished);
     // Of what nobody counts, what is otherwise than with their own words is the nearest thing to it.
     const inOrder = helping && facts.startsWith(helping) ? [changed, facts] : [facts, changed];
@@ -130,12 +140,12 @@ export function sayAtOnce(game: Game, life: Life, seconds: number, was: Eve, now
   const [[x], both, known] = [subjectsOf(game, it) as [Subject], nightsSoFar(seconds, was, now), nightsSoFar(seconds, was, was).map(([night]) => night)];
   const mean = (all: readonly number[]) => Math.round(all.reduce((sum, n) => sum + n, 0) / all.length);
   if (!isCounted(x)) return known.length === 0 ? '' : `“${capital(sayWord(game, 'signals', it.when, life) ?? 'something')}”: ${often(mean(known.map(({ signals }) => signals[`${it.when.p}.${it.when.key}`] ?? 0)))} a night.`.replace('none a night', 'not once in a night');
-  const [name, each, last] = [nameSubject(game, life, x), x.part === undefined ? ' a night' : '', lastNight(life)];
-  const of = (all: readonly Counted[]) => often(mean(all.map((night) => timesOf(game, x, night))));
+  const [name, last] = [nameSubject(game, life, x), lastNight(life)];
+  const of = (all: readonly Counted[]) => mean(all.map((night) => timesOf(game, x, night)));
   const nights = both.length > 0 ? both.flat() : known;
   if (nights.length > 0 && nights.every((night) => timesOf(game, x, night) === 0)) return `${name}: none so far.`;
-  if (both.length > 0) return `${name}: ${of(both.map(([, b]) => b))}${each} ${than === WITHOUT ? 'with it' : 'like this'}, and ${of(both.map(([a]) => a))} ${than}, so far.`;
-  if (known.length > 0) return `${name}: ${of(known)}${each} ${than}.`;
+  if (both.length > 0) return `${name}: ${listOf(x, [[of(both.map(([, b]) => b)), than === WITHOUT ? 'with it' : LIKE[0]], [of(both.map(([a]) => a)), than]])}, so far.`;
+  if (known.length > 0) return `${name}: ${listOf(x, [[of(known), than]])}.`;
   return last && x.shows ? `${name}: ${often(x.shows.reduce((n, key) => n + (last.counts[`${x.of.p}.${key}`] ?? 0), 0))} last night.` : '';
 }
 const WITHOUT = 'without it';
@@ -152,10 +162,10 @@ export function warmer(game: Game, session: Session, eve: Life, was: Tried, now:
   const odds = knownOdds(seconds, a, b);
   return (purpose && helps(game, purpose)) || (odds ? asTold(session.life, odds).better : 0);
 }
-/** “Warmer: at the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. */
+/** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. */
 export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1): string {
   if (way === 0) return 'Neither warmer nor colder than before.';
-  return `${way > 0 ? 'Warmer' : 'Colder'}: ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }]).replace(/^[A-Z]/, (x) => x.toLowerCase())}.`;
+  return `${way > 0 ? 'Warmer' : 'Colder'}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.`;
 }
 
 /** What else there is to be had of a wording of which little comes: another one that has been tried, or nothing to be said of it. */
@@ -169,15 +179,18 @@ export function* otherWord(game: Game, session: Session, habits: readonly Habit[
   if (othersLike(game, life, it).length === 0) return { say: '' };
   const { way, by = 0 } = yield* wordFor(game, session, habits, it, v);
   // That nothing was found is no help to anybody, and what is known of it stands there already.
-  return way ? sayOther(game, life, it, way, by) : { say: '' };
+  return way ? sayOther(game, life, it, { way, by }) : { say: '' };
 }
 /** That it would do better with another word, and on which card. */
-function sayOther(game: Game, life: Life, it: Habit, way: Way, by: number): Other {
+function sayOther(game: Game, life: Life, it: Habit, { way, by, gains }: { way: Way; by: number; gains?: Wished | undefined }): Other {
+  // What is done for a wish is counted by that, and nights may be none the better for it.
+  const better = gains ? `there would be ${sayMuch(game, gains)}` : `most nights would be better, by ${points(by)}`;
   const twin = twinOf(life, way.draft);
   // Nobody is shown how to write what they have already.
-  if (twin) return { say: `With “${nameIn(game, life, twin)}” in its place, which rests, most nights would be better, by ${points(by)}.` };
+  if (twin) return { say: `With “${nameIn(game, life, twin)}” in its place, which rests, ${better}.` };
   const more = way.at < 0 && way.draft.ifs.at(-1);
-  return { way, say: `With ${more ? `one more card on it, about ${sayWord(game, 'senses', more, life) ?? 'something'},` : `something else in the place of “${sayCard(game, life, it, way.at)}”`} most nights would be better, by ${points(by)}.` };
+  const card = `“${sayCard(game, life, it, way.at)}”`;
+  return { way, say: `${more ? `With one more card on it, about ${sayWord(game, 'senses', more, life) ?? 'something'}` : way.draft.ifs.length < it.ifs.length ? `Without ${card}` : `With something else in the place of ${card}`}, ${better}.` };
 }
 
 /** Whether it is known of a habit that it is called and never does anything, neither at night nor in the `next` minutes. One that only takes more ennui than there is would do something. */
@@ -235,10 +248,11 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   let tried: { eve: Life; last: Tried; best: Tried } | undefined;
   const isSame = (a: Tried, b: Tried) => isSameCards(a.draft, b.draft);
   /** Holds these words against those before them. */
-  function warms(it: Habit, habits: readonly Habit[]): void {
+  function warms(it: Habit, habits: readonly Habit[], had?: Habit): void {
     const { life } = session;
     const [eve, now]: [Life, Tried] = [asked!, { draft: it, habits }];
-    if (tried?.eve !== eve) tried = { eve, last: now, best: now };
+    // Their own words are the first to be beaten.
+    if (tried?.eve !== eve) tried = { eve, last: now, best: had ? { draft: had, habits: life.habits } : now };
     const { last, best } = tried;
     const goes = (was: Tried) => (isSame(was, now) ? 0 : warmer(game, session, eve, was, now));
     const isBest = goes(best) > 0;
@@ -328,7 +342,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         tellMore(more);
       });
       // What nothing calls is neither.
-      if (!v.idle) warms(it, habits);
+      if (!v.idle) warms(it, habits, had);
       if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tellMore(rest = `${rest} ${yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id)}`.trim());
       if (hooks && v.odds.better > 0) session.saying('ahead');
       if (side(game, v) <= 0) {
@@ -337,7 +351,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         leadTo(yield* leadFrom(game, session, it));
       }
       const hint = ({ say, way }: Other) => { if (say) others.append(h('p', { class: 'note' }, say, ' ', way && put && h('button', { onclick: () => put(way.draft) }, 'Show me'))); };
-      if (v.word === 'change' && v.way) hint(sayOther(game, life, it, v.way, v.by ?? 0));
+      if (v.word === 'change' && v.way) hint(sayOther(game, life, it, { way: v.way, by: v.by ?? 0, gains: v.gains }));
       // What no night can say is no matter of words.
       if (v.odds.better === 0 && v.word === 'leave' && !v.idle && side(game, v) === 0 && !v.tells?.length && !v.purpose?.differs && !(v.purpose && isOfDays(life, v.purpose))) {
         others.replaceChildren(tries);

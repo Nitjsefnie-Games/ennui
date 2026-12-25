@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
 import { isOutdatedPromise, asTold, gainsOf, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { asClearly, countedBy, helps, nameSubject, sayBut, type Purpose } from './purpose.ts';
+import { asClearly, countedBy, helps, isSameCount, nameSubject, sayBut, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './frames.ts';
 import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
@@ -22,6 +22,8 @@ const BUDGET = 6;
 function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
   return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, of: countedBy(x), ...(x.part !== undefined && { there: true }) } : undefined;
 }
+/** The same as something that somebody minds and that has become worse. */
+const asMinded = (x: Often): Minded => ({ say: `${x.say.charAt(0).toLowerCase()}${x.say.slice(1)}, ${x.now === 0 ? 'none' : x.now}${x.there ? '' : ' a night'} and ${x.was === 0 ? 'none' : x.was} without it`, good: false, often: x, ...(x.of?.[0] !== undefined && { of: x.of[0] }) });
 /** Something that is clearly another for a change, in the fewest words: “fewer births”. */
 export interface Clear {
   say: string;
@@ -202,7 +204,10 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const purpose = purposes.find((x) => helps(game, x) > 0) ?? purposes[0];
     const first = purpose && !isSameAsWish(wished, countedBy(purpose)) ? mainly(game, session.life, purpose) : undefined;
     // What it is for is said once, and so is what is wanted.
-    const others = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
+    const mine = minded.filter((x) => !x.of || !isSameAsWish(wished, [x.of])).filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
+    // Where another of them has made worse what it was written for, that is told with whatever else there is against it.
+    const worse = purposes.find((x) => helps(game, x) < 0 && !isSameCount(x, purpose!) && !isSameAsWish(wished, countedBy(x)) && !mine.some((y) => countedBy(x).includes(y.of ?? '')));
+    const others = worse ? [...mine, asMinded(mainly(game, session.life, worse)!)] : mine;
     const way = first ? helps(game, purpose!) : 0;
     const clear = promisedIn(others, more, first, wished && asClear(game, wished));
     // What is wanted is asked of more nights than all else: where the others have found it clear, nobody is told in the same breath that it is not.
