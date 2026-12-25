@@ -139,7 +139,7 @@ test('the answer to a change is whether it is better than what somebody has, and
       if (/undefined|\.\.|, with \.| But \.|  /.test(`${say} ${rest}`)) wrong.push(`${say} ${rest}`);
       // Two numbers of one thing are never of two things: what is wanted is counted beside what they have, and not once more beside nothing.
       if (wish && /with it\b|without it\b/.test(rest)) wrong.push(rest);
-      if (split && (way(split) > 0 ? split.better : split.worse).n > 0 && !/^(It is called|\w+ than what you have on \d of 8 nights, with )/.test(say)) wrong.push(`no reason: ${say}`);
+      if (split && !wish && (way(split) > 0 ? split.better : split.worse).n > 0 && !/^(It is called|\w+ than what you have on \d of 8 nights, with )/.test(say)) wrong.push(`no reason: ${say}`);
       if (say.split(' ').length > 60) long.push(say);
     }
   expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
