@@ -184,7 +184,7 @@
 
 /* What they are waiting to be told, and under each answer what anybody there could guess about it. */
 [data-pastime='hamlet'] .answers { box-sizing: border-box; flex: none; align-self: center; width: 100%; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 6px 4px; animation: arrive 0.8s ease-out; }
-[data-pastime='hamlet'] .answers[hidden], #game.aside .answers { display: none; }
+[data-pastime='hamlet'] .answers[hidden], #game[data-pastime='hamlet'].aside .answers { display: none; }
 [data-pastime='hamlet'] .answers button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px 7px 4px; background: rgb(255 238 205 / 0.55); border-color: var(--light); line-height: 1.12; }
 [data-pastime='hamlet'].dark .answers button { background: rgb(40 36 34 / 0.75); }
 [data-pastime='hamlet'] .answers button:only-child { flex-basis: 100%; }

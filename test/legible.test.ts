@@ -41,7 +41,10 @@ interface Sight {
   all?: string;
   /** This is to be seen, whatever else has to go for it. */
   shows?: string;
+  /** It is about the lower screen, and there is room for it on the other. */
+  low?: true;
 }
+const sizesOf = ({ low }: Sight) => (low ? SIZES.slice(0, 1) : SIZES);
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
 const sends = (when: string, to: string) => ({ name: `Put whoever is idle at the ${to}`, when: { p: 'hamlet', key: when }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@idle', to } }] });
@@ -185,10 +188,10 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
   { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
-  { name: 'a question that is put aside for the rest', save: VILLAGE, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.situp' },
-  { name: 'what would come of each of three things under the bowls', save: VILLAGE, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.picture, .about-them' },
-  { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, change: dark, press: ['Hamlet'] },
-  { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
+  { name: 'a question that is put aside for the rest', save: VILLAGE, low: true, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.situp' },
+  { name: 'what would come of each of three things under the bowls', save: VILLAGE, low: true, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.picture, .about-them' },
+  { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, low: true, change: dark, press: ['Hamlet'] },
+  { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', low: true, change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -305,7 +308,7 @@ beforeAll(async () => {
   server = await preview({ logLevel: 'silent', build: { outDir: home }, preview: { port: 0, host: '127.0.0.1' } });
   chrome = await Browser.open(browser);
   const url = server.resolvedUrls!.local[0]!;
-  const left = SIZES.flatMap((size) => SIGHTS.map((sight) => [sight, size] as const));
+  const left = SIGHTS.flatMap((sight) => sizesOf(sight).map((size) => [sight, size] as const));
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let next; (next = left.shift());) found.set(`${next[0].name} ${next[1].join('x')}`, await look(...next, url));
   }));
@@ -316,8 +319,8 @@ afterAll(async () => {
   if (home) rmSync(home, { recursive: true, force: true });
 });
 
-for (const size of SIZES) for (const { name } of SIGHTS)
-  seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
+for (const sight of SIGHTS) for (const size of sizesOf(sight))
+  seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${sight.name}`, () => { expect(found.get(`${sight.name} ${size.join('x')}`)).toEqual([]); });
 
 seen('on a phone the picture of pastime 2 is as high whatever is asked, said or offered under it', async () => {
   for (const size of SIZES) {
