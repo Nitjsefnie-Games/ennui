@@ -76,7 +76,7 @@ export function lastLike(life: Life, night: Story): Story | undefined {
 
 /** What was known of each habit in the evening before a night, by how it was written then. It is of that evening, and has to be asked for before anything is found out about the next one. */
 const saidThen = new WeakMap<Life, ReadonlyMap<string, Verdict>>();
-export function knownThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, Verdict> {
+function knownThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, Verdict> {
   const known = saidThen.get(left!);
   if (known) return known;
   const { worth, words } = judged && judged.at <= left!.now ? judged : { worth: [], words: [] };
