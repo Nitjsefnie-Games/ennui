@@ -79,7 +79,7 @@ const MORE = ['nobody else has', 'one more has', 'two more have', 'three more ha
 const LEFT = ['none left', 'one left', 'two left', 'three left'];
 type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind; give?: Kind } | { what: 'parcel' | 'alone' | 'cry' | 'turn' | 'known' | 'book' | 'over' | 'nap' | 'sale' | 'nail' | 'signs' | 'held' } | undefined;
 /** What opens over the lower half of the page: there is much to read on it, or to choose from. Those who stand there stay in sight. */
-const SHEETS = ['nap', 'sale', 'cry', 'turn', 'book', 'signs'];
+const SHEETS = ['nap', 'sale', 'cry', 'turn', 'book', 'signs', 'alone'];
 /** The ways in which the page makes room, one after the other, until all that is said can be read: smaller, then closer, then in fewer words, and in the end without what is only aimed at. */
 const TIGHT = ['crowded', 'packed', 'crammed', 'bare'];
 /** What people bring who come that way for the first time, as far as any of it has been seen. */
@@ -732,7 +732,7 @@ export const bazaarView: View = {
         const at = [...say.querySelectorAll('button')].indexOf(focus as HTMLButtonElement);
         say.replaceChildren(...saying(s));
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
-        mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || chosen?.what === 'nail' || chosen?.what === 'parcel' || chosen?.what === 'alone' || chosen?.what === 'held' || (!chosen && isOpen(s)) || (chosen?.what === 'over' && choice(s).length === 0));
+        mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || chosen?.what === 'nail' || chosen?.what === 'parcel' || chosen?.what === 'held' || (!chosen && isOpen(s)) || (chosen?.what === 'over' && choice(s).length === 0));
         mark(say, 'has-gone', !chosen && isOpen(s));
         mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || SHEETS.includes(chosen?.what ?? ''));
         say.toggleAttribute('data-asks', say.classList.contains('over'));
