@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { BARN, BREAD, custom, folk, goatAt, hands, isAble, isTold, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, wise, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -51,8 +51,8 @@ function soon(s: Hamlet): { soil: number; ends: number } {
 }
 /** How many are fed by then. */
 export const later = (s: Hamlet, light?: number): Table => table({ ...s, soil: soon(s).soil }, light);
-/** The village with somebody somewhere else, to see what would come of it. */
-export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => ({ ...s, people: s.people.map((p) => (who.includes(p) ? { ...p, at } : p)) });
+/** The village with somebody put somewhere else by hand, to see what would come of it. */
+export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => ({ ...s, people: s.people.map((p) => (who.includes(p) ? { ...p, at, kept: true } : p)) });
 /** What can be done about a soil that goes: so many from the Field to the Wood, and it comes back, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
 export function ways(s: Hamlet, light?: number): { n: number; to: 'wood' | 'field'; full: number }[] {
   const { full, mouths } = later(s, light);
@@ -130,7 +130,8 @@ export function laid(s: Hamlet, light?: number, brief = false): [string, string]
   const [up, there] = [at('field'), s.people.filter((p) => p.at === 'field' && p.trait !== 'goat').length];
   const by = [there === 0 ? 'Nobody is in the Field' : up === 0 ? 'Nobody in the Field is well enough to dig' : `${there > up ? `Of the ${n(there)} in the Field ${n(up)} can dig, and` : up === 1 ? 'The one in the Field' : `The ${n(up)} in the Field`} ${up === 1 ? 'fills' : 'fill'} ${field === 0 ? 'none' : n(field)}`, wood > 0 && `the Wood ${n(wood)}`].filter(Boolean).join(', and ');
   // What makes it less than it could be is to be seen as well, and is said where the bowls are.
-  const less = field === 0 || barn ? '' : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and that is half of what it would be.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. If it were black, they would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
+  const bored = wise(s) ? s.people.filter((p) => p.at === 'field' && p.trait !== 'goat' && isAble(s, p) && isTold(p)).length : 0;
+  const less = field === 0 || barn ? '' : bored > 0 && over < 0 ? ` ${bored === up ? (up === 1 ? 'They know' : 'All of them know') : `${n(bored).replace(/^./, (x) => x.toUpperCase())} of them ${bored === 1 ? 'knows' : 'know'}`} what you are going to say, and ${bored === 1 && up > 1 ? 'does' : 'do'} half of what they could.` : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and that is half of what it would be.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. If it were black, they would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
   return [first, `${by}.${less}${barn && over < 2 ? ' It would be more, but no more than that fits into the barn, and the winter is eaten out of it.' : ''}`];
 }
 /** Whether there were a good many more of them not long ago. */

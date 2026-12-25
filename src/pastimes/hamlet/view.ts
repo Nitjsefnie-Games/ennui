@@ -14,7 +14,7 @@ import { hung } from './hung.ts';
 import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { daysLeft, whyLost } from './craft.ts';
-import { against, goesOn, inTime } from './flow.ts';
+import { against, byHeart, goesOn, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
 import { leftAt, leftOnIt } from './left.ts';
 import { befell, lately, takenAway } from './moved.ts';
@@ -29,7 +29,7 @@ import { comesBack, few, isBowls, sayFew, sayFewer, sayFilled, sayHelp, sayRate,
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, backIn, bareAfter, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, WALK, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, backIn, bareAfter, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isTold, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, WALK, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, WORN, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -364,7 +364,7 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   const more: string[] = [];
   if (p.trait === 'stubborn') more.push(rooted(p) ? 'Was moved once, and has decided that was plenty.' : 'Lets you move them once, and that is still to come.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
-  if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
+  if (wise(s) && isTold(p) && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
   if (p.id === s.word.who && s.word.given) more.push(`${capital(HAS_WORD)}`);
   if (p.knows) more.push(knowing(s, p));
   const last = lasts(s, p);
@@ -1200,7 +1200,8 @@ export const hamletView: View = {
       };
       const livedWith = (s: Hamlet) => (s.hunger.why === '' ? '' : `You had said that ${saidWhy(s.hunger.why)}. ${weigh(s, light * 1000)}`);
       // Where the Field is short, what habits do against each other there is what has to be known to get out of it, unless it is said already which of them had a hand in it.
-      const scarce = asked === undefined ? undefined : ((x): readonly [string, Said[]] | undefined => x && [x[0], [{ says: x[1] }, ...(asked === 'field' && (host.harm.hidden || host.harm.dataset.what !== 'field') ? [{ says: against(s, life.habits), minor: true as const }] : [])].filter(({ says }) => says !== '')])(shortAt(s, asked, ...sky()));
+      const known = asked === 'field' ? byHeart(s, life.habits) : undefined;
+      const scarce = asked === undefined ? undefined : ((x): readonly [string, Said[]] | undefined => x && [x[0], [...(known ? [{ says: known.say }] : []), { says: x[1] }, ...(asked === 'field' && (host.harm.hidden || host.harm.dataset.what !== 'field') ? [{ says: against(s, life.habits), minor: true as const }] : [])].filter(({ says }) => says !== '')])(shortAt(s, asked, ...sky()));
       const withSent = ([x, y]: readonly [string, string | Said[]]) => [sent + x, y] as const;
       const open = pending(s) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky())) : '');
       // Whoever has had their hand undone reads whose doing that was in the same place, by its name.
@@ -1212,7 +1213,7 @@ export const hamletView: View = {
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
       // The first step out of it, for whoever asks where it is lacking.
-      const begin = asked === 'field' && !refused && !naming && host.write ? inTime(life) : undefined;
+      const begin = asked === 'field' && !refused && !naming && host.write ? (scarce && known?.h) ?? inTime(life) : undefined;
       const graves = asked === 'hill' && s.lost.length > 0 && (!me || !!reader);
       stage.classList.toggle('reads', graves);
       // How it came that this one was forgotten, for whoever has chosen its stone and has nobody in hand.
@@ -1260,7 +1261,7 @@ export const hamletView: View = {
       const lost = fewerBowls ? [wanes(s) !== undefined && sayRate(wanes(s)!), shrunk(s, (id) => life.habits.find((h) => h.id === id)), bowlsSay(s, light * 1000, true)[1], livedWith(s), mourned(s)].filter(Boolean).join(' ') : undefined;
       // Whom the page would ask about first: where it is couples that they lack, or somebody in hand has nobody.
       const lone = ebbs !== undefined && short.length === 0 && !bowls ? lonely(s, light * 1000) : me && asked === undefined && !refused && naming === false && s.day >= YEAR && single(s, me) && partner(s, me) ? [me, partner(s, me)!] : undefined;
-      const say = `${lone?.map((p) => p.id)}|${naming === 'two' ? two : ''}|${undoing(s)?.id}|${ebbs}|${whose ? host.ebb.textContent : ''}|${lost && unfolded}|${lost}|${apart}${went}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${hands ? hands.textContent : ''}|${harm}|${lacking ?? ''}|${!!begin}${!!on}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${stoned ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const say = `${lone?.map((p) => p.id)}|${naming === 'two' ? two : ''}|${undoing(s)?.id}|${ebbs}|${whose ? host.ebb.textContent : ''}|${lost && unfolded}|${lost}|${apart}${went}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${hands ? hands.textContent : ''}|${harm}|${lacking ?? ''}|${!!begin}${begin === known?.h}${!!on}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${stoned ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.
       const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away.' : ebbs ?? `${heads(s, open !== '')}.${open === '' && isFewer(s) ? ' Why?' : ''}`) : '';
       const back = undoing(s);
@@ -1277,7 +1278,7 @@ export const hamletView: View = {
         const between_ = lone && h('button', { class: 'who-did', 'data-want': 'candle', onclick: () => asksTwo(lone[0]!.id, lone[1]!.id) }, me ? 'Goes home alone. What about that?' : `What is between ${lone[0]!.name} and ${lone[1]!.name}?`);
         // Right after what is the matter, or a phone has it below the edge.
         const cut = begin && NONE.test(first) ? first.indexOf('.') + 1 : 0;
-        const opens = !begin ? [first] : [first.slice(0, cut), ' ', h('button', { class: 'who-did', onclick: () => host.write!(begin) }, 'Nothing of yours sees to it in time.'), ' ', first.slice(cut).trim()];
+        const opens = !begin ? [first] : [first.slice(0, cut), ' ', h('button', { class: 'who-did', onclick: () => host.write!(begin) }, begin === known?.h ? `They know “${known!.h.name}” by heart.` : 'Nothing of yours sees to it in time.'), ' ', first.slice(cut).trim()];
         const goesBack = undo && h('button', { class: 'who-did', onclick: () => { host.deed('undo', { who: `p${undo.id}` }); update(host.life()); } }, `Put ${undo.name} back${undo.at === '' ? '' : ` from ${PLACE_SAY[undo.at]}`}.`);
         // Each thing has a line of its own, what matters most first, and what there is no room for is left out from the end.
         const lines = [lacks, next, goesBack].filter((x) => !!x).map((x) => h('p', {}, x)).concat(more.filter((x) => x.says !== '').map((x) => h('p', { class: `rest minor${x.least ? ' least' : ''}` }, ...spelt([x]), ...(x.leads && hands ? [' ', hands] : []))));

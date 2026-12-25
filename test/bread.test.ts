@@ -4,11 +4,11 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, Life, Tale } from '../src/core/types.ts';
-import { against, inTime } from '../src/pastimes/hamlet/flow.ts';
+import { against, byHeart, inTime } from '../src/pastimes/hamlet/flow.ts';
 import { hamlet, lasting, settled, wouldPass, STOPS, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { mourned, noSince } from '../src/pastimes/hamlet/since.ts';
 import { remedies, shortAt, winterEats } from '../src/pastimes/hamlet/short.ts';
-import { bowlsAt } from '../src/pastimes/hamlet/table.ts';
+import { bowlsAt, laid, table } from '../src/pastimes/hamlet/table.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -235,4 +235,30 @@ test('a village from before the winter could be seen to goes on as it was', () =
   expect(s.hunger.bare).toBe(s.day);
   expect(hamletView.describe(life)).toBeTruthy();
   expect(village(day(life)).day).toBe(was.day + 1);
+});
+
+test('only those slacken whom the words have sent that they know by heart, and the Field says which habit has them and what it costs', () => {
+  /** Two from the Hill are sent to the Field in spring, in a village that has heard for thirty years that somebody is to go there from the Hill. */
+  const sent = (draft: HabitDraft, years = 30) => {
+    const life = tended(town([...of('field', 2), ...of('hill', 6)], 23, { rule: '@from-hill|field', years }), draft, { ...draft, name: 'again' });
+    // Nobody has noted in an old save in what words anybody was sent.
+    for (const p of village(life).people) expect(p.fresh).toBeUndefined();
+    const spring = day(life);
+    expect(village(spring).people.filter((p) => p.at === 'field')).toHaveLength(4);
+    return spring;
+  };
+  const [worn, other, young] = [sent(habit('thaw', '@from-hill', 'field')), sent(habit('thaw', '@from-hill', '@missed')), sent(habit('thaw', '@from-hill', 'field'), 2)];
+  const full = (life: Life) => table(village(life)).full;
+  expect(full(worn)).toBeLessThan(full(other));
+  expect(full(other)).toBeLessThan(full(young));
+  expect(byHeart(village(worn), worn.habits)).toMatchObject({ h: { id: worn.habits.at(-1)!.id - 1 }, say: expect.stringMatching(/^All four who dig do half .* thirty|30 years/) });
+  expect(laid(village(worn)).join(' ')).toContain('All of them know what you are going to say');
+  // Nobody is to blame for it whose words they are not, and nobody has heard anything for long enough in a village that is young.
+  expect(byHeart(village(other), other.habits)).toBeUndefined();
+  expect(byHeart(village(young), young.habits)).toBeUndefined();
+  // Whoever a hand puts there does all of it, and what the page says of that beforehand is so.
+  const s = village(worn);
+  const p = s.people.find((x) => x.at === 'hill')!;
+  const now = game.step(worn, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'field' } });
+  expect(bowlsAt(s, p, ['field', 'hill']).field).toBe(bowlsAt(village(now), undefined, ['field', 'hill']).field);
 });
