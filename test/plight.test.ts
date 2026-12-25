@@ -46,11 +46,30 @@ test('of old age no two of them die on one day, and whoever does what the page s
 test('one thing is said to be lacking, and it stays the same until it is done or something else weighs clearly more', () => {
   let [other, done] = [0, 0];
   for (let i = 1; i <= 4; i++) lives(withChances(saved('v19-pastime-2'), i), 2 * YEAR, false, (s, was) => {
-    if (was.plight?.next === undefined && s.plight?.next !== undefined) done += 1;
-    if (was.plight && s.plight && was.plight.next === undefined && s.plight.next === undefined && was.plight.why !== s.plight.why) other += 1;
+    if (!was.plight?.done && s.plight?.done) done += 1;
+    if (was.plight && s.plight && !was.plight.done && !s.plight.done && was.plight.why !== s.plight.why) other += 1;
   });
   expect(other).toBeLessThanOrEqual(4);
   expect(done).toBeGreaterThan(other);
+});
+
+test('whoever does it is told so at once, for some days, and then what came of it', () => {
+  for (let i = 1; i <= 3; i++) {
+    let life = withChances(saved('v19-pastime-2'), i);
+    // Until there is something about the bread to be pressed, and then until nothing more of it is.
+    const way = () => { const x = plight(village(life), 700, life.ennui); return x?.way?.args.to === 'field' ? x.way : undefined; };
+    for (let n = 0; n < 72 && !way(); n++) life = day(life);
+    for (let n = 0; n < 5 && way(); n++) life = game.step(life, { do: 'deed', p: 'hamlet', key: way()!.key, args: way()!.args });
+    expect(village(life).plight).toMatchObject({ why: 'bread', done: true });
+    const were = new Set(village(life).people.map((p) => p.id));
+    const born = (s: Hamlet) => s.people.filter((p) => !were.has(p.id) && p.parents.some((id) => were.has(id))).length;
+    for (let n = 0; n < 5; n++) {
+      life = day(life);
+      const s = village(life);
+      expect(s.plight, `chance ${i}, day ${n}`).toMatchObject({ why: 'bread', done: true });
+      expect(/ born/.test(sayPlight(s))).toBe(born(s) > 0);
+    }
+  }
 });
 
 test('that they are going to be fewer is said before they are, and nothing is said of it with nobody there', () => {

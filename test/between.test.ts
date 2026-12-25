@@ -65,6 +65,19 @@ test('where there is bread for a child the page names two who go home alone, and
   expect(between(s, one(life, 1000), one(life, 1002))).toMatch(/Two of a kind/);
 });
 
+test('what came of it is said of those two, and not before it is so', () => {
+  let life = apart();
+  weighsPlight(village(life), 700, true);
+  // Beside each other they are no couple yet, and a candle makes them one tonight.
+  const put = ways(village(life), one(life, 1000), one(life, 1001), 700, 60).find((x) => x.key === 'put')!;
+  expect(plight(village(deed(life, 'put', put.args)))!.why).toMatch(/^N\d and N\d stand beside each other now\. That takes a day or two\.$/);
+  life = deed(life, 'candle', { who: 'p1000', with: 'p1001' });
+  expect(plight(village(life))!.why).toBe('Two more of them go home together now.');
+  life = day(life);
+  expect(village(life).people.filter((p) => p.parents.includes(1000))).toHaveLength(1);
+  expect(plight(village(life))!.why).toMatch(/^Since then one was born(, and one came)?\.$/);
+});
+
 test('an evening with a candle takes ennui, ends what is between them, and there is a child on the next day', () => {
   let life = apart();
   Object.assign(one(life, 1000), { hate: 1002 });

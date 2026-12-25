@@ -1,6 +1,7 @@
 import type { Args, Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { breadIn, elsewhere, find, grown, hamlet, isAble, isHeld, kin, mayStand, midway, MOST, nobody, PLACE_SAY, rooted, saved, sayWho, spelt, suits, TRAIT_SAY, who as whoIs, WHO, whoCan, YEAR, type Hamlet, type Person, type Place, type Trait } from './rules.ts';
 import type { Remedy } from './short.ts';
+import { seesTo } from './plight.ts';
 import { inDays } from './since.ts';
 import { either, has, tell } from './tongue.ts';
 
@@ -27,6 +28,8 @@ export const would = (s: Hamlet, a: Person, b: Person): boolean => a !== b && si
 const left = (s: Hamlet, p: Person): number => p.till - s.day;
 /** Whether they have been put beside each other for it, and it is only a matter of days. */
 const meant = (a: Person, b: Person): boolean => a.at === b.at && a.hate === 0 && b.hate === 0 && (a.beside === b.id || b.beside === a.id);
+/** Two who have been put beside each other, and it is only a matter of days. */
+export const courting = (s: Hamlet): readonly [Person, Person] | undefined => { for (const p of s.people) { const other = p.beside === undefined ? undefined : find(s, p.beside); if (other && p.love === 0 && meant(p, other)) return [p, other]; } return undefined; };
 const underway = (s: Hamlet, p: Person): boolean => s.people.some((x) => x !== p && meant(p, x));
 /** How much time two of them have for it. A grudge weighs as much as some days. */
 const worth = (s: Hamlet, a: Person, b: Person): number => Math.min(left(s, a), left(s, b)) - 4 * Number(a.hate !== 0 || b.hate !== 0);
@@ -200,6 +203,7 @@ export const betweenDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       const busy = foe && (foe.id === a.hate ? a : b);
       s.courts = { year: Math.floor(s.day / YEAR), n: held(s) + 1, wait: [...(s.courts?.wait ?? []), a.id] };
       couple(s, a, b);
+      if (ctx.habit === 0) seesTo(s, ctx.world('light', 700));
       ctx.first('rule', 'candle');
       tell(s, ctx, 'candle', 12, { a: a.name, b: b.name, ta: a.trait, tb: b.trait, ...(own ? { feud: 1 } : busy && { foe: foe.name, busy: busy.name, calm: busy === a ? b.name : a.name }), ...(s.courts.n > 1 && { again: 1 }) });
       return true;

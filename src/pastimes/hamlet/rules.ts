@@ -20,7 +20,7 @@ import { ALONE, attend, tell, told } from './tongue.ts';
 import { comesNow, isFresh, isThere, queue, sooner, type Turn, type Queue } from './turn.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
-import { bearsOut, plightTales, waitsTurn, weighsPlight, type Plight } from './plight.ts';
+import { bearsOut, plightTales, seesTo, unsees, waitsTurn, weighsPlight, type Plight } from './plight.ts';
 import { eases, spared as sparedFor, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
@@ -2898,9 +2898,9 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     },
   },
 };
-/** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room, or has had a day without bread. */
-/** Whether there has been too little already, so that somebody has a word for what helps. */
+/** Whether somebody has seen that those who are missed are not missed where there is most room, or has had a day without bread, and so has a word for it. */
 const knowsLack = (s: Hamlet): boolean => s.told.thinly !== undefined || s.hunger.bare >= 0;
+/** Those there is a word for. */
 const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => (x === '@missed' ? knowsLack(s) : x !== '@match' || s.told.beside));
 /** Beside whom, where a hand has said that: “@by-p12”. */
 const besideWhom = (s: Hamlet, to: string): Person | undefined => (to.startsWith('@by-') ? find(s, said(to.slice(4))) : undefined);
@@ -3307,7 +3307,7 @@ export const hamlet: Pastime<Hamlet> = {
       } else if (s.day >= p.till && isSeen(s, p)) holdsOut(s, p);
       else if (s.day >= p.till && faster(s) === p && s.without.days > 0) die(s, ctx, p, fastedBy(s), 'hungry');
       else if (s.day >= p.till && p !== turn && p.name !== s.soul) {
-        if (p.due === undefined && heard(ctx)) waitsTurn(s, ctx, p);
+        if (p.due === undefined && heard(ctx)) waitsTurn(s, ctx, p, turn);
         putsOff(p, s.day + 1);
       }
       else if (s.day >= p.till) die(s, ctx, p, 'died');
@@ -3343,8 +3343,8 @@ export const hamlet: Pastime<Hamlet> = {
     wintry(s, ctx);
     keeps(s, ctx, lasting(s, 'grain', 0, ctx.world('light', 700)));
     counted(s, ctx);
-    bearsOut(s, ctx);
     weighsPlight(s, ctx.world('light', 700), heard(ctx));
+    bearsOut(s, ctx);
     sits(s, ctx, due);
     coatDay(s, ctx, due);
     keepsDays(s, ctx, DAY, counts);
@@ -3601,6 +3601,7 @@ export const hamlet: Pastime<Hamlet> = {
         }
         // A habit is not thanked at once: that would be over before anybody had read who came.
         if (p.name === s.soul && ctx.habit === 0) stands(s, ctx);
+        if (ctx.habit === 0) seesTo(s, ctx.world('light', 700));
         return !stale && !spread;
       },
     },
@@ -3622,6 +3623,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, _, ctx) {
         s.hand = ctx.now;
         takesBack(s);
+        unsees(s);
         return true;
       },
     },
@@ -3983,7 +3985,7 @@ export const hamlet: Pastime<Hamlet> = {
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
-    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || (s.plight !== undefined && s.plight.next === undefined && isFewer(s)) } },
+    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || (s.plight !== undefined && !s.plight.done && isFewer(s)) } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
