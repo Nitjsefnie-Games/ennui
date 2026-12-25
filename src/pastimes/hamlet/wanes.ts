@@ -105,7 +105,7 @@ export function eases(s: Hamlet, at: string, light: number, bleak: number, ennui
     const by = (id: string | undefined) => s.people.find((x) => `p${x.id}` === id);
     const [p, other] = [by(args.who), by(args.with ?? args.to?.replace(/^@by-/, ''))];
     if (key === 'candle' && p && other) return ennui < sitting(s) ? [] : [{ key, args, say, guess, done: `${p.name} and ${other.name} go home together.` }];
-    if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies until it is black.' }];
+    if (key === 'lie') return [{ key, args, say, guess, done: 'The Field lies.' }];
     return key === 'put' && p ? [{ key, args, say, guess, done: sayWent(p, (other?.at ?? args.to) as Place) }] : [];
   });
   return all.filter((x, i) => all.findIndex((y) => y.key === x.key && y.args.to === x.args.to) === i);

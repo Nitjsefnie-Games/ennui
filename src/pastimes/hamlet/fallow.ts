@@ -49,8 +49,12 @@ export const digging = (s: Hamlet): number => s.people.filter((p) => p.at === 'f
 /** Whether they could be told so today: there is something to be had by it, somebody to stop, and no snow to do it for them. */
 const could = (s: Hamlet): boolean => s.soil < BLACK && s.bucket.at !== 'field' && !lies(s) && digging(s) > 0 && season(s.day) !== 3 && season(s.day + 1) !== 3;
 const resting = (s: Hamlet): Hamlet => ({ ...s, fallow: { ...s.fallow, till: s.day + lasts(s.soil, s.day) + 1 } });
+/** How long it is to be: until it is black, or for a day, whatever it is like by then. */
+type Long = 'black' | 'day';
+const daysFor = (s: Hamlet, long: string | undefined, over = 0): number => (long === 'day' ? Math.min(1 + over, lasts(s.soil, s.day, over)) : lasts(s.soil, s.day, over));
+const LONG: Readonly<Record<Long, string>> = { black: 'until it is black', day: 'for a day' };
 /** What they would have brought in meanwhile, in sacks. */
-const harvest = (s: Hamlet): number => Math.round((lasts(s.soil, s.day) * hands(s, s.day + 1).farmers * 40 * s.soil) / 100_000);
+const harvest = (s: Hamlet, long?: string): number => Math.round((daysFor(s, long) * hands(s, s.day + 1).farmers * 40 * s.soil) / 100_000);
 /** Whether the page has it to be pressed: also where it is not what helps most, since that is for a hand to try. */
 export const offers = (s: Hamlet): boolean => could(s) && soilGoes(s).six < 0;
 /** What is against it today: somebody would go without over it, or it would cost more than it brings in over a year. */
@@ -68,11 +72,13 @@ export const withRests = (s: Hamlet, light?: number): number => later({ ...s, fa
 const sacks = (n: number): string => (n === 1 ? 'one sack' : `${n} sacks`);
 const inDays = (n: number): string => (n === 1 ? 'a day' : `${spelt(n)} days`);
 /** The one thing to press for it. */
-export function lieDown(s: Hamlet, light = 700): Remedy {
-  const [long, less, there] = [inDays(lasts(s.soil, s.day)), sacks(harvest(s)), Math.floor(s.grain / 10)];
+export function lieDown(s: Hamlet, light = 700, how: Long = 'black'): Remedy {
+  const [long, less, there] = [inDays(daysFor(s, how)), sacks(harvest(s, how)), Math.floor(s.grain / 10)];
   const bare = against(s, light) === 'bread' ? ' Somebody would go without over it.' : '';
-  return { key: 'lie', args: {}, say: 'let the Field lie until it is black', guess: `Nobody digs for ${long}. That is ${less} less, and there ${there === 1 ? 'is' : 'are'} ${there}.${bare}`, cost: `${long.replace(/^./, (x) => x.toUpperCase())}, and ${less} less.${bare}` };
+  return { key: 'lie', args: { long: how }, say: `let the Field lie ${LONG[how]}`, guess: `Nobody digs for ${long}${how === 'day' ? ', and it is not black by then' : ''}. That is ${less} less, and there ${there === 1 ? 'is' : 'are'} ${there}.${bare}`, cost: `${long.replace(/^./, (x) => x.toUpperCase())}, and ${less} less.${bare}` };
 }
+/** Both of them, where it takes longer than a day: all at once, or a little now. */
+export const lieDowns = (s: Hamlet, light: number): Remedy[] => (['black', 'day'] as const).slice(0, lasts(s.soil, s.day) > 1 ? 2 : 1).map((how) => lieDown(s, light, how));
 /** For how long it still lies. */
 export const restLeft = (s: Hamlet): string => inDays(Math.max(1, s.fallow.till - s.day - 1));
 
@@ -110,7 +116,7 @@ export function sayField(s: Hamlet, light = 700): string {
 export function goesOnLying(life: Life): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
   if (!('rule:hamlet.lain' in life.firsts) || !('signal:hamlet.thins' in life.firsts) || s.soil >= THIN || life.habits.some((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'lie')) || mind(life) - cardsHeld(life) < 3) return undefined;
-  return { name: 'A new habit', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: Math.min(800, Math.ceil((s.people.length * 2) / 10) * 100) }], dos: [{ p: 'hamlet', key: 'lie', args: {} }] };
+  return { name: 'A new habit', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: Math.min(800, Math.ceil((s.people.length * 2) / 10) * 100) }], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] };
 }
 
 /** One more day of it, or one more day without. */
@@ -135,15 +141,18 @@ export function fallows(s: Hamlet, ctx: Ctx, dug: boolean, starving: boolean): v
 
 export const fallowDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   lie: {
-    say: 'let the Field lie until it is black', answers: 'thins', about: ['soil', 'grain'],
+    say: 'let the Field lie {long}', answers: 'thins', about: ['soil', 'grain'],
     chore: 'telling them to leave the Field alone',
-    costs: (s) => `what the Field brings in meanwhile${could(s) ? `: ${sacks(harvest(s))} in ${inDays(lasts(s.soil, s.day))} as it is now` : ''}`,
+    slots: [{ name: 'long', options: () => Object.entries(LONG).map(([value, say]) => ({ value, say })) }],
+    starts: () => ({ long: 'black' }),
+    called: ({ long }) => `let the Field lie ${LONG[long as Long] ?? LONG.black}`,
+    costs: (s, { long }) => `what the Field brings in meanwhile${could(s) ? `: ${sacks(harvest(s, long))} in ${inDays(daysFor(s, long))} as it is now` : ''}`,
     comes: () => ['lain'],
     needs: (s) => s.soil < BLACK,
     can: could,
     because: (s) => (s.soil >= BLACK ? 'the soil was black' : s.bucket.at === 'field' ? 'somebody watered it with your bucket' : lies(s) ? 'it was lying already' : digging(s) === 0 ? 'nobody was digging' : 'the snow was going to see to that'),
-    touches: () => [{ what: 'field', say: 'let it lie until it was black' }],
-    act(s, _, ctx) {
+    touches: (_, { long }) => [{ what: 'field', say: `let it lie ${long === 'day' ? 'for a day' : 'until it was black'}` }],
+    act(s, { long: how }, ctx) {
       if (ctx.habit === 0) s.hand = ctx.now;
       const n = digging(s);
       // Whoever weighs that against the sacks can put it on a card.
@@ -153,7 +162,7 @@ export const fallowDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       if (ctx.habit <= 0 || ctx.habit !== s.fallow.by || made !== s.fallow.made) Object.assign(s.fallow, { since: s.day, made: ctx.habit > 0 ? made : s.fallow.made });
       if (ctx.habit > 0) s.fallow.by = ctx.habit;
       const over = ctx.habit > 0 ? lingers(s) : 0;
-      const long = lasts(s.soil, s.day, over);
+      const long = daysFor(s, how, over);
       s.fallow = { ...s.fallow, till: s.day + long + 1, hand: ctx.habit === 0, bare: false, long, over };
       took(s, 'the Field has been left alone');
       tell(s, ctx, 'lies', 9, { n: spelt(n), days: inDays(long), ...(n > 1 && { many: 1 }), ...(goatAt(s) === 'field' && { goat: 1 }), ...(ctx.habit > 0 && { habit: 1 }), ...(s.grain < folk(s) * 10 * long && { short: 1 }) });
@@ -170,7 +179,7 @@ export const fallowTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     (d) => `They have been told to leave the Field alone for ${d.days}, and have asked what they are to do meanwhile. Nobody had thought of that.`,
     has('goat', () => 'Nobody is in the Field but the goat. It has been told, and says that it is not digging. It is eating.'),
     has('habit', () => 'The Field has a day off, out of habit. They have taken it like the weather, and are lying down in it.'),
-    has('short', () => 'Nobody digs until it is black. They have looked at the Field, and then into the barn, and then at each other.'),
+    has('short', () => 'Nobody digs today. They have looked at the Field, and then into the barn, and then at each other.'),
     from(3, () => 'The Field lies again. Everybody knows by now where their chair is.'),
   ] },
   sits: { many: 'times that nobody got up from the chairs', better: 'fewer', say: [

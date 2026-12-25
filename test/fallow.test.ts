@@ -22,7 +22,7 @@ const game = createGame(pastimes, twists, rooms);
 const text = (name: string) => readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8');
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
-const lie = (life: Life): Life => game.step(life, { do: 'deed', p: 'hamlet', key: 'lie' });
+const lie = (life: Life, long = 'black'): Life => game.step(life, { do: 'deed', p: 'hamlet', key: 'lie', args: { long } });
 const of = (place: Place, n: number): Place[] => Array.from({ length: n }, () => place);
 
 /** Grown people in the middle of their lives who only stand where they are, on this day of the tenth year. */
@@ -59,12 +59,16 @@ test('a day on which nobody digs gives back what many take out in days, and the 
     expect(village(day(life)).soil).toBeLessThan(village(life).soil);
     expect(life.story.counts['hamlet.undone']).toBe(undone);
   }
+  // Whoever has not bread enough for all of that can have some of it now, and is told of both.
+  const grey = town([...of('field', 8), ...of('wood', 6)], 3, { soil: 480 });
+  expect(questions(village(grey), 'field', 700, 0).map((x) => x.args.long)).toEqual(['black', 'day']);
+  expect(village(lie(grey, 'day')).fallow.long).toBe(1);
   // So it is where nobody is there of their own accord.
   expect(village(day(town(of('hill', 9), 3))).soil).toBe(980);
 });
 
 test('a habit that lets it lie keeps the soil, and more bowls are filled by the same hands than without it', () => {
-  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [], dos: [{ p: 'hamlet', key: 'lie', args: {} }] };
+  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] };
   const run = (dig: number, habit: boolean) => {
     let life = town([...of('field', dig), ...of('hill', 14 - dig)], 0, { soil: 900 });
     if (habit) life = { ...life, habits: [fresh(rest, 900, 0)] };
@@ -89,7 +93,7 @@ test('a habit that lets it lie keeps the soil, and more bowls are filled by the 
 });
 
 test('the same words get old: they sit for longer, and get up at once for other words or for whoever comes to say it', () => {
-  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [], dos: [{ p: 'hamlet', key: 'lie', args: {} }] };
+  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] };
   const said = fresh(rest, 900, 0);
   const begun = town([...of('field', 8), ...of('wood', 6)], 2, { soil: 830 });
   const old = village(begun);
