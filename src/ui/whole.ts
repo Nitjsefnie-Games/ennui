@@ -1,3 +1,4 @@
+import { wholeRows } from './beyond.ts';
 import { h } from './dom.ts';
 import { ABOUT, seek, type Choice, type Shelf } from './lists.ts';
 import { saysAll, wordsIn } from './words.ts';
@@ -63,6 +64,7 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
   draw();
   (document.querySelector('dialog[open]') ?? document.body).append(el);
   el.showModal();
+  wholeRows(el)(shelves);
   // Under a thumb the keys of the screen would cover what there is to choose from.
   if (keys || matchMedia('(pointer: fine)').matches) field.focus();
 }

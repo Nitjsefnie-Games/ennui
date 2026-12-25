@@ -146,12 +146,12 @@ export function unreadable(): Line[] {
       // The name of a sheet and what stays below it may each have a part of it.
       const gone = [...over].reduce((sum, [z, n]) => sum + (staysOver(z) ? n : 0), 0);
       for (const [z, n] of over) {
-        // What stays in sight lies over whatever goes on under it, in whole rows. Under the name of a sheet whoever reads on has read that.
+        // What stays in sight lies over whatever goes on under it, in whole rows. Under the name of a sheet whoever reads on has read that, and what begins under its foot nobody sees.
         const stays = staysOver(z);
         // What is painted over the rest of such a row answers to no finger.
         const painted = (at: '::before' | '::after') => parseFloat(getComputedStyle(stays!, at).height) || 0;
         const { top: from, bottom: to } = stays ? stays.getBoundingClientRect() : box;
-        if (stays && (gone >= asked * 0.9 || (from < box.top ? stays.matches('.head') || to + painted('::after') > box.bottom : from - painted('::before') < box.top))) continue;
+        if (stays && (gone >= asked * 0.9 || (from < box.top ? stays.matches('.head, .foot, .at-foot') || to + painted('::after') > box.bottom : from - painted('::before') < box.top))) continue;
         if (n > asked * 0.06) worst ??= { how: 'covered', by: `${path(z)} “${(z.textContent ?? '').trim().slice(0, 30)}”` };
       }
       lines.push({ box, el, text: short });
