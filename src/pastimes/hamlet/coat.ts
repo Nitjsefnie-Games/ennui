@@ -58,10 +58,11 @@ export const before = (s: Hamlet): boolean => !!s.coat && s.company - s.coat.at 
 export const saysSo = (s: Hamlet, what: Saying): boolean => s.coat?.says === what;
 /** For so many days somebody has been where they are before they want to be nowhere else, where that is said. */
 export const SETTLED = 8;
-export const madeUp = (s: Hamlet, a: Person, b: Person): boolean => !!s.coat?.peace.some((x) => x.includes(a.id) && x.includes(b.id));
+export const madeUp = (s: Hamlet, a: Person, b: Person): boolean => [s.coat?.peace, s.pleas?.peace].some((all) => all?.some((x) => x.includes(a.id) && x.includes(b.id)));
 
-/** Seconds of company until it hangs there, for whoever has enough for it, or what it waits for. */
-export const hangsIn = (s: Hamlet): string | number => (s.coat ? SOON - (s.company - s.coat.at) : amid(s).length < LEAST ? 'once there are four of them' : DAY * (EARLY - s.story));
+/** Whether there are enough of them for a coat to be somebody's, and seconds of company until it hangs there: for whoever has `n` ennui by then, and for whoever has not. */
+export const hangsIn = (s: Hamlet): { few: boolean; n: number; soon: number; late: number } =>
+  ({ few: amid(s).length < LEAST, ...(s.coat ? { n: costs(s), soon: SOON - (s.company - s.coat.at), late: REST - (s.company - s.coat.at) } : { n: SPARE, soon: DAY * (EARLY - s.story), late: DAY * (LATE - s.story) }) });
 /** Beside whom one can stand. */
 export const amid = (s: Hamlet): Person[] => s.people.filter((p) => p.at !== 'edge' && !elsewhere(s, p) && age(s, p) >= 2);
 const isSpent = (s: Hamlet): boolean => !s.coat || s.coat.beside.length >= Math.min(HOURS, amid(s).length);

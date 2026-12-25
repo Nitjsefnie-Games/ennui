@@ -766,7 +766,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   // That a habit can be asked why is come upon with the first one that somebody would like to ask.
   const wonder = (session.said.why ?? 0) < KNOWN && life.habits.findLast((x) => placeOf(x) === shown && oddly(game, life, x));
   if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `${oddly(game, life, wonder)}: “${nameIn(game, life, wonder)}”`, go: () => showWhy(wonder) });
-  if (can('echo', 'still')) ask('still', 'Hold your hand still', `in this life it does everything twice. It is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
+  if (can('echo', 'still')) ask('still', 'Hold your hand still', `in this life whatever it does, it does again a little later. This is next: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
 }
 

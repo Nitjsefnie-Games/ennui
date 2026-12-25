@@ -3,7 +3,7 @@ import { lacking } from '../gifts.ts';
 import { asked } from './bucket.ts';
 import { standing } from './pleas.ts';
 import { find, grown, listens, nobody, who as pick, whoCan, type Hamlet, type Person, type Trait } from './rules.ts';
-import { tell } from './tongue.ts';
+import { HOUR, tell } from './tongue.ts';
 import { isFresh, isThere } from './turn.ts';
 
 /**
@@ -18,14 +18,12 @@ export interface Ears {
 }
 /** Seconds of company between two times, and for which they wait. */
 const [BETWEEN, WAIT] = [120, 100];
-/** Seconds of company after which a story has been forgotten by whoever has heard it. */
-const FORGOTTEN = 3900;
 /** What they eat while they tell it: a sack. */
 const EATEN = 10;
 
 const kindOf = (trait: Trait): string => `ear-${trait}`;
 /** Whether they have a story that has not been heard for an hour. */
-const hasOne = (s: Hamlet, { trait }: Person): boolean => { const all = STORIES[trait]; const heard = s.told[kindOf(trait)]; return !!all && all.some((_, i) => { const at = heard?.[i + 2] ?? -1; return at < 0 || s.company - at > FORGOTTEN; }); };
+const hasOne = (s: Hamlet, { trait }: Person): boolean => { const all = STORIES[trait]; const heard = s.told[kindOf(trait)]; return !!all && all.some((_, i) => { const at = heard?.[i + 2] ?? -1; return at < 0 || s.company - at > HOUR; }); };
 /** Those who are about to begin. */
 export const tellers = (s: Hamlet): Person[] => (s.ears?.all ?? []).flatMap((id) => { const p = find(s, id); return p && listens(s, p) ? [p] : []; });
 export const isTelling = (s: Hamlet): boolean => tellers(s).length > 0;
@@ -69,6 +67,8 @@ export const earDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     },
   },
 };
+/** Whether nobody of them has a story that is new to somebody who has been told these things (`known`), in whichever life. */
+export const allKnown = (s: Hamlet, known: (tale: string) => boolean): boolean => tellers(s).every((p) => known(`tale:hamlet.${kindOf(p.trait)}`));
 /** Who they are and what it is going to be about, for whoever chooses. */
 export function earChoices(s: Hamlet): { args: { who: string }; say: string; note: string }[] {
   return tellers(s).map((p) => ({ args: { who: `p${p.id}` }, say: `${p.name}, about ${ABOUT[p.trait]!}`, note: (s.told[kindOf(p.trait)]?.[0] ?? 0) === 0 ? 'You have not heard that one.' : `You have heard one like it. This is another one, says ${p.name}.` }));

@@ -17,6 +17,8 @@ export interface Pleas {
   n: number;
   /** Somebody has been away since it was said. */
   slept?: true;
+  /** Those who were told that it is over between them, by twos. */
+  peace?: (readonly [number, number])[];
 }
 type Kind = 'stay' | 'learn' | 'child' | 'peace';
 /** What one of them would like: with whom, or from whom, and what they would know then. */
@@ -54,6 +56,8 @@ export const standing = (s: Hamlet): Plea[] => (isWaiting(s) ? s.pleas!.two.filt
 export const comeIn = (s: Hamlet): number => Math.max(0, s.pleas!.at + AWAKE - s.company);
 export const goIn = (s: Hamlet): number => Math.max(0, s.pleas!.at + WAIT - s.company);
 export const willStand = (s: Hamlet): boolean => s.pleas?.is === 'said';
+/** Whether there are two of them who want anything, as things are. */
+export const twoWant = (s: Hamlet): boolean => wishes(s).length > 1;
 
 /** All that somebody could want just now, one of each kind. */
 function wishes(s: Hamlet): Plea[] {
@@ -75,9 +79,11 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const due = x ? x.is === 'gone' && s.company - x.at >= BETWEEN : s.story >= FROM;
   if (!isThere(ctx)) {
     if (ctx.now - ctx.here < NIGHT) return;
-    if (x?.is === 'said') x.slept = true;
+    // In a night those who stood there have grown old, and others have taken their place.
+    if (x?.is === 'open') Object.assign(x, { is: 'said', at: s.company, two: [], slept: true });
+    else if (x?.is === 'said') x.slept = true;
     // They have thought of it while nobody was there to be told.
-    else if (due) s.pleas = { at: s.company, is: 'said', two: [], n: x?.n ?? 0, slept: true };
+    else if (due) s.pleas = { ...x, at: s.company, is: 'said', two: [], n: x?.n ?? 0, slept: true };
     return;
   }
   if (x?.is === 'open') {
@@ -99,15 +105,15 @@ export function pleads(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
       const two = [0, 1].map((i) => all[(x.n + i) % all.length]!);
       Object.assign(x, { is: 'open', at: s.company, two, n: x.n + 1 });
       delete x.slept;
-      // Nobody dies while they stand there.
-      for (const { who } of two) putsOff(find(s, who)!, s.day + WAIT / DAY + 1);
+      // Nobody whom it is about dies while they stand there.
+      for (const p of two.flatMap(({ who, of }) => [find(s, who), find(s, of)])) if (p) putsOff(p, s.day + WAIT / DAY + 1);
       const [a, b] = two.map((y) => find(s, y.who)!.name) as [string, string];
       tell(s, ctx, 'pleas-open', 13, { a, b, x: says(s, two[0]!, x.n), y: says(s, two[1]!, x.n) });
     }, true);
   }
   if (!due || s.waits !== '' || asked(s) || wishes(s).length < 2) return;
   comes('pleas', () => {
-    s.pleas = { at: s.company, is: 'said', two: [], n: x?.n ?? 0 };
+    s.pleas = { ...x, at: s.company, is: 'said', two: [], n: x?.n ?? 0 };
     tell(s, ctx, 'pleas', 12);
   });
 }
@@ -135,7 +141,7 @@ export function pleaChoices(s: Hamlet): { args: { who: string }; say: string; no
     return { args: { who: `p${p.id}` }, ...{
       stay: { say: `Twelve more days for ${p.name}`, note: `They are nobody’s, for once. Without them ${p.name} ${left(s, p)}${knows ? `, and ${only(s, knows) ? 'is the only one who ' : ''}knows ${CRAFT_SAY[knows]}` : ''}.` },
       learn: { say: `Tell ${p.name} ${x.craft ? CRAFT_SAY[x.craft] : ''}`, note: `${of} is the only one who knows it${q ? `, and ${left(s, q)}` : ''}.` },
-      child: { say: `A child for ${p.name} and ${of}`, note: 'It is there tomorrow, whatever is in the barn. It eats as well.' },
+      child: { say: `A child for ${p.name} and ${of}`, note: 'It is there at once, whatever is in the barn. It eats as well.' },
       peace: { say: `Tell ${p.name} and ${of} that it is over`, note: 'Neither of them goes for the other any more. Without that one of them gets hurt sooner or later.' },
     }[x.kind] };
   }).map((c, i) => ({ ...c, note: `${c.note}${two.length > 1 ? ` ${find(s, two[1 - i]!.who)!.name} goes home, and sits down over it.` : ''}` }));
@@ -161,7 +167,10 @@ export const pleaDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       if (x.kind === 'stay') gives(p, DAYS);
       else if (x.kind === 'learn') { p.knows |= FINDINGS.find((f) => f.craft === x.craft)!.bit; p.lesson = 0; }
       else if (x.kind === 'child') birth(s, ctx, p, q!, 9);
-      else for (const y of [p, q!]) y.hate = 0;
+      else {
+        for (const y of [p, q!]) y.hate = 0;
+        s.pleas!.peace = [...(s.pleas!.peace ?? []).filter((two) => two.every((id) => find(s, id))), [p.id, q!.id]];
+      }
       return true;
     },
   },
