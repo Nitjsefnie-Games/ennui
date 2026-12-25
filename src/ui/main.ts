@@ -50,6 +50,7 @@ import { AT_ONCE, atMost, enough, isLate, isOver as isNoMore, isStale, Kept, LAR
 import { isOfMorning, lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, borneOut, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from './answer.ts';
+import type { Became, Sheet } from '../core/save.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
@@ -1724,7 +1725,7 @@ const leaveFor = (p: string, about?: string) => { sheet.close(); show(p, about);
 const wayTo = (p: string, say: string) => h('button', { class: 'who-did', onclick: () => leaveFor(p) }, say);
 /** The place of which it is said how it stands there: where the evening was spent, unless the morning begins with that place already. */
 function toldOf(night: Story): string | undefined {
-  const { news, became } = whatLeads(night);
+  const { news, became } = sheetOf(night);
   return [...news, ...became].some((x) => x.p === session.stayedAt) ? undefined : session.stayedAt;
 }
 /** How it stands now in the place where somebody spent the evening before this night. */
@@ -1737,14 +1738,17 @@ function howItStands(night: Story): HTMLElement | false {
 /** Of each of these there are no more than so many, or nobody would read them. */
 const FEW = 2;
 /** What came overnight of what a hand had paid for or promised in the evening before, place by place. */
-function whatBecame(night: Story): { p: string; say: string }[] {
+function whatBecame(night: Story): Became[] {
   const { left, life } = session;
   const since = before(life, night)?.to ?? 0;
   // A break is still part of the evening, and what came of it is told once, when the night is over.
   return left && lastNight(life)?.from === night.from ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(asNamed(game, left), asNamed(game, life), since); return say ? [{ p, say }] : []; }) : [];
 }
-/** What the morning after a night begins with. */
-const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life, night, FEW), became: whatBecame(night).slice(0, FEW) });
+/** What the morning after a night begins with, as it was found when somebody came back: whatever has happened since has nothing to do with that night. */
+const sheetOf = (night: Story): Sheet => session.sheet(night.to, () => {
+  const [news, became, heads] = [forGood(game.pastimes, session.life, night, FEW), whatBecame(night).slice(0, FEW), headsOf(game, session)];
+  return { news, became, better: tidings(game, session, news.length + became.length > 0 ? 0 : 1), ...(heads && { heads }) };
+});
 /** The name of a place before what is said of it, and the way there. */
 const placed = (p: string) => h('small', { class: 'of' }, wayTo(p, game.pastimes.get(p)!.name), ': ');
 
@@ -1920,8 +1924,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
   /** What is there for the first time and stays, and what came of something that a hand had paid for or promised. */
-  const { news, became: paid } = story === night ? whatLeads(story) : { news: [], became: [] };
-  const better = story === night ? tidings(game, session, news.length + paid.length > 0 ? 0 : 1) : [];
+  const { news, became: paid, better, heads }: Sheet = story === night ? sheetOf(story) : { news: [], became: [], better: [] };
   const first = story === night ? foremost(game, session, [...news, ...[...paid, ...better].map(({ p }) => ({ p, kind: '' }))]) : undefined;
   // What a place lacks now goes before what is over, but for what somebody had been promised.
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
@@ -1943,10 +1946,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const lacksHere = worst ? lacks.find((x) => x.p === worst.p) : lacks[0];
   const ease = story !== night ? undefined : shared ? byHandNow(worst) : lacksHere && byHandNow({ p: lacksHere.p, kinds: [] });
   const blame = worst && blamed(worst, story, shared && !!ease, thing, does('against'), back);
-  // How many there are of those whom somebody looks after is what they want to know first of all numbers, and whatever else went best can wait then.
-  const heads = story === night ? headsOf(game, session) : undefined;
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), () => [blame?.prove?.cleared ? undefined : blame?.ask?.h.id, about].flatMap((x) => x ?? []));
-  /** Where the player has changed something the best of that is named, and what else went best can wait. */
+  /** Where the player has changed something the best of that is named, and what else went best can wait. So it can where it is said how many there are of those whom somebody looks after, which is what they want to know first of all numbers. */
   const later = !!heads || (!!mine && !!mine.deeds);
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = blame?.wait ? [blame.wait] : [];
   const why = (x: Habit, card: number, tell: (say: string) => void) => { reasons.push({ h: x, card, tell }); };

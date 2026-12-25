@@ -53,14 +53,42 @@ test('the morning says how many there were at bedtime, the most or the fewest in
   session.stayedAt = 'hamlet';
   const heads = headsOf(game, session)!;
   expect(heads).toMatchObject({ p: 'hamlet', was: folk(village(session, 'left')), now: folk(village(session, 'life')) });
-  expect(sayHeads({ many: 'people', was: 9, now: 12 })).toBe(', people: 9 when you left, 12 now.');
-  expect(sayHeads({ many: 'people', was: 9, now: 0 })).toBe(', people: 9 when you left, none now.');
+  expect(sayHeads({ many: 'people', was: 9, now: 12 })).toBe(', people: 9 when you left, 12 when you came back.');
+  expect(sayHeads({ many: 'people', was: 9, now: 0 })).toBe(', people: 9 when you left, none when you came back.');
   // Nine, then nineteen, and in the morning twelve.
   expect(sayBetween({ was: 9, now: 12 }, [9, 14, 19, 12])).toBe('19 for a while.');
   expect(sayBetween({ was: 12, now: 11 }, [12, 4, 13, 11])).toBe('4 for a while.');
   expect(sayBetween({ was: 9, now: 12 }, [9, 10, 13, 12])).toBe('Between 9 and 13 all the while.');
   expect(sayBetween({ was: 9, now: 9 }, [9, 9])).toBe('It was never otherwise.');
   expect(first(session, function* (book) { return between(game, heads, book); })).toMatch(/\d/);
+});
+
+test('a sheet about a night says the same when it is read again later, also once the page has been opened anew', () => {
+  const session = page();
+  session.stayedAt = 'hamlet';
+  sleep(session);
+  session.stayedAt = 'hamlet';
+  const { to } = session.night()!;
+  const found = () => ({ news: [], better: [], became: [{ p: 'hamlet', say: `There are ${folk(village(session, 'life'))}.` }], heads: headsOf(game, session)! });
+  const sheet = session.sheet(to, found);
+  expect(sheet.heads!.now).toBe(folk(village(session, 'life')));
+  // Two of them have died since.
+  session.life = structuredClone(session.life);
+  village(session, 'life').people.splice(0, 2);
+  expect(found()).not.toEqual(sheet);
+  expect(session.sheet(to, found)).toEqual(sheet);
+  expect(page(undefined, session.text()).sheet(to, found)).toEqual(sheet);
+  // How the places went is noted beside it, and leaves it as it is.
+  session.went(to, { hamlet: 'It went.' });
+  expect(session.sheet(to, found)).toEqual(sheet);
+});
+
+test('a save from before the sheet was kept opens, and what is found there first stays', () => {
+  const session = page('v25-first-morning');
+  const { to } = session.night()!;
+  expect(session.wentAt(to)?.sheet).toBeUndefined();
+  const sheet = session.sheet(to, () => ({ news: [], better: [], became: [] }));
+  expect(session.sheet(to, () => ({ news: [], better: [], became: [{ p: 'hamlet', say: 'Something else.' }] }))).toEqual(sheet);
 });
 
 test('a goat is not counted among the people, as on the page', () => {

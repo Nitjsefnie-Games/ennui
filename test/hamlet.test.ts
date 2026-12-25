@@ -845,7 +845,7 @@ test('the morning says what became of a word overnight, and who has what they kn
   const became = (left: Life, now: Life, since = 0) => hamletView.became!(left, now, since);
   const given = does(life, 'promise');
   const dead = buried(given, a.id);
-  expect(became(given, dead)).toMatch(new RegExp(`^${a.name} has died, and has your word\\. It takes \\d+ ennui to keep it, and \\d+ days are left\\.$`));
+  expect(became(given, dead)).toMatch(new RegExp(`^${a.name} has died, and has your word\\. It takes \\d+ ennui to keep it, with \\d+ days left as you came back\\.$`));
   Object.assign(one(dead, b.id), { trait: 'why', knows: 0, till: village(dead).day + 20 });
   const told = tellOf(dead, b.id, a.id);
   expect(became(told, told)).toBe(`You kept your word to ${a.name}. ${b.name} knows everything that ${a.name} knew.`);
