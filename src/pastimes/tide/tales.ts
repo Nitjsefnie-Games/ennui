@@ -552,26 +552,6 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     () => 'They are in the hole. All of them, side by side, looking straight ahead, which is sand.',
     from(3, () => 'They cannot get out again. One of them has been told to stand on another, and it is being decided who outranks whom.'),
   ] },
-  'apart-boots': { many: 'boots that stood about by themselves', say: [
-    () => 'One boot stands out there by itself. It had been told to wait. The others are to fetch it first, and will not get into the boat without it.',
-    () => 'Somebody has left one behind again. They can see it from up here. It is looking the other way, and is to be fetched before anybody goes home.',
-    () => 'There is one more, and it has gone and stood somewhere else. It would like to be asked, says the way it stands.',
-  ] },
-  'fetched-boots': { many: 'boots that were fetched', say: [
-    () => 'They have fetched it. It has fallen in at the end of the row, and is a left one, like the one beside it.',
-    () => 'It has been fetched, and walks along with them now, half a step late, as if it had been going that way in any case.',
-    () => 'They have stopped, and there was one more, and they have gone on. That was all of it. One of them has been humming since.',
-  ] },
-  'apart-feet': { many: 'feet that stood about by themselves', say: [
-    () => 'One pair has stayed behind on the way, to look at something. The others do not want to get to their boots without it. It is to be fetched first.',
-    () => 'One of them has got lost already, and stands there as if that had been the idea. They are to come past it first.',
-    () => 'Somebody stands out there in the wet with cold toes, and waits to be fetched. It has been left behind by feet before.',
-  ] },
-  'fetched-feet': { many: 'feet that were fetched', say: [
-    () => 'They have got the one that was missing. It has shown them what it had been looking at. It was the water.',
-    () => 'It has been fetched, and has got cold toes, and has put them on somebody else’s.',
-    () => 'Now they are all there. Somebody has counted, and has come to an odd number of feet, and is counting again.',
-  ] },
   washed: { many: 'columns washed away', bad: true, say: [
     () => 'The water took their feet away, and then the rest. They have turned up again where they began, wet to the laces, in the same order.',
     () => 'They did not get out of the way of the water. Nobody had said to.',

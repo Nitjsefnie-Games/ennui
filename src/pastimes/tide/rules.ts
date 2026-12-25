@@ -510,8 +510,7 @@ export function wanting(s: Tide, dark: boolean, grave = false): Kind | undefined
 export function crossing(s: Tide, as = 'As things lie,'): Look & { say: string } {
   const m = s.march!;
   if (m.turns === 0) return { at: m.to, say: m.halts ? 'It has stopped in front of something.' : 'It goes to wherever your hand was last.' };
-  const { way, end, has } = ahead(s);
-  if (m.via >= 0 && !has) return { at: m.via, say: `${as} they would miss the one that waits ${about(m.via)}.` };
+  const { way, end } = ahead(s);
   const at = way.at(-1)!;
   return { at: end === 'home' ? m.to : at, say: end === 'home' ? `${as} they would get there.`
     : end === 'round' ? `${as} they would go round and round ${about(at)}.` : `${as} they would come to a stop ${about(at)}.` };
@@ -1358,8 +1357,8 @@ const unspoken = (): Pick<Tide, 'voice' | 'past' | 'beds' | 'did' | 'dug'> => ({
 
 /** A shore from before roots held anything, and from before the river carried anything with its eyes shut. */
 function rooted(s: unknown): Tide {
-  const { post, march, ...was } = s as Tide;
-  return { ...was, march: march && { ...march, via: NONE, has: false, been: [] }, firm: Array<number>(SEA).fill(0), ...(post && { post: { ...post, ...unopened() } }) };
+  const { post, ...was } = s as Tide;
+  return { ...was, firm: Array<number>(SEA).fill(0), ...(post && { post: { ...post, ...unopened() } }) };
 }
 
 export const tide: Pastime<Tide> = {

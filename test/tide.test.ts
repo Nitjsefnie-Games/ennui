@@ -485,7 +485,7 @@ test('a shore from before that was remembered goes on as it was', () => {
   const old = (JSON.parse(text) as { life: Life }).life;
   expect(old.pastimes.tide!.v).toBe(5);
   const { life } = read(text, game.pastimes);
-  expect(of(life)).toEqual({ ...of(old), lately: [], firm: Array(SEA).fill(0), march: { ...of(old).march, via: -1, has: false, been: [] } });
+  expect(of(life)).toEqual({ ...of(old), lately: [], firm: Array(SEA).fill(0) });
   expect(of(spade(life, 'dig', 9 * W + 5)).lately).toEqual([`dig c${9 * W + 5}`]);
 });
 
@@ -638,8 +638,8 @@ describe('whoever crosses the shore in a later life', () => {
     const life = flat(back(1), (s) => { s.march!.turns = 0; s.march!.n = 1; });
     const { at } = column(life);
     const to = (i: number, change: (s: Tide) => void = () => {}) => ahead(of(given(life, (s) => { s.touched = i; s.march!.to = 2; change(s); })));
-    expect(to(at + 2 * W)).toEqual({ way: [at, at + W, at + 2 * W], end: 'waits', has: false });
-    expect(to(at + 2 * W, (s) => { s.stone = at + W; })).toEqual({ way: [at], end: 'stuck', has: false });
+    expect(to(at + 2 * W)).toEqual({ way: [at, at + W, at + 2 * W], end: 'waits' });
+    expect(to(at + 2 * W, (s) => { s.stone = at + W; })).toEqual({ way: [at], end: 'stuck' });
   });
 
   test('boots shun deep water, and bare feet dry sand', () => {
@@ -651,54 +651,28 @@ describe('whoever crosses the shore in a later life', () => {
     expect(ahead(of(given(feet, (s) => { s.water[front(column(feet))] = 20; }))).way).toHaveLength(2);
   });
 
-  test('from the second on they mostly have somebody to fetch, which no single stroke brings about, whatever stands on the shore', () => {
+  test('from the second on one stroke gets boots to their boat less often where somebody is there to help them', () => {
     const cells = Array.from({ length: SEA }, (_, i) => i).filter((i) => i >= W);
-    const home = (s: Tide) => ahead(s).end === 'home';
-    let [fetched, twice] = [0, 0];
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const start = given(flat(back(1, seed)), (s) => { Object.assign(s, { stone: 10 * W + 6, door: 9 * W + 8, bucket: 'ssssss' }); Object.assign(s.march!, { at: -1, next: 0, no: 1 + (seed % 2) }); });
-      let life = start;
-      while (column(life).at < 0) life = pass(life, 1);
-      const s = of(life);
-      const { via, at } = column(life);
-      // There is not such a place on every shore.
-      if (via < 0) continue;
-      fetched += 1;
-      const spaded = (s: Tide, by: number, c: readonly number[]) => ({ ...s, ground: s.ground.map((g, i) => (c.includes(i) ? g + by : g)) });
-      const lines = cells.flatMap((i) => [1, W, W + 1, W - 1].map((step) => [0, 1, 2, 3, 4, 5].map((k) => i + k * step).filter((j, k, all) => j < SEA && (k === 0 || near(j, all[k - 1]!)))));
-      const once = [...[...lines, ...cells.map((i) => [i])].filter((c) => !c.includes(at)).flatMap((c) => [60, -60].map((by) => spaded(s, by, c))), ...cells.filter((i) => i !== at).flatMap((i) => [{ ...s, stone: i }, { ...s, door: i }])];
-      expect(once.filter(home).length, `${seed}`).toBe(0);
-      twice += Number(once.some((then) => ahead(then).way.some((j) => j !== at && home(spaded(then, 60, [j])))));
+    const spaded = (s: Tide, by: number, c: readonly number[]) => ({ ...s, ground: s.ground.map((g, i) => (c.includes(i) ? g + by : g)) });
+    const once = { there: 0, away: 0 };
+    // A shore on which somebody has been for hours.
+    let grown = read(readFileSync(new URL('./saves/v24-pastime-4.json', import.meta.url), 'utf8'), game.pastimes).life;
+    grown = { ...grown, pastimes: { ...grown.pastimes, tide: { ...grown.pastimes.tide!, folded: false } } };
+    for (let k = 0; k < 12; k++) {
+      grown = pass(grown, 59);
+      const shore = given(grown, (s) => { Object.assign(s, { choice: '', waits: '' }); Object.assign(s.march!, { cast: 'boots', no: STORY, at: -1, next: 0, asks: false, told: 'more', walks: false }); });
+      for (const who of ['there', 'away'] as const) {
+        let life = who === 'there' ? shore : { ...shore, here: shore.now - 100 };
+        for (let n = 0; n < 200 && column(life).at < 0; n++) life = pass(life, 1, who === 'there');
+        const s = of(life);
+        const { at } = column(life);
+        expect(at, `${k} ${who}`).toBeGreaterThan(0);
+        const strokes = cells.flatMap((i) => [1, W, W + 1, W - 1].flatMap((step) => [1, 3, 6].map((long) => Array.from({ length: long }, (_, k) => i + k * step).filter((j, k, all) => j < SEA && (k === 0 || near(j, all[k - 1]!))))));
+        const then = [...strokes.filter((c) => !c.includes(at)).flatMap((c) => [spaded(s, 60, c), spaded(s, -60, c)]), ...cells.filter((i) => i !== at).map((i) => ({ ...s, stone: i }))];
+        once[who] += Number(then.some((x) => ahead(x).end === 'home'));
+      }
     }
-    expect(fetched).toBeGreaterThan(3);
-    expect(twice).toBe(fetched);
-  });
-
-  test('whoever has been fetched goes along, and waits there again when they all begin again', () => {
-    const life = go(flat(back(1), (s) => { Object.assign(s.march!, { via: s.march!.at + 3 * W, n: 5 }); }));
-    const { via } = column(life);
-    expect(ahead(of(life))).toMatchObject({ end: 'round', has: true });
-    const got = pass(life, 12);
-    expect(column(got)).toMatchObject({ n: 6, has: true, via });
-    expect(got.story.counts['tide.fetched-boots']).toBe(1);
-    // The boat is right there, and they do not get in without the one that waits elsewhere.
-    expect(ahead(of(given(life, (s) => { s.march!.to = s.march!.at + W; s.march!.via = 7 * W + 5; }))).end).not.toBe('home');
-    expect(column(pass(given(got, (s) => { s.water[column(got).at] = 200; s.ground[column(got).at] = 100; }), 4))).toMatchObject({ n: 5, has: false });
-  });
-
-  test('bare feet go on by the same water once they have fetched somebody', () => {
-    // Water that five of them wade through, and small ones do not.
-    const life = given(flat(back(2), (s) => { for (let y = 1; y < 15; y++) s.water[y * W + 5] = 90; }), (s) => { Object.assign(s.march!, { at: 13 * W + 5, from: 13 * W + 5, dir: 2, via: 11 * W + 5, n: 5, to: 2 * W + 5 }); });
-    const { way, end } = ahead(of(life));
-    expect(end).toBe('home');
-    const been = [column(life).at];
-    let now = go(life);
-    for (let k = 0; k < 80 && column(now).at >= 0; k++) {
-      now = pass(given(now, (s) => { for (let y = 1; y < 15; y++) s.water[y * W + 5] = 90; }), 1);
-      if (column(now).at >= 0 && column(now).at !== been.at(-1)) been.push(column(now).at);
-    }
-    expect(been).toEqual(way);
-    expect(now.story.counts['tide.fetched-feet']).toBe(1);
+    expect(once.there, `of ${once.away}`).toBeLessThan(once.away);
   });
 
   test('those nobody helps find a way of their own, and after the last of them there is something to answer', () => {

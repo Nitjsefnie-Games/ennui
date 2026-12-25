@@ -18,9 +18,6 @@ export interface March {
   at: number;
   from: number;
   to: number;
-  /** Where one of them waits to be fetched before the others go home, or -1, and whether they have. */
-  via: number;
-  has: boolean;
   /** 0 towards the sea, and on from there turning left: 1 east, 2 towards the hills, 3 west. */
   dir: number;
   /** Which way they turn: 1 left, -1 right, 2 the one and then the other, 0 towards the hand. */
@@ -78,8 +75,7 @@ function goes(s: Tide, m: March, i: number, j: number): boolean {
   if (m.cast === 'feet') return w >= WET && w < (small(m) ? KNEE : CHIN);
   return w < KNEE && s.ground[j]! - base(j) - s.ground[i]! + base(i) <= RISE;
 }
-/** Nine of them, and not the five that have fetched a sixth. */
-export const small = (m: March): boolean => m.cast === 'feet' && m.n > 6;
+export const small = (m: March): boolean => m.cast === 'feet' && m.n > 5;
 
 function turn(m: March) {
   m.dir = (m.dir + (m.turns === 2 ? (m.other ? 3 : 1) : m.turns + 4)) % 4;
@@ -93,39 +89,34 @@ function heeds(s: Tide, m: March) {
   m.dir = ways.find((dir) => goes(s, m, m.at, m.at + STEPS[dir]!)) ?? ways[0]!;
 }
 const isBeckoned = (s: Tide, m: March): boolean => s.touched >= 0 && s.touched !== m.at;
-const facing = (m: March) => m.at * 16 + m.dir * 4 + Number(m.other) * 2 + Number(m.has);
-/** Whether somebody still has to be fetched, and whether they are where they wanted to be, all of them. */
-const lacks = (m: March): boolean => m.via >= 0 && !m.has;
-const isHome = (m: March): boolean => !lacks(m) && near(m.at, m.to);
+const pose = (m: March) => m.at * 8 + m.dir * 2 + Number(m.other);
 
 /** Where they would get to if the ground and the water stayed as they are, and the hand where it is: whoever follows that comes to it and waits. */
-export function ahead(s: Tide): { way: number[]; end: 'home' | 'round' | 'stuck' | 'waits'; has: boolean } {
+export function ahead(s: Tide): { way: number[]; end: 'home' | 'round' | 'stuck' | 'waits' } {
   const m = { ...s.march! };
   const way = [m.at];
   const been = new Set<number>();
-  for (let spun = 0; ; ) {
-    m.has ||= near(m.at, m.via);
-    if (isHome(m)) return { way, end: 'home', has: m.has };
-    const pose = facing(m);
-    if (been.has(pose)) return { way, end: 'round', has: m.has };
-    been.add(pose);
+  for (let spun = 0; !near(m.at, m.to);) {
+    if (been.has(pose(m))) return { way, end: 'round' };
+    been.add(pose(m));
     if (m.turns === 0) {
-      if (!isBeckoned(s, m)) return { way, end: 'waits', has: m.has };
+      if (!isBeckoned(s, m)) return { way, end: 'waits' };
       heeds(s, m);
     }
     if (goes(s, m, m.at, front(m))) {
       m.at = front(m);
       way.push(m.at);
       spun = 0;
-    } else if (m.turns === 0 || ++spun > 3) return { way, end: 'stuck', has: m.has };
+    } else if (m.turns === 0 || ++spun > 3) return { way, end: 'stuck' };
     else turn(m);
   }
+  return { way, end: 'home' };
 }
 
 /** So much is one spadeful, and so far a finger draws. */
 const [LOAD, LONG] = [60, 6];
 /** Everywhere they would come past if there were nothing that they wanted to get to. */
-const passes = (s: Tide): number[] => ahead({ ...s, march: { ...s.march!, to: -9 * W, via: NONE } }).way;
+const passes = (s: Tide): number[] => ahead({ ...s, march: { ...s.march!, to: -9 * W } }).way;
 /** The shore with so much more in these squares, water making way for it, or running in from beside it. */
 function changed(s: Tide, cells: readonly number[], by: number): Tide {
   const [ground, water] = [[...s.ground], [...s.water]];
@@ -135,8 +126,8 @@ function changed(s: Tide, cells: readonly number[], by: number): Tide {
   }
   return { ...s, ground, water };
 }
-/** So many ways of beginning are followed any further, and so many of all those are looked at. */
-const [FOLLOWED, TRIED] = [60, 200];
+/** So many ways of beginning are followed any further. */
+const FOLLOWED = 60;
 /** The lines of one square, of a few and of as many as there are spadefuls that a finger could draw across any of these. */
 function strokes(way: readonly number[]): number[][] {
   const all = new Map<string, number[]>();
@@ -162,42 +153,28 @@ function turned(s: Tide): Record<'once' | 'twice', number[][]> {
   for (const by of [LOAD, -LOAD]) for (const cells of strokes(now)) tries(changed(s, cells, by));
   const once = [...all.values()];
   const some = once.filter((_, n) => n % Math.ceil(once.length / FOLLOWED) === 0);
-  const by = s.march!.cast === 'boots' ? LOAD : -LOAD;
-  return { once: once.map(({ way }) => way), twice: some.flatMap(({ then, way }) => free(way).map((j) => passes(changed(then, [j], by)))) };
+  return { once: once.map(({ way }) => way), twice: some.flatMap(({ then, way }) => free(way).map((j) => passes(changed(then, [j], LOAD)))) };
 }
 
 const led = recall<ReturnType<typeof turned>>();
-/** Where one of them waits, and where they want to be after that, both on a way that takes two strokes, and never on one that takes only one. Only the latter, where there is no such way, or nothing. */
-function errand(s: Tide, ctx: Ctx, m: March): Partial<Pick<March, 'to' | 'via'>> {
+/** A place that no single stroke gets them to and two do, or nothing. */
+function hard(s: Tide, ctx: Ctx, m: March): number | undefined {
   const { once, twice } = led([s.ground, s.water, s.stone, s.door, m.at, m.turns], () => turned(s));
-  const rows = m.cast === 'feet' ? [2, 3, 4, 5, 6, 7, 8] : [6, 7, 8, 9, 10, 11];
-  // Whoever goes round and round comes past both in the end, whichever is first.
-  const gets = (way: readonly number[], via: number, to: number) => way.some((i) => near(i, via)) && way.some((i) => near(i, to));
   const some = [passes(s), ...once];
-  const from = ctx.roll(77, Math.max(1, twice.length));
-  // First where they come past late on each of these ways, then earlier.
-  for (const late of [0, 6, 12]) for (let n = 0; n < Math.min(twice.length, TRIED); n++) {
-    const way = twice[(from + n * 7) % twice.length]!;
-    const k = way.findLastIndex((i, at) => at < way.length - late && rows.includes(row(i)) && far(i, m.at) > 3);
-    const to = way[k];
-    const via = way.slice(k >> 2, k).find((i) => to !== undefined && far(i, m.at) > 2 && far(i, to) > 3 && !some.some((x) => gets(x, i, to)));
-    if (to !== undefined && via !== undefined) return { to, via };
-  }
-  // Or there is only something that is hard to get to, and if need be harder than that.
-  const free = (i: number) => rows.includes(row(i)) && i % W > 1 && i % W < W - 2 && far(i, m.at) > 3 && !some.some((way) => way.some((j) => near(j, i)));
-  const to = twice.flat().find(free) ?? [m.to, ...rows.flatMap((y) => [2, 3, 4, 5, 6, 7, 8, 9].map((x) => y * W + x))].find(free);
-  return to === undefined ? {} : { to };
+  const free = (i: number) => !some.some((way) => way.some((j) => near(j, i)));
+  const places = [9, 10, 11].flatMap((y) => [2, 3, 4, 5, 6, 7, 8, 9].map((x) => y * W + x)).filter((i) => far(i, m.at) > 3 && free(i));
+  const from = ctx.roll(77, Math.max(1, places.length));
+  const dealt = places.map((_, n) => places[(from + n) % places.length]!);
+  return dealt.find((i) => twice.some((way) => way.some((j) => near(j, i))));
 }
 
 const nobody = (cast: March['cast']): March => ({
-  cast, no: 0, n: 0, at: -1, from: -1, to: -1, via: NONE, has: false, dir: 0, turns: 1, other: false, walks: false, halts: false, spun: 0, steps: 0, been: [], laps: 0, lost: false,
+  cast, no: 0, n: 0, at: -1, from: -1, to: -1, dir: 0, turns: 1, other: false, walks: false, halts: false, spun: 0, steps: 0, been: [], laps: 0, lost: false,
   tries: 0, next: 16, asks: false, told: '', last: 0,
 });
 
 /** Puts them where they came in, facing the way they came in. */
 function lineUp(s: Tide, m: March) {
-  if (m.has) m.n -= 1;
-  m.has = false;
   Object.assign(m, { at: m.from, dir: m.cast === 'boots' ? 0 : 2, other: false, walks: false, halts: false, spun: 0, steps: 0, been: [], laps: 0, next: s.t + PATIENCE });
 }
 
@@ -206,7 +183,8 @@ function comes(s: Tide, ctx: Ctx, m: March, mouth: number, here: boolean) {
   const feet = m.cast === 'feet';
   m.turns = later ? [1, -1, 2][ctx.roll(71, 3)]! : feet ? [-1, 1, -1, 0][m.no]! : [1, -1, 2, 0][m.no]!;
   m.n = m.turns === 0 ? 1 : feet && m.no === 2 ? 9 : 5;
-  Object.assign(m, { tries: 0, lost: false, via: NONE, has: false });
+  m.tries = 0;
+  m.lost = false;
   // Whoever turns left goes over to the right-hand side, seen from the hills.
   const east = m.turns !== -1;
   m.from = feet ? mouth : 7 * W + (east ? 1 : W - 2);
@@ -218,14 +196,13 @@ function comes(s: Tide, ctx: Ctx, m: March, mouth: number, here: boolean) {
   // Nobody needs to be helped to where they would get by themselves, or as soon as something is out of their way.
   const own = [s, { ...s, stone: NONE }, { ...s, door: NONE }];
   m.to = all.find((to) => { m.to = to; return m.turns === 0 || own.every((then) => ahead(then).end !== 'home'); }) ?? all[0]!;
-  // The first of them only want to get there. From then on they have somebody to fetch, and whoever is there to help them needs more than one stroke for that.
-  if (here && m.turns !== 0 && m.no > 0) Object.assign(m, errand(s, ctx, m));
+  // The first of them are there to be understood. From then on whoever is there to help them needs more than one stroke. Bare feet go by the water, which nobody foresees from here.
+  if (here && !feet && m.turns !== 0 && m.no > 0) m.to = hard(s, ctx, m) ?? m.to;
   if (later) tell(s, ctx, `column-${m.cast}`, 5, {}, undefined, () => ({ ...(m.last !== 0 && { last: m.last > 0 ? 'well' : 'badly' }), turns: TURNS[m.turns]! }));
   else {
     ctx.first('rule', `${m.cast}-${m.no + 1}`);
     ctx.tell(`${m.cast}-${m.no + 1}`, 14);
   }
-  if (m.via >= 0) tell(s, ctx, `apart-${m.cast}`, 8);
   ctx.first('sense', 'turn');
   ctx.signal('ready', `c${m.at}`);
 }
@@ -246,7 +223,7 @@ function back(s: Tide, ctx: Ctx, m: March) {
 }
 
 function step(s: Tide, ctx: Ctx, m: March) {
-  if (isHome(m)) {
+  if (near(m.at, m.to)) {
     if (m.no < STORY) ctx.tell(`home-${m.cast}-${m.no + 1}`, 14, { n: COUNT[m.n]! });
     else tell(s, ctx, `home-${m.cast}`, 5, { n: COUNT[m.n]!, ...(m.lost && { lost: 1 }), ...(m.laps > 0 && { round: 1 }) });
     return leaves(s, m, 1);
@@ -293,25 +270,20 @@ function step(s: Tide, ctx: Ctx, m: March) {
       if (s.glint === '' && !s.found.includes('boot')) [s.glint, s.lies] = ['boot', to];
     }
   }
-  if (lacks(m) && near(to, m.via)) {
-    m.has = true;
-    m.n += 1;
-    tell(s, ctx, `fetched-${m.cast}`, 6);
-  }
-  if (row(to) === row(lacks(m) ? m.via : m.to) && m.dir % 2 === 0) ctx.signal('level', `c${front(m)}`);
+  if (row(to) === row(m.to) && m.dir % 2 === 0) ctx.signal('level', `c${front(m)}`);
   if (m.turns === 0) return;
-  if (!m.been.includes(facing(m))) {
-    m.been.push(facing(m));
+  if (!m.been.includes(pose(m))) {
+    m.been.push(pose(m));
     return;
   }
-  m.been = [facing(m)];
+  m.been = [pose(m)];
   m.laps += 1;
   if (m.laps > 1) return back(s, ctx, m);
   ctx.first('failure', `round-${m.cast}`);
   tell(s, ctx, `round-${m.cast}`, 8);
   ctx.signal('round', `c${front(m)}`);
 }
-const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 /** A moment of theirs. `here` says whether there is anybody to see what they have not seen yet, and `mouth` where the river ends. */
 export function marches(s: Tide, ctx: Ctx, here: boolean, mouth: () => number, name: (key: string) => void) {
