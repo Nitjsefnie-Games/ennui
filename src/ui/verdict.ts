@@ -995,7 +995,8 @@ interface Facts { first: string; against: boolean; then: string }
 function factsOf(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>, v: Verdict, most: number, had?: Purpose, hadWish?: Wished): Facts {
   if (v.wish) return { first: '', against: false, then: sayFactsForWish(game, life, x, { ...v, wish: v.wish }, most, had, hadWish) };
   const [way, helping] = [side(game, v), v.purpose ? helps(game, v.purpose) : 0];
-  const mainly = v.purpose ? sayPurpose(game, life, v.purpose, had) : '';
+  // How it is without it nobody knows of `half`, and what is known of it is told all the same.
+  const mainly = !v.purpose ? '' : v.purpose.half ? sayPurpose(game, life, v.purpose, had) : sayFirst(game, life, v.purpose, had);
   if (way === 0) return { first: mainly, against: false, then: helping < 0 ? (v.odds.torn ? EITHER : 'All in all most nights come to the same.') : '' };
   // Whoever has opened it is told what can be counted, and not only that there is more or less of something.
   // Where it is said whom it costs, nobody has to be told that there is something they have not seen yet.

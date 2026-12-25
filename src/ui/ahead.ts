@@ -19,7 +19,7 @@ import { ageIn, doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, nu
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayTry } from './tries.ts';
-import { sayInstead, sayMuch, subjectOf, wishBetween, type Wished } from './wish.ts';
+import { isSameAsWish, sayInstead, sayMuch, subjectOf, wishBetween, type Wished } from './wish.ts';
 import { capital, nameIn, sayWord } from './words.ts';
 import { bookOf } from './worth.ts';
 
@@ -106,6 +106,8 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const changed = had && sayTells(game, life, tellsOf(game, life, nightsSoFar(seconds, was, now), it.id, but), LIKE);
   /** Nights are the same as with their own words, and so is the number beside it. */
   const isEven = change.better === 0 && !change.torn && mine === number;
+  /** What is wanted is counted by the same as what it is for, and by more nights: then it is told once. */
+  const isWanted = !!wished && !!other && isSameAsWish(wished, countedBy(other));
   const join = (...all: (string | false | undefined)[]): string => all.filter(Boolean).join(' ');
   const say = (all: Verdict) => {
     const { tells: _, unmet: __, ...bare } = all;
@@ -114,7 +116,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
     // One that is not kept yet is told neither to stay nor to rest, but what is wrong with it is said all the same.
     if (v.word === 'redo') return tell(v, join(sayVerdict(game, life, it, v, 2, other, false, wished), changed, than), '');
     const more = join(sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v), !wished && sayNoWish(game, v));
-    if (untried) return tell(v, join(other?.differs && v.purpose && sayPurpose(game, life, v.purpose, other), wished && sayInstead(game, wished), untried, changed, change.better !== 0 && than), more);
+    if (untried) return tell(v, join(other?.differs && !isWanted && v.purpose && sayPurpose(game, life, v.purpose, other), wished && sayInstead(game, wished), untried, changed, change.better !== 0 && than), more);
     if (way === 0 && !wished && !v.purpose?.differs) {
       // With other words than they had there are two things that it could be better than, and one sentence for both.
       const isSame = isEven && !!before && side(game, before) === 0;
@@ -124,7 +126,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
     // What helps like that as it did before is told so in the same breath.
     const asBefore = isEven && !!before && way > 0 && !evens && !wished && side(game, before) > 0;
     const helping = sayHelping(game, v, !!before, asBefore);
-    const facts = sayFactsOf(game, life, it, v, helping, other, wished);
+    const facts = sayFactsOf(game, life, it, isWanted && !v.wish ? { ...v, purpose: undefined } : v, helping, other, wished);
     // Of what nobody counts, what is otherwise than with their own words is the nearest thing to it.
     const inOrder = helping && facts.startsWith(helping) ? [changed, facts] : [facts, changed];
     tell(v, join(wished && !v.wish && sayInstead(game, wished), ...inOrder, !asBefore && than, sayOccasion(game, life, it, v)), more);
@@ -155,12 +157,12 @@ export interface Tried {
   draft: HabitDraft;
   habits: readonly Habit[];
 }
-/** Whether what the second is written for goes better like that than with the first (1), or worse (-1), or, where that is the same, whether nights do. Both have been tried, so nothing is lived for it. */
-export function warmer(game: Game, session: Session, eve: Life, was: Tried, now: Tried): -1 | 0 | 1 {
+/** Whether what the second is written for goes better like that than with the first (1), or worse (-1), or, where that is the same, whether nights do. Both have been tried, so nothing is lived for it. Where it need not be so on every night (`leans`) the numbers of what it is for say it. */
+export function warmer(game: Game, session: Session, eve: Life, was: Tried, now: Tried, leans = false): -1 | 0 | 1 {
   const [seconds, a, b]: [number, Eve, Eve] = [nightAhead(session), { life: eve, habits: was.habits }, { life: eve, habits: now.habits }];
   const purpose = purposeSoFar(game, seconds, a, b, now.draft);
   const odds = knownOdds(seconds, a, b);
-  return (purpose && helps(game, purpose)) || (odds ? asTold(session.life, odds).better : 0);
+  return (purpose && helps(game, leans ? { ...purpose, differs: purpose.now !== purpose.was } : purpose)) || (odds ? asTold(session.life, odds).better : 0);
 }
 /** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. `x` is what the second is written for, with it and with the first: where nights do not agree on two numbers that are apart, those are told, and nobody who has read them is told that they are the same. Where only the rest of the night says which way it goes, that is said. */
 export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1, x?: Purpose): string {
@@ -255,8 +257,9 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     // Their own words are the first to be beaten.
     if (tried?.eve !== eve) tried = { eve, last: now, best: had ? { draft: had, habits: life.habits } : now };
     const { last, best } = tried;
-    const goes = (was: Tried) => (isSame(was, now) ? 0 : warmer(game, session, eve, was, now));
-    const isBest = goes(best) > 0;
+    const goes = (was: Tried, leans = false) => (isSame(was, now) ? 0 : warmer(game, session, eve, was, now, leans));
+    // The best of them by its numbers is kept in mind, and offered only once these are plainly colder.
+    const isBest = goes(best, true) > 0;
     tried = { eve, last: now, best: isBest ? now : best };
     warmth.replaceChildren(...(isSame(last, now) ? [] : [h('span', {}, quoted(sayWarmer(game, life, last.draft, it, goes(last), purposeSoFar(game, nightAhead(session), { life: eve, habits: last.habits }, { life: eve, habits }, it))))]),
       ...(!isBest && goes(best) < 0 && put ? [h('button', { class: 'who-did', onclick: () => put(best.draft) }, 'Back to the warmest')] : []));
