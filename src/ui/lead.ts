@@ -1,6 +1,6 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import { titleOf } from '../core/habits.ts';
+import { nameOf } from '../core/habits.ts';
 import type { Became } from '../core/save.ts';
 import type { Habit, Life, Tale } from '../core/types.ts';
 import { wantsOf } from '../pastimes/wants.ts';
@@ -35,10 +35,14 @@ const isOwed = ({ say }: Pick<Became, 'say'>): boolean => /\d+ ennui/.test(say);
 const NO_NAME = /^(They|There|It|You|Your|The|Both|One|Neither|Some|Somebody|Nobody|Nothing|Now|This|That|What|A|An)$/;
 /** Whether it is about somebody by their name, and not only about a place or a thing. */
 const namesSomebody = (say: string): boolean => namesIn(say.replace(/\bthe \p{Lu}\p{L}+/gu, '')).some((x) => !NO_NAME.test(x));
-/** The habit of which somebody speaks, by the words that they use for it. */
+/** What a habit calls the one it is about, and what people do who have only seen what comes of it. */
+const [IT, NEXT] = ['the one it is about', 'whoever is next'];
+/** The habit that a sentence is about: whoever did it, or the one that does what people say of it, by what its cards say and not by its name. Of several it is the one that has done most. */
 function spokenOf({ pastimes }: Pick<Game, 'pastimes'>, life: Life, { d, h }: Tale): Habit | undefined {
-  const words = Object.values(d).filter((x): x is string => typeof x === 'string');
-  return life.habits.find((x) => x.id === h) ?? (words.length > 1 ? life.habits.find((x) => { const title = titleOf(pastimes, x, life); return words.every((y) => title.includes(y)); }) : undefined);
+  if (h > 0) return life.habits.find((x) => x.id === h);
+  const words = Object.values(d).flatMap((x) => (typeof x === 'string' ? [x === NEXT ? IT : x] : []));
+  const does = ({ when, dos }: Habit) => dos.some((card) => { const say = nameOf(pastimes, { when, dos: [card] }, life); return words.every((x) => say.includes(x)); });
+  return words.length < 2 ? undefined : life.habits.filter((x) => x.on && does(x)).sort((a, b) => b.done - a.done)[0];
 }
 
 /**
@@ -58,7 +62,7 @@ export function leadOf(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'lif
     // What came of something that was sent somewhere is expected, also the first time.
     const isBack = theirs.sent.some((x) => x.told && isSame(x.told, t));
     const own = spec.stale ? TALKED : isBack || (isNew && t.h > 0) ? OWN : 0;
-    const h = own > 0 ? spokenOf(game, life, t) : undefined;
+    const h = own > 0 || t.h > 0 ? spokenOf(game, life, t) : undefined;
     return [{ lead: { p: t.p, say: sayTale(t, game.pastimes), t, ...(h && { h }) } as Lead, by: t.w + own + (isNew && !isBack ? NEW : 0), at: t.at }];
   });
   const theirsNow = became.filter((x) => !isOwed(x)).map((x) => ({ lead: { p: x.p, say: x.say } as Lead, by: (namesSomebody(x.say) ? SOMEBODY : SOMETHING) + OWN, at: night.to }));

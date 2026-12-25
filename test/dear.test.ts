@@ -132,7 +132,7 @@ test('a bucket of one’s own does another thing at each place, for a hand and f
   village(drum).people.push(person(930, 'afraid', 'watch'));
   expect(watch(drum, 60).story.counts['hamlet.beaten']).toBe(1);
   expect(hamlet.deeds.carry!.because!(village(at('wood')), { to: 'wood' }, game.look(life, 'hamlet'))).toBe('it stood at the Wood already');
-  expect(hamletView.became!(life, at('hill'), life.now)).toBe('Your bucket stands at the Hill, and is still yours. They have begun to fall out over a ladder.');
+  expect(hamletView.became!(life, at('hill'), life.now)).toEqual(['Your bucket stands at the Hill, and is still yours. They have begun to fall out over a ladder.']);
 });
 
 /** A table with somebody at it who cannot sleep. */

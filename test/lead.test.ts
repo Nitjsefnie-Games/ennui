@@ -30,6 +30,12 @@ test('the morning begins with what people say of a habit of the player’s, and 
   const lead = leadOf(game, session, [{ p: 'hamlet', say: 'Tobit has died at the Field, where you had put them.' }])!;
   expect(game.pastimes.get(lead.p)!.tales[lead.t!.kind]!.stale).toBe(true);
   expect(lead.h && session.life.habits).toContain(lead.h);
+  // Whoever comes next is, on the card, the one that it is about.
+  const old = page('v6-last-night');
+  sleep(old);
+  const next = leadOf(game, old, [])!;
+  expect(next.t!.d.who).toBe('whoever is next');
+  expect(next.h!.dos.some((x) => x.args.who === '@it')).toBe(true);
 });
 
 test('somebody whom the player had to do with goes before what has only never been before, and what still takes ennui is no news', () => {

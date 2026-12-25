@@ -91,6 +91,8 @@ export function fitted({ say, note, brief = [] }: Pick<Offer, 'say' | 'note' | '
 
 /** What some of them are called among other things, by the first word of their key. */
 const SHORT: Readonly<Record<string, string>> = { vain: 'a habit in vain', why: 'a habit to ask why', nature: 'a habit to forget', thank: 'a thank you', crowd: 'who has come', door: 'who is at the door', over: 'the end of this life', still: 'a still hand' };
+/** What several of them are called: there is one for each habit. */
+const MANY: Readonly<Record<string, string>> = { 'a habit in vain': 'habits in vain' };
 /** What it is called in as few words as will do. */
 export const shortOf = (o: Pick<Offer, 'key' | 'p' | 'say' | 'fresh'>): string => o.fresh ?? (o.key.startsWith(' ') ? SHORT[o.key.trim().split(' ')[0]!] : o.key.includes(' ? ') ? undefined : 'a habit') ?? o.say.replace(/^\p{Lu}(?=\p{Ll}| )/u, (x) => x.toLowerCase());
 
@@ -128,7 +130,7 @@ export class Offers {
 
   /** What is on offer, the first of them in front, each as the line on a phone calls it. */
   get rest(): { all: Offered[]; front?: string | undefined } {
-    return { all: this.#all.map((o) => ({ key: o.key, name: shortOf(o), fresh: !!o.fresh })), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
+    return { all: this.#all.map((o) => ({ key: o.key, name: shortOf(o), many: MANY[shortOf(o)], fresh: !!o.fresh })), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
   }
 
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */

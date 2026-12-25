@@ -91,5 +91,6 @@ test('whoever waits and will not wait long goes before what is new, and not befo
 test('the one line that is left names what can wait, in as few words as there is room for, and what is new first', () => {
   const those = [{ name: 'the post', isNew: false }, { name: 'a habit', isNew: false }, { name: 'the bench', isNew: true }, { name: 'a habit', isNew: false }];
   expect(sayRest(4, those)).toEqual(['4 can wait: the bench (new), the post, 2 habits', '4 can wait: the bench (new), the post …', '4 can wait: the bench (new) …', '4 things can wait']);
+  expect(sayRest(2, [1, 2].map(() => ({ name: 'a habit in vain', many: 'habits in vain', isNew: false })))[0]).toBe('2 can wait: 2 habits in vain');
   expect(sayRest(1, [{ name: 'the post', isNew: false }])).toEqual(['Can wait: the post', 'One thing can wait']);
 });

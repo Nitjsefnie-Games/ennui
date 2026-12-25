@@ -2181,7 +2181,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const beside = front.news.filter((t) => t.h <= 0 && became.some((x) => x.p === t.p));
   const further = <T,>(all: readonly T[], some: readonly T[]) => all.filter((x) => !some.includes(x));
   const toFriends = (all: readonly Tale[]) => all.map((t) => h('p', { class: 'became' }, placed(t.p), sayHere(t, met)));
-  const isTold = ({ t }: { t: Tale }) => isLead(t) || [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, lost, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
+  const isTold = ({ t }: { t: Tale }) => [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, lost, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
   const untold = all.lines.filter((x) => !isTold(x));
   const rest = all.rest.filter((x) => !isTold(x));
   const lines = untold.filter(({ t }) => !but.some((x) => x.at === t.at && x.p === t.p && x.kind === t.kind));
@@ -2191,7 +2191,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     if (tale?.many) return [`${n} ${tale.many}.`];
     return tale?.say[0]?.length === 0 ? [`“${tale.say[0]({})}” ${n} times.`] : [];
   }).slice(0, 4);
-  const linesOf = () => lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t)));
+  /** The line that the morning begins with is said once more behind all else, with how often that was and the card behind it. */
+  const linesOf = (some = lines) => some.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t)));
   const end = tellers.end({ ...all, rest }, told, story === (night ?? session.life.story));
   if (!mine) {
     return h('div', {},
@@ -2415,18 +2416,18 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const page = h('div', { class: 'first-things' },
     lead && h('div', { class: 'lead' }, h('p', {}, lead.t ? sayHere(lead.t, met) : lead.say), about_),
     now ?? (helps && h('section', { class: 'wants-you' }, h('h3', {}, 'What would help most'), helps)),
-    ...(keyed ? [] : more),
     // All else is behind its heading, in the order in which it was wanted: what they had been asked for, whom they had to do with, what they have changed.
     now && helps && part('helps', 'What would help most', helps), askedFor,
     theirs.length > 0 && part('theirs', `What you had left in ${inPlaces(theirs)}`, ...sayBecame(theirs)),
     part('numbers', `In numbers: the night${changes > 0 ? `, and ${changes === 1 ? 'what you changed' : `your ${changes} changes`}` : ''}`, story === night && wereRight(story.to, back), (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), ...sides, mine.deeds && numbers()),
       ...(count || mine.deeds ? [] : sides), wanted?.el, !later && !finest && mine.finest, !later && !finest && mine.finest && numbers(), !!bill && session.used * 2 >= session.left!.ennui && bill.el),
     most, !later && finest,
-    plainly && lines.length > 0 && part('lines', 'What happened', ...linesOf()),
+    plainly && lines.some((x) => !isLead(x.t)) && part('lines', 'What happened', ...linesOf(lines.filter((x) => !isLead(x.t)))),
     fresh.length > 0 && part('news', `What is new in ${inPlaces([...further(front.news, beside), ...better, ...firsts.map((x) => x.t), ...front.sentences])}`, ...fresh),
     !lead && !said && news.length + paid.length + better.length + sentences.length + lines.length === 0 && h('p', {}, rest.length > 0 ? 'What happened has been told before, and the rest was not much.' : 'Nothing happened. It took its time about it.'),
+    ...(keyed ? [] : more),
     h('details', { class: 'part the-rest' }, h('summary', {}, 'All else of the night'),
-      ...toFriends(further(sentences, front.sentences)), ...lasting(further(news.filter((t) => !isLead(t)), front.news)), later && (finest || mine.finest), ...(plainly ? [] : linesOf()), howItStands(story),
+      ...toFriends(further(sentences, front.sentences)), ...lasting(further(news.filter((t) => !isLead(t)), front.news)), later && (finest || mine.finest), ...(lead?.t && lead.t.h > 0 && !lines.some((x) => isLead(x.t)) ? lasting([lead.t]) : []), ...linesOf(plainly ? lines.filter((x) => isLead(x.t)) : lines), howItStands(story),
       // What does harm is named before anything that nobody has done.
       mine.count, ...(keyed ? more : []), hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),
