@@ -71,8 +71,9 @@ export function* byHand(game: Game, matter: Matter, held: Held, habits: readonly
       yield found;
       // Nothing is said of what costs more than the doing. Each is asked in its turn, since there may be hundreds.
       if (game.step(life, { do: 'deed', ...card }).ennui < life.ennui) continue;
-      const { how, instead } = yield* tryOut(game, matter, held, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
-      if (how !== 'gone' || (best && instead)) continue;
+      const cure = yield* tryOut(game, matter, held, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
+      if (!cure || (best && cure.instead)) continue;
+      const { instead } = cure;
       best = { card, brings: instead };
       // One that brings on something else will do only where there is none that does not.
       if (!instead) break;
@@ -128,8 +129,9 @@ export function* byOthers(game: Game, matter: Matter, held: Held, habits: readon
   const did = those(acted);
   let best: Others | undefined;
   for (const h of did) {
-    const { how, instead } = yield* tryOut(game, matter, held, habits.filter((x) => x !== h), {});
-    if (how !== 'gone' || (best && instead)) continue;
+    const cure = yield* tryOut(game, matter, held, habits.filter((x) => x !== h), {});
+    if (!cure || (best && cure.instead)) continue;
+    const { instead } = cure;
     best = { rests: h, brings: instead };
     if (!instead) return best;
   }
@@ -137,8 +139,9 @@ export function* byOthers(game: Game, matter: Matter, held: Held, habits: readon
   for (const h of [...did, ...those(called).filter((x) => !acted.has(x.id))]) {
     for (const { draft } of wordsOf(h)) {
       if (late()) return best ?? { short: true };
-      const { how, instead } = yield* tryOut(game, matter, held, as(draft), {});
-      if (how !== 'gone' || (best && instead)) continue;
+      const cure = yield* tryOut(game, matter, held, as(draft), {});
+      if (!cure || (best && cure.instead)) continue;
+      const { instead } = cure;
       best = { worded: h, brings: instead };
       if (!instead) return best;
     }

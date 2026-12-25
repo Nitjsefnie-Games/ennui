@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { again } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { OTHERS } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
@@ -114,6 +115,31 @@ test('a night that was given up is not taken for another one that begins with th
   inFrames(asks([6, 5]), () => true);
   for (let n = 0; n < 6; n++) { if (sleepers[0]!.told.length > n) sleepers[0]!.answer(); frame(); }
   expect(got).toEqual([{ i: 6 }, { i: 5 }]);
+});
+
+test('two things that nobody saw to in the same minutes are two questions, with an answer each', async () => {
+  const { inFrames } = await import('../src/ui/frames.ts');
+  const { search } = await import('../src/ui/moment.ts');
+  answers = ({ asked }) => ({ answer: asked.sought!.tries.map(() => undefined) });
+  const life = saved('v21-asked-for-and-tried');
+  const nights = again(game, life, [], life.now + 600);
+  let next = nights.next();
+  while (!next.done) next = nights.next();
+  const was = next.value;
+  const left = Object.entries(was.unanswered).filter(([, n]) => n > 0).slice(0, 2);
+  expect(left).toHaveLength(2);
+  const [habit] = life.habits;
+  const page = { first: true };
+  left.forEach(([name, n], i) => {
+    const [p, key] = name.split('.') as [string, string];
+    const matter = { stretch: { left: life, to: life.now + 600, did: [], hands: [] }, call: { p, key, n } };
+    inFrames(search(game, matter, was, [], habit!.id, [{ card: 0, draft: habit! }], () => []), () => i > 0 || page.first);
+  });
+  for (let n = 0; n < 5000 && (sleepers[0]?.told.length ?? 0) < 1; n++) frame();
+  // The first is given up while somebody is at it, and the second is not taken for the same.
+  page.first = false;
+  for (let n = 0; n < 5000 && sleepers[0]!.told.length < 2; n++) { sleepers[0]!.answer(); frame(); }
+  expect(sleepers[0]!.told.map(({ asked }) => `${asked.sought!.trouble.call!.p}.${asked.sought!.trouble.call!.key}`)).toEqual(left.map(([name]) => name));
 });
 
 test('whoever does not come back, or cannot be told of a night, leaves it to the page', async () => {
