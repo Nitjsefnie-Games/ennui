@@ -10,6 +10,8 @@ import { between, partner, single, ways, would } from './between.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
 import { among, sayCoat } from './among.ts';
 import { costs, hangs, isOn } from './coat.ts';
+import { earChoices } from './ears.ts';
+import { goIn, pleaChoices, priceOf, standing } from './pleas.ts';
 import { hung } from './hung.ts';
 import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
@@ -479,7 +481,16 @@ export const hamletView: View = {
   decides(life) {
     const s = state(life);
     const counts = isCounting(s);
-    return [...(unsat(s) ? [{
+    const [two, ears] = [pleaChoices(s), earChoices(s)];
+    return [...(two.length > 0 ? [{
+      want: 'pleas', deed: 'plea', say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
+      lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more, not counting those when you are away.`,
+      choices: two,
+    }] : []), ...(ears.length > 0 ? [{
+      want: 'ears', deed: 'heed', say: 'Listen to somebody', note: `there is ennui in it: ${ears.map((x) => x.say).join(', or ')}`,
+      lead: `They have heard that you are short of boredom, and mean well. It takes a while, and a sack of grain, since somebody always brings something to eat. A story that you have not heard yet is worth the most to whoever has put something by, since it is only in the way.`,
+      choices: ears,
+    }] : []), ...(unsat(s) ? [{
       want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
       lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
       choices: benchChoices(s),

@@ -80,6 +80,8 @@ export function mumble({ nap }: Bazaar): string {
   return all ? `… ${all.join(' … ')} …` : nap?.over === 'stopped' ? '… somebody who has been here before …' : '… nobody … nobody …';
 }
 
+/** Seconds of company until they come, if nothing else that takes as much comes between. A beat is four of them. */
+export const comesIn = ({ seen }: Bazaar): number => 4 * (FROM * 15 - seen);
 /** Whoever is there finds them sitting at the end of the table, once nothing else that takes as much is open. Whoever will not settle that for twenty minutes has both. */
 export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { name: string; road: Road }) {
   const { nap } = s;

@@ -33,7 +33,7 @@ import { ASLEEP, foretoldAlone, NOT_YET, sayWake, withIt } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
-import { knowsNames, sayOver, wondersAt } from './left.ts';
+import { knowsNames, sayMore, wondersAt } from './left.ts';
 import { firstHelp, likeliest } from './quick.ts';
 import { findBetter, firstIdea, sayFound, sayHelp, sayWeak, weakSpots, type Weak } from './nobody.ts';
 import { called, Nothing, sayPressed } from './nothing.ts';
@@ -260,17 +260,14 @@ function show(id: string, about?: string) {
   drawn = '';
 }
 
-/** The page of which they have been told that nothing waits there any more: that is said once for all that are like it. */
-let atRest: string | undefined;
 /** Whoever presses the name of the page they are on wants to know what is still open there. */
 function askName(id: string) {
   // What a night has left here is told as well, one thing at each press.
   const stays = staysIn(session.life, game.pastimes, id);
   const say = (p: string) => pages[p]!.left?.(asNamed(game, session.life));
-  const isAtRest = (p: string) => !!pages[p]!.over && say(p) === pages[p]!.over;
+  const isAtRest = !!pages[id]!.over && say(id) === pages[id]!.over;
   const stay = stays[(session.said.names ?? 0) % Math.max(1, stays.length)] ?? '';
-  if (isAtRest(id)) atRest ??= id;
-  const left = isAtRest(id) ? sayOver(pages[id]!.over!, opened(session.life).filter((p) => p !== id && isAtRest(p)).length, atRest !== id, stay !== '') : say(id);
+  const left = isAtRest ? sayMore(game.pastimes.get(id)!, session.life, pages[id]!.over!) : say(id);
   const text = [left, stay].filter(Boolean).join(' ');
   if (!text) return;
   session.saying('names');
@@ -769,7 +766,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   // That a habit can be asked why is come upon with the first one that somebody would like to ask.
   const wonder = (session.said.why ?? 0) < KNOWN && life.habits.findLast((x) => placeOf(x) === shown && oddly(game, life, x));
   if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `${oddly(game, life, wonder)}: “${nameIn(game, life, wonder)}”`, go: () => showWhy(wonder) });
-  if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
+  if (can('echo', 'still')) ask('still', 'Hold your hand still', `in this life it does everything twice. It is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
 }
 
@@ -2362,7 +2359,6 @@ function renew() {
   sheet.close();
   forgets();
   missed.forget();
-  atRest = undefined;
   heardOf.forget();
   wanted = [];
   voice.replaceChildren();

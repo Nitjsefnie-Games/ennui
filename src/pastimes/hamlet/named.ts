@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/typ
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
 import { STRUNG } from './hung.ts';
-import { FINDINGS, gives, isAble, isHeld, kin, LARGE, mayStand, putsOff, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
+import { DAY, FINDINGS, gives, isAble, isHeld, kin, LARGE, mayStand, putsOff, rooted, season, spelt, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
 
 /**
@@ -57,6 +57,8 @@ export const wonders = (s: Hamlet): boolean => nameless(s) && s.calendar.put ===
 /** What no habit touches. */
 export const setAside = (s: Hamlet): number => (nameless(s) ? s.calendar.put : 0);
 export const willAsk = (s: Hamlet): boolean => s.bucket.whose !== '' && s.calendar.open < 0 && s.calendar.days.length < MOST;
+/** Seconds of company until they come upon it, or what they wait for. */
+export const asksIn = (s: Hamlet): string | number => (candidates(s).length < 2 ? 'once the names of two of the dead can be read' : Math.max(FROM - s.company, PAUSE - s.calendar.rest, DAY * (YEARS * YEAR - (s.day - s.bucket.since))));
 /** Whose day it is, or whose it is tomorrow. */
 export const dayOf = (s: Hamlet, ahead = 0): Named | undefined => s.calendar.days.find((x) => x.on === (s.day + ahead) % YEAR);
 const dayIn = (d: Dead): number => (d.day ?? 12) % YEAR;

@@ -54,7 +54,9 @@ export const pushes = (s: Ember): boolean => sealed(s) && !s.post.put && s.said.
 /** What no habit touches. */
 export const stamped = (s: Ember): number => (sealed(s) && s.post.put ? OPENS : 0);
 /** Whether there will be one, for all that is known. */
-export const willCome = ({ post }: Ember): boolean => post.open < 0 && !post.read;
+export const willCome = (s: Ember): boolean => s.post.open < 0 && !s.post.read && !isLost(s);
+/** Seconds of company until it is there, if nothing else that takes as much comes between. */
+export const comesIn = (s: Ember): number => Math.max(FROM - s.end.sat, PAUSE - s.post.rest);
 export const sent = ({ post }: Ember, what: Errand): boolean => post.has === what;
 /** What a mirror behind it does for a flame. */
 export const doubled = (s: Ember, tall: number): number => (sent(s, 'mirror') ? Math.min(1000, tall + SHINES) : tall);

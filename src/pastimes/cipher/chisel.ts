@@ -57,6 +57,8 @@ export const asks = (s: Cipher): boolean => chiselled(s) && !s.cut.put && s.cut.
 /** What no habit touches: all that it can still take. */
 export const chalked = (s: Cipher): number => (chiselled(s) && s.cut.put ? (s.cut.smooth ? EACH * (ROOM + 1 - s.cut.row.length) : DEAREST) : 0);
 
+/** Seconds of company until there is a chisel, if nothing else that takes as much comes between, or nothing where they do not know enough of the language yet. */
+export const chiselIn = ({ cut }: Cipher): number | undefined => (cut.sat > 0 ? PAUSE - cut.rest : undefined);
 /** Somebody is there for so many seconds more. `far` says whether they know enough of the language to write in it. */
 export function sharpens(s: Cipher, ctx: Ctx, ticks: number, far: boolean) {
   const { cut } = s;

@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters, setBy } from './bucket.ts';
 import { setAside } from './named.ts';
-import { age, crafts, elsewhere, find, FINDINGS, grown, midway, NUMBER, PLACE_SAY, putBy, type Craft, type Hamlet, type Person } from './rules.ts';
+import { age, crafts, DAY, elsewhere, find, FINDINGS, grown, midway, NUMBER, PLACE_SAY, putBy, type Craft, type Hamlet, type Person } from './rules.ts';
 import { couple, single, would } from './between.ts';
 import { tell, when, type Telling } from './tongue.ts';
 import { isThere, sooner, type Queue } from './turn.ts';
@@ -44,6 +44,8 @@ export const HOURS = 3;
 const [EARLY, LATE, SPARE] = [14, 30, 20];
 /** Seconds of company before it is there again, where there is enough for it and where there is not. */
 const [SOON, REST] = [600, 1500];
+/** Seconds of being away in which it is brushed. */
+const NIGHT = 3600;
 /** For so many seconds and days nothing else is asked for that takes any. */
 const [NEW, TURN] = [120, 12];
 /** Below so many there is nobody to be one of. */
@@ -58,6 +60,8 @@ export const saysSo = (s: Hamlet, what: Saying): boolean => s.coat?.says === wha
 export const SETTLED = 8;
 export const madeUp = (s: Hamlet, a: Person, b: Person): boolean => !!s.coat?.peace.some((x) => x.includes(a.id) && x.includes(b.id));
 
+/** Seconds of company until it hangs there, for whoever has enough for it, or what it waits for. */
+export const hangsIn = (s: Hamlet): string | number => (s.coat ? SOON - (s.company - s.coat.at) : amid(s).length < LEAST ? 'once there are four of them' : DAY * (EARLY - s.story));
 /** Beside whom one can stand. */
 export const amid = (s: Hamlet): Person[] => s.people.filter((p) => p.at !== 'edge' && !elsewhere(s, p) && age(s, p) >= 2);
 const isSpent = (s: Hamlet): boolean => !s.coat || s.coat.beside.length >= Math.min(HOURS, amid(s).length);
@@ -65,6 +69,8 @@ const isSpent = (s: Hamlet): boolean => !s.coat || s.coat.beside.length >= Math.
 /** One more day. */
 export function coatDay(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const { coat } = s;
+  // A night is enough to brush it, however little of it somebody was there for.
+  if (coat?.is === 'gone' && !isThere(ctx) && ctx.now - ctx.here >= NIGHT) coat.at = Math.min(coat.at, s.company - SOON);
   if (!isThere(ctx) || (coat && coat.is !== 'gone') || s.waits !== '' || s.choice !== '' || asked(s) || amid(s).length < LEAST) return;
   if (coat ? s.company - coat.at < (ctx.ennui >= costs(s) ? SOON : REST) : s.story < (ctx.ennui >= SPARE ? EARLY : LATE - sooner(s, ctx))) return;
   // Whatever else takes a great deal and is new goes first, and so does what somebody saves for.

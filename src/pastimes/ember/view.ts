@@ -144,7 +144,7 @@ export const emberView: View = {
       else (hall.hidden ? bar?.querySelector('button') : hall)?.focus({ preventScroll: true });
     };
     const hands = handsUp(host, () => stands(false));
-    const hall = h('button', { class: 'burns-down', hidden: true, onclick: () => { const s = state(host.life()); if (!s.hall.theirs) host.deed(asked(s) ? 'sit' : 'raise', { whom: 'them' }); stands(true); } }, h('span', {}), h('small', {}));
+    const hall = h('button', { 'data-want': 'hands', class: 'burns-down', hidden: true, onclick: () => { const s = state(host.life()); if (!s.hall.theirs) host.deed(asked(s) ? 'sit' : 'raise', { whom: 'them' }); stands(true); } }, h('span', {}), h('small', {}));
     /** The house on the wall that somebody has asked about. */
     let near: number | undefined;
     const about = h('div', { class: 'told', role: 'status' });

@@ -3,7 +3,7 @@ import type { Ctx } from '../../core/types.ts';
 import type { Hamlet } from './rules.ts';
 
 /** All that is new here at some time and wants something of a hand: a price, an answer, or somebody to be sent. What cannot wait for long comes first, and what comes on no day of its own comes last. */
-const ORDER = ['word', 'cradle', 'evenings', 'edge', 'back', 'left', 'coat', 'bucket', 'days', 'bench', 'goat', 'odd'] as const;
+const ORDER = ['word', 'cradle', 'evenings', 'edge', 'back', 'left', 'coat', 'bucket', 'pleas', 'days', 'bench', 'goat', 'odd'] as const;
 export type What = (typeof ORDER)[number];
 
 /** What came last of all that, and when, by `company`. A save from before anybody wrote that down has none, and nothing in it waits for anything. */
@@ -27,6 +27,7 @@ const TOUCHED: Readonly<Record<What, (s: Hamlet) => boolean>> = {
   edge: (s) => s.way > 0 || s.people.some((p) => p.at === 'edge'),
   coat: (s) => s.coat?.is !== 'hangs',
   bucket: (s) => s.bucket.put || s.bucket.told > 0,
+  pleas: (s) => s.pleas?.is !== 'open',
   days: (s) => s.loans.length > 0,
   bench: (s) => s.bench.at !== '',
   goat: (s) => s.people.some((p) => p.trait === 'goat' && p.at !== ''),
@@ -60,15 +61,18 @@ export const sooner = (s: Hamlet, ctx: Ctx): number => (isThere(ctx) && s.turn &
 export interface Queue {
   /** This is due. With `must` it is today or not for a long time, and it waits for nothing. */
   comes(what: What, go: () => void, must?: boolean): void;
+  /** This would be due, and something else is in the way today: it goes on waiting from the day on which it first was. */
+  due(what: What): void;
   /** The day is over: of all that was due the first comes, if there is room for it, and the rest is due again tomorrow. */
   over(): void;
 }
 /** One thing at a time. A night holds nothing back: with nobody there everything comes when it is due. */
 export function queue(s: Hamlet, ctx: Ctx): Queue {
-  if (!isThere(ctx)) return { comes(what, go) { comesNow(s, what); go(); }, over() {} };
+  if (!isThere(ctx)) return { comes(what, go) { comesNow(s, what); go(); }, due() {}, over() {} };
   const due: { what: What; go: () => void; must: boolean }[] = [];
   return {
     comes: (what, go, must = false) => { due.push({ what, go, must }); },
+    due(what) { if (s.turn && s.turn.due[what] === undefined) s.turn.due = { ...s.turn.due, [what]: s.company }; },
     over() {
       if (due.length === 0) return;
       const since = (x: { what: What }) => s.turn?.due[x.what] ?? s.company;

@@ -68,6 +68,8 @@ export const ending = (s: Ember): boolean => s.end.open > 0 && s.kind === '';
 export const asks = (s: Ember): boolean => ending(s) && !s.end.put && s.end.rest < POLITE;
 /** How far off it is that somebody thinks of it, of a thousand: at the end it is only a matter of what else has to be settled first. */
 export const nearing = ({ end }: Ember): number => Math.min(1000, Math.floor((end.sat * 1000) / FROM));
+/** Seconds of company until somebody thinks of it, if nothing else that takes as much comes between. */
+export const thoughtIn = ({ end }: Ember): number => Math.max(FROM - end.sat, PAUSE - end.rest);
 /** What all of it takes: as much as there is candle, up to the scratch if there is one. */
 export const whole = ({ end, wax }: Ember): number => (end.put ? end.takes : LEAST + Math.floor((Math.min(FULL, wax) * (MOST - LEAST)) / FULL));
 /** How high up the scratch is, as a share of the tallest that it can be. */

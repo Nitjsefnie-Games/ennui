@@ -3,6 +3,8 @@ import type { Hint } from '../hint.ts';
 import { pair, sitting } from './between.ts';
 import { matters, PARTS, whole } from './bucket.ts';
 import { amid, costs, hangs, isOn, sayings } from './coat.ts';
+import { tellers } from './ears.ts';
+import { priceOf, standing } from './pleas.ts';
 import { cradles, crafts, CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, rocker, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 import { table } from './table.ts';
 
@@ -79,6 +81,8 @@ export const hint: Hint<Hamlet> = {
         return why(s, ctx.world('light', 700));
       case 'shows':
         return { key: 'see' };
+      case 'tells':
+        return tellers(s)[0] && { key: 'heed', args: { who: `p${tellers(s)[0]!.id}` } };
       case 'word':
         return { key: 'promise' };
       case 'asked': {
@@ -105,6 +109,8 @@ export const hint: Hint<Hamlet> = {
           const [next, word] = [amid(s).find((x) => !s.coat!.beside.some((y) => y.who === x.id)), sayings(s)[0]];
           return word ? { key: 'murmur', args: { what: word.what } } : next && { key: 'beside', args: { who: `p${next.id}` } };
         }
+        const plea = standing(s).find((x) => ctx.ennui >= priceOf(x));
+        if (plea) return { key: 'plea', args: { who: `p${plea.who}` } };
         if (hangs(s) && ctx.ennui >= costs(s)) return { key: 'coat', args: { what: 'coat' } };
         if (matters(s)) {
           if (s.bucket.told >= PARTS) return { key: 'judge', args: { whose: ['yours', 'first', 'nobody', 'second'][s.bucket.n % 4]! } };

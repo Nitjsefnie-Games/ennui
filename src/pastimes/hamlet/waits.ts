@@ -1,6 +1,7 @@
 import type { Ctx, Waiting } from '../../core/types.ts';
 import { asked } from './bucket.ts';
 import { unseen } from './named.ts';
+import { goIn, standing } from './pleas.ts';
 import { DAY, hamlet, HASTE, patient, putBy, SLOW, starves, type Hamlet } from './rules.ts';
 
 /** What the odd days are called by whoever is asked to decide about them. `who` is the one it is about. */
@@ -26,5 +27,6 @@ export function waits(s: Hamlet, ctx: Ctx): Waiting[] {
   const owed = of && (ctx.ennui >= putBy(s) || s.word.till - s.day <= HASTE);
   // They would like to be looked at, and would wait for that for as long as it takes.
   const day = unseen(s);
-  return [...[asks() ?? []].flat(), ...(day ? [{ key: `day ${day.on}`, say: `${day.who}’s day waits for you` }] : []), ...(owed ? [{ key: `owed ${of.id}`, say: `${of.name} has your word`, want: 'word', ...until(s.word.till) }] : [])];
+  const doors = standing(s).length > 0 ? [{ key: `pleas ${s.pleas!.n}`, say: 'Two are at the doors', want: 'pleas', left: `${Math.ceil(goIn(s) / 60)} min`, within: goIn(s) }] : [];
+  return [...[asks() ?? []].flat(), ...doors, ...(day ? [{ key: `day ${day.on}`, say: `${day.who}’s day waits for you` }] : []), ...(owed ? [{ key: `owed ${of.id}`, say: `${of.name} has your word`, want: 'word', ...until(s.word.till) }] : [])];
 }

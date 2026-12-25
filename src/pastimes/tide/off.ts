@@ -126,6 +126,8 @@ export const crowds = ({ off, ground }: Tide): boolean => {
 /** Everybody has said what they had to say, and there is only the way out left. */
 export const outward = (s: Tide): boolean => s.off.on && s.off.no >= s.off.who.length;
 
+/** Seconds of company until it asks, if nothing else comes between. */
+export const asksIn = ({ off }: Tide): number => Math.max(TIRED[2] - off.sat, PAUSE - off.rest + (2 - Math.min(2, off.hints)) * BETWEEN);
 /** One more second with somebody there. `free` says that nothing else on the shore wants an answer. */
 export function tires(s: Tide, ctx: Ctx, free: boolean) {
   const { off } = s;
