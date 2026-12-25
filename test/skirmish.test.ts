@@ -892,9 +892,9 @@ test('of a night without anybody it is the habits that tell, and a save that kno
 test('no sentence about what somebody has worked out lacks its middle', () => {
   const { life } = read(older(), game.pastimes);
   const { touches } = game.pastimes.get('skirmish')!.deeds.stand!;
-  of(life).draft = structuredClone(of(life).line);
+  of(life).held = structuredClone(of(life).line);
   const said = touches!(of(life), { as: '@draft' }, {} as Ctx).map((x) => x.say);
-  expect(new Set(said)).toEqual(new Set(['had everybody stand as you last worked it out']));
+  expect(new Set(said)).toEqual(new Set(['had everybody stand as you last worked it out so that it held']));
 });
 
 test('once the story is over two bands come as one to somebody who is there to see it, and there is an answer to them', () => {
@@ -972,6 +972,31 @@ test('whoever keeps everybody out is studied, by somebody who has an answer to h
   }
 });
 
+test('what somebody with spectacles asks stays the same until it has its answer, whatever a habit has mended, and one change of how yours stand now is an answer', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const life = watched(kept(seed), 10);
+    const lost = watched(deed(life, 'come'), 14);
+    const line = structuredClone(clanOf(of(lost), 'spectacles')!.line);
+    const mended = but(lost, (s) => { s.uses = { '+place @idle @through': { n: 21, at: s.raids } }; s.until = lost.now; });
+    const again = watched(mended, 2);
+    expect(of(again).banner).toBe('spectacles');
+    expect(clanOf(of(again), 'spectacles')!.line).toEqual(line);
+  }
+  // What a hand had worked out for its last visit is not how yours stand any more.
+  for (const seed of [1, 2, 3]) {
+    const start = kept(seed);
+    const other = [...onestep(of(start), of(start).line, (i) => !willful(of(start).people[i]!))][3]!;
+    const life = watched(but(start, (s) => { s.mine = { spectacles: structuredClone(other) }; }), 10);
+    const next = ahead(of(life))!;
+    expect([...onestep(of(life), of(life).line, (i) => !willful(of(life).people[i]!))].some((line) => against(of(life), next, line))).toBe(true);
+  }
+});
+
+test('however many bands there are, it can be said how many would be kept out', () => {
+  const { holds } = game.pastimes.get('skirmish')!.senses;
+  for (let n = 0; n <= 8; n++) expect(holds!.show!(n)).not.toContain('undefined');
+});
+
 test('nobody studies a line-up that somebody gets past, nor one that nobody is there to change', () => {
   const start = kept(1);
   const other = but(start, (s) => { s.recent = [false, true]; });
@@ -1000,7 +1025,9 @@ test('a habit that goes back to what a hand has worked out takes the last of it 
   expect(of(worse).held).toEqual(good);
   const after = visit(but(worse, (s) => { delete s.mine; s.hand = worse.now - 60; }));
   expect(lastOf(of(after))!.ours).toEqual(good);
-  // A save from before anybody made the difference goes back to what there is.
-  const old = but(worse, (s) => { delete s.held; delete s.mine; s.hand = worse.now - 60; });
-  expect(lastOf(of(visit(old)))!.ours).toEqual(of(old).draft);
+  // A save from before anybody made the difference goes back to what was drawn last, where that is enough.
+  for (const [from, as] of [[life, good], [worse, of(worse).line]] as const) {
+    const old = but(from, (s) => { delete s.held; delete s.mine; s.hand = from.now - 60; });
+    expect(lastOf(of(visit(old)))!.ours).toEqual(as);
+  }
 });

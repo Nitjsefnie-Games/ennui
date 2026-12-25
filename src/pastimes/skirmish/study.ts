@@ -62,7 +62,7 @@ function drawn(s: Skirmish, ctx: Ctx, bands: readonly Clan[], most: number, salt
 }
 
 /**
- * How it comes this time: as the last time where that has no answer yet, and otherwise in some way in which it would get through and that one change could answer. `stands`: how ours are going to stand, as far as it can tell.
+ * How it comes this time: as the last time where that has no answer yet, and otherwise in some way in which it would get through and that one change could answer. `stands`: how ours stand now, and then whatever else they may stand like by then: it gets past all of these.
  * Nothing where it has not found any.
  */
 export function studied(s: Skirmish, ctx: Ctx, bands: readonly Clan[], stands: readonly (readonly Spot[])[], told: (seat: number) => boolean, holds: (line: readonly Spot[], foes: readonly Foe[]) => boolean, add: () => Clan): { clan: Clan; fresh: boolean } | undefined {

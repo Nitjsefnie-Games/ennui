@@ -90,7 +90,7 @@ export interface Foe {
   read: boolean;
   /** Counts for two when it comes to shoving. */
   large?: boolean;
-  /** Whose it is, where two bands have come as one. */
+  /** Whose it is, where people of several bands have come as one. */
   of?: Banner;
 }
 export interface Night {
@@ -298,7 +298,7 @@ const opposite = (p: Past, line: readonly Spot[]): readonly Foe[] => (p.now === 
 
 export const clanOf = (s: Skirmish, banner: Banner) => s.clans.find((c) => c.banner === banner);
 export const lastOf = (s: Skirmish): Past | null => (s.latest === '' ? null : clanOf(s, s.latest)!.past);
-const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const times = (n: number) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 const isFar = (s: Skirmish) => s.banner === 'light';
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
@@ -509,7 +509,7 @@ function riddle(s: Skirmish, ctx: Ctx, line: readonly Foe[]): number {
 /** Somebody has looked at how ours stand, and at how they stood when it was sent home, in case a habit goes back to that. */
 function looksOn(s: Skirmish, ctx: Ctx, bands: readonly Clan[]): ReturnType<typeof studied> {
   const past = clanOf(s, 'spectacles')?.past;
-  const stands = [s.mine?.spectacles, s.line, past?.ours].filter((line) => line?.length === s.line.length) as Spot[][];
+  const stands = [s.line, s.mine?.spectacles, past?.ours].filter((line) => line?.length === s.line.length) as Spot[][];
   return studied(s, ctx, bands, stands.filter((line, i) => stands.findIndex((x) => same(x, line)) === i), (i) => !willful(s.people[i]!), (line, foes) => meet(s.people, line, foes, 'spectacles', s.taken).held, () => add(s, ctx, 'spectacles', true));
 }
 /** It has come, and what it has drawn can be seen from here: whom it has put a cross beside. */
@@ -671,7 +671,8 @@ function arrive(s: Skirmish, ctx: Ctx) {
   if (!clan && shown && due(s, ctx)) clan = double(s, ctx);
   if (!clan && winner && winner.banner !== 'light' && winner.banner !== s.supper.friend && winner.wins < PROUD && (shown || !isMade(winner.banner))) {
     clan = winner;
-    dodge(s, ctx, clan);
+    // What somebody with spectacles asks stays the same until it has its answer.
+    if (clan.banner !== 'spectacles') dodge(s, ctx, clan);
   }
   const been = shown ? foes(s).filter((c) => c.past && isBand(c.banner)) : [];
   // Whoever keeps everybody out is worth a look.
@@ -680,7 +681,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
   const bands = ctx.folded && !goesOn(s) ? been : [];
   if (!clan && pairDue(s, bands)) clan = paired(s, ctx, bands, () => add(s, ctx, 'both', true), (line) => riddle(s, ctx, line), EVEN);
   if (!clan) {
-    // Those with a match have a time of their own, and so have two at once.
+    // Those with a match have a time of their own, and so have two at once, and whoever has spectacles.
     const known = foes(s).filter((c) => isBand(c.banner));
     const others = known.length > 1 ? known.filter((c) => c.banner !== s.banner) : known;
     clan = others[ctx.roll(4, others.length)]!;
@@ -1048,11 +1049,13 @@ function namesOf(past: Past, won?: Thing): string[] {
 }
 
 const sketch = (line: Spot[] | null): Night | undefined => (line ? { id: 0, name: '', line, used: 0, banner: '' } : undefined);
+const HELD = 'as you last worked it out so that it held';
 /** Which night a habit means. */
 const WHICH: Record<string, { say: string; pick(s: Skirmish, clan: Clan | undefined): Night | undefined }> = {
   '@last': { say: 'as when these last went home', pick: (s, clan) => s.nights.find((n) => n.id === clan?.beaten[0]) },
   '@before': { say: 'as the time before that', pick: (s, clan) => s.nights.find((n) => n.id === clan?.beaten[1]) },
-  '@draft': { say: 'as you last worked it out so that it held, whoever it was for', pick: (s) => sketch(s.held ?? s.draft) },
+  // An older save only knows what was drawn last. That is good for whoever it would have kept out.
+  '@draft': { say: `${HELD}, whoever it was for`, pick: (s, clan) => sketch(s.held ?? (s.draft && clan?.past && against(s, clan.past, s.draft) ? s.draft : null)) },
   '@long': {
     say: 'as these have not seen for longest',
     pick: (s, clan) => {
@@ -1471,12 +1474,12 @@ export const skirmish: Pastime<Skirmish> = {
       },
       because(s, { as = '' }, ctx) {
         if (fixed(s, ctx)) return fixedSay(s, ctx);
-        if (!nightOf(s, as)) return { '@last': 'you had never sent these home', '@before': 'you remembered no other way of sending these home', '@draft': 'you had not worked anything out yet', '@long': 'there was no night to remember yet' }[as] ?? 'that night had been forgotten';
+        if (!nightOf(s, as)) return { '@last': 'you had never sent these home', '@before': 'you remembered no other way of sending these home', '@draft': 'nothing that you had worked out had held yet', '@long': 'there was no night to remember yet' }[as] ?? 'that night had been forgotten';
         return s.nights.length < 2 && as !== '@draft' ? 'there was only the one night to remember' : 'everybody stood like that already';
       },
       touches(s, { as = '' }) {
         const night = nightOf(s, as);
-        return night ? s.people.flatMap((_, i) => one(s, `s${i}`, `had everybody stand ${sayNight(night)}`)) : [];
+        return night ? s.people.flatMap((_, i) => one(s, `s${i}`, `had everybody stand ${as === '@draft' ? HELD : sayNight(night)}`)) : [];
       },
       act(s, args, ctx) {
         const night = nightOf(s, args.as ?? '')!;
