@@ -689,6 +689,17 @@ test('a place that has opened since the last night that was had asks first', () 
   expect(asks(life.now)).toBe('hamlet');
 });
 
+test('what is so before a need counts it is no part of what it comes to, and neither is that time', () => {
+  const need: Need = { say: '', of: 'time', least: 500, after: 120, so: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] };
+  const life = evening(everybody);
+  const { ember } = life.pastimes;
+  const tally = newTally(0, [need]);
+  // Out for as long as it is too early, then light at three looks and out at the fourth.
+  for (const [now, lit] of [[60, false], [120, false], [180, true], [240, true], [300, true], [360, false]] as const)
+    lookAt(tally, [need], { now, pastimes: { ember: { ...ember!, s: { ...ember!.s as object, lit } } } }, game.pastimes, (p) => game.look(life, p));
+  expect(judgeNight([need], { counts: {} }, tally)).toEqual([{ n: 750, ok: true }]);
+});
+
 test('what is wanted every second time is not there when it is so each time, nor when it never is, and it may begin with either', () => {
   const life = evening(everybody);
   const needs: readonly Need[] = [true, false].map((lit) => ({ say: '', of: 'time', every: 2, least: 200, so: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 500 }, { p: 'ember', key: 'lit', op: 'is', v: lit ? 'lit' : 'out' }] }));

@@ -346,9 +346,9 @@ export type Need = { say: string } & (
   | { of: 'hands'; p: string; most: number }
   /**
    * For so many of a thousand looks, one each minute, all of this is so. With `every` only each second, each third time counts that the first of these has come to be so, whichever of them that begins with:
-   * the best of the ways to count them is what it came to.
+   * the best of the ways to count them is what it came to. With `after` only what there is to see once so many seconds of the night are over, and it is a share of that: what the evening before has brought about is nobody's fault by then.
    */
-  | { of: 'time'; so: readonly IfCard[]; least: number; every?: number }
+  | { of: 'time'; so: readonly IfCard[]; least: number; every?: number; after?: Tick }
   /** It is so as somebody leaves, so that no hand can see to it beforehand, or when they are back. */
   | { of: 'evening' | 'morning'; so: IfCard });
 
