@@ -154,7 +154,9 @@ session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
-const fold = new Fold(root, stage, offers.el, bar, () => offers.rest);
+/** What a place has to begin has been seen once it has stood there for a while, in whichever life, and that is kept with the save. */
+const isKnownWay = (name: string): boolean => `way ${name}` in session.said;
+const fold = new Fold(root, stage, offers.el, bar, () => offers.rest, { has: isKnownWay, add: (name) => session.saying(`way ${name}`) });
 
 let shown = '';
 let instance: Instance | undefined;
@@ -754,7 +756,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: old && !old.on ? `“${nameIn(game, life, old)}” would, and is resting` : full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${what}`, ...(short && !old && !full && { brief: `for ${cost} ennui: ${what.replace(' does it,', ',')}` }), ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
   }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   for (const x of life.pastimes[shown] ? pages[shown]!.decides?.(asNamed(game, life)) ?? [] : [])
-    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), ...(x.first && { first: true as const }), go: () => { if (x.once) doDeed(shown, x.deed, { ...x.choices[0]!.args }); else decide(shown, x); } });
+    all.push({ key: `${shown} ? ${x.want}`, p: shown, say: x.say, note: x.note, goal: isGoal(life, shown, x.want), ...(x.fresh && !isKnownWay(`${shown} ? ${x.want}`) && { fresh: true as const }), ...(x.first && { first: true as const }), go: () => { if (x.once) doDeed(shown, x.deed, { ...x.choices[0]!.args }); else decide(shown, x); } });
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });
@@ -2298,15 +2300,17 @@ function tellJustNow(back: () => void): { tale?: Tale | undefined; el: HTMLEleme
 
 /** So many of what is worth reading twice are in sight. */
 const TWICE = 2;
+/** And of those that are about somebody whom they have picked out, and what is beside them. */
+const THEIRS = 3;
 /** What was large, what came of what somebody has worked for, and of those whom they have done something with: the narrator goes on to the next thing, and here it can be read again. What nobody could read (`gone`) stands by itself, before all else. */
 function tellKept(gone: readonly Tale[]): { missed: HTMLElement | false; twice: HTMLElement | false } {
   const { life } = session;
-  type Kept = Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>;
+  type Kept = Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'> & { first?: true };
   const list = (all: readonly Kept[]) => h('ul', { class: 'kept-told' }, ...all.map((t) => h('li', {}, t.p !== shown && game.pastimes.get(t.p)!.no > 0 && placed(t.p), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes), h('span', { class: 'note' }, ` ${capital(sayTime(life.now - t.at))} ago.`))));
-  const told = opened(life).flatMap((id) => pages[id]?.kept?.(asNamed(game, life)) ?? []);
-  const all = [...told, ...session.earned.filter((t) => !told.some((x) => isSame(x, t)))].filter((t) => !gone.some((x) => isSame(x, t))).sort((a, b) => b.at - a.at);
-  // Two of one place read like one another.
-  const front = all.filter((x, i) => all.findIndex((y) => y.p === x.p) === i).slice(0, TWICE);
+  const told: Kept[] = opened(life).flatMap((id) => pages[id]?.kept?.(asNamed(game, life)) ?? []);
+  const all = ([...told, ...session.earned.filter((t) => !told.some((x) => isSame(x, t)))] as Kept[]).filter((t) => !gone.some((x) => isSame(x, t))).sort((a, b) => Number(!!b.first) - Number(!!a.first) || b.at - a.at);
+  // Two of one place read like one another, but not of those whom they have picked out.
+  const front = all.filter((x, i) => x.first || all.findIndex((y) => y.p === x.p) === i).slice(0, Math.max(TWICE, all.filter((x) => x.first).length && THEIRS));
   const more = all.filter((x) => !front.includes(x));
   return { missed: gone.length > 0 && h('section', {}, h('h3', {}, 'What you may have missed'), list(gone)),
     twice: all.length > 0 && h('section', {}, h('h3', {}, 'Worth reading twice'), list(front), more.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${more.length} more like that`), list(more))) };

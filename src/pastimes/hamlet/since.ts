@@ -2,6 +2,7 @@ import type { TaleSpec } from '../../core/types.ts';
 import { isAble, late, listed, soilGoes, spelt, WORN, type Hamlet, type Trait } from './rules.ts';
 import { empty, table } from './table.ts';
 import { cap } from './tales.ts';
+import { lostButtons } from './button.ts';
 import { from, has } from './tongue.ts';
 
 /** What has become of them since there were the most of them: for whoever sees that there are fewer, and wants to know what they were lost to. */
@@ -121,6 +122,8 @@ export interface Loss {
   how: string;
   /** Whom a hand had told them about. */
   of?: string;
+  /** They had a button off the coat: by whose name it is known who has it now. */
+  chain?: string;
   /** Days for which the page has said so by now. */
   read: number;
 }
@@ -131,7 +134,7 @@ const KEPT = 6;
 export function loses(s: Hamlet, loss: Omit<Loss, 'read'>): void {
   s.losses.push({ ...loss, read: 0 });
   // Whom it has cost something is not pushed out by whoever was only put somewhere.
-  if (s.losses.length > KEPT) s.losses.splice(Math.max(0, s.losses.findIndex((x) => x.of === undefined)), 1);
+  if (s.losses.length > KEPT) s.losses.splice(Math.max(0, s.losses.findIndex((x) => x.of === undefined && x.chain === undefined)), 1);
 }
 /** A day has gone by on which it could be read. */
 export function readLosses(s: Hamlet): void {
@@ -139,12 +142,14 @@ export function readLosses(s: Hamlet): void {
   for (const x of s.losses) x.read += 1;
   s.losses = s.losses.filter((x) => x.read < READ);
 }
-/** What there is to say of them, whoever has cost something first. */
+/** What there is to say of them, whomever the player has picked out first, and then whoever has cost something. */
 export function mourned(s: Hamlet): string {
   const losses = s.losses.filter((x) => x.read < SHOWN);
   const name = (x: Loss) => late(s, { name: x.who, trait: x.trait });
-  const [paid, put] = [losses.filter((x) => x.of !== undefined), losses.filter((x) => x.of === undefined)];
+  const others = losses.filter((x) => x.chain === undefined);
+  const [paid, put] = [others.filter((x) => x.of !== undefined), others.filter((x) => x.of === undefined)];
   return [
+    lostButtons(s, losses, listed),
     ...paid.map((x) => `${cap(name(x))} has ${x.how}, to whom you had told all of ${x.of}.`),
     put.length === 0 ? '' : put.length === 1 ? `${cap(name(put[0]!))} has ${put[0]!.how}, where you had put them.` : `${cap(listed(put.map(name)))} are gone from where you had put them.`,
   ].filter(Boolean).join(' ');

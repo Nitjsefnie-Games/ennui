@@ -47,6 +47,8 @@ export interface Decision {
   choices: readonly { args: Args; say: string; note: string }[];
   /** There is only one answer to it, and a press on the offer gives it. */
   once?: true;
+  /** Nobody has done it yet, in this life or in another. Until it has stood there for a while it is not put behind anything else. */
+  fresh?: boolean;
   /** Somebody waits there for an answer, and not for long: it stands before everything else that is on offer. */
   first?: true;
   /** For whoever has not enough yet: the deed that puts by what it takes, or takes that back, and what its key says. */
@@ -78,7 +80,7 @@ export interface View {
   /** What can be decided here for ennui on a sheet of its own. Nothing while there is nothing to choose from. */
   decides?(life: Life): readonly Decision[];
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
-  kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>[];
+  kept?(life: Life): readonly (Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'> & { /** It is about somebody whom the player has picked out, and is read before the rest. */ first?: true })[];
   /**
    * How it stands at this moment, in a sentence or two of no more than 120 letters, for whoever spent the evening here and comes back in the morning: first what they are waiting for, if there is
    * anything, and nothing of what is still to be found.

@@ -122,6 +122,19 @@
 [data-pastime='hamlet'] .one.shuns svg { transform: scale(calc(-1 * var(--tall)), var(--tall)) skewX(9deg); opacity: 0.45; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
 [data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--foot) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
+/* A button off the coat, pale on their ink by day and by night. */
+[data-pastime='hamlet'] :is(.band, .evening) svg .sewn { fill: #fff0cf; stroke: var(--figure); stroke-width: 2.5px; paint-order: stroke; }
+[data-pastime='hamlet'].dark :is(.band, .evening) svg .sewn { fill: #ffd894; stroke: #12100f; }
+[data-pastime='hamlet'] .night.lanterns .one.picked::after { left: 82%; }
+[data-pastime='hamlet'] .who .sewn, [data-pastime='hamlet'] .who > .sews > i { display: inline-block; box-sizing: border-box; width: 1em; height: 1em; border: 1.5px solid var(--figure); border-radius: 50%; vertical-align: -0.12em;
+  background: radial-gradient(circle at 35% 35%, #2b1a0c 11%, transparent 13%), radial-gradient(circle at 65% 35%, #2b1a0c 11%, transparent 13%), radial-gradient(circle at 35% 65%, #2b1a0c 11%, transparent 13%), radial-gradient(circle at 65% 65%, #2b1a0c 11%, transparent 13%), #fff0cf; }
+#game[data-pastime='hamlet'] .who > .sews { float: left; position: sticky; top: 0; display: flex; align-items: center; gap: 5px; min-height: 28px; margin: 2px 4px 0 -8px; padding: 0 3px; background: var(--ground); border: 0; border-radius: 14px; font-size: 0.8rem; font-style: italic; line-height: 1; }
+#game[data-pastime='hamlet'] .who > .sews::after { inset: -8px; }
+#game[data-pastime='hamlet'] .who > .sews > i { width: 22px; height: 22px; }
+#game[data-pastime='hamlet'] .who > .sews:not([aria-pressed='true']) > i { opacity: 0.55; border-style: dashed; }
+#game[data-pastime='hamlet'] .who > .sews[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--light); }
+#game[data-pastime='hamlet'] .who > .sews[aria-disabled='true'] > i { opacity: 0.25; }
+#game[data-pastime='hamlet'] .who > .sews > span:not(:empty) { padding-right: 6px; }
 /* The bowls, once somebody has had them put out: full, or not. */
 [data-pastime='hamlet'] .bowls .band .one:not(.pail)::after {
   content: ''; position: absolute; left: calc(50% + min(15px, 32cqw)); bottom: calc(var(--foot) + 3px); translate: -50%; box-sizing: border-box; width: 17px; height: 10px; border: 2px solid var(--light); border-radius: 2px 2px 9px 9px;
