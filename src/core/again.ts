@@ -94,6 +94,8 @@ export function* again(
   let sent = { at: -1, to: '', by: '' };
   /** What has been used up since the last call was over: a call is heard of once all of it has been done. */
   let took = 0;
+  /** The habits that are written down in it. */
+  const there = new Set(habits.map((h) => h.id));
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     ...((also?.touched || also?.closely) && { touched: (h, at, p, all) => {
@@ -112,17 +114,18 @@ export function* again(
       night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }), ...(took > 0 && { took }) });
       took = 0;
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
-      if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
+      if (there.has(h.id)) return;
+      there.add(h.id);
+      night.habits = [...night.habits, { ...h }];
     },
-    signal: (at, p, key) => {
-      const name = `${p}.${key}`;
+    signal: (at, p, _key, _s, _ctx, name) => {
       signals[name] = (signals[name] ?? 0) + 1;
       if (sent.at === at && sent.to === p) { const of = (came[name] ??= {}); of[sent.by] = (of[sent.by] ?? 0) + 1; }
     },
     late: (at, card, because) => { night.late.push({ at, card, because }); },
-    tale: (t: Tale, worth: number) => {
-      also?.tale?.(t, worth);
-      night.told[`${t.p}.${t.kind}`] ??= t;
+    tale: (t: Tale, worth: number, name: string) => {
+      also?.tale?.(t, worth, name);
+      night.told[name] ??= t;
       if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;
       night.wrongs.push(t);
       (night.wrong[t.p] ??= [])[look - 1] = (night.wrong[t.p]![look - 1] ?? 0) + 1;
