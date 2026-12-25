@@ -18,16 +18,24 @@ const PASSES: readonly ((meant: string, to: string) => string)[] = [
   (meant, to) => `That is why it says ${to} on it. ${cap(meant)} knows.`,
   (_, to) => `The river has asked who it was for, and has been told: ${to}. Which is true, as far as it goes.`,
 ];
+/** The river's own it has given to somebody else because it does not like to ask outright. */
+const SHY = (_: string, to: string): string => `In the end it has put ${to} on it, who is to pass it on. One does not like to ask outright.`;
 /** And where whom it is meant for is not here. */
 const KEEPS: readonly ((meant: string, to: string) => string)[] = [
   (meant, to) => `${cap(meant)} is away just now, and ${to} is to keep it.`,
   (meant, to) => `But ${meant} has gone off somewhere. ${cap(to)} has a dry place for such things.`,
   (meant, to) => `As long as ${meant} is not here it can be left with ${to}.`,
 ];
+/** Whoever was away has come for it, since what is in it is about them. */
+const CAME: typeof KEEPS = [
+  (meant, to) => `${cap(meant)} has been back for a moment, and has fetched it from ${to}.`,
+  (meant) => `${cap(meant)} has come by for the post, and has not stayed.`,
+  (meant, to) => `${cap(to)} has sent for ${meant}, who came at once, and went again.`,
+];
 /** What stands on it as it lies by the spring, and what is in it. `x.meant` is there where somebody else keeps it. */
 const comes = (no: number, stays: TaleSpec<Tide>['stays'], say: (who: string) => string): [string, TaleSpec<Tide>] =>
-  [`parcel-${no}`, { ...(stays && { stays }), say: [(x) => `${say(d(x.meant ?? x.to))}${x.meant ? ` ${(x.away ? KEEPS[no % KEEPS.length]! : PASSES[no % PASSES.length]!)(d(x.meant), d(x.to))}` : ''}`] }];
-const holds = (no: number, say: (who: string) => string): [string, TaleSpec<Tide>] => [`opened-${no}`, { say: [(x) => say(d(x.meant ?? x.to))] }];
+  [`parcel-${no}`, { ...(stays && { stays }), say: [(x) => `${say(d(x.meant ?? x.to))}${x.meant ? ` ${(x.away ? KEEPS[no % KEEPS.length]! : no === OWN + 1 ? SHY : PASSES[no % PASSES.length]!)(d(x.meant), d(x.to))}` : ''}`] }];
+const holds = (no: number, say: (who: string) => string): [string, TaleSpec<Tide>] => [`opened-${no}`, { say: [(x) => `${x.away ? `${CAME[no % CAME.length]!(d(x.meant), d(x.to))} ` : ''}${say(d(x.meant ?? x.to))}`] }];
 const lies = (s: Tide): boolean => !!s.post && s.post.at >= 0 && !s.post.goes;
 
 export const parcelTales: Readonly<Record<string, TaleSpec<Tide>>> = Object.fromEntries([
@@ -49,7 +57,7 @@ export const parcelTales: Readonly<Record<string, TaleSpec<Tide>>> = Object.from
   holds(8, (who) => `The bed is finished, and it is too short. ${cap(who)} has measured again, with the string. It is right at the top, and it is right in the middle, and at the bottom there is always some river left over. Where does it stop?`),
   comes(9, undefined, (who) => `This parcel is for ${who}. There is something in it that has to be practised.`),
   holds(9, (who) => `Who is going to say good night to the river? They have all tried it. One was too short, and one had to laugh. Then ${who} said it, once, not very loudly, and three of them fell asleep.`),
-  comes(10, undefined, (who) => `For ${who}. The paper is still warm from somebody’s having thought about it, and smells of sawdust.`),
+  comes(10, undefined, (who) => `For ${who}. The paper is still warm from somebody having thought about it, and smells of sawdust.`),
   holds(10, (who) => `And what does one say in the morning, if they are still there? ${cap(who)} has thought about that for longer than about the list. “Nothing,” the answer says. “One has put the kettle on.”`),
   comes(11, undefined, (who) => `A parcel for ${who}, with a shell on it for a stamp. Nobody who lives here has sent it.`),
   holds(11, () => 'It is from the sea, and so was the very first one. “It gets here every day, and is so tired,” the sea writes. “You cannot find the end of it because its feet are with me. I thought that you knew. I can hold that side.”'),

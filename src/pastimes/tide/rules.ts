@@ -613,7 +613,7 @@ interface Way {
   say: string;
   act(s: Tide, ctx: Ctx): void;
 }
-const change = (s: Tide, cells: readonly number[], by: number) => { for (const i of cells) lay(s, i, by); };
+const change = (s: Tide, cells: readonly number[], by: number) => { for (const i of cells) wears(s, i, by); };
 /** What comes ashore and can be answered in two ways. Each comes once, at a place on this row, and waits for somebody. */
 const CHOICES: Readonly<Record<string, readonly [number, Way, Way]>> = {
   whale: [11, { key: 'sit', say: 'sit with it till the tide', act: (s) => change(s, [s.spot, s.spot + 1, s.spot + W, s.spot + W + 1], -110) },
@@ -643,7 +643,7 @@ const CHOICES: Readonly<Record<string, readonly [number, Way, Way]>> = {
     if (s.raft !== '') s[s.raft] = NONE;
   } },
     { key: 'fetch', say: 'go in after it', act: (s, ctx) => { for (const kind of ['otter', 'heron'] as const) goes(s, ctx, kind, 'fetch', true); } }],
-  storm: [12, { key: 'indoors', say: 'go indoors', act: (s) => { for (const i of LAND) if (!fresh(s, i)) lay(s, i, (base(i) - s.ground[i]!) >> 1); } },
+  storm: [12, { key: 'indoors', say: 'go indoors', act: (s) => { for (const i of LAND) if (!fresh(s, i)) wears(s, i, (base(i) - s.ground[i]!) >> 1); } },
     { key: 'wall', say: 'heap up everything you can', act(s) {
       change(s, EVERY.filter((i) => row(i) === 9 && s.water[i]! < 12), 70);
       s.bucket = '';
@@ -1304,7 +1304,7 @@ export function drives(s: Tide, then: Tide, cells: readonly number[]): { kind: K
   return KINDS.flatMap((kind): { kind: Kind; say: string }[] => {
     const d = s.folk[kind];
     if (!d) return [];
-    if (kind === 'folk' || kind === 'swan') return s.water[d.at]! <= 6 && soon.water[d.at]! > 8 ? [{ kind, say: `The water would get into the ${kind === 'folk' ? 'hut' : 'nest'}.` }] : [];
+    if (kind === 'folk' || kind === 'swan') return s.water[d.at]! <= 6 && soon.water[d.at]! > (kind === 'swan' ? 6 : 8) ? [{ kind, say: `The water would get into the ${kind === 'folk' ? 'hut' : 'nest'}.` }] : [];
     if (isFriend(s, kind)) return [];
     if (kind === 'heron' && cells.some((i) => beside(i, d.at))) return [{ kind, say: 'The heron would leave. That is within two steps of it.' }];
     return WANT[kind].stay(s, d, now) && !WANT[kind].stay(soon, d, way) ? [{ kind, say: `${CALLS[kind].replace('the', 'The')} could not stay then.` }] : [];

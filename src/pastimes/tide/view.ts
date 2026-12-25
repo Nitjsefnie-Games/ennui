@@ -599,7 +599,7 @@ export const tideView: View = {
         const { at, say } = standing(s, asked, dark);
         spoken.textContent = `${folk[asked].getAttribute('aria-label')}: ${ABOUT[asked]} ${say}${at < 0 ? '' : ` That is ${lies(at)}.`}`;
       }
-      const guest = asked === 'march' ? crossing(s) : asked === 'post' ? { at: NONE, say: `${sayPost(s)}${isBlind(s.post) && isLying(s) ? ' Of what is in its way only that turns it which holds: the stone, or sand that lies over roots. A hole it can feel. Whoever it is about waits where they are.' : ''}` } : asked && standing(s, asked, dark);
+      const guest = asked === 'march' ? crossing(s) : asked === 'post' ? { at: NONE, say: `${sayPost(s)}${isBlind(s.post) && isLying(s) ? ' Only what holds turns it: the stone, or sand that lies over roots. It can feel a hole. Whoever it is about waits where they are.' : ''}` } : asked && standing(s, asked, dark);
       trouble = guest && (asked === 'march' || asked === 'post' || s.folk[asked!]?.at !== guest.at) ? guest.at : NONE;
       if (note && performance.now() > note.till) note = undefined;
       const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : warns(aim.cells, aim.last) || what(s, aim.last));
