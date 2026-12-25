@@ -16,7 +16,7 @@ import type { Session } from './session.ts';
 import { sayHadIt } from './since.ts';
 import { spoilt } from './spoilt.ts';
 import { inFrames } from './frames.ts';
-import { isDenied, isWorth, onLastEve } from './verdict.ts';
+import { isAdvised, isDenied, lasts } from './verdict.ts';
 import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 
@@ -173,7 +173,7 @@ function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDra
     const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
     if (more.filter(goes).length < more.length - 1) return false;
     // What does nothing for the thing itself is there for the nights alone, and then it has to be so on the evening before as well.
-    return (purpose && helps(game, purpose) > 0) || isWorth(odds.by, yield* onLastEve(game, session, was.habits, now.habits));
+    return purpose && helps(game, purpose) > 0 ? yield* lasts(game, session, was.habits, now.habits) : yield* isAdvised(game, session, was.habits, now.habits, odds.by);
   };
   const found = ({ draft, odds, purpose, wish }: Helps): Helps => {
     const twin = twinOf(life, draft);
@@ -343,11 +343,13 @@ interface Row {
   tried: string;
   of: Weak;
 }
-/** The place on the page of habits where that is said, with one press from each to a habit that waits for it and has nothing else on it yet, and another one for what the page would do. It has its room from the beginning. The first that something helps with goes to `top`, if there is room for it. One that rests and would help is woken by a button that says so, and all else opens. Where it is `folded` it is a line that opens, and is there once there is anything behind it. */
+/** The place on the page of habits where that is said, with one press from each to a habit that waits for it and has nothing else on it yet, and another one for what the page would do. It has its room from the beginning. The first that something helps with goes to `top` as soon as that is known, if there is room for it, and stays there. One that rests and would help is woken by a button that says so, and all else opens. Where it is `folded` it is a line that opens and says the first of them, and is there once there is anything behind it. */
 export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false, folded = false): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
   const rows = new Map<string, Row>();
+  const hint = h('small', { class: 'does' });
+  let risen: HTMLElement | undefined;
   /** What the page would do about it waits until somebody asks, or has tried something themselves. */
   const draw = (row: Row) => {
     const { of: x } = row;
@@ -383,9 +385,13 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
       draw(row);
     }
     // What the page would do about it has been read by whoever has asked, and is no news in front of many habits.
-    const best = over ? all.find((x) => x.helps && !(folded && isAsked(game, session, x.when))) : undefined;
+    const best = all.find((x) => x.helps && !(folded && isAsked(game, session, x.when)));
     const first = best && rows.get(lotOf(best))!.el;
-    const now = all.map((x) => rows.get(lotOf(x))!.el).filter((x) => x !== first || !top(x));
+    if (!risen && first && top(first)) risen = first;
+    const below = all.filter((x) => rows.get(lotOf(x))!.el !== risen);
+    const now = below.map((x) => rows.get(lotOf(x))!.el);
+    const next = below.find((x) => x.helps) ?? below[0];
+    hint.textContent = next ? quoted(`${sayWeak(game, life, next)}${below.length > 1 ? ` And ${below.length - 1} more.` : ''}`) : '';
     // Under a finger nothing is put anew that has not changed.
     if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
     line.hidden = all.length > 0;
@@ -393,7 +399,7 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
     if (over || folded) el.hidden = now.length === 0;
   };
   const name = 'What nobody sees to';
-  const el = folded ? h('details', { class: 'nobody-sees by-place', hidden: true }, h('summary', {}, name), list) : h('section', { class: 'nobody-sees', 'aria-label': name }, h('h3', {}, name), line, list);
+  const el = folded ? h('details', { class: 'nobody-sees by-place', hidden: true }, h('summary', {}, h('span', {}, name, ' ', hint)), list) : h('section', { class: 'nobody-sees', 'aria-label': name }, h('h3', {}, name), line, list);
   return { el, work: weakSpots(game, session, tell) };
 }
 

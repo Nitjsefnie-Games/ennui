@@ -1,4 +1,4 @@
-import { again, type Night } from '../core/again.ts';
+import { again, LOOKS, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { inBrief, LATER, withChances, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Tale, Tick } from '../core/types.ts';
@@ -43,6 +43,14 @@ export function* eveOf(game: Game, life: Life, i: number): Generator<void, Life>
   return eve;
 }
 
+/** The evening after the night that begins with this one: what lay about that evening is gone by the morning, or something else has come, and somebody was there for as long as it takes to see it. */
+function* eveAfter(game: Game, from: Life, page: string, seconds: Tick): Generator<void, Life> {
+  let next = from;
+  for (const now of game.along(from, Array.from({ length: LOOKS }, (_, k) => from.now + Math.floor((seconds * (k + 1)) / LOOKS)))) { next = now as Life; yield; }
+  next = game.step(next, { do: 'return' });
+  return leaving(game, game.step(next, { do: 'pass', to: next.now + LATER, here: true, at: page }), page);
+}
+
 /** How often a habit did something in a night, and how often another one took that back in the very moment, by the number of that one. */
 export interface Undone {
   n: number;
@@ -63,6 +71,8 @@ export interface Answers {
   night: Night;
   tried: Tried;
   why: { night: Night; why: Remembered; lacked: Lacking[] };
+  /** The evening after it. */
+  after: Life;
 }
 /** A night that somebody asks about: the `i`th of the others that begin with this evening, or the one that began with it where there is no `i`. */
 export interface Asked<K extends keyof Answers = keyof Answers> {
@@ -82,6 +92,7 @@ export const live = <K extends keyof Answers>(game: Game, asked: Asked<K>): Gene
 function* goThrough(game: Game, { what, life, i, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
   const from = i === undefined ? life : yield* eveOf(game, life, i);
   if (what === 'tried') return yield* tryOne(game, from, habits, seconds);
+  if (what === 'after') return yield* eveAfter(game, { ...from, habits: [...habits] }, pageBefore(life), seconds);
   const to = from.now + seconds;
   const why = what === 'why' ? new Reasons(game, of) : undefined;
   const lacked: Lacking[] = [];

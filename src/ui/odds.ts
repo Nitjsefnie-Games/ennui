@@ -11,7 +11,7 @@ import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Session } from './session.ts';
 import { headsIn, helps, outweighs, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
 import { sayHadIt } from './since.ts';
-import { leaving, type Undone } from './sleeper.ts';
+import { leaving, sameEve, type Undone } from './sleeper.ts';
 import { ifSure } from './verdict.ts';
 import { Reasons } from './why.ts';
 import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
@@ -259,6 +259,18 @@ export function sayTurned(session: Session): string {
 
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */
 export const lastEve = ({ left, life }: Pick<Session, 'left' | 'life'>): Life | undefined => (left && left.seed === life.seed && left.no === life.no && lastNight(life)?.from === left.now ? left : undefined);
+
+const after = new WeakMap<Life, Map<Tick, Life>>();
+/** The evening after the coming night, as that may come out: what is so only tonight is over by then, whether that is what somebody has sent, or lent, or who happens to be about. */
+export function* nextEve(game: Game, session: Session): Generator<void, Life> {
+  const [eve, seconds] = [tonight(game, session), nightAhead(session)];
+  const known = after.get(eve) ?? after.set(eve, new Map()).get(eve)!;
+  const old = known.get(seconds);
+  if (old) return old;
+  const next = sameEve(eve, yield* liveOne(game, `after ${seconds}`, { what: 'after', life: eve, i: 1, habits: eve.habits, seconds }));
+  known.set(seconds, next);
+  return next;
+}
 
 const here = new WeakMap<Life, Life>();
 /** The same as it is at this very moment. An evening stays the same one for a while, and what somebody has said or promised since is not in it: whoever seems to have nothing to do is asked once more here. */
