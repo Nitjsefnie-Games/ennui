@@ -1,10 +1,11 @@
 import type { Hint } from '../hint.ts';
-import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { GOODS, KINDS, type Kind, type Quality } from './goods.ts';
 import { awake, enough, TOPICS } from './nap.ts';
 import { cardKey, choice, type Card } from './over.ts';
 import { costs } from './sale.ts';
 import { disturbs, needsOf } from './parcel.ts';
 import { complete, debtors, doubted, fits, kept, turns, type Bazaar } from './rules.ts';
+import { pays, takes } from './yours.ts';
 import { AWAY, drying, isLike, pathOf, ROOM, sortOf, steps } from './signs.ts';
 
 /** How much ennui is worth it, to somebody who hangs up whatever they can get. */
@@ -85,8 +86,9 @@ export const hint: Hint<Bazaar> = {
     // Unasked, a poor swap is better than none.
     let most = call ? 0 : -60;
     // Of two things that somebody parts with one of the better.
-    for (const g of s.guests) for (const has of g.other ? [g.has, g.other] : [g.has]) for (const [i, t] of s.table.entries()) {
-      if (!t || !fits(s, t.kind, g.want as Want) || t.kind === has) continue;
+    for (const one of s.guests) for (const has of one.other ? [one.has, one.other] : [one.has]) for (const [i, t] of s.table.entries()) {
+      if (!t || !takes(s, one, t.kind) || t.kind === has) continue;
+      const g = pays(one, t.kind);
       const then = turns(s, t.kind);
       const back: Kind | '' = t.kind === 'jar' && g.road === 'sea' ? 'mud' : g.want !== 'any' && then ? then[0] : '';
       const gain = (has ? w[has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0) + leans(s, t.kind, [has, g.more], back);

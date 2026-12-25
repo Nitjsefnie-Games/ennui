@@ -287,9 +287,9 @@
   [data-pastime='bazaar'] .crowded .chips:has(> :nth-child(4)) .full { display: none; }
   [data-pastime='bazaar'] .crowded .chips:has(> :nth-child(4)) .brief { display: inline; }
   /* What is said of one of them is read to its end first. */
-  [data-pastime='bazaar'] .packed:has(> .say.beside) > :is(.stools, .signs) { display: none; }
-  /* Whoever is holding something stands in front of the stools. */
-  [data-pastime='bazaar'] .packed:has(> .holds:not([hidden])) > .stools { display: none; }
+  [data-pastime='bazaar'] .packed:has(> .say.beside) > .signs, [data-pastime='bazaar'] .packed:has(> .say.beside:not(.has-gone)) > .stools { display: none; }
+  /* Three stools call to every other page, so they are there for whoever comes. What is painted over the table can wait. */
+  [data-pastime='bazaar'] .packed:has(> .holds:not([hidden])):has(> .stools:not([hidden])) > .signs { display: none; }
   [data-pastime='bazaar'] .packed .far:not(:has(b)) { display: none; }
   [data-pastime='bazaar'] .packed .say:not(.over) { min-height: 0; }
   [data-pastime='bazaar'] .packed .deals { height: 1.3rem; }

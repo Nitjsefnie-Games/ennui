@@ -15,7 +15,7 @@ import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, NUMBER, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
 import { costs, LOTS, sayRival, sayYou, type Sale } from './sale.ts';
 import { tales } from './tales.ts';
-import { clue } from './yours.ts';
+import { clue, pays, takes, terms } from './yours.ts';
 
 const state = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
 /** In as few words as will do. */
@@ -213,10 +213,10 @@ export const bazaarView: View = {
       host.deed(key, args);
       update(host.life());
     };
-    const suits = (s: Bazaar, kind: string, g: Guest) => fits(s, kind as Kind, g.want);
+    const suits = (s: Bazaar, kind: string, g: Guest) => takes(s, g, kind as Kind);
     const give = (kind: string, id: number, other?: Kind) => act('swap', { give: kind, who: `g${id}${other ? ` ${other}` : ''}` });
     /** Whoever puts down more than there is room for is asked about it first, and whoever parts with one of two things has to hear which. */
-    const offer = (kind: Kind, g: Guest) => { if (g.other || spills(now(), g)) choose({ what: 'guest', id: g.id, give: kind }); else give(kind, g.id); };
+    const offer = (kind: Kind, g: Guest) => { const as = pays(g, kind); if (as.other || spills(now(), as)) choose({ what: 'guest', id: g.id, give: kind }); else give(kind, g.id); };
     const onThing = (kind: Kind) => {
       if (chosen?.what === 'held') return act('drop', { what: kind });
       const g = chosen?.what === 'guest' ? now().guests.find((x) => x.id === (chosen as { id: number }).id) : undefined;
@@ -498,13 +498,14 @@ export const bazaarView: View = {
         // Whoever only wants it out of their hand finds that first.
         h('div', { class: 'ways' }, chip('Put it back', false, () => choose(undefined)), ...(s.past.hold !== undefined ? [s.table.some((t) => t?.kind === c.id && t.mine) ? chip('Let your habits have it', false, () => act('loose', { what: c.id })) : chip('Keep it from your habits', false, () => act('hold', { what: c.id }))] : []), ...(s.past.drop !== undefined ? [chip('Leave it on the road', false, () => act('drop', { what: c.id }))] : []))];
       if (c?.what === 'guest') {
-        const g = s.guests.find((x) => x.id === c.id)!;
+        const it = s.guests.find((x) => x.id === c.id)!;
+        const g = c.give ? pays(it, c.give) : it;
         const over = spills(s, g);
         const room = over ? over === g.has ? ' There is room for one of them, and the other would fall off the end of the table.' : ` There is room for ${GOODS[g.has as Kind].say}, and none for ${GOODS[over].say}: that would fall off the end of the table.` : '';
         if (c.give && over) return [h('p', {}, h('b', {}, `${g.name} `), `puts down two things for ${GOODS[c.give].say}.${room}`), h('div', { class: 'ways' }, chip('Make room first', false, () => choose(undefined)), chip('Give it all the same', true, () => give(c.give!, g.id)))];
         if (c.give && g.other) return [h('p', {}, h('b', {}, `${g.name} `), `takes ${GOODS[c.give].say}, and parts with one of the two for it. Which is it to be?`), h('div', { class: 'ways' }, ...[g.has as Kind, g.other].map((k) => chip(capital(GOODS[k].say), true, () => give(c.give!, g.id, k === g.other ? k : undefined))), chip('Neither', false, () => choose(undefined)))];
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
-          : g.yours === 'cloth' ? ` ${clue(g)} What it is they only say once it is yours.` : g.yours === 'either' ? ' Which of them it is to be is for you to say, and what you give for it.'
+          : g.yours === 'cloth' ? ` ${clue(g)} What it is they only say once it is yours.` : g.yours === 'either' ? ' Which of them it is to be is for you to say, and what you give for it.' : g.yours === 'letter' ? terms(g)
           : g.yours ? ` Anything on the table will do for that. What comes of it is another matter. If it is that, they leave something ${wanting(s) ? `that ${wanting(s)!.sitter.name.replace(/^The /, 'the ')} is waiting for` : 'good'}.${s.table.every((t) => t && GOODS[t.kind].then) && s.voice.told['sought-yes'] ? ' With the table as full as it is, they would have to hold what they bring you for it.' : ''}` : g.because && (g.hand || g.turns) ? ` ${g.hand ? 'You' : 'One of your habits'} gave them ${GOODS[g.because].say} before.` : '';
         return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}${room}`),
           (s.past.waved !== undefined || s.guests.length === 3) && chip('Wave them on', false, () => act('wave', { who: `g${g.id}` }))].filter((x) => x !== false);

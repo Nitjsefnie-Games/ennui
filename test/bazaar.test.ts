@@ -7,7 +7,7 @@ import type { Ctx, Life, Pastime, TaleData } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
 import { bazaarView, sayAlone, sayLying } from '../src/pastimes/bazaar/view.ts';
-import { clue, isWay } from '../src/pastimes/bazaar/yours.ts';
+import { clue, isSaid, isWay, takes as accepts } from '../src/pastimes/bazaar/yours.ts';
 import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, wanting, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { goneAsWell, isLarge, lostTales } from '../src/pastimes/bazaar/lost.ts';
@@ -761,6 +761,47 @@ describe('somebody who deals with nobody but a hand', () => {
     // All of it lies there, and it is only not theirs yet, or it is mud.
     expect(waits(['food', 'soft'])).toBeUndefined();
     expect(waits(['mud'])).toBeUndefined();
+  });
+  test('goes by what is painted over the table, and parts with both things for what is so only because it says so', () => {
+    const reads = (letter: string, want: Want, kinds: Kind[]) => table(kinds, (s) => {
+      s.signs.up = [letter];
+      s.guests.push({ id: 90, name: 'Oda', road: 'village', has: 'ring', more: '', other: 'drum', want, letter, yours: 'letter', till: s.n + 90, because: '' });
+    });
+    // Everything here is warm: wool is, and a bell is only said to be.
+    const warm = reads('is-warm', 'loud', ['bell', 'wool']);
+    expect(bazaarView.describe(warm)).toContain('something loud, and warm');
+    expect(bazaar.deeds.swap!.can(at(warm), { give: 'wool', who: 'g90' }, game.look(warm, 'bazaar') as Ctx)).toBe(false);
+    const said = does(warm, 'swap', { give: 'bell', who: 'g90' });
+    expect(lies(said).sort()).toEqual(['drum', 'ring', 'wool']);
+    expect(said.lately.find((t) => t.kind === 'letter-said')!.d).toMatchObject({ gave: GOODS.bell.say, what: 'a ring', other: 'a drum' });
+    const soft = reads('is-warm', 'soft', ['bell', 'wool']);
+    const truth = does(soft, 'swap', { give: 'wool', who: 'g90 drum' });
+    expect(lies(truth).sort()).toEqual(['bell', 'drum']);
+    expect(truth.lately.find((t) => t.kind === 'letter-true')!.d).toMatchObject({ gave: GOODS.wool.say, what: 'a drum', other: 'a ring' });
+    // An egg is a ring: whoever wants a ring takes the egg for one.
+    const egg = reads('becomes-egg-cake-ring', 'ring', ['egg', 'wool']);
+    expect(lies(does(egg, 'swap', { give: 'egg', who: 'g90' })).sort()).toEqual(['drum', 'ring', 'wool']);
+    // No habit takes anybody at their word.
+    expect(bazaar.deeds.swap!.can(at(warm), { give: 'bell', who: '@any' }, habit(warm))).toBe(false);
+  });
+  test('comes to read what stands there only where something does that can be read like that', () => {
+    const come = (up: string[]) => {
+      let life = table(['egg', 'wool', 'ring', 'bell'], (s) => { s.past.hold = 0; s.signs.up = up; });
+      const seen = new Set<string>();
+      for (let i = 0; i < 260; i++) {
+        life = looks(life, 4);
+        const g = asks(life);
+        if (!g) continue;
+        seen.add(String(g.yours));
+        // There is something on the table that is so only by the letter, as they come.
+        if (g.yours === 'letter' && !seen.has(`${g.id}`)) {
+          seen.add(`${g.id}`);
+          expect(at(life).table.some((x) => x && accepts(at(life), g, x.kind) && isSaid(g, x.kind))).toBe(true);
+        }
+      }
+      return seen.has('letter');
+    };
+    expect([come(['is-warm']), come([]), come(['for-warm'])]).toEqual([true, false, false]);
   });
   test('comes to a table from before there was any of them', () => {
     const whole = createGame(pastimes, twists, rooms);

@@ -39,6 +39,8 @@ interface Sight {
   press: readonly (string | number | (() => void))[];
   /** All of this is there without going on for it. */
   all?: string;
+  /** This is to be seen, whatever else has to go for it. */
+  shows?: string;
 }
 const ALL = 'v20-pastimes-2-6-and-8';
 const VILLAGE = 'v21-written-for-a-reason';
@@ -91,6 +93,26 @@ const stools = (life: Life) => {
   s.sale = { lot: 'barrow', rivals: [rival(9001, 'Runa'), rival(9002, 'Ma Thistle')], round: 0, paid: 0, skips: 0, at: s.voice.company, asked: true };
   s.nail = { ...s.nail!, lot: 'hat', till: s.voice.company + 9000 };
 };
+/** They are out while somebody has brought more than there is room for, and the page is full. */
+const stoolsToo = (life: Life) => {
+  stools(life);
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  s.gifts = [{ kind: 'letter', who: 'Brock' }, { kind: 'egg', who: 'Brock' }];
+  s.table = s.table.map((t) => t ?? { kind: 'wool' as const, since: 0 });
+  s.signs = { ...s.signs, up: ['is-warm', 'for-warm', 'is-food'] };
+};
+/** Somebody goes by what is painted there. */
+const literal = (life: Life) => {
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  s.signs = { ...s.signs, up: ['is-warm'] };
+  s.guests = [{ id: 9003, name: 'Ma Thistle', road: 'hills', has: 'blanket', more: '', other: 'flowers', want: 'sharp', letter: 'is-warm', yours: 'letter', till: s.n + 90, because: '' }];
+};
+/** Four of yours would like something, one of whom has it. */
+const wishes = (life: Life) => {
+  const s = life.pastimes.skirmish!.s as Skirmish;
+  const all = s.people.flatMap(({ name: who, trait }, seat) => (trait === 'goat' || trait === 'guest' || trait === 'aunt' ? [] : [{ seat, who, kind: (['apart', 'beside', 'bed', 'peace'] as const)[seat % 4]!, ...(seat % 4 < 2 && { of: s.people.findIndex((_, i) => i !== seat) }) }]));
+  Object.assign(s, { phase: 'quiet', until: life.now + 900, wished: 1, wishes: { all, way: structuredClone(s.line) } });
+};
 /** Somebody wants another word than those that are near. */
 const elsewhere = () => { const list = [...document.querySelectorAll<HTMLSelectElement>('dialog[open] select')].at(-1)!; list.selectedIndex = list.options.length - 1; list.dispatchEvent(new Event('change', { bubbles: true })); };
 /** The coat by the doors, or a day in it: beside so many of them already, in a village with as many as there can be, some of whom have fallen out and would like to be elsewhere. */
@@ -117,6 +139,9 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an open card in pastime 8', save: ALL, press: ['Understudy', 'if '] },
   ...[1, 2].map((pens) => ({ name: `a card in the hand of pastime 8, one of ${pens}`, save: ALL, change: (life: Life) => { Object.assign(life.pastimes.understudy!.s as Understudy, { pens, doubt: 3 }); }, press: ['Understudy', 'When the tallow runs low', 'dark'] })),
   { name: 'three stools', save: 'v21-pastimes-1-3-4-and-5', change: stools, press: ['Bazaar', 'Three stools'], all: '.say' },
+  { name: 'three stools, and somebody holding a letter', save: 'v21-pastimes-1-3-4-and-5', change: stoolsToo, press: ['Bazaar'], shows: '.stools' },
+  { name: 'somebody who has read what is painted', save: 'v21-pastimes-1-3-4-and-5', change: literal, press: ['Bazaar', 'Ma Thistle'], all: '.say' },
+  { name: 'what yours would like', save: 'v21-pastimes-1-3-4-and-5', change: wishes, press: ['Skirmish', 'What yours would like'] },
   { name: 'below in pastime 7', save: ALL, change: (life) => { (life.pastimes.cipher!.s as Cipher).below.down = true; }, press: ['Cipher'] },
   { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
   { name: 'all that there is to do in the village', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'can wait'] },
@@ -203,6 +228,7 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   await pause(900);
   const lines = (await on(page, unreadable)).filter((x) => !(x.how === 'covered' && WAITS.test(x.at))).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
   if (sight.all && (await on(page, (all) => { const it = document.querySelector(all); return !it || it.scrollHeight > it.clientHeight + 1 || [...it.querySelectorAll('.over, .under')].some((x) => x.checkVisibility()); }, sight.all))) missing.push(`Some of “${sight.all}” is out of sight.`);
+  if (sight.shows && !(await on(page, (one) => !!document.querySelector(one)?.checkVisibility(), sight.shows))) lines.push(`${sight.shows} is not to be seen`);
   if (process.env.ENNUI_PICTURES) {
     const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(process.env.ENNUI_PICTURES, `${sight.name}-${size.join('x')}.png`), Buffer.from(String(data), 'base64'));
