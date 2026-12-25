@@ -28,6 +28,7 @@ export function between(was: Some, now: Some): { anew: [old: HabitDraft, now: Ha
 const FEW = 2;
 /** What there is to say of one on which nothing else is written than before. */
 const NAMELESS = 'The same in another order';
+const AS_THEY_ARE = 'Your habits as they are';
 /** What is another word on a card of the same kind, and what stood there before, with nothing of what both of them say. Nothing where they are not about the same. */
 function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: WhenCard | IfCard | DoCard): string | undefined {
   if (was.p !== now.p || was.key !== now.key) return undefined;
@@ -41,11 +42,15 @@ function sayOther(game: Game, life: Life, was: WhenCard | IfCard | DoCard, now: 
 }
 /** So much of what was done is named, and the rest counted. */
 const NAMED = 2;
-/** What sets a slate apart from whichever of those that were tried is most like it, the later of two that are. */
-export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]): string {
-  if (isBare(now)) return 'Your habits as they are';
+/** What was done to whichever of those that were tried is most like it, the later of two that are. */
+function leastBetween(now: Some, tried: readonly Some[]): ReturnType<typeof between> {
   const ways = [...tried].reverse().map((x) => between(x, now));
-  const least = ways.reduce((a, b) => (b.n < a.n ? b : a), ways[0] ?? between({ drafts: [], struck: [] }, now));
+  return ways.reduce((a, b) => (b.n < a.n ? b : a), ways[0] ?? between({ drafts: [], struck: [] }, now));
+}
+/** What sets a slate apart from that one, with what was there before. */
+export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]): string {
+  if (isBare(now)) return AS_THEY_ARE;
+  const least = leastBetween(now, tried);
   const nameOf = (x: HabitDraft, all: readonly HabitDraft[]) => { const at = all.indexOf(x); return `“${nameIn(game, at < 0 ? life : { ...life, habits: withSlate(life.habits, { drafts: [...all], struck: [] }, life.now) }, { ...x, id: SLATE + Math.max(0, at) })}”`; };
   /** What has been kept for good, or laid to rest, since it was tried is no part of the slate any more, and nobody has done without it. */
   const isKept = (x: HabitDraft) => life.habits.some((y) => y.on && cardsOf(y).join() === cardsOf(x).join());
@@ -75,6 +80,34 @@ export function sayTry(game: Game, life: Life, now: Some, tried: readonly Some[]
   if (tried.length === 0 && all.length > NAMED) return 'The slate as it was';
   if (all.length === 0) return NAMELESS;
   return capital([...all.slice(0, NAMED), ...(all.length > NAMED ? [`and ${all.length - NAMED} more`] : [])].join(', '));
+}
+
+/** A name of a habit that is longer than this goes without what tells it from others of its kind. */
+const LONG = 60;
+/** The one thing that sets a slate apart, for the list of all that was tried: what was there before stands on the one before it. Where another is called so already it is said in full. */
+export function callTry(game: Game, life: Life, now: Some, tried: readonly (Some & Partial<Pick<Try, 'say'>>)[]): string {
+  const full = sayTry(game, life, now, tried);
+  const { anew: [first], more, n } = leastBetween(now, tried);
+  const title = (x: HabitDraft) => titleOf(game.pastimes, x, life);
+  const named = (x: HabitDraft) => { const name = nameIn(game, { ...life, habits: withSlate(life.habits, { drafts: now.drafts, struck: [] }, life.now) }, { ...x, id: SLATE + now.drafts.indexOf(x) }); return `“${name.length > LONG ? title(x) : name}”`; };
+  const one = first ? sayWritten(game, life, now, first, title) : more[0] && `with ${named(more[0])}`;
+  if (full === AS_THEY_ARE || !one || (tried.length === 0 && n > NAMED)) return full;
+  const rest = n > 1 ? `, and ${n - 1} more` : '';
+  const ways = [one, ...(first && title(first[0]) !== title(first[1]) ? [`with “${title(first[1])}”, and not “${title(first[0])}”`] : [])].map((x) => capital(x + rest));
+  return ways.find((way) => !tried.some((x) => x.say === way)) ?? full;
+}
+/** One that was written anew, by the first card on it that is another one now. */
+function sayWritten(game: Game, life: Life, { drafts }: Some, [old, now]: [HabitDraft, HabitDraft], title: (x: HabitDraft) => string): string {
+  const [was, is] = [old, now].map(({ when, ifs, dos }) => [when, ...ifs, ...dos]) as [(WhenCard | IfCard | DoCard)[], (WhenCard | IfCard | DoCard)[]];
+  const others = (all: typeof was, but: typeof was) => all.filter((x) => !but.some((y) => JSON.stringify(x) === JSON.stringify(y)));
+  const [come, gone] = [others(is, was), others(was, is)];
+  // With another deed, or another moment for it as well, it is another habit.
+  if (come.some((x) => 'args' in x) && (drafts.length > 1 || come.length > 1)) return `with “${title(now)}”`;
+  const x = come[0] ?? gone[0];
+  if (!x) return `“${title(now)}” in another order`;
+  const changed = come[0] && gone.map((y) => sayOther(game, life, y, x)?.split(', and not ')[0]).find((y) => y !== undefined);
+  const on = drafts.some((y) => y !== now && y.ifs.some((c) => 'op' in x && c.p === x.p && c.key === x.key)) ? `, in “${title(now)}”` : '';
+  return `${changed ?? `${come[0] ? '' : 'without '}“${sayCard(game, life, come[0] ? now : old, (come[0] ? is : was).indexOf(x))}”`}${come.length > 1 ? `, and ${come.length - 1} more` : ''}${on}`;
 }
 
 /** The best of them, and then the last few, the latest first. All others stand behind them. `but` stands somewhere else already. */

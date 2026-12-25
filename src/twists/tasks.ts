@@ -415,6 +415,8 @@ export const tasks: Room<Tasks> = {
   /** What is lent takes no room in the mind, costs nothing, and is there only while nobody is. */
   leaves(s, ctx) {
     const mind = ctx.mind!;
+    // What other nights have left on the door frame is there for no hand to wipe off, and whatever counts from none would never get to its number.
+    if (s.now?.taken) s.marks = 0;
     if (!s.now || !s.slate.lent || s.out) return;
     // Whoever waits calls once more after a habit has just been written, and all of them would call at once as somebody leaves. What is lent is there as if it had been for as long as the last of the others, as it was on the nights that were tried.
     const made = mind.life.habits.reduce((at, h) => Math.max(at, h.made), 0);
@@ -468,7 +470,7 @@ export const tasks: Room<Tasks> = {
     nobody: { say: 'nobody else sees to something', quiet: true, once: true, otherwise: true },
   },
   senses: {
-    marks: { say: 'the number of marks on the door frame', means: 'Habits make them, and they stay until a habit wipes them off. There is one door frame, and all of them share it.', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
+    marks: { say: 'the number of marks on the door frame', means: 'Habits make them, and they stay until a habit wipes them off, or until you go to bed on a night that you see to for somebody: that one begins with none. There is one door frame, and all of them share it.', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
     egg: { say: 'the egg timer', means: 'There is only the one, for all habits. Whoever turns it while it is running begins again from the beginning.', read: (s) => (s.egg > 0 ? 'running' : 'still'), show: (v) => (v === 'still' ? 'standing still' : 'running'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
     listed: {
       say: 'the one it is about', thing: 'who is on the list', means: `The list hangs by the door, and all habits share it. It has room for ${NAMES} names. When it is full the first of them goes for the next.`,

@@ -45,8 +45,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
     called: () => 'a night on which they know what time of year it is',
     say: () => 'They have no window, behind the wall. One of them wears a scarf all year, to be on the safe side. They would like to be told what it is out there, by one of the words that are made of two: “nest” in spring, “sun” in summer, “leaf” in autumn, and “ice” in winter. Once is enough, and then they would like to be left in peace with it. If there is one among them that you have not found yet, it is the next riddle that they ask you, in Cipher.',
     needs: () => [
-      ...YEAR.map(([season, word, w]) => ({ say: `“${word}” the last word in ${season}, ${hours(QUARTER, 25)}`, of: 'time' as const, so: [{ p: 'hamlet', key: 'season', op: 'is' as const, v: season }, cipher('word', 'is', w)], least: QUARTER })),
-      { say: `times that a habit lays one sign on another, ${LAID} at most`, of: 'deed', name: 'cipher.lay', most: LAID },
+      ...YEAR.map(([season, word, w]) => ({ say: `“${word}” last in ${season}, ${hours(QUARTER, 25)}`, of: 'time' as const, so: [{ p: 'hamlet', key: 'season', op: 'is' as const, v: season }, cipher('word', 'is', w)], least: QUARTER })),
+      { say: `words laid by habits, ${LAID} at most`, of: 'deed', name: 'cipher.lay', most: LAID },
     ],
     well: () => 'They have known it each time. At “nest” the scarf came off, at “sun” somebody lay down beside the chisel with a handkerchief over their face, at “leaf” they have all sighed, and at “ice” the scarf went on again. After ten years of that they have asked whether anything else happens out there.',
     amiss: [
@@ -67,7 +67,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'It is about the kitten. The small one knows the story by heart, and has begun to lie awake over it. In the end the kitten is wet, each time, and nobody does anything about it. So there is to be a towel: “kitten”, “puddle”, “insult”, and the next time “kitten”, “puddle”, “towel”, and then the one again, and then the other, always in turn. Only towels would be no good either. That would be no story, says the small one, that would be advice. And the cat is to be there, as before.'
       : 'Somebody small, behind the wall, does not sleep without a story, and it has to be the one with the kitten. It has three words: “kitten”, “puddle”, “insult”. One has to wait after each until it has been pictured, and after the last one it goes “again”, and begins from the beginning. Yesterday whoever tells it fell asleep at the puddle, and was woken up for that. They ask whether you have somebody who could do it. The cat ought to be in the yard, so that one can point at it.'),
     needs: (d) => [
-      { say: dry(d) ? 'times that the one end comes after the other, sixteen at least' : 'times that it is told to the end, twelve at least', of: 'tale', name: 'cipher.heard', least: Number(d.n) },
+      { say: dry(d) ? 'one end after the other, sixteen times at least' : 'told to the end, twelve times at least', of: 'tale', name: 'cipher.heard', least: Number(d.n) },
       { say: `a cat in the yard, ${hours(CAT)}`, of: 'time', so: [cipher('cat', 'isNot', 'gone')], least: CAT },
     ],
     well: (d) => (dry(d)
@@ -92,7 +92,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Cipher>>> = {
       ? 'It is about the dance. All those have complained who had to sit and watch. So it is to be six of them this time, in one ring: each holds on to the one before it, and none of them comes round again before the other five have. And a fire, as before. Nobody has said what happened when it was out for a moment.'
       : 'They have noticed something about your words. Each of them is made of two signs, and so it has two hands. “Nest” ends with the bird, and “egg” begins with it, and so the one can hold on to the other. They would like to see four of them dance in a ring, all night: each holds on to the one before it, and the first one to the last, and none comes round again before the other three have. Which four is your affair. Only one at a time, or somebody gets trodden on. And there should be a fire. In the dark one never knows whose hand it is.'),
     needs: (d) => [
-      { say: `steps hand in hand, with no word twice among the last ${wide(d) ? 'six' : 'four'}, forty at least`, of: 'tale', name: 'cipher.heard', least: STEPS },
+      { say: `steps hand in hand, forty at least, no word twice in ${wide(d) ? 'six' : 'four'}`, of: 'tale', name: 'cipher.heard', least: STEPS },
       { say: `a fire that is awake, ${hours(LIGHT)}`, of: 'time', so: [cipher('fire', 'isNot', 'gone'), cipher('fire', 'isNot', 'asleep')], least: LIGHT },
     ],
     well: (d) => (wide(d)

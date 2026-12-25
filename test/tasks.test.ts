@@ -10,8 +10,8 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
 import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
-import { inTheWay, tryNight } from '../src/ui/trial.ts';
-import { sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
+import { aboutOf, inTheWay, limitOf, tryNight } from '../src/ui/trial.ts';
+import { callTry, sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
 
@@ -89,6 +89,14 @@ test('what has been left are words for habits that nobody has otherwise', () => 
   expect(written.habits).toHaveLength(life.habits.length + 1);
   const { now } = written;
   expect(tasksOf(game.step(written, { do: 'pass', to: now + 3600 }))!.marks).toBe(3);
+});
+
+test('a night that somebody sees to begins with no marks on the door frame, and any other with those that there are', () => {
+  const life = evening(everybody);
+  const place = life.pastimes[TASKS]!;
+  const marked = (taken?: true): Life => ({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, gifts: ['chalk'], marks: 3, now: { ...tasksOf(life)!.now!, ...(taken && { taken }) } } } } });
+  expect(tasksOf(game.step(marked(true), { do: 'leave' }))!.marks).toBe(0);
+  expect(tasksOf(game.step(marked(), { do: 'leave' }))!.marks).toBe(3);
 });
 
 test('an egg timer rings after as long as it was turned for, about what it was turned for', () => {
@@ -385,6 +393,35 @@ test('what was tried is called by what was done to the slate that is most like i
   expect(sayTry(game, life, { drafts: careful, struck: [] }, [none])).toMatch(/^With “.+”, with “.+”, and 3 more$/);
 });
 
+/** Each form in which a night of that name is asked for. */
+const askedOf = (key: string): TaleData[] => ({ box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2], ring: [4, 6] }[key] ?? [0, 1])
+  .flatMap((n): TaleData[] => [{ n, words: n ? 'water*not' : '' }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])]);
+
+test('in the list of all that was tried each is called by one thing that sets it apart, and no two of them by the same', () => {
+  const life = evening(everybody);
+  const slates = [2, 4, 2].map((v) => ({ drafts: [candle('draught', 'shield', { ...fresher, v }), candle('smoke', 'trim', { p: 'ember', key: 'wick', op: 'atLeast', v: 800 })], struck: [] }));
+  const tries: (typeof slates[number] & { say: string })[] = [{ drafts: [], struck: [], say: callTry(game, life, { drafts: [], struck: [] }, []) }];
+  for (const x of slates) tries.push({ ...x, say: callTry(game, life, x, tries) });
+  const said = tries.map((x) => x.say);
+  expect(said[0]).toBe('Your habits as they are');
+  expect(said[1]).toMatch(/^With “.+”, and 1 more$/);
+  expect(said[2]).toBe('The air in your hand is under 4 breaths old');
+  // Two of the same kind on the slate: which of them it is about is said as well.
+  const both = [candle('draught', 'shield', { ...fresher, v: 4 }), candle('smoke', 'trim', { ...fresher, v: 3 })];
+  expect(callTry(game, life, { drafts: both.with(1, candle('smoke', 'trim', { ...fresher, v: 5 })), struck: [] }, [{ drafts: both, struck: [] }])).toMatch(/^The air in your hand is under 5 breaths old, in “[^“]+”$/);
+  // With another deed it is another habit, and is called by that.
+  expect(callTry(game, life, { drafts: [candle('smoke', 'feed'), both[0]!], struck: [] }, [{ drafts: [candle('smoke', 'trim'), both[0]!], struck: [] }])).toMatch(/^With “[^“]+”$/);
+  expect(new Set(['The air in your hand is under 4 breaths old', callTry(game, life, slates[1]!, [{ ...slates[0]!, say: 'The air in your hand is under 4 breaths old' }])]).size).toBe(2);
+});
+
+test('what is wanted is said in a line that a phone has room for, and for how long below it', () => {
+  // The column beside the four numbers has room for some 24 letters at 390 px.
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const d of askedOf(key)) for (const need of spec.needs(d)) {
+    expect(aboutOf(need).length, `${id}.${key}: ${aboutOf(need)}`).toBeLessThanOrEqual(25);
+    expect([aboutOf(need), limitOf(need)].filter(Boolean).join(', ')).toBe(need.say);
+  }
+});
+
 test('whoever asks for something else can go back to what they had put together, also when it is asked for again', () => {
   const life = deed(tried(thoughtOf(), { drafts: [careful[3]!], struck: [903] }, 4, 9, 10, 10), 'take');
   const { slate, tries, now } = tasksOf(life)!;
@@ -485,7 +522,7 @@ test('where something is wanted in a season, what is said to be missing is the t
   const to = (place: string, when: string, ...ifs: string[]) => card(when, ifs, `hamlet.carry to=${place}`);
   // It stands at the Field as somebody leaves, goes to the Wood in the first summer, and is never brought back.
   const said = wayOf(life, 'hamlet', 'year', [...fed, to('wood', 'hamlet.died', 'hamlet.season is summer'), to('chandlery', 'hamlet.frost'), to('watch', 'hamlet.snow')]);
-  expect(said).toMatch(/^At the Field in spring.*place of your bucket is the Field.*None of your habits/);
+  expect(said).toMatch(/^The Field in spring.*place of your bucket is the Field.*None of your habits/);
   expect(said).not.toContain('came to an end');
 });
 
@@ -727,7 +764,7 @@ test('of so many habits at most each counts once, however often it does somethin
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75], four: [4], knock: [0], guard: [4], rounds: [3, 2] }[key] ?? [0, 1]) for (const d of [{ n }, ...(key === 'thirteen' ? [{ n, long: 1 }] : [])] as TaleData[]) {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const d of askedOf(key)) {
     const needs = spec.needs(d);
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {

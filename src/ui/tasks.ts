@@ -21,10 +21,10 @@ import type { Asked as Asks } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
-import { aboutOf, goodOf, inTheWay, isAskedStill, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
-import { farOf, nameOfTry, sayNearer, sayTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
+import { farOf, nameOfTry, sayNearer, callTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
 import { capital, listed, nameIn, sentencesOf } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
@@ -265,7 +265,7 @@ export class Nights {
     /** What there is to say of one night, once that is known. */
     let tellOf: (need: number, night: number) => void = () => {};
     const cells = needs.map((_, i) => Array.from({ length: OTHERS }, (_, k) => { const [say, was] = [h('span', {}, '…'), h('small', {})]; const key = h('button', { disabled: true, onclick: () => tellOf(i, k) }, say, was); return { el: h('td', {}, key), key, say, was }; }));
-    const rows = needs.map((need, i) => h('tr', {}, h('th', { scope: 'row' }, need.say), ...cells[i]!.map((x) => x.el)));
+    const rows = needs.map((need, i) => h('tr', {}, h('th', { scope: 'row' }, aboutOf(need), ' ', limitOf(need) !== '' && h('small', {}, limitOf(need))), ...cells[i]!.map((x) => x.el)));
     const said = h('p', { class: 'came-of-it', role: 'status' });
     const caption = h('caption', { class: short && 'unseen' }, FOUR);
     /** Whether it will do: of these four nights, for as long as nothing is known of tonight. */
@@ -375,7 +375,7 @@ export class Nights {
     const came = JSON.stringify(all.map((x) => x.came));
     const old = tryOf(tries, slate);
     // It keeps the name that it was given first, as it keeps its number. One from long ago can have half a name.
-    const say = old?.say && !/^With(out)? *$/.test(old.say) ? old.say : sayTry(game, session.life, slate, old ? tries.slice(0, tries.indexOf(old)) : tries);
+    const say = old?.say && !/^With(out)? *$/.test(old.say) ? old.say : callTry(game, session.life, slate, old ? tries.slice(0, tries.indexOf(old)) : tries);
     const isNumbered = slate !== this.#slate || (!!old && slate.no === old.no);
     if (!this.#task?.taken || (old?.say === say && isNumbered && JSON.stringify(old.came) === came)) return;
     deed('tried', { slate: JSON.stringify({ drafts, struck, no }), came, say });
@@ -394,7 +394,7 @@ export class Nights {
   /** Has the one that was tried as the `at`th of the list on the slate again. */
   #back(at: number, place?: Place): void {
     const { game, session, deed } = this.#to;
-    deed('back', { at: String(at), say: sayTry(game, session.life, this.#slate, tasksOf(session.life)!.tries) });
+    deed('back', { at: String(at), say: callTry(game, session.life, this.#slate, tasksOf(session.life)!.tries) });
     this.show(place);
   }
   /** The list of all that has been tried, drawn anew whenever there is more to be read in it. Whoever has something back is led to the sheet. */
@@ -782,7 +782,7 @@ export class Nights {
       tries.draw();
       const { tries: all, slate } = tasksOf(session.life)!;
       const it = tryOf(all, slate);
-      const [no, name] = nameOfTry({ no: it?.no ?? triedOf(all) + 1, say: it?.say || sayTry(game, session.life, slate, all) });
+      const [no, name] = nameOfTry({ no: it?.no ?? triedOf(all) + 1, say: it?.say || callTry(game, session.life, slate, all) });
       which.replaceChildren(h('b', {}, no), ` ${name}`);
     };
     draw();
