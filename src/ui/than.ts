@@ -129,14 +129,15 @@ export function sayThan(game: Game, life: Life, x: Habit, v: Verdict, b: Between
   const because = untried && isPlain ? '' : isDays ? sayPurpose(game, life, purpose) : `${verdict}${why}${reason ? `, with ${reason}` : ''}.`;
   const unmet = b.unmet && !price && way >= 0;
   const say = join(because, untried || (price && `But ${price}.`), !untried && unmet && UNMET, isPlain && undone, isPlain && occasion, isOwn && own);
-  const left = (all: readonly Fact[]) => all.filter((y) => !say.includes(y.say)).map((y) => y.say).join('; ');
+  // “Grain for fewer of them” tells nobody anything who reads how many days without bread there are.
+  const left = (all: readonly Fact[]) => all.filter((y) => !say.includes(y.say) && (y.was !== undefined || !all.some((z) => z.was !== undefined))).map((y) => y.say).join('; ');
   const [pros, cons] = [left(good), left(bad)];
-  const rest = join(pros && `For it: ${pros}.`, cons && `Against it: ${cons}.`,
-    !isDays && !!purpose && !facts.some((y) => y.of?.some((z) => countedBy(purpose).includes(z))) && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither, !why && !undone && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`, b.unmet && !unmet && UNMET,
-    sayLater(v), !isPlain && undone, sayUndoes(game, life, v), !isPlain && occasion, sayNoWish(game, { ...b, idle: v.idle }), isTheirs && !v.idle && sayWithout(game, life, v),
-    way !== 0 && !wish && !!odds.nights && (odds.nights < SURE ? `So it is on each of ${odds.nights} nights tried.` : `That goes by ${odds.nights} nights.`));
+  const rest = join(way !== 0 && !wish && !!odds.nights && (odds.nights < SURE ? `So it is on each of ${odds.nights} nights.` : `So it is on ${odds.nights} nights together.`),
+    pros && `For it: ${pros}.`, cons && `Against it: ${cons}.`,
+    !isDays && !!purpose && !facts.some((y) => y.of?.some((z) => countedBy(purpose).includes(z))) && sayFirst(game, life, purpose, AS_IT_IS), !isOwn && own, ...neither, isPlain && !why && !undone && hinder && `${capital(hinder.replace(/^(: |, though )/, ''))}.`, b.unmet && !unmet && UNMET,
+    sayLater(v), !isPlain && undone, sayUndoes(game, life, v), !isPlain && occasion, sayNoWish(game, { ...b, idle: v.idle }), isTheirs && !v.idle && sayWithout(game, life, v));
   return { say, rest };
 }
 /** How it would be with no such habit at all, for whoever has one: that is what its number in the list is of. */
 const sayWithout = (game: Game, life: Life, { odds, wish }: Pick<Verdict, 'odds' | 'wish'>): string => (wish ? sayWished(game, life, wish)
-  : odds.torn ? '' : odds.better === 0 ? 'Without any such habit, nights come to the same.' : `Without any such habit, nights are ${odds.better > 0 ? 'worse' : 'better'} than like this, by ${points(odds.by)}.`);
+  : odds.torn ? '' : odds.better === 0 ? 'With no such habit nights come to the same.' : `With no such habit nights are ${odds.better > 0 ? 'worse' : 'better'}, by ${points(odds.by)}.`);
