@@ -32,7 +32,7 @@ const FOLK = [180, 300, 455, 545, 610, 690, 800] as const;
 const THING = HOUSES.length;
 /** The house that somebody has taken for a coat. */
 const COAT = 5;
-/** Whoever of them puts up a hand, and what they are told at which all of them do. */
+/** Which of them puts up a hand to ask, and what they believe when all of them go indoors, and when all of them wave. */
 const ASKS = 1;
 const INSIDE = ['draught', 'cold', 'clock'];
 const WAVES = ['waves', 'match', 'supper', 'blink'];
@@ -76,7 +76,7 @@ export const emberView: View = {
   describe(life) {
     const s = state(life);
     if (s.looking || !s.lit) return candle(life);
-    return `${candle(life)}${seenOn(built(s))}${isAsked(s) ? ' Somebody there has put up a hand.' : ''}${shades(s).length > 0 ? ' On the wall there are the shadows of a chair, of a jug, and of a coat with one bright button.' : ''}`;
+    return `${candle(life)}${seenOn(built(s))}${isAsked(s) ? ' Somebody on the wall has put up a hand.' : ''}${shades(s).length > 0 ? ' On the wall there are the shadows of a chair, of a jug, and of a coat with one bright button.' : ''}`;
   },
   now: (life) => owing(state(life)) || candle(life),
   became: (left, life, since) => overnight(state(life), since) || byPost(left, life) || undefined,
@@ -200,6 +200,7 @@ export const emberView: View = {
       const seen = JSON.stringify([roofs.hidden, lit, up, near, s.hall.burn <= NEXT, evening, thing, wonders]);
       if (seen !== asks) {
         asks = seen;
+        const held = roofs.contains(document.activeElement);
         raise.hidden = !s.hall.open;
         [...roofs.children].forEach((x, i) => {
           const b = x as HTMLElement;
@@ -209,6 +210,7 @@ export const emberView: View = {
           if (i === THING) return;
           b.setAttribute('aria-label', `${lives(i)}, with a ${i < lit ? 'bright' : 'dark'} window${up[i] ? `, and ${CALLED[up[i]]} on the roof` : ''}`);
         });
+        if (held && !document.activeElement?.checkVisibility()) bar?.querySelector('button')?.focus({ preventScroll: true });
         if (near === THING) about.replaceChildren(h('p', {}, 'You ask them what it is going to be.'), h('p', {}, askedOf(s)));
         else if (near !== undefined) about.replaceChildren(h('p', {}, house(s, near)), h('p', {}, windows(s)));
       }
@@ -537,7 +539,7 @@ export const emberView: View = {
           const n = built(s);
           const on: Wall = { g, left, floor, u, ink, light: (much) => `rgba(255, 196, 112, ${much * strength})`, lean, rise, t: t * calm };
           works(on, n, eye.grown);
-                    HOUSES.forEach(([hx, hw, hh], i) => {
+          HOUSES.forEach(([hx, hw, hh], i) => {
             const shown = Math.max(i === COAT ? eye.coat : 0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
             if (shown <= 0) return;
             const tilt = lean * hh * u * 0.5;

@@ -147,6 +147,15 @@ describe('what they are told they go by, each time that it is done', () => {
     expect(s.wax).toBeGreaterThan(0);
   });
 
+  test('and what they take out of the dish is noticed by whoever has a habit for when it runs low', () => {
+    const life = does(asked('shield'), 'explain', { how: 'cold' });
+    flame(life).whys.told = { shield: flame(life).whys.told.shield! };
+    Object.assign(flame(life), { lit: true, wax: 310, coming: 0, shield: 0 });
+    const next = does(life, 'shield');
+    expect(next.habits.some((h) => h.when.key === 'low')).toBe(true);
+    expect(flame(next).wax).toBeGreaterThan(500);
+  });
+
   test('also in the night before, for whoever goes through it once more', () => {
     const [then, now] = [flame(asked('trim')), flame(does(asked('trim'), 'explain', { how: 'clock' }))];
     expect(ember.settled!(then, now)?.whys.told.trim?.is).toBe('clock');
