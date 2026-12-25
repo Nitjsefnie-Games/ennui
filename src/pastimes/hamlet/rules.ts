@@ -2882,7 +2882,8 @@ export function waitedFor(was: Hamlet, s: Hamlet): string | undefined {
 }
 /** Those who have died where a hand had put them. */
 function diedThere(was: Hamlet, s: Hamlet): string | undefined {
-  const lost = s.losses.filter((x) => x.of === undefined && was.people.some((y) => y.kept && y.name === x.who));
+  // Of whoever had a button off the coat it has been said already.
+  const lost = s.losses.filter((x) => x.of === undefined && x.chain === undefined && was.people.some((y) => y.kept && y.name === x.who));
   const name = (x: Loss) => late(s, { name: x.who, trait: x.trait });
   return lost.length > 1 ? `${cap(listed(lost.map(name)))} are gone from where you had put them.` : lost[0] && `${cap(name(lost[0]))} has ${lost[0].how}, where you had put them.`;
 }

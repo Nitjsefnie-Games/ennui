@@ -63,7 +63,7 @@ export function sayGone(s: Hamlet, gone: readonly { say: string; how?: string | 
   const heirs = gone.flatMap(({ chain }) => s.people.find((p) => p.button === chain) ?? []);
   const died = gone.length === 1 && gone[0]!.how ? `${gone[0]!.say} has ${gone[0]!.how}` : `${listed(gone.map((x) => x.say))} ${gone.length > 1 ? 'have' : 'has'} died`;
   const now = heirs.length === 0 ? `, and the button${gone.length > 1 ? 's are' : ' is'} on the coat again.`
-    : heirs.length === 1 ? `. ${midway(heirs[0]!)}, who ${TRAIT_SAY[heirs[0]!.trait]}, has the button now.` : `. ${listed(heirs.map(midway))} have the buttons now.`;
+    : `. ${heirs.length === 1 ? `${midway(heirs[0]!)}, who ${TRAIT_SAY[heirs[0]!.trait]}, has ${gone.length > 1 ? 'one of the buttons' : 'the button'} now` : `${listed(heirs.map(midway))} have the buttons now`}${heirs.length < gone.length ? ', and the rest is on the coat again' : ''}.`;
   return cap(died + now);
 }
 /** What there is to say of that on the page, until it has been read. */

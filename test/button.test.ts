@@ -104,6 +104,15 @@ test('after a night every button is on somebody, and it is said first whose it w
   }
 });
 
+test('whoever had been put there by hand as well is told of once', () => {
+  const before = structuredClone(give(town(), some(town(), 3)));
+  for (const p of village(before).people) Object.assign(p, { kept: p.button !== null });
+  const life = night(before);
+  const became = hamletView.became!(before, life, 0)!;
+  for (const p of buttoned(village(before))) if (!village(life).people.some((x) => x.name === p.name)) expect(became.split(p.name), p.name).toHaveLength(2);
+  expect(became).not.toContain('where you had put them');
+});
+
 test('the one who comes back brings the button along', () => {
   const life = town((s) => { const p = s.people.find((x) => x.name === s.soul)!; p.till = s.day + 1; p.due = null; Object.assign(s.memory, { granted: 0, asking: false }); });
   const soul = village(life).people.find((x) => x.name === village(life).soul)!;
@@ -126,6 +135,11 @@ test('what befalls whoever has one comes before what befalls anybody else', () =
   s.losses = [];
   const people = s.people.map((p) => (p.id === a!.id || p.id === b!.id ? { ...p, kept: false } : p));
   expect(befell({ ...s, people }, false).map((x) => x.what)).toEqual(['picked', 'died', 'moved']);
+  // Also where a habit has undone what a hand had said, for the one and the other.
+  const undone = { ...s, people, just: { ...s.just, moved: s.just.moved.map((m) => ({ ...m, from: 'shrine' as const })) } };
+  const told = befell(undone, false);
+  expect(told.map((x) => x.what)).toEqual(['away', 'died', 'away']);
+  expect(told[0]!.says).toContain(b!.name);
 });
 
 test('from the first one on a habit has a word for them, and none before that', () => {
