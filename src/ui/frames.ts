@@ -106,6 +106,8 @@ interface Sleeper {
   /** What it is living, and the evenings that it knows, the last of them last. */
   at?: Job | undefined;
   knows: number[];
+  /** Which of the other nights it has begun, by the evening: what goes on until a later one begins takes it longer than most nights do, and is there for all others that begin the same. */
+  begun: Set<string>;
 }
 /** What one of them is told: which evening it is, the evening itself where that is a new one, and which it can forget. */
 export interface Told {
@@ -123,7 +125,7 @@ function sleepers(): Sleeper[] {
   if (typeof Worker === 'undefined') return those;
   try {
     for (let n = Math.min(MOST, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); n > 0; n--) {
-      const it: Sleeper = { worker: new Worker(new URL('./sleeper.worker.ts', import.meta.url), { type: 'module' }), knows: [] };
+      const it: Sleeper = { worker: new Worker(new URL('./sleeper.worker.ts', import.meta.url), { type: 'module' }), knows: [], begun: new Set() };
       it.worker.addEventListener('message', ({ data }: MessageEvent<{ answer: Answers[keyof Answers] }>) => {
         if (it.at) it.at.answer = data.answer;
         it.at = undefined;
@@ -144,22 +146,34 @@ function failed(why: string): void {
 
 const numbers = new WeakMap<Life, number>();
 let last = 0;
+const numberOf = (life: Life): number => numbers.get(life) ?? numbers.set(life, ++last).get(life)!;
+/** How a night begins: the same for whichever habits. */
+const beginning = ({ asked: { life, i } }: Job): string => `${numberOf(life)} ${i ?? 0}`;
+/** Of those that come next one that begins as another did that this one has lived, or else as nobody has yet. */
+function nextFor(it: Sleeper): Job | undefined {
+  for (const { wants } of all) {
+    const free = [...wants].filter((x) => !x.out);
+    if (free.length > 0) return free.find((x) => it.begun.has(beginning(x))) ?? free.find((x) => !those!.some((y) => y.begun.has(beginning(x)))) ?? free[0];
+  }
+  return undefined;
+}
 /** Gives whoever has nothing to do the first night that somebody still waits for. What nobody waits for any more is not lived. */
 function sendOut(): void {
   let told = false;
   for (const it of those ?? []) {
     if (it.at) continue;
-    let job: Job | undefined;
-    for (const { wants } of all) for (const x of wants) if (!job && !x.out) job = x;
+    const job = nextFor(it);
     if (!job) return;
     const { life, ...asked } = job.asked;
-    const eve = numbers.get(life) ?? numbers.set(life, ++last).get(life)!;
+    const eve = numberOf(life);
     const isNew = !it.knows.includes(eve);
     // To tell somebody of an evening takes the page a while, so that is one of them in a frame.
     if (isNew && told) continue;
     told ||= isNew;
     it.knows = [...it.knows.filter((x) => x !== eve), eve];
     const goes = it.knows.length > KEEPS ? it.knows.shift() : undefined;
+    if (goes !== undefined) for (const x of it.begun) if (x.startsWith(`${goes} `)) it.begun.delete(x);
+    it.begun.add(beginning(job));
     [it.at, job.out] = [job, true];
     it.worker.postMessage({ eve, ...(isNew && { comes: { life, page: pageBefore(life) } }), goes, asked } satisfies Told);
   }
