@@ -5,8 +5,7 @@ import { inDays } from './since.ts';
 import { either, has, tell } from './tongue.ts';
 
 /**
- * What two people have between them who do not go home together, and what a hand can do about it. In 17 of 30 simulated first lives a village fell by half within forty minutes, mostly between minute 16 and 24. On nine days of ten there was
- * bread for a child then, seven of them had nobody, and among those were four couples or more that only had never met, or were busy with a grudge.
+ * What two people have between them who do not go home together, and what a hand can do about it. Where a village of a first life falls by half there is mostly bread for a child, and among those who go home alone are several couples that have only never met, or are busy with a grudge.
  */
 
 /** An evening of holding the candle for two is dull, and every further one within the same year is duller. */
@@ -27,23 +26,25 @@ export const single = (s: Hamlet, p: Person): boolean => p.love === 0 && grown(s
 export const would = (s: Hamlet, a: Person, b: Person): boolean => a !== b && single(s, a) && single(s, b) && !kin(a, b) && suits(a, b);
 const left = (s: Hamlet, p: Person): number => p.till - s.day;
 /** Whether they have been put beside each other for it, and it is only a matter of days. */
-const meant = (a: Person, b: Person): boolean => a.at === b.at && (a.beside === b.id || b.beside === a.id);
+const meant = (a: Person, b: Person): boolean => a.at === b.at && a.hate === 0 && b.hate === 0 && (a.beside === b.id || b.beside === a.id);
 const underway = (s: Hamlet, p: Person): boolean => s.people.some((x) => x !== p && meant(p, x));
+/** How much time two of them have for it. A grudge weighs as much as some days. */
+const worth = (s: Hamlet, a: Person, b: Person): number => Math.min(left(s, a), left(s, b)) - 4 * Number(a.hate !== 0 || b.hate !== 0);
 /** Whom somebody would take to: whoever has the most time for it, and rather nobody who is busy with a grudge. */
 export function partner(s: Hamlet, p: Person, least = 0): Person | undefined {
   if (!single(s, p)) return undefined;
   let best: Person | undefined;
-  const worth = (x: Person) => Math.min(left(s, x), left(s, p)) - 4 * Number(x.hate !== 0);
-  for (const x of s.people) if (would(s, p, x) && left(s, x) > least && (meant(p, x) || !underway(s, x)) && (!best || worth(x) > worth(best))) best = x;
+  for (const x of s.people) if (would(s, p, x) && left(s, x) > least && (meant(p, x) || !underway(s, x)) && (!best || worth(s, p, x) > worth(s, p, best))) best = x;
   return best;
 }
+/** Beside whom it would be of use to put them today: nobody comes to it while either is busy with a grudge. */
+export const beside = (s: Hamlet, p: Person): Person | undefined => { const x = partner(s, p); return x && p.hate === 0 && x.hate === 0 ? x : undefined; };
 /** The two for whom it would be most worth it. */
 export function pair(s: Hamlet): [Person, Person] | undefined {
   let best: [Person, Person] | undefined;
-  const worth = ([a, b]: readonly [Person, Person]) => Math.min(left(s, a), left(s, b)) - 4 * Number(a.hate !== 0 || b.hate !== 0);
   for (const a of s.people) {
     const b = left(s, a) > SOON && !underway(s, a) ? partner(s, a, SOON) : undefined;
-    if (b && (!best || worth([a, b]) > worth(best))) best = [a, b];
+    if (b && (!best || worth(s, a, b) > worth(s, ...best))) best = [a, b];
   }
   return best;
 }
@@ -90,21 +91,22 @@ export function between(s: Hamlet, a: Person, b: Person): string {
 function childAt(s: Hamlet, light: number): string {
   if (s.people.length >= MOST) return `There are ${spelt(MOST)} of them, so a child waits until there is room.`;
   if (s.hunger.why === 'mouths') return 'You had said that there are too many of them, so a child waits until a bowl is over.';
-  const days = breadIn(s, light);
-  return days === 0 ? 'There is bread for a child, so there is one tomorrow.' : days === undefined ? 'There is no bread for a child in sight, so it would wait.' : `A child waits for bread, for ${inDays(days)} or so.`;
+  // Today they have eaten already, and from tomorrow on there is one child a day for those who had a candle.
+  const [days, before] = [breadIn(s, light, 1), s.courts?.wait.length ?? 0];
+  return days === undefined ? 'There is no bread for a child in sight, so it would wait.' : days > 1 ? `A child waits for bread, for ${inDays(days + before)} or so.`
+    : before > 0 ? `There is bread for a child, and others who come first: it would be there in ${inDays(1 + before)} or so.` : 'There is bread for a child, and if nothing comes between there is one tomorrow.';
 }
 /** Which of the two could go and stand beside the other: rather not whoever digs, nor whoever a hand has just put somewhere. */
 function mover(s: Hamlet, a: Person, b: Person): [Person, Person] | undefined {
   const can = ([p, to]: readonly [Person, Person]) => to.at !== '' && isAble(s, p) && isAble(s, to) && !rooted(p) && p.hate === 0 && to.hate === 0 && mayStand(s, p, to.at as Place);
-  const worth = ([p]: readonly [Person, Person]) => Number(p.at === 'field') + 2 * Number(isHeld(s, p));
-  return ([[a, b], [b, a]] as [Person, Person][]).filter(can).sort((x, y) => worth(x) - worth(y))[0];
+  const missed = ([p]: readonly [Person, Person]) => Number(p.at === 'field') + 2 * Number(isHeld(s, p));
+  return ([[a, b], [b, a]] as [Person, Person][]).filter(can).sort((x, y) => missed(x) - missed(y))[0];
 }
 /** Two others who could be put beside each other today, with nothing else between them: those who have the most time. */
 function others(s: Hamlet, a: Person, b: Person): [Person, Person] | undefined {
   const all = s.people.filter((p) => single(s, p) && p.hate === 0 && left(s, p) > SOON && !underway(s, p));
   const pairs = all.flatMap((p, i) => all.slice(i + 1).filter((q) => !(p === a || p === b) || !(q === a || q === b)).filter((q) => would(s, p, q) && mover(s, p, q)).map((q): [Person, Person] => [p, q]));
-  const least = ([p, q]: [Person, Person]) => Math.min(left(s, p), left(s, q));
-  return pairs.sort((x, y) => least(y) - least(x))[0];
+  return pairs.sort((x, y) => worth(s, ...y) - worth(s, ...x))[0];
 }
 /** What a hand can do about it, for two who would take to each other. A key that is no deed (`two`) only asks about two others. */
 export function ways(s: Hamlet, a: Person, b: Person, light: number, ennui: number): Remedy[] {
@@ -157,7 +159,8 @@ export function courts(s: Hamlet, ctx: Ctx, fed: () => boolean, birth: (a: Perso
 }
 
 const said = (id = ''): number => Number(id.slice(1));
-const both = (s: Hamlet, args: Args, ctx: Ctx) => { const a = whoIs(s, args.who ?? '', ctx); return { a, b: a && (args.with ? find(s, said(args.with)) : partner(s, a)) }; };
+/** Whom it is about. Only a hand says with whom: a habit that has been made of that finds somebody each time. */
+const both = (s: Hamlet, args: Args, ctx: Ctx) => { const a = whoIs(s, args.who ?? '', ctx); return { a, b: a && (args.with && ctx.habit === 0 ? find(s, said(args.with)) : partner(s, a)) }; };
 /** What the page asks for a hand of: that they are fewer, or that nobody has a child. */
 const wanted = (s: Hamlet): boolean => s.day >= YEAR && (s.short.heads || (s.people.length * 4 <= s.most.n * 3 && lonely(s) !== undefined));
 export const betweenDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
