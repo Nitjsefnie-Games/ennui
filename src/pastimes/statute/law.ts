@@ -1,6 +1,6 @@
 import { ACTS, cap, COINED, isCoined, keyOf, kindOf, KINDS, midway, PASSES, sayAct, THINGS, WHEN, WHO, WHY, type Kind } from './words.ts';
 import { onItsHead } from './head.ts';
-import { fits as wished, streetOf, thinkable } from './street.ts';
+import { fits as wished, streetOf, thinkable, type Street } from './street.ts';
 import { WANTS } from './wants.ts';
 
 /** How laws are read. Everybody does what gets them nearest to what they want that no law forbids by its letter. */
@@ -173,6 +173,15 @@ export function waysOf(want: string, trait: string, asks = false): readonly Way[
   return all;
 }
 
+/** All of that but what nobody in this street thinks of any more. */
+export function waysIn(street: Street, want: string, trait: string, asks = false): readonly Way[] {
+  if (street.id === '') return waysOf(want, trait, asks);
+  const id = `${want} ${trait} ${asks} ${street.id}`;
+  let some = ways.get(id);
+  if (!some) ways.set(id, (some = waysOf(want, trait, asks).filter((w) => thinkable(street, w, WANTS[want]!))));
+  return some;
+}
+
 /** Worked out once for each list: whoever changes one makes a new one. */
 const meant = new WeakMap<readonly Amend[], Meanings>();
 /** What every word on the board means by now. */
@@ -209,11 +218,13 @@ interface Read {
 }
 /** Too far for it to have been meant. */
 const FAR = 9;
-const reads = new WeakMap<readonly Law[], { amends: readonly Amend[]; how: How | undefined; customs: Board['customs']; all: Read[] }>();
+/** By the lines and by what counts as what: whoever tries one word after another comes back to the same boards. */
+const reads = new WeakMap<readonly Law[], WeakMap<readonly Amend[], { how: How | undefined; customs: Board['customs']; all: Read[] }>>();
 const NONE = Uint8Array.from(KIND, (k) => Number(k === 'why'));
 function readAll({ laws, amends, how, customs }: Board): Read[] {
-  const known = reads.get(laws);
-  if (known?.amends === amends && known.how === how && known.customs === customs) return known.all;
+  const some = reads.get(laws) ?? new WeakMap();
+  const known = some.get(amends);
+  if (known && known.how === how && known.customs === customs) return known.all;
   const all = laws.filter((l) => !l.must).map((law) => {
     const fits = NONE.slice();
     for (const kind of KINDS) {
@@ -235,7 +246,7 @@ function readAll({ laws, amends, how, customs }: Board): Read[] {
     for (const { act } of customs ?? []) far[PLACE.get(act)!] = FAR;
     return { law, fits, far };
   });
-  reads.set(laws, { amends, how, customs, all });
+  reads.set(laws, some.set(amends, { how, customs, all }));
   return all;
 }
 const forbids = ({ fits, far }: Read, { at }: Way): boolean => (far ? far[at![0]!]! + far[at![1]!]! + far[at![2]!]! + far[at![3]!]! + far[at![4]!]! <= 1
@@ -299,13 +310,12 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   const met = metOf(words);
   let wit = person.wit + (day.keen && !spec.nice ? KEEN : 0);
   // Whoever means no harm and used to send somebody does it themselves, and need not think about it first.
-  if (spec.nice && street.never.size > 0) wit += waysOf(person.want, person.trait).find((w) => thinkable(street, w, spec))?.cost ?? 0;
+  if (spec.nice && street.never.size > 0) wit += waysIn(street, person.want, person.trait)[0]?.cost ?? 0;
   let done: Way | undefined;
   let first: { way: Way; law: number } | undefined;
   let honest: { way: Way; law: number } | undefined;
-  for (const way of waysOf(person.want, person.trait, street.asks && !person.for && !person.dares)) {
+  for (const way of waysIn(street, person.want, person.trait, street.asks && !person.for && !person.dares)) {
     if (way.cost > wit) break;
-    if (!thinkable(street, way, spec)) continue;
     // Nobody thinks of asking before somebody has.
     if (way.why === 'why:asked' && (!met[ASKED] || person.dares)) continue;
     if (day.shy && way.cost > 0 && !(met[way.at![0]!]! & met[way.at![1]!]! & met[way.at![2]!]! & met[way.at![3]!]! & met[way.at![4]!]!)) continue;
