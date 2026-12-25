@@ -1,5 +1,6 @@
 import type { Ctx } from '../../core/types.ts';
 import { asked } from './bucket.ts';
+import { lieDown, offers } from './fallow.ts';
 import { asksFor, givers, KIN, minds, waning } from './lend.ts';
 import { age, answers, CRAFT_SAY, crafts, faster, hamlet, HUNGERED, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet, type Person } from './rules.ts';
 import { remedies, type Remedy } from './short.ts';
@@ -49,6 +50,7 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   const short = at === undefined ? [] : remedies(s, at, light, bleak);
   const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: told?.trait === 'goat' ? 'It has that in writing.' : FASTING, ...(told?.trait !== 'goat' && { cost: FASTING }), ...(told && { on: true as const }) }; };
   if (short.length > 0) return !short.some((x) => x.args.who === '@oldest') ? short : [...short, chosen()];
+  if (at === 'field' && offers(s)) return [lieDown(s)];
   // Four answers are as many as there is room for.
   const heard = at === undefined && !busy;
   if (s.choice === LAPSES) return !heard ? [] : answers(s).map(({ key, say, guess, cost }) => plain(key, say, guess, cost));

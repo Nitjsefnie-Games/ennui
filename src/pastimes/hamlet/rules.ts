@@ -14,6 +14,7 @@ import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from '
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { borrowed, DAYS, lendDeeds, lendTales, repaid, thinksOfDays, type Loan } from './lend.ts';
+import { fallowDeeds, fallows, fallowTales, lies, noFallow, type Fallow } from './fallow.ts';
 import { empty, isFewer, missed as missedAt, starved, table, wears } from './table.ts';
 import { lifeOf, lifeTales, seen, type Seen } from './lives.ts';
 import { cap, tales } from './tales.ts';
@@ -215,7 +216,8 @@ export interface Hamlet {
    * Somebody who has asked for your word that they will be told about, or who had it (`given`), alive or dead, or 0. `till` is the day until which they wait to
    * hear, then the one by which it is to be kept, and with nobody the one from which on somebody may ask again.
    */
-  word: { who: number; given: boolean; till: number };
+  /** `more` is by how many days they have had more since they had it. */
+  word: { who: number; given: boolean; till: number; more?: number };
   bucket: Bucket;
   bench: Bench;
   /** Not there before it has hung by the doors for the first time. */
@@ -233,6 +235,8 @@ export interface Hamlet {
   grain: number;
   fuel: number;
   soil: number;
+  /** Since when somebody has been digging, and until when nobody does. */
+  fallow: Fallow;
   tired: boolean;
   open: Place[];
   /** The day each craft was found. */
@@ -423,8 +427,19 @@ export const CRAFT_SAY: Record<Craft, string> = {
 };
 
 export const age = (s: Hamlet, p: Person): number => s.day - p.born;
+/** Whether they have the player's word, and are alive. */
+export const hasWord = (s: Hamlet, p: Pick<Person, 'id'>): boolean => s.word.given && s.word.who === p.id;
+/** Somebody is given days by a hand. A word that they have is dearer by as many, and what that comes from is said with the price. */
+export function givesMore(s: Hamlet, p: Person, days: number) {
+  gives(p, days);
+  if (hasWord(s, p)) s.word.more = (s.word.more ?? 0) + days;
+}
+/** What keeping a word takes, and what it comes from, where it takes more than was said as it was given. */
+export const sayPrice = (s: Hamlet, n: number): string => `${n} ennui${s.word.more ? `, ${spelt(s.word.more)} of them for the days that you gave them` : ''}`;
 /** How many days somebody has to live. Whatever comes after those is waiting, and there is nothing to tell about that. */
 export const span = (p: Person): number => (p.due ?? p.till) - p.born;
+/** How many are left of those, for whoever says it: whoever has none left and is alive only waits, for so long as it takes, and that is no number of days. */
+export const daysOf = (s: Hamlet, p: Person): number => (p.due ?? p.till) - s.day;
 /** How many of them they have lived. */
 export const lived = (s: Hamlet, p: Person): number => Math.min(age(s, p), Math.max(1, span(p)));
 /** They do not die before that day. What comes after the one on which they would have is waiting. */
@@ -931,8 +946,10 @@ export const isTold = (p: Person): boolean => !p.kept && !p.fresh;
 const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && isTold(p) ? SLACK : 10)) / 10);
 /** What a day under the snow gives back to the soil, and twice as much to one that is thin or worse: nobody has worn it out for good. */
 const [SNOWED, THINNER] = [30, 700];
-/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. */
-export const turns = (s: Hamlet, winter: boolean, farmers: number, soil = s.soil) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? (soil < THINNER ? 2 * SNOWED : SNOWED) : 24 - Math.floor((farmers * 4) / 5));
+/** What it gets back on a day on which nobody digs. */
+const ALONE_DAY = 100;
+/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. A day without anybody is worth four with only one of them. */
+export const turns = (s: Hamlet, winter: boolean, farmers: number, soil = s.soil) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? (soil < THINNER ? 2 * SNOWED : SNOWED) : farmers === 0 ? ALONE_DAY : 24 - Math.floor((farmers * 4) / 5));
 /**
  * What those who are in the Field now do to the soil when there is no snow: on a day of digging, and in six days, of which one may be too holy
  * to dig on. Below 0 it wears out, above it mends.
@@ -950,12 +967,17 @@ export const THIN = 800;
 /** That it gives less is said long before it is worn out, once, until it has had its rest: by how many it is, and by which habit, where it would not be so without those whom that one has sent. */
 function thins(s: Hamlet, ctx: Ctx) {
   if (s.soil >= 900) s.short.soil = false;
-  if (s.short.soil || s.soil >= THIN || soilGoes(s).six >= 0) return;
+  if (s.soil >= THIN || soilGoes(s).six >= 0 || lies(s)) return;
+  if (s.short.soil) {
+    // Whoever had no bread for it the first time is asked again.
+    if (s.day % 6 === 0) ctx.signal('thins');
+    return;
+  }
   s.short.soil = true;
   ctx.first('sense', 'soil');
   const there = s.people.filter((p) => p.at === 'field' && able(s, p));
   const habit = [...new Set(there.map((p) => p.by))].find((by) => by !== 0 && soilGoes({ ...s, people: s.people.filter((p) => p.at !== 'field' || p.by !== by) }).six >= 0);
-  tell(s, ctx, 'thins', 12, { n: NUMBER[there.length] ?? 'a good many', soil: soilSay(s.soil), ...(wantsHands(s, ctx.world('light', 700)) && { more: 1 }) }, habit);
+  tell(s, ctx, 'thins', 12, { n: spelt(there.length), soil: soilSay(s.soil), ...(s.fallow.run > 2 && { run: spelt(s.fallow.run) }), ...(wantsHands(s, ctx.world('light', 700)) && { more: 1 }) }, habit);
   ctx.signal('thins');
 }
 
@@ -988,7 +1010,7 @@ function undone(s: Hamlet, ctx: Ctx, { farmers, cutters }: Hands, winter: boolea
   // In its first year a village is still finding out what there is to do.
   if (s.day < YEAR || asleep(s)) return;
   const holy = s.day % 6 === 0 && staffed(s, 'shrine') ? s.holy : '';
-  const at = cutters === 0 && holy !== 'wood' ? 'wood' : farmers === 0 && !winter && holy !== 'field' ? 'field' : '';
+  const at = cutters === 0 && holy !== 'wood' ? 'wood' : farmers === 0 && !winter && holy !== 'field' && !lies(s, s.day) ? 'field' : '';
   // Whoever has only just come, or grown up, has not been asked yet.
   if (at === '' && !s.people.some((p) => p.at === '' && p.since < s.day && age(s, p) > GROWN && able(s, p))) return;
   // Who stands by the doors is to be seen there, and of a night it is only counted.
@@ -999,8 +1021,10 @@ const COUNTED = { way: 0, quiet: true } as const;
 /** What is in store, and how the soil is. */
 interface Store { grain: number; fuel: number; soil: number }
 /** What a day makes of that. Below 0 somebody has gone without. `light` is that of the sky, and `bleak` how much more a cold day burns. */
-function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, light: number, bleak: number, goat = goatAt(s)): Store {
+function aDay(s: Hamlet, was: Store, day: number, at: Hands, light: number, bleak: number, goat = goatAt(s)): Store {
   const winter = season(day) === 3;
+  const { cutters } = at;
+  const farmers = lies(s, day) ? 0 : at.farmers;
   const { sown } = s.hunger;
   const full = Math.floor((farmers * 40 * was.soil) / 10_000);
   const crop = winter ? 0 : day >= sown.from && day < sown.till ? Math.floor((full * sown.of) / 10) : full;
@@ -1013,6 +1037,18 @@ function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, l
     fuel: Math.min(FULL, was.fuel + Math.floor(cutters * 3)) - (winter ? Math.floor((s.people.length * (7 + Math.floor(bleak / 3))) / (bed ? 2 : 1)) : 0),
     soil: Math.max(WORN, Math.min(RICH, was.soil + turns(s, winter, farmers, was.soil))),
   };
+}
+
+/** What a year from today on comes to, with everybody where they stand now: on how many days somebody goes without, and how much there is over at the end of it, or was lacking on the way. */
+export function ahead(s: Hamlet, light: number): { bare: number; came: number } {
+  let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
+  let [bare, lacked] = [0, 0];
+  for (let day = s.day + 1; day <= s.day + YEAR; day++) {
+    const next = aDay(s, store, day, hands(s, day), light, 0);
+    if (next.grain < 0) [bare, lacked] = [bare + 1, lacked - next.grain];
+    store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
+  }
+  return { bare, came: store.grain - lacked };
 }
 
 /** By a sky darker than that half as much grows, without lanterns. */
@@ -1178,7 +1214,7 @@ function foreseen(s: Hamlet, ctx: Ctx) {
   if (s.day - (s.told.scant?.[1] ?? -YEAR) < YEAR / 2 || !scant(s)) return;
   const at = (x: Place) => working(s, x);
   const most = s.open.filter((x) => x !== 'field' && x !== 'wood' && x !== 'edge').reduce<Place | undefined>((a, b) => (a && at(a) >= at(b) ? a : b), undefined);
-  tell(s, ctx, 'scant', 14, { ...(season(s.day) === 2 && { autumn: 1 }), ...(at('field') === 0 ? { idle: 1 } : most && at(most) > at('field') && { n: NUMBER[at(most)] ?? 'a good many', at: PLACE_SAY[most], few: NUMBER[at('field')]! }) });
+  tell(s, ctx, 'scant', 14, { ...(season(s.day) === 2 && { autumn: 1 }), ...(at('field') === 0 ? { idle: 1 } : most && at(most) > at('field') && { n: spelt(at(most)), at: PLACE_SAY[most], few: spelt(at('field')) }) });
 }
 /** Who goes without when there is no grain, if nobody says anything. */
 export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
@@ -1291,7 +1327,7 @@ function livesBy(s: Hamlet, ctx: Ctx) {
     unread(p);
     n += 1;
   }
-  if (n > 0) tell(s, ctx, 'why-went', 6, { n: NUMBER[n] ?? 'a good many', ...(from.size === 1 && { from: PLACE_SAY[[...from][0]!] }) });
+  if (n > 0) tell(s, ctx, 'why-went', 6, { n: spelt(n), ...(from.size === 1 && { from: PLACE_SAY[[...from][0]!] }) });
 }
 /** What came of what they were told is said once, to whoever is there, when they have lived by it for a year. */
 function weighs(s: Hamlet, ctx: Ctx) {
@@ -1418,6 +1454,7 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const [starving, freezing] = [after.grain < 0, after.fuel < 0];
   s.grain = Math.max(0, after.grain);
   s.fuel = Math.max(0, after.fuel);
+  fallows(s, ctx, !winter && all.farmers > 0 && !lies(s, s.day), starving);
   // It is only counted: what comes of it is told.
   if (starving) {
     ctx.tell('bare', 0, undefined, undefined, COUNTED);
@@ -2797,7 +2834,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   if (!kept && ctx.habit === 0 && d.love !== p.id && !widow && !foe) tell(s, ctx, 'told-life', 8, { ...data, ...life });
   // A habit gives nobody's word unless a card says so.
   if (p.heard >= 3 && ctx.habit === 0 && s.word.who === 0 && ctx.first('rule', 'thrice')) {
-    Object.assign(s.word, { who: p.id, given: true, till: 0 });
+    Object.assign(s.word, { who: p.id, given: true, till: 0, more: 0 });
     tell(s, ctx, 'told-thrice', 12, data);
   }
 }
@@ -2823,7 +2860,7 @@ function diedThere(was: Hamlet, s: Hamlet): string | undefined {
 /** What came, while nobody was there, of your word, of whoever has died where a hand had put them, and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
-  if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, with ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days` : 'one day'} left as you came back.`;
+  if (owed) return `${owed.name} has died, and has your word. It takes ${sayPrice(s, price(s, owed))}, to keep it, with ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days` : 'one day'} left as you came back.`;
   // A word is the player's own, whoever has kept it for them.
   const word = spent.findLast(({ what }) => what.startsWith(KEPT))?.what;
   // Whoever was told may have died in the evening already, and is known by name alone.
@@ -3221,7 +3258,7 @@ function waiting(s: Hamlet, ctx: Ctx) {
 
 /** A village in which there is nobody yet, with every field that any has: like people, villages are to be of one shape, whether they are new or were saved. */
 export const village = (): Hamlet => ({
-  day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: 0, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, bucket: noBucket(), bench: noBench(), calendar: noCalendar(), loans: [], deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
+  day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: 0, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, bucket: noBucket(), bench: noBench(), calendar: noCalendar(), loans: [], deaths: 0, grain: 260, fuel: 120, soil: 900, fallow: noFallow(), open: ['field', 'wood'],
   found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, winter: false, fuel: false, heads: false, soil: false }, without: { ...NOBODY }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
   memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false, nod: 0, nods: 0 },
   uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: 0, just: { day: 0, moved: [], died: [] }, yours: [], company: 0, told: {}, gone: {}, near: {}, most: { ...mostOf(0, 0), left: 0 }, losses: [], laid: 0, looked: 0, undo: null, eyes: [], hunger: noHunger(), vow: noVow(), flow: noFlow(), cradle: noCradle(),
@@ -3232,7 +3269,7 @@ export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 26,
+  v: 27,
   whose,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
@@ -3325,6 +3362,8 @@ export const hamlet: Pastime<Hamlet> = {
     24: (old) => ({ ...village(), ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...newcomer(), ...p })) }),
     // Of whoever went anywhere by themselves before this nobody has written down why, and they go on having the number of the habit before that. A hand is known.
     25: (old) => ({ ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...newcomer(), ...p, went: p.at === '' || (p.at === 'edge' ? p.sent : p.kept) ? null : 'before' })) }),
+    // For how long they have been at it nobody has written down, and it is counted from now on.
+    26: (old) => ({ ...village(), ...(old as Hamlet), fallow: noFallow() }),
   },
 
   begin(ctx) {
@@ -3526,7 +3565,7 @@ export const hamlet: Pastime<Hamlet> = {
       steps: [1, 2, 3, 4],
     },
     gave: { say: 'what was last left on the post', read: (s) => s.gave, show: (v) => GIFTS.find((o) => o.value === v)?.say ?? 'nothing', options: () => GIFTS },
-    left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
+    left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, daysOf(s, p)) : 0; }, steps: [3, 6, 10, 15, 20] },
     purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 40, 50, 60, 80, 100, 200] },
     alike: {
       say: 'the number like the one it is about',
@@ -3787,11 +3826,12 @@ export const hamlet: Pastime<Hamlet> = {
       touches: (s) => [{ what: `p${s.word.who}`, say: 'gave them your word' }],
       act(s, _, ctx) {
         if (ctx.habit === 0) s.hand = ctx.now;
-        s.word.given = true;
+        Object.assign(s.word, { given: true, more: 0 });
         tell(s, ctx, 'word-given', 9, { who: promised(s)!.name });
         return true;
       },
     },
+    ...fallowDeeds,
     ...lendDeeds,
     release: {
       say: 'take your word back about {of}', light: true, about: ['purse'], needs: (s) => s.word.given,
@@ -4094,5 +4134,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...earTales, ...pleaTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...lifeTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...earTales, ...pleaTales, ...bucketTales, ...dayTales, ...cradleTales, ...fallowTales, ...hungerTales, ...lendTales, ...lifeTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };

@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { birth, CRAFT_SAY, crafts, DAY, find, FINDINGS, gives, grown, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
+import { birth, CRAFT_SAY, crafts, DAY, daysOf, find, FINDINGS, givesMore, grown, hasWord, listens, MOST, NUMBER, putsOff, type Craft, type Hamlet, type Person, type Place } from './rules.ts';
 import { from, tell } from './tongue.ts';
 import { isThere, type Queue } from './turn.ts';
 
@@ -133,7 +133,7 @@ function says(s: Hamlet, { kind, of, craft }: Plea, n: number): string {
   const all = WANTS[kind];
   return all[n % all.length]!(find(s, of)?.name ?? '', craft ? CRAFT_SAY[craft] : '');
 }
-const left = (s: Hamlet, p: Person): string => { const n = (p.due ?? p.till) - s.day; return n <= 0 ? 'has no days left' : n === 1 ? 'has one day left' : `has ${NUMBER[n] ?? n} days left`; };
+const left = (s: Hamlet, p: Person): string => { const n = daysOf(s, p); return n <= 0 ? 'should have died by now' : n === 1 ? 'has one day left' : `has ${NUMBER[n] ?? n} days left`; };
 const only = (s: Hamlet, craft: Craft): boolean => { const { bit } = FINDINGS.find((f) => f.craft === craft)!; return s.people.filter((p) => p.knows & bit).length === 1; };
 /** What each of them would have, and what becomes of it without that, for whoever is about to choose. */
 export function pleaChoices(s: Hamlet): { args: { who: string }; say: string; note: string }[] {
@@ -143,7 +143,7 @@ export function pleaChoices(s: Hamlet): { args: { who: string }; say: string; no
     const knows = crafts(p.knows).sort((a, b) => Number(only(s, b)) - Number(only(s, a)))[0];
     const of = q?.name ?? '';
     return { args: { who: `p${p.id}` }, ...{
-      stay: { say: `Twelve more days for ${p.name}`, note: `They are nobody’s, for once. Without them ${p.name} ${left(s, p)}${knows ? `, and ${only(s, knows) ? 'is the only one who ' : ''}knows ${CRAFT_SAY[knows]}` : ''}.` },
+      stay: { say: `Twelve more days for ${p.name}`, note: `They are nobody’s, for once. ${daysOf(s, p) <= 0 ? '' : 'Without them '}${p.name} ${left(s, p)}${knows ? `, and ${only(s, knows) ? 'is the only one who ' : ''}knows ${CRAFT_SAY[knows]}` : ''}.${hasWord(s, p) ? ' To keep your word takes twelve ennui more then: it is one for each day.' : ''}` },
       learn: { say: `Tell ${p.name} ${x.craft ? CRAFT_SAY[x.craft] : ''}`, note: `${of} is the only one who knows it${q ? `, and ${left(s, q)}` : ''}.` },
       child: { say: `A child for ${p.name} and ${of}`, note: 'It is there at once, whatever is in the barn. It eats as well.' },
       peace: { say: `Tell ${p.name} and ${of} that it is over`, note: 'Neither of them goes for the other any more. Without that one of them gets hurt sooner or later.' },
@@ -168,7 +168,7 @@ export const pleaDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       if (other && other.at !== '') other.sulks = true;
       ctx.first('rule', `plea-${x.kind}`);
       tell(s, ctx, `plea-${x.kind}`, 14, { who: p.name, ...(q && { of: q.name }), ...(x.craft && { what: CRAFT_SAY[x.craft] }), ...(other && { home: other.name }) });
-      if (x.kind === 'stay') gives(p, DAYS);
+      if (x.kind === 'stay') givesMore(s, p, DAYS);
       else if (x.kind === 'learn') { p.knows |= FINDINGS.find((f) => f.craft === x.craft)!.bit; p.lesson = 0; }
       else if (x.kind === 'child') birth(s, ctx, p, q!, 9);
       else {
