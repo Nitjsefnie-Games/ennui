@@ -3,7 +3,7 @@ import type { Ctx } from '../../core/types.ts';
 import type { Hamlet } from './rules.ts';
 
 /** All that is new here at some time and wants something of a hand: a price, an answer, or somebody to be sent. What cannot wait for long comes first, and what comes on no day of its own comes last. */
-const ORDER = ['word', 'cradle', 'evenings', 'edge', 'back', 'left', 'coat', 'bucket', 'pleas', 'days', 'bench', 'goat', 'odd'] as const;
+const ORDER = ['word', 'cradle', 'evenings', 'edge', 'back', 'left', 'coat', 'bucket', 'days', 'bench', 'goat', 'odd', 'pleas'] as const;
 export type What = (typeof ORDER)[number];
 
 /** What came last of all that, and when, by `company`. A save from before anybody wrote that down has none, and nothing in it waits for anything. */
