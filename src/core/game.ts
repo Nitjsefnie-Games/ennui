@@ -707,9 +707,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const good = act(p, key, args) === true;
       // Where there is something to choose it can have been worth it for all that.
       const spoilt = !good && !deed.slots;
-      const right = good && !!deed.thought;
-      if (tires) bores(life, id, asked, right || life.ennui < ennui || (spoilt && isSpoiling(life, p)));
-      if (right) wasRight(life, p);
+      if (tires) bores(life, id, asked, !!deed.thought || life.ennui < ennui || (spoilt && isSpoiling(life, p)));
+      if (good && deed.thought) wasRight(life, p);
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits, touches: NONE });
       first('deed', id);
       [handled, righted, spoiltOn] = [true, false, p];
