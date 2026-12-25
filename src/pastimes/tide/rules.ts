@@ -1213,6 +1213,7 @@ function reach(s: Tide, args: Args, ctx: Ctx): boolean {
 }
 /** What there is only one of, and can be put somewhere. */
 export type Thing = 'bell' | 'door' | 'stone' | 'stick';
+const AS_SEA = 'the sea was away, and you were it';
 /** What is said of a place that is nowhere just now. */
 const NOWHERE: Readonly<Record<string, string>> = {
   '@it': 'it did not happen in any one place', '@end': 'the water got all the way to the sea', '@break': 'no bank had given way', '@isle': 'there was no island', '@gull': 'no gull stood anywhere',
@@ -1222,7 +1223,7 @@ const NOWHERE: Readonly<Record<string, string>> = {
 };
 /** Why the spade cannot go there. `key` is what would be put down there. */
 function kept(s: Tide, args: Args, ctx: Ctx, key?: Thing): string {
-  if (s.off.on) return 'the sea was away, and you were it';
+  if (s.off.on) return AS_SEA;
   if (key && s[key] === NONE) return `you had not got the ${key}`;
   const i = place(s, args, ctx);
   if (args.at === '@hut' && i < 0 && s.hut !== NONE) return 'nobody lived in the hut';
@@ -1495,6 +1496,27 @@ export const tide: Pastime<Tide> = {
         s.banks = [{ at: i, t: s.t }, ...s.banks.filter((b) => b.at !== i)].slice(0, 24);
         touch(s, ctx, i, 'heaped', args.at);
         scribes(s, ctx, i, false);
+        return true;
+      },
+    },
+    // Carrying takes nobody any time: the sea has all the sand there is, and keeps nothing that it is given.
+    tip: {
+      say: 'empty the bucket into the sea', answers: 'turn', light: true, about: ['bucket'],
+      can: (s) => s.bucket !== '' && !s.off.on,
+      because: (s) => (s.off.on ? AS_SEA : 'there was nothing in the bucket'),
+      act(s, _, ctx) {
+        if (ctx.habit === 0) s.hand = ctx.now;
+        s.bucket = '';
+        return true;
+      },
+    },
+    fill: {
+      say: 'fill the bucket with sand from the sea', answers: 'turn', light: true, about: ['bucket'],
+      can: (s) => s.bucket.length < ROOM && !s.off.on,
+      because: (s) => (s.off.on ? AS_SEA : 'the bucket was full'),
+      act(s, _, ctx) {
+        if (ctx.habit === 0) s.hand = ctx.now;
+        s.bucket = s.bucket.padEnd(ROOM, 's');
         return true;
       },
     },

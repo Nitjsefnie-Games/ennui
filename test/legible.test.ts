@@ -13,6 +13,7 @@ import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import type { Understudy } from '../src/pastimes/understudy/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { rowsOf } from '../src/ui/beyond.ts';
@@ -52,6 +53,7 @@ const readBefore = (life: Life) => {
   Object.assign(s, { phase: 'edge', banner: 'boot', until: life.now + 600, rang: life.now, hand: life.now - 99, clans: s.clans.filter((c) => c.banner !== 'light') });
   for (const c of s.clans) for (const f of c.line) f.read = true;
 };
+const shore = (life: Life) => life.pastimes.tide!.s as Tide;
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const word = (life: Life) => {
   const s = village(life);
@@ -124,7 +126,7 @@ const SIGHTS: readonly Sight[] = [
 ];
 
 /** The save as text. */
-function text({ save, change }: Sight): string {
+function text({ save, change }: Pick<Sight, 'save' | 'change'>): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
   change?.(life);
@@ -155,7 +157,8 @@ const press = (page: Page, name: string) => on(page, (name) => {
 let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefined] = ['', undefined, undefined];
 const found = new Map<string, string[]>();
 
-async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Promise<string[]> {
+/** The game as it is found from a save, with whatever greets somebody put away. */
+async function opens(sight: Pick<Sight, 'save' | 'change'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
   const page = await chrome!.page(size);
   // What is kept for the game is put where nothing of it runs yet.
   await page.ask('Page.navigate', { url: `${url}icon.svg` });
@@ -167,6 +170,10 @@ async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Pr
   await pause(500);
   // Whoever comes back is greeted.
   await on(page, () => document.querySelector<HTMLDialogElement>('dialog[open]')?.close());
+  return page;
+}
+async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Promise<string[]> {
+  const page = await opens(sight, size, url);
   const missing: string[] = [];
   for (const x of sight.press) {
     await pause(500);
@@ -207,6 +214,28 @@ afterAll(async () => {
 
 for (const size of SIZES) for (const { name } of SIGHTS)
   seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
+
+seen('in pastime 4 a stroke does what the hand is for, and a hand that is for that already says so', async () => {
+  const page = await opens({ save: 'v21-pastimes-1-3-4-and-5', change: (life) => { Object.assign(shore(life), { bucket: 's', choice: '', waits: '' }); } }, SIZES[1], server!.resolvedUrls!.local[0]!);
+  await press(page, 'Tide');
+  await pause(900);
+  const hand = () => on(page, () => ({ tool: document.querySelector('.tools [aria-pressed="true"]')!.textContent, says: document.querySelector('.says')!.textContent! }));
+  /** Down and up again on a square near the middle. */
+  const strokes = async (across: number) => {
+    const at = await on(page, (across) => { const r = document.querySelector('.chart')!.getBoundingClientRect(); return { x: r.x + r.width * across, y: r.y + r.height * 0.5 }; }, across);
+    for (const type of ['mousePressed', 'mouseReleased']) await page.ask('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+    await pause(200);
+  };
+  await press(page, 'Heap');
+  await strokes(0.4);
+  expect(await hand()).toMatchObject({ tool: 'Heap', says: expect.stringContaining('The bucket is empty.') });
+  await strokes(0.6);
+  expect(await hand()).toMatchObject({ tool: 'Heap', says: expect.stringContaining('The bucket is empty.') });
+  await press(page, 'The bucket');
+  await press(page, 'Heap');
+  expect(await hand()).toMatchObject({ tool: 'Heap', says: expect.stringContaining('Your hand is for heaping things up.') });
+  await page.close();
+});
 
 seen('what cannot be read is found', async () => {
   const page = await chrome!.page(SIZES[0]);

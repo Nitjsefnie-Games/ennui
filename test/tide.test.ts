@@ -6,7 +6,7 @@ import type { Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { floods, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, wanting, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
-import { beside, drawn, lapse, takesBack, type Box } from '../src/pastimes/tide/chart.ts';
+import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
 import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
@@ -51,6 +51,21 @@ test('what is dug has to go somewhere, and the bucket holds only so much', () =>
   expect(of(life).bucket).toBe('');
   expect(sum(of(life).ground)).toBe(sum(before));
   expect(of(life).ground[8 * W + 2]).toBeGreaterThan(before[8 * W + 2]!);
+});
+
+test('what is in the bucket goes into the sea in one go, and as much comes out of it as anybody wants, by a hand or by a habit', () => {
+  const deed = (l: Life, key: string) => game.step(l, { do: 'deed', p: 'tide', key });
+  const life = spade(pass(game.begin(2), TIDE), 'dig', 8 * W + 5);
+  const { ground } = of(life);
+  expect(of(deed(life, 'tip'))).toMatchObject({ bucket: '', ground });
+  const full = deed(life, 'fill');
+  expect(of(full).bucket).toHaveLength(ROOM);
+  // It is no pastime, and nobody is bored by it.
+  expect(full.ennui).toBe(life.ennui);
+  expect(deed(full, 'fill')).toBe(full);
+  const digs = habit('turn', ['dig', '@bar']);
+  const again = pass(minded(full, { ...digs, dos: [...digs.dos, { ...digs.dos[0]!, key: 'tip', args: {} as { at: string } }] }), 6 * TIDE);
+  expect(again.story.counts['tide.full']).toBeUndefined();
 });
 
 describe('water', () => {
@@ -480,13 +495,6 @@ test('the name of a place lies over nobody and over no other name, and stays whe
   // At the edge all of it is still on the chart, and where everything is taken it is not written.
   for (const at of [[2, 2], [198, 198], [2, 198]] as const) { const [x, y, wide, high] = name(at, [])!.box; expect(Math.min(x, y, 200 - x - wide, 200 - y - high)).toBeGreaterThanOrEqual(0); }
   expect(name([100, 100], [[0, 0, 200, 200]])).toBeUndefined();
-});
-
-test('to go over what has just been done with the other half of the spade takes it back', () => {
-  const marks = [{ i: 5, key: 'dig' as const }];
-  expect(takesBack(marks, 5, 'heap')).toBe(true);
-  expect(takesBack(marks, 5, 'dig')).toBe(false);
-  expect(takesBack(marks, 6, 'heap')).toBe(false);
 });
 
 test('nothing on the chart is drawn further off by a frame that comes before the last one', () => {
