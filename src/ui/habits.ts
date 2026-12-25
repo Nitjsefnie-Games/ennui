@@ -425,6 +425,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     waits.textContent = '';
     return true;
   };
+  /** Whether it is known what a habit could be written for. For that a place is kept from a night that is lent already, and wants nothing more. */
+  let searched = !nobody;
+  const nightFits = () => lifted.size < FIRST - (open || searched ? 0 : 1);
   if (many) {
     first.append(waits);
     if (night && open) lifts('asked', night);
@@ -697,6 +700,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       tryHeaps(BELOW, false);
     }
     if (nobody) yield* nobody.work;
+    searched = true;
+    if (many) arrange();
   })(), alive, BUDGET, { each: (_, over) => { if (news && performance.now() - told >= AGAIN) tellAll(); if (over) watch(); } });
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
@@ -849,7 +854,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       const praised = calls.length === 0 && (known || !judges) ? lifting(best) : [];
       for (const [key, el] of lifted) if (/^(h|lot )/.test(key) && ![...calls, ...praised].some((x) => x.key === key)) { lifted.delete(key); el.remove(); }
       for (const { key, el } of calls) if (!lifted.has(key) && lifted.size < FIRST) lifts(key, el());
-      if (night && known && lifted.size < FIRST) lifts('asked', night);
+      if (night && known && nightFits()) lifts('asked', night);
       for (const { key, el } of praised) lifts(key, el());
       for (const x of [...stand, ...best]) rows.get(x.id)!.row.classList.remove('same-occasion');
       standOut.replaceChildren(...stand.filter((x) => !lifted.has(`h${x.id}`)).map(row));
@@ -858,7 +863,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       further.firstElementChild!.textContent = sayMore(more);
     }
     // Whoever has seen to that reads how it stands where nothing else wants them.
-    if (night && !lifted.has('asked') && (known || !judges)) { if (lifted.size < FIRST) lifts('asked', night); else later.append(night); }
+    if (night && !lifted.has('asked') && (known || !judges)) { if (nightFits()) lifts('asked', night); else if (!later.contains(night)) later.append(night); }
     const [far, awake] = [judgedSoFar(game, session), life.habits.filter((x) => x.on).length];
     const more = stand!.length > 0 ? 'whatever else' : 'whatever';
     // The best want nothing.
