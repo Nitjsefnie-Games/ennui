@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import type { Habit, Life, Touched } from '../core/types.ts';
+import type { Habit, Life, Tick, Touched } from '../core/types.ts';
 import { titles } from '../core/vary.ts';
 
 export { sayChoice, sayDo, sayIf, saySeen, sayValue, sayWhen, sayWord } from '../core/say.ts';
@@ -22,6 +22,8 @@ export function sentencesOf(text: string): string[] {
 export const sinceThen = ({ before }: Pick<Habit, 'before'>): string => (before === undefined ? '' : ' since you rewrote it');
 /** Of one that has done nothing as it is written now, after “it”. */
 export const sayNever = ({ before = 0 }: Pick<Habit, 'before'>): string => (before > 0 ? 'has done nothing since you rewrote it' : 'has never done anything');
+/** After the name of a habit that is told of for what it did in a night that was over at `to`: in which of its words that was, where it has had others. Time stands still while somebody reads of the night. */
+export const sayAsOf = ({ made, before = 0 }: Pick<Habit, 'made' | 'before'>, to: Tick): string => (made >= to ? ', as you had it then' : before > 0 ? ', as you have it now' : '');
 
 /** “Ember, Hamlet and Tide”. */
 export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
