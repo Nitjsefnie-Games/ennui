@@ -26,22 +26,24 @@ export function took(s: Hamlet, what: string) {
   if (season(s.day) >= 2) s.vow.took = what;
 }
 /** What is otherwise than on the last day on which it was going to last: what has taken the most first. */
-function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: string; kind: string } | undefined {
+function broken(s: Hamlet, dark: boolean, light: number): { why: string; who?: string; at?: string; kind: string } | undefined {
   const { vow } = s;
   if (vow.took) return { why: vow.took, kind: 'took' };
   if (dark && !vow.dark) return { why: DARK, kind: 'dark' };
-  // Whoever is missed in the Field is missed the most.
-  const gone = vow.fed.filter(({ id, at }) => !s.people.some((p) => p.id === id && p.at === at && isAble(s, p))).sort((a, b) => Number(b.at === 'field') - Number(a.at === 'field'));
-  const left = gone.map(({ id, at }) => ({ p: s.people.find((x) => x.id === id), at })).find((x) => x.p);
-  if (left?.p) return { why: left.p.at === left.at ? DOWN(left.p) : AWAY(left.p, left.at), who: left.p.name, at: PLACE_SAY[left.at], kind: left.p.at === left.at ? 'down' : 'left' };
+  const gone = vow.fed.filter(({ id, at }) => !s.people.some((p) => p.id === id && p.at === at && isAble(s, p)));
+  // Somebody who has gone from the Wood to the Field has taken nothing from anybody, unless it would be more with them back there.
+  const short = (as: Hamlet): number => lasting(as, 'grain', 0, light)?.short ?? 0;
+  const now = short(s);
+  const [left] = gone.flatMap(({ id, at }) => { const p = s.people.find((x) => x.id === id); return p ? [{ p, at, less: now - short({ ...s, people: s.people.map((x) => (x === p ? { ...p, at, hurt: 0, ill: 0, sulks: false } : x)) }) }] : []; }).filter((x) => x.less > 0).sort((a, b) => b.less - a.less);
+  if (left) return { why: left.p.at === left.at ? DOWN(left.p) : AWAY(left.p, left.at), who: left.p.name, at: PLACE_SAY[left.at], kind: left.p.at === left.at ? 'down' : 'left' };
   const dead = s.dead.find((d) => gone.some((x) => x.id === d.id));
-  if (gone.length > 0) return { why: dead ? `${dead.name} has died` : 'somebody has died who brought something in', ...(dead && { who: dead.name }), kind: 'dead' };
+  if (gone.some((x) => !s.people.some((p) => p.id === x.id))) return { why: dead ? `${dead.name} has died` : 'somebody has died who brought something in', ...(dead && { who: dead.name }), kind: 'dead' };
   const more = s.people.find((x) => !vow.all.includes(x.id));
   return more && { why: `${more.name} has come, and eats as well`, who: more.name, kind: 'more' };
 }
 /** What has come between, where it was going to last yesterday and does not any more, or did not some days ago and does not since: nobody has to wait for the evening to read it. */
 export function broke(s: Hamlet, light = 700): string {
-  return (s.vow.why && since(s, light)) || (s.vow.holds && (lasting(s, 'grain', 0, light)?.short ?? 0) > 0 ? broken(s, out(s, light))?.why ?? '' : '');
+  return (s.vow.why && since(s, light)) || (s.vow.holds && (lasting(s, 'grain', 0, light)?.short ?? 0) > 0 ? broken(s, out(s, light), light)?.why ?? '' : '');
 }
 const [AWAY, DOWN, DARK] = [(p: Person, at: Place) => `${p.name} is not at ${PLACE_SAY[at]} any more`, (p: Person) => `${p.name} cannot work`, 'their sky has gone out'];
 /** What broke it as it is by now: somebody may be back there since, or well again, and the grain is as short as it was. */
@@ -64,7 +66,7 @@ export function keeps(s: Hamlet, ctx: Ctx, lasts: ReturnType<typeof lasting>) {
     return;
   }
   if (!s.vow.holds) return;
-  const it = broken(s, dark);
+  const it = broken(s, dark, ctx.world('light', 700));
   s.vow = { ...noVow(), why: it?.why ?? '' };
   if (it && ctx.now - ctx.here <= ALONE) tell(s, ctx, 'broke', 12, { why: it.why, kind: it.kind, ...(it.who && { who: it.who }), ...(it.at && { at: it.at }), ...(season(s.day) === 3 && { winter: 1 }) });
 }
