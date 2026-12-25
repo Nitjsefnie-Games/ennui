@@ -571,7 +571,7 @@ test('what has been read of an evening stays so for as long as nothing is change
   anew.life = { ...anew.life, now: anew.life.now + 60, pastimes: { ...anew.life.pastimes, hamlet: { ...place, s: { ...(place.s as object), people: people.slice(0, Math.floor(people.length / 2)) } } } };
   expect(moveOn(game, anew)).toBe(true);
   // It says what has changed, or nothing where that is so no more.
-  expect(sayOutdated(anew)).toMatch(/^Hamlet, people: \d+ now, and not \d+\.$/);
+  expect(sayOutdated(anew)).toMatch(/^There (is|are) \d+ people in the Hamlet by now, where there were \d+\.$/);
   expect(sayOutdated({ promise: anew.promise, life: session.life })).toBe('');
   // Until then it is what they have been told.
   expect([anew.promise?.say, isOutdatedPromise(anew)]).toEqual(['Your change: better by 4.', true]);
