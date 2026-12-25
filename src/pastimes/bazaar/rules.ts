@@ -57,7 +57,7 @@ const CARAVAN = 72;
 const NIGHT = 60;
 /** Beats in which nothing leaves the table after which nothing goes there any more: whoever comes sees that, and it is said again after as many. */
 const STILL = 6;
-/** Long beats that are an hour, or a little more: a multiple of those. */
+/** Beats of a night that are an hour, or a little more: a multiple of those. */
 const AN_HOUR = 24;
 /** Beats the goat stays. */
 const GOAT = 60;
@@ -1303,7 +1303,12 @@ const meanings = (s: Bazaar, how: 'swap' | 'drop'): Option[] => Object.entries(G
 /** Whether a card that says this means what lies there. */
 const isMeant = (s: Bazaar, what: string, place: number, ctx: Ctx): boolean => (GIVES[what] ? GIVES[what].ok(s, place, ctx) : s.table[place]!.kind === what);
 /** Where the first of what it means lies that may be left on the road, or -1. */
-const leavable = (s: Bazaar, what = '', ctx: Ctx): number => { const no = held(s, ctx); return s.table.findIndex((t, i) => t && isMeant(s, what, i, ctx) && !no.includes(i)); };
+function leavable(s: Bazaar, what = '', ctx: Ctx): number {
+  const no = held(s, ctx);
+  // The one that has lain there longest is that of those that may go: a hand can be on the oldest for days.
+  const all = what === '@old' ? { ...s, table: s.table.map((t, i) => (no.includes(i) ? null : t)) } : s;
+  return all.table.findIndex((t, i) => t && isMeant(all, what, i, ctx) && !no.includes(i));
+}
 /** Whether a card of any habit in force says its name, whatever that card is about. */
 const isNamed = (kind: string, ctx: Ctx): boolean => ctx.habits.some((h) => h.on && (h.ifs.some((c) => c.p === 'bazaar' && (c.key === `n-${kind}` || c.v === kind))
   || h.dos.some((d) => d.p === 'bazaar' && Object.values(d.args).some((x) => x === kind || x === `@has-${kind}`))));
@@ -1582,7 +1587,8 @@ export const bazaar: Pastime<Bazaar> = {
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
     if (s.swaps > 8 && stood(s) > 0 && stood(s) % STILL === 0 && s.guests.some((g) => !g.yours) && free(s) < PLACES) {
       ctx.signal('still');
-      if (stood(s) % AN_HOUR === 0 && seconds >= LONG) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx)), 'still');
+      // In the first hour that nobody is there beats are still short.
+      if (stood(s) % AN_HOUR === 0 && ctx.now - ctx.here >= 2 * HOUR) tell(s, ctx, 'still', 3, so.still(s, isTended(ctx), s.n - AN_HOUR), 'still');
     }
     if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {

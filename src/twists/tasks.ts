@@ -424,7 +424,8 @@ export const tasks: Room<Tasks> = {
     // What other nights have left on the door frame is there for no hand to wipe off, and whatever counts from none would never get to its number.
     if (s.now?.taken) s.marks = 0;
     const needs = s.now ? needsOf(mind.pastimes, s.now) : [];
-    if (s.now && needs.some((x) => x.of === 'evening')) s.now.dusk = needs.map((x) => x.of === 'evening' && soThat(x, mind.life, mind.pastimes, mind.look));
+    // Those that are only tried have it from the evening that they are all tried on.
+    if (s.now && !s.now.dusk && needs.some((x) => x.of === 'evening')) s.now.dusk = needs.map((x) => x.of === 'evening' && soThat(x, mind.life, mind.pastimes, mind.look));
     if (!s.now || !s.slate.lent || s.out) return;
     // Whoever waits calls once more after a habit has just been written, and all of them would call at once as somebody leaves. What is lent is there as if it had been for as long as the last of the others, as it was on the nights that were tried.
     const made = mind.life.habits.reduce((at, h) => Math.max(at, h.made), 0);
