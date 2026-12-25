@@ -236,6 +236,8 @@ export interface Skirmish {
   /** What yours would like, and on how many evenings all of them have had it. Nothing until it has occurred to somebody that they could be asked. */
   wishes: Wishes | null;
   wished: number | null;
+  /** Yours have been asked at least once what they would like, whatever they said to it. */
+  heeded?: true;
 }
 
 const order = (check: Check, then: Act, otherwise: Act): Order => ({ if: check, do: then, else: otherwise });
@@ -1740,7 +1742,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     all: {
-      say: 'ask them all at once',
+      say: 'ask them all at once', chore: 'the invitations',
       can: (s, _, ctx) => s.asked >= 0 && !laid(s) && s.phase !== 'fight' && s.rush.length === 0 && !clanOf(s, 'light') && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
       because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : laid(s) ? 'they were sitting at the table' : s.phase === 'fight' || s.rush.length > 0 ? 'they were there already' : clanOf(s, 'light') ? 'they had all been there, and would not come like that again' : s.asked < 0 ? 'there were not enough of them to ask yet' : 'you were not there to see them'),
       act(s, _, ctx) {
