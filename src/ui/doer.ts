@@ -98,7 +98,8 @@ function* bearsOut(game: Game, session: Session, h: Habit, count: (night: Brief)
     if (!mayBeDoing(times(n))) return undefined;
   }
   const [a, b] = [0, 1].map((k) => Math.round(mean(times(SURE).map((x) => x[k]!)))) as [number, number];
-  return isTheirDoing(times(SURE)) ? { h, now: a, without: b } : undefined;
+  // One a night against one says nothing to anybody.
+  return isDoing(a, b) && isTheirDoing(times(SURE)) ? { h, now: a, without: b } : undefined;
 }
 /** So much of a place, of 1000, is gone without whoever keeps it going. */
 const KEEPS = 250;
@@ -107,10 +108,10 @@ export const isLeftOver = (p: string) => (nights: readonly (readonly [now: Fare,
 /** So many of all of them are asked on more nights than have been lived to find out what each is worth. */
 const BORNE = 3;
 /**
- * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 33 troubles that had somebody behind them it misses one, and nine of ten that it names are borne out by eight nights of another evening. Whoever
- * was at it oftenest had been named for want of anybody else, and was behind none of it.
+ * The same of all habits that there are, once it is known what each of them is worth: those nights have been lived, and say of each how much less of this there is without it. Of 128 bad things in 33 saves that had somebody behind them it misses none, and of 151 that it names somebody for
+ * 141 are borne out by eight nights of another evening.
  */
-export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean = () => true): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
+export function* mostOfAll(game: Game, session: Session, count: (night: Brief) => number, isTheirs: (nights: readonly [Brief, Brief][]) => boolean): Generator<void, Pick<Doer, 'h' | 'now' | 'without'>> {
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life, habits };
   const some = habits.filter((x) => x.on && !x.nature).flatMap((h) => {
@@ -127,7 +128,8 @@ export function* mostOfAll(game: Game, session: Session, count: (night: Brief) =
  * found whatever is done about it. What has been changed before anybody asked cannot be asked about any more.
  */
 export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>): Generator<void, Doer> {
-  if (book.doer) return book.doer;
+  const known = knownDoer(book, m);
+  if (known) return known;
   const what = lackedAt(book, m);
   const [{ life }, left, night] = [session, session.left!, book.was!];
   const did = what === undefined ? [] : [...(book.why.did(m.p, what) ?? [])];
@@ -142,16 +144,21 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
   const hands = all.sort((a, b) => isFirst(b) - isFirst(a) || b.did.n - a.did.n);
   const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
   const asked = [...new Set([...hands.filter(isFirst).map(({ x }) => x.id), ...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
-  return (book.doer = { hands, ...(yield* mostTowards(game, session, asked, timesIn(m), isLeftOver(m.p))) });
+  return keepDoer(book, m, { hands, ...(yield* mostTowards(game, session, asked, timesIn(m), isLeftOver(m.p))) });
 }
+const keyOf = ({ p, kinds, lack }: Pick<Outcome, 'p' | 'kinds' | 'lack'>): string => JSON.stringify([p, kinds, lack]);
+function keepDoer(book: Book, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>, doer: Doer): Doer { (book.doers ??= new Map()).set(keyOf(m), doer); return doer; }
+/** What has been found out by now of whose doing this was. */
+export const knownDoer = (book: Pick<Book, 'doers'> | undefined, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>): Doer | undefined => book?.doers?.get(keyOf(m));
 const timesIn = ({ kinds }: Pick<Outcome, 'kinds'>) => ({ counts }: Brief): number => kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0);
 /** The same where none of those is behind it, once it is known what each of all habits is worth. After that nobody is. */
-export function* doerOfAll(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds'>): Generator<void, Doer> {
-  if (book.doer?.h || book.doer?.asked) return book.doer;
+export function* doerOfAll(game: Game, session: Session, book: Book, m: Pick<Outcome, 'p' | 'kinds' | 'lack'>): Generator<void, Doer> {
+  const old = knownDoer(book, m);
+  if (old?.h || old?.asked) return old;
   const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life, habits };
   const isKnown = (x: Habit) => !x.on || !!x.nature || askedOn(seconds, now, x.id)?.did === 0 || nightsSoFar(seconds, now, { life, habits: habits.filter((y) => y !== x) }).length > 0;
-  return (book.doer = { hands: [], ...book.doer, asked: habits.every(isKnown) ? 'all' : 'some', ...(yield* mostOfAll(game, session, timesIn(m), isLeftOver(m.p))) });
+  return keepDoer(book, m, { hands: [], ...old, asked: habits.every(isKnown) ? 'all' : 'some', ...(yield* mostOfAll(game, session, timesIn(m), isLeftOver(m.p))) });
 }
 /** Since when it is as it was that night, for a sentence that goes on after its name. */
 const SINCE: Partial<Record<How, string>> = { new: 'new since last evening', instead: 'new since last evening', rewritten: 'rewritten last evening', woken: 'awake since last evening', moved: 'with another turn since last evening' };

@@ -21,7 +21,7 @@ export function lateDoor(cls: string, front: HTMLElement, behind: HTMLElement): 
 export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el: HTMLDetailsElement; tell(say: string, more?: boolean): void } {
   const line = h('span', { class: 'cut', role: 'status' });
   const door = lateDoor(cls, line, inside ?? h('div', {}));
-  let [text, known, all, grows] = [waits, false, false, false];
+  let [text, known, all, mayGrow] = [waits, false, false, false];
   const cutTo = () => cut(text, (x) => { reword(line, quoted(x)); return line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight + 1; });
   const fit = () => {
     door.el.classList.remove('more', 'whole');
@@ -31,7 +31,7 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
       door.el.classList.add('more');
       some = cutTo();
     }
-    const whole = door.el.open || (grows && some !== text);
+    const whole = door.el.open || (mayGrow && some !== text);
     if (whole) some = text;
     door.el.classList.toggle('whole', whole);
     reword(line, quoted(door.el.open ? text : some));
@@ -43,7 +43,7 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
   return { el: door.el, tell(say, more = !!inside) {
     if (known && say === text && more === all) return;
     // It may have been told more than once, and what has grown stays so.
-    grows ||= door.el.classList.contains('all') && isBelow(door.el);
+    mayGrow ||= door.el.classList.contains('all') && isBelow(door.el);
     [text, known, all] = [say, true, more];
     fit();
   } };

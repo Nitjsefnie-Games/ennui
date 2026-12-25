@@ -79,8 +79,8 @@ export interface Book {
   ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: OtherNight }>;
   /** The absence as it would have been without anything that the player had changed before it. */
   undone?: Night;
-  /** Whose doing the worst of it was, where many had a hand in that. */
-  doer?: Doer;
+  /** Whose doing something that went wrong was, among many, by what it was: a night can be told with another trouble first. */
+  doers?: Map<string, Doer>;
   /** Whose doing something that went wrong was, by what it was and who was asked about: a night can be told in more than one way, and a habit be another one since. */
   proofs?: Map<string, Proof>;
   /** Who did most for how many there are, or that nobody did. */
