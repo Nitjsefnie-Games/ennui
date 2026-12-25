@@ -172,8 +172,8 @@ export function sayMine(name: string, label: string, { v, called, did, than, goo
   // A change can be good, or do harm, for all that the habit does nothing any more.
   if (did === 0 && !(than && (good || doesHarm(v)))) return called > 0 ? `Called ${times(called)} for nothing: ${name}.` : `Never called: ${name}.`;
   // The first word of the label is enough where there is no room for all of it.
-  const short = `${label.split(' ')[0]!}${label.endsWith(SAME) ? SAME : ''}`;
-  const full = [label, short].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
+  const first = label.split(' ')[0]!;
+  const full = [label, ...(label.endsWith(SAME) ? [`${first}${SAME}`] : []), first].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
   const often = v.odds.better === 0 || (v.odds.better < 0 && !doesHarm(v)) ? (than ? '' : `, ${times(did)}`) : `, by about ${points(v.odds.by)}${v.odds.better < 0 && harm ? `, ${harm}` : ''}`;
   return aim && full ? full : `${label}${much === undefined ? often : `, ${much}`}: ${name}.`;
 }
@@ -248,9 +248,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const aim = aimed || (v.wish ? (than ? `${capital(sayMuch(game, v.wish)).replace(/(, by \d+)$/, '$1,')} than ${than}.` : sayWished(game, life, v.wish)) : v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose).replace(/ without it\./, than ? ` ${than}.` : '$&') : '');
     // Where there is no room for what is clear nobody is told that it goes either way: behind the line it says what is.
     const worth = asked?.did[x.id] && !v.wish && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v, harmIn(game, x, v), than) : '';
-    // No number is cut off by a long name. One that was there before is told with what was done to it, since the number is of that.
+    // No number is cut off by a long name. One that was there before is told with what was done to it, where nothing else says that the number is of that.
     if (label) {
-      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? (than ? `, ${KIND[how]}` : '')}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
+      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? (than && !aim ? `, ${KIND[how]}` : '')}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
       return;
     }
     const [short, did] = [`You ${didTo(name, how)}.`, sayRule(name, how, asked && (asked.called[x.id] ?? 0), asked?.did[x.id]).replace(/\.$/, '')];
