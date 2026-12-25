@@ -465,9 +465,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       const without = knownWithout(game, session, of.all);
       const said = sentencesOf(quoteLot(game, life, of, without));
       say.textContent = said[0]!;
-      does.textContent = said.length > 1 ? said.at(-1)! : '';
-      reword(tells, said.slice(1, -1).join(' '));
-      tells.hidden = said.length < 3;
+      // What is lacking goes on with how long it is, and anything else ends with what is to be done.
+      const next = of.who ? 1 : said.length - 1;
+      does.textContent = next > 0 ? said[next]! : '';
+      reword(tells, said.filter((_, i) => i > 0 && i !== next).join(' '));
+      tells.hidden = tells.textContent === '';
       all.textContent = `Let ${of.all.length === 2 ? 'both' : `all ${of.all.length}`} rest`;
       all.disabled = !without;
       const free = others(of.all);
@@ -763,7 +765,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       const lifting = (all: readonly Habit[]) => all.map((x) => ({ key: `h${x.id}`, el: () => row(x) }));
       const calls = [...lifting(stand), ...found.filter((x) => x.loud).map((x) => ({ key: `lot ${x.key}`, el: () => h('div', {}) }))];
       // What stands there already stays for as long as it wants something, so that nothing changes places under a finger.
-      const praised = calls.length === 0 ? lifting(best) : [];
+      // A night that is asked for has its place before theirs, once all of it is known.
+      const praised = calls.length === 0 && (known || !judges) ? lifting(best) : [];
       for (const [key, el] of lifted) if (/^(h|lot )/.test(key) && ![...calls, ...praised].some((x) => x.key === key)) { lifted.delete(key); el.remove(); }
       for (const { key, el } of calls) if (!lifted.has(key) && lifted.size < FIRST) lifts(key, el());
       if (night && known && lifted.size < FIRST) lifts('asked', night);
