@@ -29,9 +29,8 @@ export const byLetter = ({ letter }: Pick<Guest, 'letter'>, want: string): strin
 /** What there is to know of it before anybody gives them anything. */
 export function terms({ letter = '' }: Pick<Guest, 'letter'>): string {
   const path = pathOf(letter);
-  const q = like(path[0] as unknown as Quality);
-  return sortOf(letter) === 'is' ? ` “${sayLine(letter)},” they have read. For what is ${q} only because it says so they part with both, and for what is ${q} in any case with one.`
-    : ` “${sayLine(letter)},” they have read. For ${GOODS[path[0]!].say} they part with both, and for ${GOODS[path.at(-1)!].say} that really is one with one.`;
+  return ` “${sayLine(letter)},” they have read. ${sortOf(letter) === 'is' ? 'For what is not they part with both, and for what is with one'
+    : `For ${GOODS[path[0]!].say} they part with both, and for ${GOODS[path.at(-1)!].say} with one`}.`;
 }
 /** What somebody wants who goes by the letter, where there is something on the table that is so only by it, best of all beside something that is so in any case. */
 function literal(s: Bazaar, ctx: Ctx, brought: readonly Kind[]): Pick<Guest, 'want' | 'letter'> | undefined {
