@@ -43,10 +43,10 @@
 
 /* Where each place is, and how large everybody there is drawn, is worked out for all of them together: see rows.ts. */
 [data-pastime='hamlet'] .picture { flex: 1 1 0; min-height: 0; }
-/* That there are more places has a row of its own below them, and lies on nobody's head. */
-[data-pastime='hamlet'] .picture.goes-on { display: grid; grid-template: minmax(0, 1fr) auto / 1fr auto; }
+/* That there are more places has a row of its own below them, and lies on nobody's head. It stands on the other side than what goes on below in the text. */
+[data-pastime='hamlet'] .picture.goes-on { display: grid; grid-template: minmax(0, 1fr) auto / auto 1fr; }
 [data-pastime='hamlet'] .picture > .places { grid-column: 1 / -1; }
-#game[data-pastime='hamlet'] .picture > :is(.over, .under) { position: static; grid-row: 2; justify-self: end; margin: 1px 4px; min-height: 24px; line-height: 24px; }
+#game[data-pastime='hamlet'] .picture > :is(.over, .under) { position: static; grid-row: 2; justify-self: start; margin: 1px 4px; min-height: 24px; line-height: 24px; }
 #game[data-pastime='hamlet'] .picture > .over { grid-column: 1; }
 #game[data-pastime='hamlet'] .picture > .under { grid-column: 2; }
 [data-pastime='hamlet'] .places { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
@@ -184,7 +184,7 @@
 
 /* What they are waiting to be told, and under each answer what anybody there could guess about it. */
 [data-pastime='hamlet'] .answers { box-sizing: border-box; flex: none; align-self: center; width: 100%; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 6px 4px; animation: arrive 0.8s ease-out; }
-[data-pastime='hamlet'] .answers[hidden] { display: none; }
+[data-pastime='hamlet'] .answers[hidden], #game.aside .answers { display: none; }
 [data-pastime='hamlet'] .answers button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px 7px 4px; background: rgb(255 238 205 / 0.55); border-color: var(--light); line-height: 1.12; }
 [data-pastime='hamlet'].dark .answers button { background: rgb(40 36 34 / 0.75); }
 [data-pastime='hamlet'] .answers button:only-child { flex-basis: 100%; }
