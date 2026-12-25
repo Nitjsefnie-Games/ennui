@@ -314,7 +314,7 @@ function answering(s: Bazaar, wants: readonly Want[], used: number[] = []): numb
   }
   return undefined;
 }
-export const complete = (s: Bazaar, who: Sitter): boolean => covered(s, who.wants) === who.wants.length;
+export const complete = (s: Bazaar, who: Sitter): boolean => answering(s, who.wants) !== undefined;
 /** The places that would answer whoever sits, with this among them if that can be: what is in a hand is what they are given. */
 function handed(s: Bazaar, wants: readonly Want[], held?: string): number[] | undefined {
   const place = held ? s.table.findIndex((t) => t?.kind === held) : -1;
@@ -337,6 +337,8 @@ function needs(s: Bazaar, wants: readonly Want[], place: number): boolean {
   // Most of what lies there is nothing to them, and need not be weighed.
   return kind !== undefined && wants.some((w) => fits(s, kind, w)) && covered(s, wants, place) < covered(s, wants);
 }
+/** All that would bring somebody nearer to having it all. */
+const missing = (s: Bazaar, { wants }: Sitter): Kind[] => { const now = covered(s, wants); return KINDS.filter((k) => covered(s, wants, -1, k) > now); };
 export const lacking = (s: Bazaar, kind: Kind): boolean =>
   s.sitters.some((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants));
 
@@ -420,7 +422,7 @@ function ready(s: Bazaar, ctx: Ctx) {
   putDown(s, ctx);
   for (const x of s.sitters) {
     // Habits are asked once, and not before they may take what lies there.
-    const now = complete(s, x) && settled(s, x) && complete(without(s, aside(s)), x);
+    const now = settled(s, x) && complete(without(s, aside(s)), x);
     if (now && !x.ready) ctx.signal('ready', `s${x.id}`);
     x.ready = now;
   }
@@ -448,9 +450,9 @@ function bury(s: Bazaar, ctx: Ctx) {
   const deaths = ctx.world('deaths', 0);
   if (deaths === s.buried) return;
   s.buried = deaths;
-  const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
-  for (const x of [...s.guests, ...s.sitters, ...s.due, ...(s.nap?.soon ? [s.nap.soon] : [])])
-    if (x.road === 'village' && !('key' in x && x.key === 'ghost') && !alive.has(x.name) && !x.name.endsWith(HEIR) && !outsider(x.name)) {
+  const folk = ctx.world('people', [] as readonly { name: string }[]);
+  for (const all of [s.guests, s.sitters, s.due, s.nap?.soon ? [s.nap.soon] : []]) for (const x of all)
+    if (x.road === 'village' && !x.name.endsWith(HEIR) && !outsider(x.name) && !folk.some((p) => p.name === x.name) && !('key' in x && x.key === 'ghost')) {
       keepLast(s.late, x.name);
       x.name = eldest(x.name);
       // What one thing had led to was the story of somebody else.
@@ -511,7 +513,8 @@ function wish(s: Bazaar, ctx: Ctx, name: string, road: Road, own: Kind | ''): [W
 const FIRST_COMERS: readonly [Kind, Want][] = [['thread', 'bright'], ['candle', 'soft'], ['egg', 'bright'], ['needle', 'food']];
 
 /** What lies there that somebody wants and nobody sits waiting for. */
-const spare = (s: Bazaar): Kind[] => s.table.flatMap((t, i) => (t && useful(s, t.kind) && !kept(s, i) ? [t.kind] : []));
+const isSpare = (s: Bazaar, i: number): boolean => { const t = s.table[i]; return !!t && useful(s, t.kind) && !kept(s, i); };
+const spare = (s: Bazaar): Kind[] => s.table.flatMap((t, i) => (isSpare(s, i) ? [t!.kind] : []));
 
 /** What the stranger who is `own`-handed has to want so that the table can answer at least one of those who stand there. */
 function modest(s: Bazaar, ctx: Ctx, own: Kind | ''): Want {
@@ -561,9 +564,9 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   // Habits that are held up by somebody’s eyes get fewer chains to their end, so now and then what an errand lacks comes up the road by itself.
   const eased = s.eyes && s.n % LUCKY === 0 && done(s, 'hold');
   const longest = s.sitters.find((x) => !x.ready && (x.key in STORY ? since(s, `sits-${x.key}`, 7) : eased));
-  const luck = longest && (eased || s.n % 5 === 0) ? KINDS.filter((k) => covered(s, longest.wants, -1, k) > covered(s, longest.wants)) : [];
+  const luck = longest && (eased || s.n % 5 === 0) ? missing(s, longest) : [];
   const lack = lotOf(s) === 'list' && !early && s.n % 2 === 0 ? s.sitters.find((x) => !complete(s, x)) : undefined;
-  if (lack) luck.push(...KINDS.filter((k) => k !== 'mud' && k !== 'goat' && covered(s, lack.wants, -1, k) > covered(s, lack.wants)));
+  if (lack) luck.push(...missing(s, lack).filter((k) => k !== 'mud' && k !== 'goat'));
   const heard = early || luck.length > 0 ? undefined : called(s, ctx);
   const going = s.roads.filter((r) => r !== s.shut);
   const road = heard?.road ?? (s.post !== '' && s.post !== s.shut && ctx.roll(1, 10) < 7 ? s.post : going[ctx.roll(2, going.length)]!);
@@ -677,7 +680,7 @@ function wished(s: Bazaar, ctx: Ctx): Quality | undefined {
 /** What whoever sits there first and has not got all of it lacks, and who that is, if anything that people bring would do for it. */
 export function wanting(s: Bazaar): { sitter: Sitter; lack: Kind[] } | undefined {
   const sitter = s.sitters.find((x) => !x.ready);
-  const lack = sitter ? KINDS.filter((k) => k !== 'goat' && k !== 'mud' && covered(s, sitter.wants, -1, k) > covered(s, sitter.wants)) : [];
+  const lack = sitter ? missing(s, sitter).filter((k) => k !== 'goat' && k !== 'mud') : [];
   return sitter && lack.length > 0 ? { sitter, lack } : undefined;
 }
 /** Something good for whoever is looking: what somebody who sits there lacks, or a treasure. Where there is no room, it takes the place of what is of no use to anybody, or is held until there is some. What somebody waits for is of use. */
@@ -717,12 +720,10 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
     // They look at the table, and at each other, and the one who has stood there longest goes.
     // Whoever has come for the player is in nobody's way.
     const plain = s.guests.filter((g) => !g.yours);
-    if (!plain.some((g) => easy(s, g))) {
-      // Those whom only a hand could serve have their time.
-      const idle = plain.filter((g) => !s.eyes || !served(s, g));
-      const first = idle.reduce<Guest | undefined>((a, b) => (a && a.till <= b.till ? a : b), undefined);
-      if (first) first.till = Math.min(first.till, s.n + 2);
-    }
+    // Those whom only a hand could serve have their time.
+    const idle = plain.filter((g) => !s.eyes || !served(s, g));
+    const first = idle.reduce<Guest | undefined>((a, b) => (a && a.till <= b.till ? a : b), undefined);
+    if (first && first.till > s.n + 2 && !plain.some((g) => easy(s, g))) first.till = s.n + 2;
     return 0;
   }
   let at = -1;
@@ -804,8 +805,10 @@ function onTheWay(s: Bazaar, ctx: Ctx): string {
   return some[ctx.roll(49, Math.max(1, some.length))] ?? '';
 }
 /** Those who have never been here, and come as soon as errands do, and those who come again. */
-const newOrders = (s: Bazaar, ctx: Ctx): string[] => (ctx.folded ? [] : Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3));
-const oldOrders = (s: Bazaar, ctx: Ctx): string[] => Object.keys(ORDERS).filter((k) => done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0));
+const newOrders = (s: Bazaar, ctx: Ctx): string[] => (ctx.folded ? [] : SITS.filter(([k, sits]) => !done(s, sits) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3).map(([k]) => k));
+const oldOrders = (s: Bazaar, ctx: Ctx): string[] => SITS.filter(([k, sits]) => done(s, sits) && (k !== 'ghost' || ghosts(s, ctx).length > 0)).map(([k]) => k);
+/** Each errand, and what is known of whoever has come with it: asked at every beat, and to put a name together and look it up takes longer than all the rest of that. */
+const SITS = Object.keys(ORDERS).map((k) => [k, `sits-${k}`] as const);
 
 /** Asks the habits again about everybody who could now be served, whenever something else lies on the table. */
 function ask(s: Bazaar, ctx: Ctx, come: number) {
@@ -1142,9 +1145,13 @@ const AHEAD: readonly { key: string; minute: number; when?(s: Bazaar): boolean; 
 /** Those with a story who come before their time if there is nobody else. The one with wet shoes does not. */
 const EARLY = ['voice-sits', 'home-sits', 'pair', 'post-sits', 'book-sits'];
 /** Whoever has been spoken of in somebody's sleep comes first, once there are errands: also before those with a story. */
-const barred = (s: Bazaar, key: string): boolean => { const bench = s.nap?.bench ?? ''; return bench in ORDERS && done(s, 'orders') && key.endsWith('-sits'); };
+const barred = (s: Bazaar, key: string): boolean => { const bench = s.nap?.bench ?? ''; return bench !== '' && key.endsWith('-sits') && bench in ORDERS && done(s, 'orders'); };
 /** Whether somebody with a story waits only for a seat. */
-const crowded = (s: Bazaar) => AHEAD.some((e) => e.go && !done(s, e.key) && !barred(s, e.key) && s.seen >= e.minute * MINUTE && e.when?.({ ...s, sitters: [] }) === true);
+function crowded(s: Bazaar): boolean {
+  const empty = { ...s, sitters: [] };
+  return SEATED.some((e) => s.seen >= e.minute * MINUTE && !done(s, e.key) && !barred(s, e.key) && e.when!(empty));
+}
+const SEATED = AHEAD.filter((e) => e.go && e.when);
 /** Whether one of the two who do not get on is still owed a visit of their own. */
 const owed = (s: Bazaar, key: string) => done(s, 'pair') && since(s, 'pair', 8) && !done(s, key) && s.sitters.length < 2
   && !s.sitters.some((x) => x.key === 'book' || x.key === 'post');
@@ -1339,7 +1346,11 @@ const seated = (s: Bazaar, [who]: string[], ctx: Ctx) =>
   (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who!, 's')))
     // Whoever has a story waits to tell it to somebody.
     .find((x) => complete(without(s, heldBack(s, ctx)), x) && (ctx.habit === 0 || !(x.key in STORY) || (watched(ctx) && settled(s, x))));
-const lying = (s: Bazaar): Kind[] => [...new Set(s.table.filter((t) => t !== null).map((t) => t.kind))];
+function lying(s: Bazaar): Kind[] {
+  const all: Kind[] = [];
+  for (const t of s.table) if (t && !all.includes(t.kind)) all.push(t.kind);
+  return all;
+}
 /** Whether one of these lies there with a hand on it, or without. */
 const lies = (s: Bazaar, what: string, mine: boolean): boolean => s.table.some((t) => t?.kind === what && !!t.mine === mine);
 /** A hand is laid on all of a kind, or taken off. */
@@ -1417,7 +1428,7 @@ export const bazaar: Pastime<Bazaar> = {
     if (came) s.asked = '';
     s.n += 1;
     // Whoever can give away what they have two of can ask whether there is any.
-    if (done(s, 'rumour') && (twice(s) > 0 || s.swaps > OFTEN)) ctx.first('sense', 'twice');
+    if (done(s, 'rumour') && (s.swaps > OFTEN || twice(s) > 0)) ctx.first('sense', 'twice');
     bury(s, ctx);
     forget(s, ctx);
     // Whoever has had the first wedding there has looked long enough at what nobody had asked for.
@@ -1463,7 +1474,7 @@ export const bazaar: Pastime<Bazaar> = {
     ask(s, ctx, come);
     talks(s, ctx, come === 0);
     // Nobody is ever left with nothing that they could give away.
-    if (s.n % 4 === 0 && spare(s).length === 0) {
+    if (s.n % 4 === 0 && !s.table.some((_, i) => isSpare(s, i))) {
       const was = hears(ctx) ? so.bare(s) : {};
       if (s.dud === 'button') s.dud = '';
       const junk = s.table.findLastIndex((t, i) => t !== null && !useful(s, t.kind) && !pledged(s).includes(i));
