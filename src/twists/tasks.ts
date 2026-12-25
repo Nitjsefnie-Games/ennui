@@ -41,6 +41,8 @@ export interface Slate {
   lent?: true;
   /** Somebody has read what it comes to, and has said that it is to be so. */
   agreed?: true;
+  /** Which of those that have been tried it is, for as long as nothing on it is changed: it is still that one when a habit of it is somebody's own by now, and so not on it any more. */
+  no?: number;
 }
 /** A slate that has been tried, by what sets it apart from the one before it, with what each of the nights came to, the last time that it was. */
 export interface Try extends Pick<Slate, 'drafts' | 'struck'> {
@@ -176,7 +178,7 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
   // What was asked for in an older save may be asked for in other words by now, and then what is on the slate has not been tried on them.
   const same = s.tally?.n.length === needs.length;
   if (s.tally && !same) {
-    const { lent: _, agreed: _agreed, ...slate } = s.slate;
+    const { lent: _, agreed: _agreed, no: _no, ...slate } = s.slate;
     const { began: _began, step: _step, vain: _vain, ...now } = s.now;
     Object.assign(s, { slate, tries: [], now });
   }
@@ -317,6 +319,8 @@ export const isSlate = (a: Pick<Slate, 'drafts' | 'struck'>, b: Pick<Slate, 'dra
 };
 /** A night is over, and what did it on that evening has to be tried again for another. */
 const notYet = ({ ok: _, ...x }: Try): Try => x;
+/** Which of those that have been tried this is: by the number that it has, or else by what stands on it. */
+export const tryOf = (tries: readonly Try[], x: Pick<Slate, 'drafts' | 'struck' | 'no'>): Try | undefined => (x.no !== undefined && tries.find((y) => y.no === x.no)) || tries.find((y) => isSlate(y, x));
 /** Whether all of the nights that it was tried on last were what is wanted. */
 export const doesIt = ({ came }: Pick<Try, 'came'>): boolean => came.length > 0 && came.every(isMet);
 /** All of it by how good it was, the best first: what does it on the nights that it was tried on last, then what did it this evening on others, and then whatever came nearest. Of two that came as near the later one. */
@@ -333,9 +337,10 @@ const nobodys = ({ id: _, ...x }: HabitDraft): HabitDraft => x;
 /** How many have been tried for this night, whether they are remembered or not. */
 export const triedOf = (tries: readonly Pick<Try, 'no'>[]): number => Math.max(0, ...tries.map((x) => x.no));
 /** One more that has been tried, or the same once more. The worst is forgotten where there are too many, and none of the last few. */
-function remember(s: Tasks, x: Omit<Try, 'no'>, ctx: Ctx) {
-  const old = s.tries.find((y) => isSlate(y, x));
-  const all = old ? s.tries.map((y) => (y === old ? { ...x, no: old.no } : y)) : [...s.tries, { ...x, no: triedOf(s.tries) + 1 }];
+function remember(s: Tasks, x: Omit<Try, 'no'> & { no?: number }, ctx: Ctx) {
+  const old = tryOf(s.tries, x);
+  // It is what it was when it was tried first, whatever has become of the habits on it since.
+  const all = old ? s.tries.map((y) => (y === old ? { ...x, drafts: old.drafts, struck: old.struck, no: old.no } : y)) : [...s.tries, { ...x, no: triedOf(s.tries) + 1 }];
   const gone = all.length > TRIES && byWorth(all.slice(0, -LAST), needsOf(ctx.mind!.pastimes, s.now!)).at(-1);
   s.tries = all.filter((y) => y !== gone);
 }
@@ -516,10 +521,15 @@ export const tasks: Room<Tasks> = {
           && Array.isArray(nights) && nights.length > 0 && nights.every((night) => Array.isArray(night));
       },
       act(s, { slate, came, say = '' }, ctx) {
-        const [{ drafts, struck }, nights] = [read<Slate>(slate)!, read<Try['came']>(came)!];
-        const old = s.tries.find((x) => isSlate(x, { drafts, struck }));
+        const [{ drafts, struck, no }, nights] = [read<Slate>(slate)!, read<Try['came']>(came)!];
+        const x = { drafts, struck, ...(no !== undefined && { no }) };
+        const old = tryOf(s.tries, x);
+        const isOn = isSlate(s.slate, x);
         s.now!.began ??= nights;
-        remember(s, { drafts, struck, say: say || (old?.say ?? ''), came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isSlate(s.slate, { drafts, struck }))) && { ok: true as const }) }, ctx);
+        // It keeps the name that it was given first, as it keeps its number.
+        remember(s, { ...x, say: old?.say || say, came: nights, ...((old?.ok || nights.every(isMet) || (s.slate.lent && isOn)) && { ok: true as const }) }, ctx);
+        const now = isOn && tryOf(s.tries, x);
+        if (now) s.slate = { ...s.slate, no: now.no };
         return true;
       },
     },
@@ -535,8 +545,8 @@ export const tasks: Room<Tasks> = {
       can: (s, { at = '' }) => !!s.now && at !== '' && !!s.tries[Number(at)],
       act(s, { at, say = '' }, ctx) {
         const [x, { lent: _, agreed: _agreed, ...was }] = [s.tries[Number(at)]!, s.slate];
-        if (!isBare(was) && !s.tries.some((y) => isSlate(y, was))) remember(s, { ...was, say, came: [] }, ctx);
-        s.slate = { ...asNow(x, ctx.habits), ...(x.ok && { lent: true as const }) };
+        if (!isBare(was) && !tryOf(s.tries, was)) remember(s, { ...was, say, came: [] }, ctx);
+        s.slate = { ...asNow(x, ctx.habits), no: x.no, ...(x.ok && { lent: true as const }) };
         return true;
       },
     },
