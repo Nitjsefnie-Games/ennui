@@ -54,6 +54,15 @@ const readBefore = (life: Life) => {
   for (const c of s.clans) for (const f of c.line) f.read = true;
 };
 const shore = (life: Life) => life.pastimes.tide!.s as Tide;
+/** By the spring lies a letter for one of those who live there, by way of another and not past a third. */
+const letter = (life: Life) => {
+  const s = shore(life);
+  const who = (at: number, name: string) => ({ at, since: 0, sour: 0, name, id: 0 });
+  Object.assign(s, {
+    choice: '', waits: '', drawn: false, march: null, bucket: 'ssssss', folk: { heron: who(40, 'Somebody'), swan: who(113, 'Somebody'), beaver: who(79, 'Somebody') },
+    post: { no: 5, at: s.spring, to: 'swan', via: 'beaver', shun: ['heron'], goes: null, tries: 0, next: 0, had: {}, last: 0 },
+  });
+};
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const word = (life: Life) => {
   const s = village(life);
@@ -96,6 +105,7 @@ const coat = (is: 'hangs' | 'on', beside: number) => (life: Life): void => {
 };
 const SIGHTS: readonly Sight[] = [
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
+  { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
   { name: 'a visit that can be seen beforehand', save: 'v21-pastimes-1-3-4-and-5', change: readBefore, press: ['Skirmish'] },
   { name: 'pastime 5 with four things to do', save: 'v21-pastimes-1-3-4-and-5', change: tooOften, press: ['Skirmish'] },
@@ -235,6 +245,28 @@ seen('in pastime 4 a stroke does what the hand is for, and a hand that is for th
   await press(page, 'Heap');
   expect(await hand()).toMatchObject({ tool: 'Heap', says: expect.stringContaining('Your hand is for heaping things up.') });
   await page.close();
+});
+
+seen('in pastime 4 a letter can be let go wherever its button is pressed, and waits while somebody crosses the shore', async () => {
+  for (const crosses of [false, true]) {
+    const page = await opens({ save: 'v5-second-life-finished', change: (life) => {
+      const s = shore(life);
+      const { march } = s;
+      letter(life);
+      s.march = { ...march!, at: crosses ? 85 : -1, from: 85, to: 116, dir: 0, turns: 1, n: 5, walks: false, next: s.t + 999 };
+    } }, SIZES[0], server!.resolvedUrls!.local[0]!);
+    await press(page, 'Tide');
+    await pause(900);
+    // Somebody who cannot stay is asked after first, and whoever presses the letter comes back to it.
+    if (!crosses) await press(page, 'About the letter');
+    await pause(200);
+    const keys = await on(page, () => [...document.querySelectorAll<HTMLElement>('.ask button')].map((x) => {
+      const r = x.getBoundingClientRect();
+      return { key: x.dataset.key, under: [r.top + 3, r.bottom - 3].map((y) => document.elementFromPoint(r.x + r.width / 2, y)?.closest('button') === x) };
+    }));
+    expect(keys).toEqual([{ key: crosses ? 'march' : 'send', under: [true, true] }]);
+    await page.close();
+  }
 });
 
 seen('what cannot be read is found', async () => {
