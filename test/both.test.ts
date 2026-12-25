@@ -74,7 +74,10 @@ test('of one that is to be kept although it costs something there is one piece o
   const x = session.life.habits.find((y) => y.on)!;
   const births = { say: 'births, 8 a night and 1 without it', good: true, of: 'hamlet.born', often: { say: 'births', was: 1, now: 8 } };
   const v: Verdict = { odds: { better: -1, by: -72, changes: [{ p: 'ember', key: 'light', by: -72, gone: false }] }, minded: [births], idle: false, word: 'leave' };
-  expect(sayAlso(game, session.life, x, v, -1)).toMatch(/^Keep it all the same\. Births: 8 a night with it, and 1 without it\. The price of that is 7 all in all on most nights: less light( in the Ember)?\.$/);
+  expect(sayAlso(game, session.life, x, v, -1)).toMatch(/^Keep it all the same\. Births: 8 a night with it, and 1 without it\. The price of that is 7 on most nights: less light( in the Ember)?\.$/);
+  // Whoever is lost for it is its price already.
+  const lost = { say: 'people gone, 3 a night and none without it', good: false, loss: true as const, of: 'hamlet.lost', often: { say: 'people gone', was: 0, now: 3 } };
+  expect(sayAlso(game, session.life, x, { ...v, minded: [births, lost] }, -1)).toMatch(/ It has its price\. People gone: 3 a night with it, and none without it\. All in all that is 7 on most nights/);
   // Harm has a name also where nothing stands out in it.
   expect(sayAlso(game, session.life, x, { ...v, minded: [], odds: { ...v.odds, changes: [] } }, 1)).toBe('All the same it does harm. All in all most nights are worse with it, by 7.');
 });

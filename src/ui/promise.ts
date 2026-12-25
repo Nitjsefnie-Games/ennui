@@ -83,7 +83,7 @@ function sayOther({ was, now }: Clearly, has: number, without: number, them: str
   const often = (n: number) => (n === 0 ? 'none' : String(n));
   const itself = Math.abs(without - was) >= Math.abs(has - now);
   const [came, told] = itself ? [without, was] : [has, now];
-  return `${itself ? came < told ? 'Even without' : 'Without' : 'With'} ${them} the night had ${often(came)}, not ${often(told)}.`;
+  return `${itself ? is < 0 && came < told ? 'Even without' : 'Without' : 'With'} ${them} the night had ${often(came)}, not ${often(told)}.`;
 }
 /** What the evening had put first, where that has a number of its own: nights have none then, or somebody wanted just that. */
 export const ledBy = (said: Said | null | undefined): Clearly | undefined => (said?.clear && (said.clear.wanted || said.on === 'torn' || Math.abs(said.by) < MOVED) ? said.clear : undefined);

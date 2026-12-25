@@ -675,9 +675,13 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
     words.set(keyOf(x), found);
     if (found.word === 'rest') left = without(left, x.id);
   }
-  court.trying = undefined;
   // Whoever has a child that knows better hears of that, and of no other child.
-  for (const x of habits) if (x.on && !words.has(keyOf(x)) && itsChild(session.life, x) && !court.worth.get(keyOf(x))?.idle) words.set(keyOf(x), yield* wordFor(game, session, habits, x, court.worth.get(keyOf(x))!, left, true));
+  for (const x of habits) if (x.on && !words.has(keyOf(x)) && itsChild(session.life, x) && !court.worth.get(keyOf(x))?.idle) {
+    court.trying = x.id;
+    tell(x);
+    words.set(keyOf(x), yield* wordFor(game, session, habits, x, court.worth.get(keyOf(x))!, left, true));
+  }
+  court.trying = undefined;
   // Whoever has kept one that was to rest reads of it as well that it is another one now.
   for (const x of habits) if (x.on && !words.has(keyOf(x)) && session.foretold?.[x.id]?.side === -1) words.set(keyOf(x), yield* beside(game, session, x, court.worth.get(keyOf(x))!, { word: 'leave' }));
   const clash = yield* clashes(game, session, habits);
@@ -1073,12 +1077,12 @@ export const harmIn = (game: Game, x: Pick<Habit, 'when' | 'dos'>, { odds }: Pic
 function sayHarm(game: Game, life: Life, x: Habit, v: Verdict): string {
   if (v.wish) return `It seems to do harm: ${sayMuch(game, v.wish)}.`;
   const what = harmIn(game, x, v);
-  return `It seems to do harm: ${what || 'most nights are worse with it'}, by ${points(v.odds.by)}. ${sayElse(game, life, v, -1)}`.trim();
+  return `It seems to do harm: ${what || 'most nights are worse with it'}, by ${points(v.odds.by)}. ${sayLoss(game, x, v) || sayElse(game, life, v, -1)}`.trim();
 }
-/** What one costs that is to be kept all the same. It is the price of the good that has just been told, and no second piece of advice. */
+/** What one costs that is to be kept all the same. It is the price of the good that has just been told, and no second piece of advice. Where somebody is lost for it that has been told as its price already. */
 function sayPrice(game: Game, x: Habit, v: Verdict): string {
   const what = harmIn(game, x, v);
-  return `The price of that is ${points(v.odds.by)} all in all on most nights${what && `: ${what}`}.`;
+  return `${v.minded.some((y) => y.loss) ? 'All in all that is' : 'The price of that is'} ${points(v.odds.by)} on most nights${what && `: ${what}`}.`;
 }
 /**
  * What is said of a habit right after a night has been told as its doing, where that is not all there is to it: what it is worth goes by more than one thing, and whoever reads the list next is told nothing else there. `way` is whether it has just been praised (1) or blamed (-1).
@@ -1117,7 +1121,8 @@ export function sayTrying(game: Game, session: Session): string {
   const { trying, worth } = courtOf(game, session);
   const x = session.life.habits.find((y) => y.id === trying);
   const known = x && worth.get(keyOf(x));
-  return known ? `The page tries what else to do with “${nameIn(game, session.life, x)}”${doesHarm(known) ? ', which does harm' : worn(x) > 0 ? ', which is worn' : ''}.` : '';
+  const harm = !known ? '' : known.wish ? sayMuch(game, known.wish) : harmIn(game, x, known);
+  return known ? `The page tries what else to do with “${nameIn(game, session.life, x)}”${doesHarm(known) ? `, which seems to do harm${harm && `: ${harm}`}` : worn(x) > 0 ? ', which is worn' : ''}.` : '';
 }
 /** What a hand would find to do about all of them, in one line. */
 export function sayAll(game: Game, session: Session): string {

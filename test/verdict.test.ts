@@ -231,7 +231,7 @@ test('while the page finds out what is to be done it says about which habit, and
   const session = page(game, drowns);
   const said = new Set<string>();
   whole(judgeAll(game, session, () => said.add(sayAll(game, session))));
-  expect(said).toContain('The page tries what else to do with “drowns”, which does harm.');
+  expect(said).toContain('The page tries what else to do with “drowns”, which seems to do harm: less light.');
   expect(sayAll(game, session)).not.toMatch(/tries what else/);
 });
 
