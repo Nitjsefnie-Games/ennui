@@ -766,8 +766,7 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   if (what.startsWith('way-')) {
     s.way = Number(what.slice(4));
     ctx.first('rule', what);
-    tellErrand(s, ctx, s.people.filter((p) => p.at === 'edge'), what, 14, { who: holder?.name ?? 'Somebody' });
-    return home(s, ctx);
+    return tellErrand(s, ctx, sawIt(s, holder), what, 14, { who: holder?.name ?? 'Somebody' });
   }
   if (!holder) return;
   if (what === 'asks') return grant(s, ctx, holder);
@@ -1865,7 +1864,6 @@ function cough(s: Hamlet, ctx: Ctx) {
 /** Somebody has been as far as the light goes. */
 function setPost(s: Hamlet, ctx: Ctx) {
   s.way = POST;
-  home(s, ctx);
   if (s.open.includes('edge')) return;
   s.open.push('edge');
   ctx.first('place', 'edge');
@@ -1880,8 +1878,8 @@ function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   if (!again && f.craft === 'feasts') s.grain = Math.max(s.grain, 500);
   s.found[f.craft] = s.day;
   s.lost = s.lost.filter((c) => c !== f.craft);
-  // Whoever finds the road may have been sent to look for it, and is home a moment later.
-  const out = f.craft === 'road' ? s.people.filter((p) => p.at === 'edge').map((p) => ({ ...p })) : [];
+  // Whoever finds the road may have been sent to look for it.
+  const out = f.craft === 'road' ? sawIt(s, who) : [];
   if (f.craft === 'road') setPost(s, ctx);
   if (f.opens && !s.open.includes(f.opens)) {
     s.open.push(f.opens);
@@ -2304,9 +2302,12 @@ function heeding(s: Hamlet, ctx: Ctx): Ctx {
   };
   return but(ctx, { tell: heed });
 }
+/** Those who have seen what there is to tell of the road: all who are out together, or whoever has waited at home with it. */
+const sawIt = (s: Hamlet, who?: Person): Person[] => (who && who.at !== 'edge' ? [who] : s.people.filter((p) => p.at === 'edge'));
 /** What came of an errand is told, and kept if it was a hand that had sent anybody on it. */
 function tellErrand(s: Hamlet, ctx: Ctx, out: readonly Person[], kind: string, w: number, d: TaleData) {
   const sent = out.some((p) => p.sent);
+  for (const p of out) p.sent = null;
   // Whoever has waited for it hears it to the end.
   const as = tell(s, ctx, kind, sent ? Math.max(w, 12) : w, d);
   const last = s.yours.at(-1);
@@ -2315,37 +2316,35 @@ function tellErrand(s: Hamlet, ctx: Ctx, out: readonly Person[], kind: string, w
   else if (sent) keepTold(s, { at: ctx.now, kind, ...as, errand: true });
 }
 
-/** Those who went to the Edge are back where they were. */
+/** Those who went to the Edge are back where they were. Whoever has yet to tell what came of it still knows whether a hand had sent them. */
 function home(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
     if (p.at !== 'edge') continue;
     p.at = p.left && s.open.includes(p.left) ? p.left : '';
     p.went = 'edge';
     p.since = s.day;
-    [p.left, p.sent, p.seeks] = [null, null, null];
+    [p.left, p.seeks] = [null, null];
+    if (p.id !== s.holder) p.sent = null;
     if (p.at === '') ctx.signal('grown', `p${p.id}`);
   }
 }
 
 /**
  * Whoever was sent to the Edge goes towards the other light, all of them together, and as far as the first thing that none of them can deal with. In a small
- * village they come back with somebody, and in any once they can write “come here”.
+ * village they come back with somebody, and in any once they can write “come here”. Nobody stays out for anything that waits to be shown: whoever has something to show has it at home.
  */
 function errands(s: Hamlet, ctx: Ctx) {
   // Mostly nobody is.
   if (!someAt(s, 'edge')) return;
   const out = s.people.filter((p) => p.at === 'edge');
-  if (out.some((p) => p.id === s.holder)) return;
   const since = out.map((p) => p.since);
   if (s.day - Math.max(...since) < WALK && s.day - Math.min(...since) < 2 * WALK) return;
-  const first = out[0]!;
+  const first = out.find((p) => p.sent) ?? out[0]!;
   const foe = out.find((p) => out.some((q) => q.id === p.hate));
   const far = reach(s, out);
-  if (!foe && far > s.way) {
-    if (s.waits === '') show(s, ctx, far === POST ? 'road' : `way-${far}`, first);
-    return;
-  }
-  if (foe) {
+  const news = far === POST ? 'road' : `way-${far}`;
+  if (!foe && far > s.way && s.waits === '') show(s, ctx, news, first);
+  else if (foe) {
     ctx.first('failure', 'way-quarrel');
     tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name, it: over(s) });
   } else if (out.some((p) => p.seeks) && s.people.length + 3 <= MOST) {
@@ -2358,7 +2357,7 @@ function errands(s: Hamlet, ctx: Ctx) {
     s.grain = Math.min(BARN, s.grain + 60);
     ctx.first('rule', 'brought');
     tellErrand(s, ctx, out, custom(s, 'post') ? 'brought' : 'met', 6, { who: first.name, guest: other.name, trait: TRAIT_SAY[other.trait] });
-  } else tellErrand(s, ctx, out, !post(s) ? 'way-same' : s.people.length >= MOST ? 'alone' : 'way-idle', 4, { who: first.name });
+  } else tellErrand(s, ctx, out, !post(s) ? (far > s.way && s.waits !== news ? 'way-later' : 'way-same') : s.people.length >= MOST ? 'alone' : 'way-idle', 4, { who: first.name });
   home(s, ctx);
 }
 
@@ -3598,7 +3597,7 @@ export const hamlet: Pastime<Hamlet> = {
   deeds: {
     put: {
       say: 'put {who} {to}',
-      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met', 'kin'] : to?.startsWith('@by-') ? ['beside-love'] : []),
+      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-later', 'way-idle', 'alone', 'brought', 'met', 'kin'] : to?.startsWith('@by-') ? ['beside-love'] : []),
       costs: (_, { to }) => (to === 'edge' ? `${spelt(WALK)} days each time, on which nobody can call them back, also whoever is the last to know something. After that they stand where they stood before` : undefined),
       chore: 'telling people where to stand',
       called: ({ who: whom = '', to = '' }) => `put ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} ${sayWhere(to)}`,
@@ -3702,7 +3701,7 @@ export const hamlet: Pastime<Hamlet> = {
         breaksOff(s, p, to, 'put', Math.max(0, habit), made);
         if (to === 'edge') {
           p.left = p.at;
-          if (habit === 0) p.sent = true;
+          p.sent = habit === 0 || null;
           if (kinOut(s)) p.seeks = true;
         }
         if (to === 'field' && p.trait !== 'goat') pushes(s, habit, made, 'put');
