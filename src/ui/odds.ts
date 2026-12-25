@@ -3,7 +3,7 @@ import { lastEvening, lastNight, thisEvening, type Said } from '../core/evening.
 import type { Game } from '../core/game.ts';
 import { livedWith, placeOf } from '../core/habits.ts';
 import { addTook, counts, isHopeless, mayGo, moreOf, oddsOf, OTHERS, SURE, type Asked, type Brief, type Odds, type Took } from '../core/odds.ts';
-import type { Habit, HabitDraft, Life, Tick, WhenCard } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { headsAt, movedIn, SAME } from './age.ts';
 import { nightOf, points, saidOf } from './again.ts';
@@ -11,7 +11,7 @@ import { liveAll, liveOne, type Wanted } from './frames.ts';
 import type { Session } from './session.ts';
 import { headsIn, helps, purposeOf, sayBut, sayPurpose, type Purpose } from './purpose.ts';
 import { sayHadIt } from './since.ts';
-import { ASIDE, leaving, placesOn, sameEve, type Undone } from './sleeper.ts';
+import { leaving, sameEve, type Undone } from './sleeper.ts';
 import { ifSure } from './verdict.ts';
 import { Reasons } from './why.ts';
 import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
@@ -26,8 +26,6 @@ export { eveOf, leaving, sameEve } from './sleeper.ts';
 export interface Eve {
   life: Life;
   habits: readonly Habit[];
-  /** Those of `ASIDE` that somebody may be told of though no habit has a card of them. */
-  keeps?: readonly string[];
 }
 
 /** What other nights came to, by the evening they began with, so that each is lived once. */
@@ -39,29 +37,11 @@ export function onceFor<K extends object, V>(of: (list: K) => V): (list: K) => V
   return (list) => { if (!known.has(list)) known.set(list, of(list)); return known.get(list)!; };
 }
 const livedWithAll = onceFor(livedWith);
-const keyOf = (i: number, seconds: Tick, habits: readonly Habit[], keeps: readonly string[] = []) => `${keeps.join()} ${i} ${seconds} ${livedWithAll(habits)}`;
-const placesOnAll = onceFor(placesOn);
-/** The rules that have a part in nights of these evenings which are held against each other, though nothing else comes of them: where one of them has a card of such a rule it is there on both, or what it tells would be on one alone. */
-const keepsOf = (...eves: readonly Eve[]): string[] => ASIDE.filter((id) => eves.some(({ life, habits, keeps }) => life.twists.includes(id) && (keeps?.includes(id) || placesOnAll(habits).has(id))));
-/** With all that they can have been lived with. */
-const EITHER: readonly (readonly string[])[] = [[], ...ASIDE.map((id) => [id]), ...ASIDE.flatMap((a, i) => ASIDE.slice(i + 1).map((b) => [a, b]))];
-/** Such a night, as far as it has been lived. What becomes of places is the same with those rules and without them, so any of them will do for that. */
-const livedOn = ({ life, habits }: Eve, i: number, seconds: Tick, keeps: readonly string[]): Brief | undefined => {
-  const all = lived.get(life);
-  if (!all) return undefined;
-  for (const x of [keeps, ...EITHER]) { const night = all.get(keyOf(i, seconds, habits, x)); if (night) return night; }
-  return undefined;
-};
+const keyOf = (i: number, seconds: Tick, habits: readonly Habit[]) => `${i} ${seconds} ${livedWithAll(habits)}`;
 
 /** So many of the other nights, each as it goes for either evening, as far as they have been lived, without the first `but` of them. */
-export function nightsSoFar(seconds: Tick, was: Eve, now: Eve, n = OTHERS, but = 0): [Brief, Brief][] {
-  const keeps = keepsOf(was, now);
-  return Array.from({ length: n - but }, (_, i) => [was, now].map((x) => livedOn(x, but + i + 1, seconds, keeps))).filter((x): x is [Brief, Brief] => !!x[0] && !!x[1]);
-}
-
-/** How often something came up on each of these nights, as far as those have been lived in which it could. */
-export const cameUp = (seconds: Tick, { life, habits }: Eve, { p, key }: WhenCard): number[] =>
-  Array.from({ length: OTHERS }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits, keepsOf({ life, habits, keeps: [p] })))).flatMap((x) => (x ? [x.signals[`${p}.${key}`] ?? 0] : []));
+export const nightsSoFar = (seconds: Tick, was: Eve, now: Eve, n = OTHERS, but = 0): [Brief, Brief][] =>
+  Array.from({ length: n - but }, (_, i) => [was, now].map(({ life, habits }) => lived.get(life)?.get(keyOf(but + i + 1, seconds, habits)))).filter((x): x is [Brief, Brief] => !!x[0] && !!x[1]);
 
 /** The only place in which habits do anything otherwise between these two, if there is one. */
 function placeBetween({ habits: was }: Eve, { habits: now }: Eve): string | undefined {
@@ -81,10 +61,9 @@ export function knownOdds(seconds: Tick, was: Eve, now: Eve, n = OTHERS): Odds |
 }
 /** Lives so many other nights after each of these evenings, without the first `but` of them, a little at a time, where they are not known. */
 export function* liveOthers(game: Game, seconds: Tick, all: readonly Eve[], n = OTHERS, but = 0): Generator<void, void> {
-  const keeps = keepsOf(...all);
   yield* liveAll(game, Array.from({ length: n - but }, (_, at) => but + at + 1).flatMap((i) => all.flatMap(({ life, habits }): Wanted<'brief'>[] => {
-    const [known, key] = [nightsFrom(life), keyOf(i, seconds, habits, keeps)];
-    return known.has(key) ? [] : [{ key, asked: { what: 'brief', life, i, habits, seconds, keeps }, then: (brief) => { known.set(key, brief); } }];
+    const [known, key] = [nightsFrom(life), keyOf(i, seconds, habits)];
+    return known.has(key) ? [] : [{ key, asked: { what: 'brief', life, i, habits, seconds }, then: (brief) => { known.set(key, brief); } }];
   })));
 }
 /** Lives as many other nights as it takes to say what comes of having left in the second of these evenings and not in the first. */
@@ -122,8 +101,8 @@ export interface AskedOn {
   took?: Took;
 }
 /** Undefined where none of them has been lived. */
-export function askedOn(seconds: Tick, eve: Eve, id: number, n = OTHERS): AskedOn | undefined {
-  const all = Array.from({ length: n }, (_, i) => livedOn(eve, i + 1, seconds, keepsOf(eve))?.calls).filter((x) => x !== undefined).map((x): Asked => x[id] ?? { asked: 0, did: 0, held: {}, first: {} });
+export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OTHERS): AskedOn | undefined {
+  const all = Array.from({ length: n }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))?.calls).filter((x) => x !== undefined).map((x): Asked => x[id] ?? { asked: 0, did: 0, held: {}, first: {} });
   if (all.length === 0) return undefined;
   const sum = (of: (x: Asked) => number) => all.reduce((n, x) => n + of(x), 0);
   const most = (of: (x: Asked) => Readonly<Record<number, number>>): [number, number] | undefined => [...new Set(all.flatMap((x) => Object.keys(of(x))))].map((key): [number, number] => [Number(key), sum((x) => of(x)[Number(key)] ?? 0)]).sort((a, b) => b[1] - a[1])[0];
@@ -151,18 +130,17 @@ export function countOf(game: Pick<Game, 'pastimes'>, seconds: Tick, eve: Eve, o
 const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
 const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
 /** Lives the first of the other nights, and knows of all of them at once who takes back what of whom. It is one of those that are lived in any case. */
-export function* liveUndone(game: Game, seconds: Tick, eve: Eve): Generator<void, ReadonlyMap<number, Undone>> {
-  const [{ life, habits }, keeps] = [eve, keepsOf(eve)];
-  const key = keyOf(1, seconds, habits, keeps);
+export function* liveUndone(game: Game, seconds: Tick, { life, habits }: Eve): Generator<void, ReadonlyMap<number, Undone>> {
+  const key = keyOf(1, seconds, habits);
   const known = undoneFrom(life).get(key);
   if (known) return known;
-  const { brief, undone: all } = yield* liveOne(game, key, { what: 'undone', life, i: 1, habits, seconds, keeps });
+  const { brief, undone: all } = yield* liveOne(game, key, { what: 'undone', life, i: 1, habits, seconds });
   nightsFrom(life).set(key, brief);
   undoneFrom(life).set(key, all);
   return all;
 }
 /** The same where that night has been lived already. */
-export const undoneSoFar = (seconds: Tick, eve: Eve): ReadonlyMap<number, Undone> | undefined => undone.get(eve.life)?.get(keyOf(1, seconds, eve.habits, keepsOf(eve)));
+export const undoneSoFar = (seconds: Tick, { life, habits }: Eve): ReadonlyMap<number, Undone> | undefined => undone.get(life)?.get(keyOf(1, seconds, habits));
 /** Of what a habit does which share others take back at once: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
 export function* undoneShare(game: Game, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
   const mine = (yield* liveUndone(game, seconds, eve)).get(id);
@@ -341,7 +319,7 @@ export interface Often {
   of?: readonly string[];
 }
 /** Whichever stands out the most on all of these nights, of what this player has met. */
-function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick<Night, 'counts'>, Pick<Night, 'counts'>])[]): Often | undefined {
+export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick<Night, 'counts'>, Pick<Night, 'counts'>])[]): Often | undefined {
   const spec = (key: string) => game.pastimes.get(key.slice(0, key.indexOf('.')))?.tales[key.slice(key.indexOf('.') + 1)];
   const more = moreOf(nights, (key) => `tale:${key}` in life.firsts && !!spec(key)?.many);
   return more && { say: spec(more.key)!.many!, was: more.was, now: more.now, of: [more.key] };
@@ -349,14 +327,9 @@ function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick<Night,
 /** `without` says what the other number is of, where that is no change. */
 export const sayOften = ({ say, was, now, there }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now}${there ? '' : ' a night'}`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
 /** What happens more or less often on all of the other nights. */
-export function* moreOn(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve, n = OTHERS, as = (x: Brief): Brief => x): Generator<void, Often | undefined> {
-  // Births among the habits happen more often as well, or less.
-  const both: [Eve, Eve] = [{ ...was, keeps: ASIDE }, { ...now, keeps: ASIDE }];
-  yield* liveOthers(game, seconds, both, n);
-  return oftenOf(game, life, nightsSoFar(seconds, ...both, n).map(([a, b]) => [as(a), as(b)] as const));
-}
-function* sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): Generator<void, string> {
-  const more = yield* moreOn(game, life, seconds, was, now);
+export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve, n = OTHERS): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now, n));
+export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): string {
+  const more = moreSoFar(game, life, seconds, was, now);
   return more ? sayOften(more, ' without it') : '';
 }
 /** One number, or from the least to the most. */
@@ -459,7 +432,7 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     // What makes no difference is no cure either, nor is what goes either way and does nothing for what it is for.
     cure.had = yield* sayHadIt(game, session, cure.draft);
     cure.harms = isAgainst(odds) || idle || (!odds.wish && odds.better === 0 && !(mainly && helps(game, mainly) > 0));
-    cure.tell(odds, odds.wish ? sayWished(game, session.life, odds.wish) : mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? yield* sayMoreOf(game, session.life, seconds, was, now) : '', idle, !!mainly && odds.better !== 0 && helps(game, mainly) === -odds.better);
+    cure.tell(odds, odds.wish ? sayWished(game, session.life, odds.wish) : mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '', idle, !!mainly && odds.better !== 0 && helps(game, mainly) === -odds.better);
   }
 }
 /** So many others are tried at most. Of many some would help on a few nights by chance alone. */

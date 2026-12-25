@@ -2,9 +2,6 @@ import { again, LOOKS, setBack, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { inBrief, LATER, withChances, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Tale, Tick } from '../core/types.ts';
-import { children } from '../twists/children.ts';
-import { foretold } from '../twists/foretold.ts';
-import { telling } from '../twists/telling.ts';
 import { tryOne, type Tried } from './tried.ts';
 import { Reasons, type Remembered } from './why.ts';
 
@@ -90,8 +87,6 @@ export interface Asked<K extends keyof Answers = keyof Answers> {
   seconds: Tick;
   /** The habits whose reasons are asked for, where it is not about all of them. What places lacked is told only with those of all. */
   of?: ReadonlySet<number> | undefined;
-  /** Those of `ASIDE` that have a part in it though none of these habits has a card of them. */
-  keeps?: readonly string[];
 }
 /** How a night begins that somebody asks about, whatever is asked about it. */
 export type Begins = Pick<Asked, 'life' | 'i' | 'later'>;
@@ -99,24 +94,10 @@ export function* eveFrom(game: Game, { life, i, later }: Begins): Generator<void
 /** The page on which its evening ended, which goes with a life that is sent elsewhere. */
 export const pageBefore = (life: Life): string => pageOf.get(life) ?? '';
 
-/** What there is to know of these is what becomes of places. */
-const OF_PLACES: readonly (keyof Answers)[] = ['brief', 'undone', 'close'];
-/** What nothing comes of with nobody there but what it tells itself, unless a habit has a card of it: children touch nothing, what is written beforehand is read by nobody, and whoever is to tell of the night only takes notes. */
-export const ASIDE: readonly string[] = [children.id, foretold.id, telling.id];
-/** The places and rules that these habits have a card of. */
-export const placesOn = (habits: readonly Habit[]): Set<string> => new Set(habits.filter((h) => h.on).flatMap((h) => [h.when, ...h.ifs, ...h.dos].map((c) => c.p)));
-/** The evening without those of them that these habits have nothing to do with, but for what is to be told of as well (`keeps`): a night of a long life takes a quarter less without anybody thinking of children. */
-const withoutAside = (eve: Life, habits: readonly Habit[], keeps: readonly string[]): Life => {
-  const all = placesOn(habits);
-  const stays = (id: string) => !ASIDE.includes(id) || all.has(id) || keeps.includes(id);
-  return { ...eve, twists: eve.twists.filter(stays), pastimes: Object.fromEntries(Object.entries(eve.pastimes).filter(([id]) => stays(id))) };
-};
-
 /** Lives it, a little at a time. */
 export const live = <K extends keyof Answers>(game: Game, asked: Asked<K>): Generator<void, Answers[K]> => goThrough(game, asked) as Generator<void, Answers[K]>;
-function* goThrough(game: Game, { what, life, i, later, habits, seconds, of, keeps = [] }: Asked): Generator<void, Answers[keyof Answers]> {
-  const eve = yield* eveFrom(game, { life, i, later });
-  const from = OF_PLACES.includes(what) ? withoutAside(eve, habits, keeps) : eve;
+function* goThrough(game: Game, { what, life, i, later, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
+  const from = yield* eveFrom(game, { life, i, later });
   if (what === 'tried') return yield* tryOne(game, from, habits, seconds);
   if (what === 'after') return yield* eveAfter(game, { ...from, habits: setBack(from, habits), nextHabit: habits.reduce((n, h) => Math.max(n, h.id + 1), from.nextHabit) }, pageBefore(life), seconds);
   const to = from.now + seconds;
