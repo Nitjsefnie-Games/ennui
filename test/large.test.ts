@@ -8,6 +8,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { AT_ONCE, atMost, brief, enough, isLate, isOver, isStale, Kept, LARGE, nextOf, Spoken, Stack, Standing, STORY } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
+import { turnOf } from '../src/ui/worked.ts';
 import { MANNERS, play } from './players.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -101,6 +102,24 @@ test('what is to be said at once waits for nothing that came before it, and that
   const all = [tale('river', 12), tale('talk', 3), tale('won', 5), tale('after', 3)];
   const { next, rest } = nextOf(all, (t) => (t.kind === 'won' ? AT_ONCE : 2), (t) => t.w >= 12)!;
   expect([next.kind, kinds(rest)]).toEqual(['won', ['river', 'after']]);
+});
+
+test('what a press has brought about is not talked over by what came of the one before it, and of one press the best is said first', () => {
+  // Somebody gives away a goose, with which a sentence comes true, and a moment later the last of three things that somebody else had waited for.
+  const [goose, sentence, play] = [tale('goose', 11), tale('sentence', STORY), tale('play', 4)];
+  const turn = (answers: readonly Tale[]) => (t: Tale) => (answers.includes(t) ? AT_ONCE : turnOf({ large: false, earned: true, help: false, here: true, grave: false, silent: false }));
+  const first = nextOf([goose, sentence], turn([goose, sentence]), () => true)!;
+  expect(first.next).toBe(sentence);
+  const second = nextOf([...first.rest, play], turn([play]), () => true)!;
+  expect([second.next, second.rest]).toEqual([play, [goose]]);
+});
+
+test('large lines that others have taken the place of are there again one after the other', () => {
+  const all = [0, 1, 2].map((i) => ({ i, stands: new Standing(0, 10_000) }));
+  const lines = new Stack<(typeof all)[number]>();
+  for (const x of all) lines.puts(x);
+  expect(lines.takes((x) => x.i === 1)).toEqual([all[1]]);
+  expect([lines.top, lines.under, lines.goes(5)]).toEqual([all[2], all[0], all[0]]);
 });
 
 test('a large line that another one has taken the place of is there again after it, and has been in nobody’s sight meanwhile', () => {

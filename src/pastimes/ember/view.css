@@ -33,6 +33,8 @@
   [data-pastime='ember'] .vigil.asks .answers button { min-height: 42px; }
   [data-pastime='ember'] .vigil .answers .kind { font-size: 0.8rem; line-height: 1.22; }
 }
+/* What is long leaves the wall free as far as it can. */
+[data-pastime='ember'] > .voice.longest { font-size: 0.88rem; line-height: 1.25; }
 /* The houses on the wall can be asked about, once an evening has left something there. */
 [data-pastime='ember'] .houses { position: absolute; left: 50%; translate: -50% 0; height: 0; }
 [data-pastime='ember'] .houses[hidden] { display: none; }

@@ -766,6 +766,17 @@ describe('whoever has sat there', () => {
     expect(at(deed(back, 'ask', { who: 'restless' })).known).toEqual(at(after).known);
   });
 
+  test('a question that they have asked is not lost because somebody else is asked over', () => {
+    const life = madeOut(sat('restless', 2)).life;
+    at(life).tonight = { ...at(life).book[0]!, goal: { kind: 'whose', at: 0, to: 0 } };
+    Object.assign(at(life), { slipped: null, hole: null, end: 0 });
+    const ask = { do: 'deed', p: 'understudy', key: 'ask', args: { who: 'restless' } } as const;
+    expect(at(game.step(life, ask)).tonight).toEqual(at(life).tonight);
+    expect(understudy.deeds.ask!.because!(at(life), ask.args, game.look(life, 'understudy'))).toMatch(/hear from you first/);
+    at(life).tonight!.goal.kind = 'dark';
+    expect(at(game.step(life, ask)).folk.by).toBe('restless');
+  });
+
   test('a life that ends while somebody else sits there keeps whoever lives there, with their own wall', () => {
     const life = madeOut(sat('stubborn', 1)).life;
     const theirs = deed(life, 'ask', { who: 'stubborn' });

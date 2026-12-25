@@ -295,6 +295,27 @@ afterAll(async () => {
 for (const size of SIZES) for (const { name } of SIGHTS)
   seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
 
+/** Somebody gives away a goose, with which what is in pencil over the table comes true, and somebody else has nearly all that they have waited for. */
+function nearly({ pastimes, habits }: Life): void {
+  const s = pastimes.bazaar!.s as Bazaar;
+  for (const x of habits) x.on = false;
+  const till = s.n + 90;
+  Object.assign(s, { due: [], nail: null, sale: null, under: null, dud: '', pause: 0, asked: '', waits: '', told: { ...s.told, goat: 3, 'gets-play': 3 } });
+  s.signs = { ...s.signs, up: ['is-old'], offer: [], aim: 'is-holds', got: 0, wet: false, hard: 0 };
+  s.table = (['drum', 'goose', 'coat', null, null] as const).map((kind) => kind && { kind, since: s.n });
+  s.guests = [{ id: 9002, name: 'Sal', road: 'sea', has: 'lock', other: 'thread', more: '', want: 'old', yours: 'letter', letter: 'is-old', till, because: '' }];
+  s.sitters = [{ id: 9001, key: 'play', name: 'Mother Kelp', road: 'hills', since: s.n - 40, seen: true, wants: ['drum', 'old', 'coat'], till, ready: false }];
+}
+seen('what somebody has worked for is said as they do the last of it, and not what the press before that had still to say', async () => {
+  const page = await opens({ save: 'v11-pastimes-3-and-6', change: nearly }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  const said = () => on(page, () => [...document.querySelectorAll<HTMLElement>('.voice p')].findLast((x) => x.checkVisibility())?.dataset.text ?? '');
+  for (const x of ['Bazaar', 'A goose', 'Sal, from']) { expect(await press(page, x), x).toBe(true); await pause(300); }
+  expect(await said()).toMatch(/^“Everything here is good for holding things/);
+  for (const x of ['Mother Kelp', 'Give them all']) { expect(await press(page, x), x).toBe(true); await pause(300); }
+  expect(await said()).toMatch(/^(The play was|In the second part|They have put on the play)/);
+  await page.close();
+});
+
 seen('on a phone the picture of pastime 2 is as high whatever is asked, said or offered under it', async () => {
   for (const size of SIZES) {
     const high = [];

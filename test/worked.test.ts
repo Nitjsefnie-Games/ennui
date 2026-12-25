@@ -100,9 +100,10 @@ test('whoever finds another call than their own can see which habit it was', () 
 
 test('what somebody has worked for comes first and stands the longest, and trouble that can be helped is not kept waiting', () => {
   const no = { large: false, earned: false, help: false, here: false, grave: false, silent: false };
-  const order = [{ ...no, large: true }, { ...no, earned: true }, { ...no, help: true, grave: true }, { ...no, here: true }, { ...no, grave: true }, { ...no, silent: true }].map(turnOf);
+  const order = [{ ...no, earned: true, large: true }, { ...no, large: true }, { ...no, help: true, grave: true }, { ...no, here: true }, { ...no, grave: true }, { ...no, silent: true }].map(turnOf);
   expect(order).toEqual(order.toSorted((a, b) => a - b));
   expect(new Set(order).size).toBe(6);
+  expect(turnOf({ ...no, earned: true })).toBe(order[0]);
   expect(turnOf(no)).toBe(Infinity);
   expect(readingTime(100, true)).toBeGreaterThan(readingTime(100, false, 12));
   expect(readingTime(100, true)).toBeGreaterThan(10_000);

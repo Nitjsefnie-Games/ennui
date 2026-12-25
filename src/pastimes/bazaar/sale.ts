@@ -39,7 +39,7 @@ export function closes({ at, round }: Sale, since: number): Required<Pick<Waitin
   const within = WAITS - at - since;
   return round > 0 || within <= 0 ? undefined : { left: minutes(within), within };
 }
-export const minutes = (seconds: number): string => (seconds < 90 ? 'a minute' : `${Math.round(seconds / 60)} minutes`);
+export const minutes = (seconds: number): string => (seconds < 45 ? 'half a minute' : seconds < 90 ? 'a minute' : `${Math.round(seconds / 60)} minutes`);
 /** What is remembered from one sale to the next. */
 export interface Sales {
   /** Seconds of company since the last one. */

@@ -1220,7 +1220,7 @@ export const understudy: Pastime<Understudy> = {
         return true;
       },
     },
-    ...sitterDeeds(sits),
+    ...sitterDeeds(sits, (s) => isWhose(s) && undecided(s)),
     over: {
       say: 'go over', handOnly: true, light: true,
       can: (s) => s.end === 3 && !!s.tonight,
