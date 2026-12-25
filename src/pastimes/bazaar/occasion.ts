@@ -1,7 +1,7 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { yes } from '../tongue.ts';
 import { GOODS, type Kind, type Quality, type Road } from './goods.ts';
-import { awaited, complete, covered, fits, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
+import { awaited, complete, covered, fits, kept, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
 import { isWay } from './yours.ts';
 
 /** What else is so at the moment at which something is told, for whoever is there to hear it. */
@@ -22,7 +22,7 @@ export function bare(s: Bazaar): TaleData {
   const now = s.dud === 'button' ? { ...s, dud: '' as const } : s;
   return yes({
     bare: things.length === 0, sitter: s.sitters.length === 1 && spoken && things.every((t) => t.spoken) && !missing(now, 'button') && s.sitters[0]!.name, dud: s.dud === 'button',
-    to: s.deals.findLast((d) => d.gave.includes('button'))?.who, mud: has(s, 'mud') && !spoken, junk: things.length > 0 && !spoken,
+    to: s.deals.findLast((d) => d.gave.includes('button'))?.who, mud: has(s, 'mud') && !spoken, junk: things.length > 0 && !s.table.some((x, i) => x && useful(s, x.kind) && kept(s, i)),
   });
 }
 /** There was no room for the second thing that somebody had brought. */
