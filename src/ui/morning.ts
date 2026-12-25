@@ -165,17 +165,15 @@ export function extremes(all: readonly Mine[], hand?: Pick<Hand, 'h' | 'by'> | n
   const worst = [fewer && praised.includes(fewer.x.id) && !doesHarm(fewer.v) ? undefined : fewer, harm, vain].find((m) => m && m !== best);
   return { ...(best && { best }), ...(worst && { worst }) };
 }
-/** Of one that has been told of right beside it for the opposite. */
-const SAME = ' all the same';
-/** One of several in two lines, or three: what it is for (`aim`), and where that has no room or is not clear by how much it is good or harm, or `much` it does for what is wanted, before its name, so that no long one cuts that off. */
-export function sayMine(name: string, label: string, { v, called, did, than, good }: Pick<Mine, 'v' | 'called' | 'did'> & Partial<Pick<Mine, 'than' | 'good'>>, aim = '', much?: string, harm = ''): string {
+/** One of several in two lines, or three: what it is for (`aim`), and where that has no room or is not clear by how much it is good or harm, or `much` it does for what is wanted, before its name, so that no long one cuts that off. Where the number is of a change and nothing else says so it is told what was `done` to it: the habit itself can be worth another one. */
+export function sayMine(name: string, label: string, { v, called, did, than, good, done }: Pick<Mine, 'v' | 'called' | 'did'> & Partial<Pick<Mine, 'than' | 'good'>> & { done?: string }, aim = '', much?: string, harm = ''): string {
   // A change can be good, or do harm, for all that the habit does nothing any more.
   if (did === 0 && !(than && (good || doesHarm(v)))) return called > 0 ? `Called ${times(called)} for nothing: ${name}.` : `Never called: ${name}.`;
-  // The first word of the label is enough where there is no room for all of it.
-  const first = label.split(' ')[0]!;
-  const full = [label, ...(label.endsWith(SAME) ? [`${first}${SAME}`] : []), first].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
+  // The first words of the label are enough where there is no room for all of it, and what it is best for says more than that it is so still.
+  const short = label.replace(/ (of what you changed|as well)$/, '');
+  const full = [label, short, short.replace(/^Still the b/, 'B')].map((x) => `${x}: ${name}. ${aim}`).find((x) => x.length <= ROOM);
   const often = v.odds.better === 0 || (v.odds.better < 0 && !doesHarm(v)) ? (than ? '' : `, ${times(did)}`) : `, by about ${points(v.odds.by)}${v.odds.better < 0 && harm ? `, ${harm}` : ''}`;
-  return aim && full ? full : `${label}${much === undefined ? often : `, ${much}`}: ${name}.`;
+  return aim && full ? full : `${label}${much === undefined ? often : `, ${much}`}: ${name}${done ? `, ${done}` : ''}.`;
 }
 /**
  * What a morning says of the habits: first what the player has changed, the best and the worst of it by name, or the only one, and then whether the night kept to what had been said of all of them together (`deeds`). Which does the most good (`finest`) and what is to be done
@@ -248,9 +246,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const aim = aimed || (v.wish ? (than ? `${capital(sayMuch(game, v.wish)).replace(/(, by \d+)$/, '$1,')} than ${than}.` : sayWished(game, life, v.wish)) : v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose).replace(/ without it\./, than ? ` ${than}.` : '$&') : '');
     // Where there is no room for what is clear nobody is told that it goes either way: behind the line it says what is.
     const worth = asked?.did[x.id] && !v.wish && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v, harmIn(game, x, v), than) : '';
-    // No number is cut off by a long name. One that was there before is told with what was done to it, where nothing else says that the number is of that.
+    // No number is cut off by a long name.
     if (label) {
-      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? (than && !aim ? `, ${KIND[how]}` : '')}`, label, { v, called, did: acted, good, ...(than && { than }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
+      lines[at]!.line.tell(sayMine(`${name}${WAS[how] ?? ''}`, label, { v, called, did: acted, good, ...(than && { than, ...(!WAS[how] && { done: KIND[how] }) }) }, aim, v.wish && sayMuch(game, v.wish), harmIn(game, x, v)));
       return;
     }
     const [short, did] = [`You ${didTo(name, how)}.`, sayRule(name, how, asked && (asked.called[x.id] ?? 0), asked?.did[x.id]).replace(/\.$/, '')];
@@ -287,11 +285,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     const bad = worst && !but().includes(worst.x.id) ? worst : undefined;
     const aimed = (m: Mine) => (hand && !m.v.wish && m.x.id === hand.h.id ? sayHeadsFor(hand, many) : '');
     const more = [...those].sort((a, b) => weightOf(b.v) - weightOf(a.v) || b.did - a.did).filter((m) => m !== best && m !== worst && !but().includes(m.x.id));
-    if (best) tellRule(0, best, `Best of what you changed${but().includes(best.x.id) ? SAME : ''}`, aimed(best));
+    if (best) tellRule(0, best, `${but().includes(best.x.id) ? 'Still the best' : 'Best'} of what you changed`, aimed(best));
     else lines[0]!.line.tell(`By itself none of ${clear ? 'the others' : 'them'} does much good on most nights.`, false);
     // Of one that neither did good nor harm it says nothing to whoever has only just come back, and that stands with the others.
     const second = bad ?? more.find((m) => weightOf(m.v) > 0 || m.good);
-    if (second) tellRule(1, second, second !== bad ? 'Good as well' : `Worst${praised.includes(second.x.id) ? SAME : ''}`, aimed(second));
+    if (second) tellRule(1, second, second !== bad ? 'Good as well' : `Worst${praised.includes(second.x.id) ? ' all the same' : ''}`, aimed(second));
     else lines[1]!.line.el.hidden = true;
     own = [best?.x.id, second?.x.id, ...(clear ? [top!.id] : [])];
     sayBehind();

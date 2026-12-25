@@ -697,7 +697,7 @@ seen('what somebody has written for a slate, or copied from a habit of theirs, n
   // What stays on it is paid for, so that it is on it is said.
   const all = await said();
   expect(all.length).toBeGreaterThan(0);
-  expect(new Set(all)).toEqual(new Set(['it came with this one']));
+  expect(new Set(all)).toEqual(new Set(['you have that on another habit as well']));
   await page.close();
 });
 
