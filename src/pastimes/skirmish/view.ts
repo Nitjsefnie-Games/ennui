@@ -683,12 +683,14 @@ export const skirmishView: View = {
       const len = next.frames.length - 1;
       if (fresh && !running) t = next.key.startsWith('edge') ? 0 : Math.min(t, len);
       scene = next;
+      // Whoever is finding a place for something goes on with that, whoever comes meanwhile.
+      const busyWith = 'seat' in chosen && isKeep(s.people[chosen.seat]?.trait ?? '');
       if (past && past.id !== judged && !live(s)) {
         judged = past.id;
         // The one it came down to is the one to ask.
-        if (!pinned && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
+        if (!pinned && !busyWith && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
         else if (!pinned && !('seat' in chosen)) chosen = { seat: 0 };
-      } else if (fresh && !pastOf(s) && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
+      } else if (fresh && !busyWith && !pastOf(s) && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
       // Whatever has just been left is what to look at, and can be put somewhere at once.
       const things = left(s);
       if (things.length > found && !live(s)) [chosen, t, running] = [{ seat: things.at(-1)! }, 0, 0];

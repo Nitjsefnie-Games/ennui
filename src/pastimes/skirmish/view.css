@@ -356,3 +356,4 @@
   [data-pastime='skirmish'] .order:has(.have-left) .says { line-height: 1.5; }
   [data-pastime='skirmish'] .flags:has(> :nth-child(11)) button { height: 34px; }
 }
+@media (min-width: 60rem) { [data-pastime='skirmish'] .have-left { flex-wrap: wrap; } }
