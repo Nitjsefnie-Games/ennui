@@ -1,7 +1,7 @@
 import { MOVED, onAverage } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
-import { SURE } from '../core/odds.ts';
+import { ACT, SURE } from '../core/odds.ts';
 import type { DoCard, Habit, Life } from '../core/types.ts';
 import { points } from './again.ts';
 import { h, reword } from './dom.ts';
@@ -96,13 +96,13 @@ export function restsIn(game: Game, session: Session, { all }: Heap, verdict: (x
   return { alone, ...(foundIn(tonight(game, session)).get(keyIn(session, alone)) ?? { all: [], by: 0, over: alone.length < 2 }) };
 }
 
-/** So many times it is tried with others at most, and so many other nights are asked whether it is so. */
-const [TRIES, OTHER_NIGHTS] = [12, 8];
-/** From so much on, of 1000, nights are worse. Chance alone makes about as much of sixteen of them. */
+/** So many times it is tried with others at most, and so many other nights are asked at a time whether it is so. */
+const [TRIES, LOT] = [12, 8];
+/** From so much on, of 1000, all of those nights together are worse. No lot of them may be worse by as much as is worth doing something about, or one that was lucky hides what the others say. */
 const WORSE = 2 * MOVED;
 /**
  * Leaves them out together, and where nights are worse for that half of them, and so on: whoever is left out without harm stays out, and the others are tried beside those. Several that make no difference one by one often do the same work, and then one of them has to stay.
- * What has come through that is a guess, since the best of many tries is the luckiest as well: of an old village four that had made eight nights better by 2 made sixteen others worse by 5. So it is held against nights that it was not chosen by, half of them of the
+ * What has come through that is a guess, since the best of many tries is the luckiest as well: of an old village four that had made eight nights better by 2 made sixteen others worse by 5. So it is held against nights that it was not chosen by, some of them of the
  * evening before, and whoever came last to it goes first where it does not hold. `tell` hears of it each time that more is known.
  */
 export function* findRests(game: Game, session: Session, heap: Heap, verdict: (x: Habit) => Verdict | undefined, tell: () => void): Generator<void, void> {
@@ -120,22 +120,25 @@ export function* findRests(game: Game, session: Session, heap: Heap, verdict: (x
   }
   for (; good.length > 0; good = good.length > 1 ? good.slice(0, -1) : good[0]!.length > 1 ? [good[0]!.slice(0, good[0]!.length >> 1)] : []) {
     const by = yield* onOthers(game, session, good.flat());
-    if (by > -WORSE) return says(good.flat(), by, true);
+    if (by !== undefined) return says(good.flat(), by, true);
     says(good.flat(), 0);
   }
   says([], 0, true);
 }
-/** By how much, of 1000, nights are better without all of these on which nobody has tried that yet. */
-function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generator<void, number> {
+/** By how much, of 1000, nights are better without all of these on which nobody has tried that yet, or nothing where they are worse. */
+function* onOthers(game: Game, session: Session, all: readonly Habit[]): Generator<void, number | undefined> {
   const [life, last, seconds, { habits }] = [tonight(game, session), lastEve(session), nightAhead(session), session.life];
   const without = habits.filter((x) => !all.some((y) => y.id === x.id));
-  const gains: number[] = [];
-  for (const { eve, from } of [{ eve: life, from: SURE }, last ? { eve: last, from: 0 } : { eve: life, from: SURE + OTHER_NIGHTS }]) {
+  const lots: number[] = [];
+  for (const { eve, from } of [{ eve: life, from: SURE }, last ? { eve: last, from: 0 } : { eve: life, from: SURE + 2 * LOT }, { eve: life, from: SURE + LOT }]) {
     const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: without }];
-    yield* liveOthers(game, seconds, both, from + OTHER_NIGHTS);
-    gains.push(...gainsOf(seconds, ...both, from + OTHER_NIGHTS).slice(from));
+    yield* liveOthers(game, seconds, both, from + LOT);
+    const by = onAverage(gainsOf(seconds, ...both, from + LOT).slice(from));
+    if (by <= -ACT) return undefined;
+    lots.push(by);
   }
-  return onAverage(gains);
+  const by = onAverage(lots);
+  return by > -WORSE ? by : undefined;
 }
 
 /** What stands beside the name of a heap, in a few words. */
