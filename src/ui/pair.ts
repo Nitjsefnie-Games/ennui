@@ -10,7 +10,7 @@ import { brief } from './brief.ts';
 import { h } from './dom.ts';
 import { inFrames } from './frames.ts';
 import { blank, sayShort } from './habits.ts';
-import { askedOn, asTold, liveOthers, mindedOf, moreSoFar, nightAhead, nightsSoFar, oddsBetween, purposeSoFar, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { askedOn, asTold, liveOthers, mindedOf, moreSoFar, nightAhead, nightsSoFar, oddsBetween, purposeSoFar, sayHeldUp, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { countedBy, nameSubject, timesOf, wentOnce, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { SPARE } from './spoilt.ts';
@@ -64,7 +64,9 @@ export function rowsOf(game: Game, life: Life, all: Beside, now?: number): Row[]
 }
 
 /** What there is to say of the nights with some of them. */
-export interface Comes { odds: Odds; /** Which way each of those nights goes, by the numbers that stand there. */ ways: readonly number[]; minded: readonly Minded[]; more?: Often | undefined; wish?: Wished | undefined; purpose: string; idle: readonly { name: string; asked: number }[] }
+export interface Comes { odds: Odds; /** Which way each of those nights goes, by the numbers that stand there. */ ways: readonly number[]; minded: readonly Minded[]; more?: Often | undefined; wish?: Wished | undefined; purpose: string; idle: readonly Idle[] }
+/** One that never does anything on these nights, and what is in its way, where something calls it. */
+export interface Idle { id: number; name: string; asked: number; why?: string }
 /** That it comes to the same, said so that it is true beside numbers that are not. */
 function sayEven(who: string, ways: readonly number[]): string {
   if (ways.every((x) => x === 0)) return `${who} most nights come to the same.`;
@@ -75,7 +77,7 @@ function sayEven(who: string, ways: readonly number[]): string {
 export function sayComes(game: Game, life: Life, { who, slate }: Pick<Row, 'who' | 'slate'>, { odds, ways, minded, more, wish, purpose, idle }: Comes): string {
   const several = slate.drafts.length + slate.struck.length > 1;
   const [only] = idle;
-  if (!several && only && slate.drafts[0]?.id === undefined) return `${who} nothing is otherwise: ${only.asked === 0 ? 'nothing calls it' : 'it never does anything'} on nights like this one.`;
+  if (!several && only && slate.drafts[0]?.id === undefined) return `${who} nothing is otherwise: ${only.asked === 0 ? 'nothing calls it' : 'it never does anything'} on nights like this one.${only.why ? ` ${only.why}` : ''}`;
   const { better, by, torn, split } = odds;
   const [why] = saySide(game, odds.changes, better);
   const main = torn ? (split ? saySplit(game, odds, undefined, who.replace(/^With/, 'with')) : `${who} some nights are better, and some worse.`)
@@ -85,7 +87,7 @@ export function sayComes(game: Game, life: Life, { who, slate }: Pick<Row, 'who'
   // What is lost comes before what is gained: whoever pays for it had better have read that.
   const [first] = [...minded].sort((a, b) => Number(a.good) - Number(b.good));
   return [wish && sayWished(game, life, wish, several), main, purpose, first ? (first.often ? often(first.often) : `${capital(first.say)}.`) : !purpose && more && often(more),
-    ...(several ? idle.map((x) => `“${x.name}” ${x.asked === 0 ? 'is never called on them' : 'never does anything on them'}.`) : [])].filter(Boolean).join(' ');
+    ...(several ? idle.map((x) => `“${x.name}” ${x.asked === 0 ? 'is never called on them' : 'never does anything on them'}.${x.why ? ` ${x.why}` : ''}`) : [])].filter(Boolean).join(' ');
 }
 
 /** What all of it takes, one after the other as it would be paid for, and why it cannot be had, if it cannot. Nothing of it is done. */
@@ -178,7 +180,10 @@ export class Pair {
           const nights = i === 0 ? SURE : OTHERS;
           const odds = asTold(life, yield* oddsBetween(game, seconds, was, evening, nights));
           const wished = yield* wishBetween(game, session, was, evening);
-          says.push(sayComes(game, life, rows[i]!, this.#comes(was, evening, rows[i]!.slate, odds, wished, nights)));
+          const comes = this.#comes(was, evening, rows[i]!.slate, odds, wished, nights);
+          const idle: Idle[] = [];
+          for (const x of comes.idle) idle.push(x.asked === 0 ? x : { ...x, why: yield* sayHeldUp(game, life, seconds, evening, x.id) });
+          says.push(sayComes(game, life, rows[i]!, { ...comes, idle }));
           tell();
         }
       }).call(this), () => mine === turn && el.isConnected);
@@ -190,7 +195,7 @@ export class Pair {
     const [{ life }, seconds] = [session, nightAhead(session)];
     const [purposes, those] = [slate.drafts.map((x) => purposeSoFar(game, seconds, was, now, x, nights)).map((x) => (x?.differs && !isSameAsWish(wish, countedBy(x)) ? x : undefined)), { ...life, habits: [...now.habits] }];
     const told = purposes.flatMap((x) => (x ? countedBy(x) : []));
-    const idle = slate.drafts.flatMap((x, i) => { const on = askedOn(seconds, now, SLATE + i); return on?.did === 0 ? [{ name: nameIn(game, those, { ...x, id: SLATE + i }), asked: on.asked }] : []; });
+    const idle = slate.drafts.flatMap((x, i) => { const on = askedOn(seconds, now, SLATE + i); return on?.did === 0 ? [{ id: SLATE + i, name: nameIn(game, those, { ...x, id: SLATE + i }), asked: on.asked }] : []; });
     const wanted = session.wish && subjectOf(session.wish);
     return { odds, ways: nightsSoFar(seconds, was, now, odds.nights ?? nights).map((pair) => wayOf(game, pair, wanted)), wish, idle, purpose: sayFor(game, life, purposes), more: moreSoFar(game, life, seconds, was, now, nights), minded: mindedOf(game, life, seconds, was, now).filter((x) => !x.of || !(told.includes(x.of) || isSameAsWish(wish, [x.of]))) };
   }

@@ -64,10 +64,14 @@ test('where it takes more by now than there is nothing is paid, nobody rests, an
 });
 
 test('of one that nothing calls by itself that is said, and of both which of them never does anything', () => {
-  const none = { odds: { better: 0, by: 0, nights: 4, changes: [] }, ways: [0, 0, 0, 0], minded: [], purpose: '', idle: [{ name: 'B', asked: 0 }] } as const;
+  const none = { odds: { better: 0, by: 0, nights: 4, changes: [] }, ways: [0, 0, 0, 0], minded: [], purpose: '', idle: [{ id: 1, name: 'B', asked: 0 }] } as const;
   const say = (drafts: HabitDraft[]) => sayComes(game, life, { who: 'With them', slate: { drafts, struck: [] } }, none);
   expect(say([thaw])).toMatch(/nothing is otherwise: nothing calls it/);
   expect(say([snow, thaw])).toMatch(/come to the same.*“B”/);
+  // Whoever has it do something with what is not there any more reads that before they pay.
+  const gone = { ...none, idle: [{ id: 1, name: 'B', asked: 9, why: 'It could not be done, because there was no goat.' }] };
+  expect(sayComes(game, life, { who: 'With both', slate: { drafts: [snow, thaw], struck: [] } }, gone)).toMatch(/“B” never does anything on them\. It could not be done, because there was no goat\.$/);
+  expect(sayComes(game, life, { who: 'With it', slate: { drafts: [snow], struck: [] } }, gone)).toMatch(/it never does anything on nights like this one\. It could not be done, because there was no goat\.$/);
 });
 
 test('that it comes to the same is said so that it is true beside the numbers over it', () => {
