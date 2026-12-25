@@ -23,7 +23,7 @@ import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points, sayChanges, nightsOf } from './again.ts';
 import { ownHands } from './byhand.ts';
-import { h, reword } from './dom.ts';
+import { h, reword, watchKeys } from './dom.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
@@ -128,6 +128,7 @@ const [READ, LOOKS] = [15_000, 5000];
 let [openedAt, calm] = [0, 0];
 /** Time stands still while a sheet is open and just after that, or the page shows something that is there to be read and says so. */
 const holds = () => { session.held = sheet.open || performance.now() < calm || [...stage.querySelectorAll<HTMLElement>('[data-still]')].some((x) => x.checkVisibility()); };
+watchKeys();
 /** Whether what opened the sheet was reached with keys. */
 let byKeys = false;
 /** Where the focus goes when what had it is gone: to what stays there, if it is there yet. */
