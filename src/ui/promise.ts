@@ -47,7 +47,7 @@ export interface Aim {
 /** So many letters are two lines on any phone. What is longer than that has nothing but its end cut off, and a number stands alone rather than with half a reason. */
 const LINE = 80;
 /** Said of what somebody wants most, which has that name where it was chosen. */
-const NONE_FOR_IT = 'no difference to what you want most';
+const NONE_FOR_IT = 'no clear difference to what you want most';
 /** What most nights make of everything that was changed, how far the one of them that went furthest from that did, of 1000, since tonight is one night, and on how many of them it is so. */
 export type Evenings = Pick<Odds, 'better' | 'by' | 'nights'> & { apart?: number; agree?: number };
 /**
@@ -59,7 +59,7 @@ export function sayPromiseShort(n: number, { better, by, apart = 0, agree, night
   const all = better === 0 ? '' : sayNights(by);
   const nothing = sayNights(0);
   const give = apart < MOVED ? '' : better !== 0 && apart >= Math.abs(by) && agree !== undefined ? `, on ${agree} of ${nights} nights` : `, give or take ${points(apart)}`;
-  const says = aim?.way === 0 ? [...(better === 0 && clear[0] ? [`${clear[0].say}, and ${NONE_FOR_IT}`, clear[0].say] : []), ...(all ? [`${all}${give}, and ${NONE_FOR_IT}`, `${all}, and ${NONE_FOR_IT}`] : ['nights are much the same, and so is what you want most'])]
+  const says = aim?.way === 0 ? [...(better === 0 && clear[0] ? [`${clear[0].say}, and ${NONE_FOR_IT}`, clear[0].say] : []), `${all || nothing}${give}, and ${NONE_FOR_IT}`, `${all || nothing}, and ${NONE_FOR_IT}`]
     : aim ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say]
     : all ? [...clear.filter((x) => x.way === -better).flatMap((x) => [`${all}${give}, but ${x.say}`, `${all}, but ${x.say}`]), `${all}${give}`]
     : [clear[0]?.say ?? `${nothing}${give}`];
