@@ -3,7 +3,7 @@ import { createGame, NAGGING } from '../core/game.ts';
 import { changes as changesOf, gain, judge, withDraft } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, mind, MOST_CARDS, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
-import { lastNight, undoAll } from '../core/evening.ts';
+import { changed, lastNight, undoAll } from '../core/evening.ts';
 import { ACT } from '../core/odds.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
 import type { Args, Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
@@ -54,7 +54,7 @@ import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts'
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
 import { wholeRows } from './beyond.ts';
-import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, type Doer } from './doer.ts';
+import { behindIt, doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Doer } from './doer.ts';
 import { foremost, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
@@ -1840,7 +1840,8 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, does: (
     if (!c && shared) return false;
     const now = by && life.habits.find((y) => y.id === by.id);
     const done = by && (proof.how === 'rest' || proof.how === 'forgotten' ? !!now?.on : proof.how ? !now?.on || now.made >= night.to : since);
-    whose.tell(`${quoted(sayProven(c ? c.say : by ? sayName(game, life, by) : name, proof))}${done ? ' You have done something about it since.' : ''}`, true);
+    const how = by && changed(session.left!.habits, session.tried ?? {}).find((y) => y.id === by.id)?.how;
+    whose.tell(`${quoted(sayProven(c ? c.say : !by ? name : proof.how ? sayName(game, life, by) : sinceWhen(sayName(game, life, by), by, how, night.to), proof))}${done ? ' You have done something about it since.' : ''}`, true);
     // It may have been taken down since, or something else hangs there.
     const there = !!c && !!game.pastimes.get(m.p)!.chosen?.(life.pastimes[m.p]!.s).some((y) => y.key === c.key);
     list.replaceChildren(...(c ? [h('p', {}, c.does, ...(there && c.at ? [' ', wayIn('Look at it.', () => leaveFor(m.p, c.at))] : []))] : [h('ul', {}, h('li', {}, by && proof.how ? now ? wayIn(quoted(sayName(game, life, by)), () => edit(now, -1, back, back)) : quoted(sayName(game, life, by)) : wayIn(name, () => edit(x, card, back, back))))]));
@@ -1930,8 +1931,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   };
   /** The habit that the other one is about. */
   let about: number | undefined;
-  const ease = story !== night ? undefined : !worst ? lacks[0] && byHandNow({ p: lacks[0].p, kinds: [] }) : isShared(game, worst) ? byHandNow(worst) : undefined;
-  const blame = worst && blamed(worst, story, !!ease, thing, does('against'), back);
+  /** What many had a hand in has what a hand can do under it, and what is only lacking there beside another trouble has it right after that. */
+  const shared = !!worst && isShared(game, worst);
+  const lacksHere = worst ? lacks.find((x) => x.p === worst.p) : lacks[0];
+  const ease = story !== night ? undefined : shared ? byHandNow(worst) : lacksHere && byHandNow({ p: lacksHere.p, kinds: [] });
+  const blame = worst && blamed(worst, story, shared && !!ease, thing, does('against'), back);
   // How many there are of those whom somebody looks after is what they want to know first of all numbers, and whatever else went best can wait then.
   const heads = story === night ? headsOf(game, session) : undefined;
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), () => [blame?.prove?.cleared ? undefined : blame?.ask?.h.id, about].flatMap((x) => x ?? []));
@@ -1956,7 +1960,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const lossOf = (m: Outcome | undefined) => (m?.line && m.h ? [h('p', { class: 'lost' }, m.p !== worst?.p && placed(m.p), tellers.say(m.line, sayHere(m.line.t, met)), ' ', ...linkTo(m.h, (x) => edit(x, m.line!.t.card, back, back)).link, ` did that. ${sayBoth(game, session, m.h, -1)}`.trimEnd())] : []);
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
-    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : []), ...(ease ? [ease] : [])], lacking(true), [...(against ? [thing.el] : []), ...lossOf(lost), ...lacking(false)]) : lacks.length + (lost ? 1 : 0) > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lossOf(lost), ...lacking(false), ...(ease ? [ease] : []), lent),
+    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : []), ...(ease && shared ? [ease] : [])], [...lacking(true), ...(ease && !shared ? [ease] : [])], [...(against ? [thing.el] : []), ...lossOf(lost), ...lacking(false)]) : lacks.length + (lost ? 1 : 0) > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lossOf(lost), ...lacking(false), ...(ease ? [ease] : []), lent),
     best && outcome('What went best', best, 'best', [], [doers(best, back)]),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */

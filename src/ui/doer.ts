@@ -95,6 +95,8 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
 }
 /** Since when it is as it was that night, for a sentence that goes on after its name. */
 const SINCE: Partial<Record<How, string>> = { new: 'new since last evening', instead: 'new since last evening', rewritten: 'rewritten last evening', woken: 'awake since last evening', moved: 'with another turn since last evening' };
+/** The `name` of a habit with that after it. */
+export const sinceWhen = (name: string, { made }: Pick<Habit, 'made'>, how: How | undefined, now: number): string => `${name}, ${(how && SINCE[how]) ?? `written ${sayTime(now - made)} ago`},`;
 const sayTook = ({ did: { n, say }, moves }: Had, take: string | undefined): string => `${moves && take ? `took ${take}` : say}${n > 1 ? `${moves && take ? '' : ', the last of'} ${times(n)}` : ''}`;
 /**
  * In a line, by the `names` of habits: the first of them with what it took, how often, and since when it is there, and beside it the one that did most towards that, or that was at it oftenest, where that is another one. `take` is what the
@@ -103,7 +105,7 @@ const sayTook = ({ did: { n, say }, moves }: Had, take: string | undefined): str
 export function sayDoerOf(names: (x: Habit) => string, { h, hands }: Pick<Doer, 'h' | 'hands'>, now: number, take?: string): string {
   const [first, ...others] = hands;
   if (!first) return `None of your habits took ${take ?? 'anything from there'}.`;
-  const nameOf = ({ x, how }: Had) => `${names(x)}, ${(how && SINCE[how]) ?? `written ${sayTime(now - x.made)} ago`},`;
+  const nameOf = ({ x, how }: Had) => sinceWhen(names(x), x, how, now);
   const oftenest = others.reduce<Had>((a, b) => (b.did.n > a.did.n ? b : a), first);
   const [lead, most] = [nameOf(first), h && others.find((x) => x.x.id === h.id)];
   if (h?.id === first.x.id) return `${lead} did most towards that: it ${sayTook(first, take)}.`;

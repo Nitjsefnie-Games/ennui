@@ -9,7 +9,7 @@ import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
-import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, type Had } from '../src/ui/doer.ts';
+import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, sinceWhen, type Had } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
@@ -159,6 +159,7 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(say([had(1, 20, { how: 'rewritten' }), had(2, 8)], had(1, 0).x)).toBe('“1”, rewritten last evening, did most towards that: it took people out of the Field 20 times.');
   expect(say([had(1, 20, { how: 'new' }), had(2, 8)], had(2, 0).x)).toBe('“1”, new since last evening, took people out of the Field 20 times. “2”, written 2 hours ago, did most towards that, 8 times.');
   expect(say([had(2, 43), had(3, 8)])).toBe('“2”, written 2 hours ago, took people out of the Field 43 times, more often than any other.');
+  expect([sinceWhen('“X”', { made: 0 }, undefined, 172_800), sinceWhen('“X”', { made: 0 }, 'woken', 172_800)]).toEqual(['“X”, written 2 days ago,', '“X”, awake since last evening,']);
   expect(say([])).toBe('None of your habits took people out of the Field.');
   expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
   // Two numbers say what they are of.
