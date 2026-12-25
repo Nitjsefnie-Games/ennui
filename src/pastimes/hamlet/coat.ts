@@ -93,7 +93,7 @@ function onlyThey(s: Hamlet, p: Person): Odd | undefined {
   const hour = s.coat!.beside.length;
   return hour === 0 ? (p.kept && p.at !== '' ? 'hand' : undefined) : hour === 1 ? (p.by !== 0 ? 'rule' : undefined) : p.paid ? 'paid' : s.bucket.whose === 'yours' ? 'bucket' : undefined;
 }
-export const knowers = (s: Hamlet, craft: Craft): number => { const { bit } = FINDINGS.find((f) => f.craft === craft)!; return s.people.reduce((n, p) => n + Number((p.knows & bit) !== 0), 0); };
+const knowers = (s: Hamlet, craft: Craft): number => { const { bit } = FINDINGS.find((f) => f.craft === craft)!; return s.people.reduce((n, p) => n + Number((p.knows & bit) !== 0), 0); };
 
 /** Something that can be said in the evening, and what will come of it. */
 export interface Word { what: string; say: string; then: string; a?: Person; b?: Person; craft?: Craft }
