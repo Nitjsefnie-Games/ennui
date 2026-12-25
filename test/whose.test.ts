@@ -253,6 +253,8 @@ test('whose doing it is that something is where it is is said by what its place 
   const [school, itself] = [{ by: 7, say: 'put them at the School' }, { say: 'They went there by themselves.' }];
   expect(said(school, by(700))).toBe('“It” put them at the School, 5 minutes ago.');
   expect(said(school, by(40))).toBe('“It” put them at the School, 16 minutes ago, as it was written then.');
+  // Of what nobody remembers the time of it is known when it was at the latest.
+  expect([said({ ...school, until: 90 }), said({ ...school, until: 110 })]).toEqual(['“It” put them at the School, as it was written then.', '“It” put them at the School.']);
   // Something else is the last that is remembered of it.
   expect(said(school, { ...by(700), did: { ...by(700).did!, say: 'told them a story' } })).toBe('“It” put them at the School.');
   expect(said({ ...school, by: 8 })).toBe('A habit since forgotten put them at the School.');

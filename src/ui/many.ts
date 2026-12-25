@@ -249,13 +249,13 @@ export function sayLatest(session: Session, latest: Hand | undefined): string {
   return `${gap ? 'As far as anybody remembers, the' : 'The'} last of your habits to do anything here, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
 }
 /** What its place knows of how a thing came to be where it is, in two parts with the name of the habit between them, where it was one (`h`, unless it has been forgotten since). `latest` is the last that is remembered to have done anything there. */
-export function sayCause(session: Session, { by, say }: Cause, latest: Hand | undefined): { h?: Habit; before: string; after: string } {
+export function sayCause(session: Session, { by, say, until }: Cause, latest: Hand | undefined): { h?: Habit; before: string; after: string } {
   if (by === undefined) return { before: say, after: '' };
   if (by === 0) return { before: `You ${say} yourself.`, after: '' };
   if (by < 0) return { before: `Your hand ${say}, and nobody had told it to.`, after: '' };
   const h = session.life.habits.find((x) => x.id === by);
   const did = isLatest({ by, say }, latest) ? latest!.did : undefined;
-  return { ...(h && { h }), before: h ? '' : 'A habit since forgotten', after: ` ${say}${did ? `, ${sayWhenDid(session, did)}${h && h.made > did.at ? ', as it was written then' : ''}` : ''}.` };
+  return { ...(h && { h }), before: h ? '' : 'A habit since forgotten', after: ` ${say}${did ? `, ${sayWhenDid(session, did)}` : ''}${h && h.made > (did?.at ?? until ?? Infinity) ? ', as it was written then' : ''}.` };
 }
 /** Whether that was the last that any habit has done there, so that it need not be said twice. */
 export const isLatest = ({ by, say }: Cause, latest: Hand | undefined): boolean => by === latest?.x.id && say === latest?.did?.say;
