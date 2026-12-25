@@ -1,5 +1,7 @@
-import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spelt, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 import { helpsToLie, lieDown, lies, offers, sayField } from './fallow.ts';
+import { standsThere } from './button.ts';
+import { moved, table } from './table.ts';
 import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
@@ -101,6 +103,16 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
     return [`${none ? 'There is no wood. ' : ''}${wood(s, o, none)}`, none && o.winter && runsOut(o) ? 'They are burning the chairs. Every cold day makes each of them a day older than it should.' : ''];
   }
   return undefined;
+}
+
+/** Whoever is missed where it runs short and stays elsewhere for a button, by name, where that makes a difference: no habit brings them. */
+export function sewnAway(s: Hamlet, at: string, light: number): string {
+  const who = s.people.filter((p) => standsThere(p) && p.at !== at && isAble(s, p));
+  if (who.length === 0 || (at !== 'field' && at !== 'wood')) return '';
+  const more = at === 'field' ? table(moved(s, who, at), light).full - table(s, light).full : Number(working(s, at) === 0);
+  if (more <= 0) return '';
+  const [one, places] = [who.length === 1, [...new Set(who.map((p) => PLACE_SAY[p.at as Place]))]];
+  return `${listed(who.map((p) => p.name))} ${one ? 'stays' : 'stay'} at ${listed(places)} for ${one ? 'a button' : 'their buttons'}, and no habit brings them here${at === 'field' ? `: ${more === 1 ? 'one more bowl' : `${spelt(more)} more bowls`} would be filled with ${one ? 'one' : spelt(who.length)} more` : ''}.`;
 }
 
 /** Something that can be done now about what a place has run out of: a deed, what it is called, and what anybody there could guess about it. */
