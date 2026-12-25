@@ -82,7 +82,7 @@ import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type
 import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { BELOW, inFrames, OPENED } from './frames.ts';
-import { crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, livesAhead, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { allJudged, crossed, isBad, isKnownToHarm, judgeAll, judgedSoFar, livesAhead, sayTrying, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { answersPress, EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -2195,6 +2195,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     isAhead = true;
     inFrames(anyWeak([], false), () => each.isConnected && !settled, BELOW);
   };
+  /** All else that is asked takes minutes, and another evening may have begun meanwhile, or another habit: nothing is said of all of them before that is known as well. */
+  const judgesRest = function* (): Generator<void, void> { if (!allJudged(game, session)) yield* judgeAll(game, session, sayFar, session.stayedAt); };
   // What is to be done about the habits is known last of all but one, and until then the sheet can be read.
   const after = function* (): Generator<void, void> {
     if (asked && asked.work) yield* asked.work;
@@ -2208,9 +2210,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     }
     // What is to be done about a habit stands there at once. To look for a new one takes much longer.
     yield* helpMost();
+    yield* judgesRest();
     mine.tell();
     yield* tryCures(game, session, offered);
     yield* findBetter(game, session, offered);
+    yield* judgesRest();
     yield* helpMost(true);
     praises();
   };
@@ -2223,6 +2227,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     if (settled) return;
     if (held) tellMost(held);
     else if (last && !(yield* tellIdea()) && !settled) {
+      if (!allJudged(game, session)) {
+        yield* judgesRest();
+        return yield* helpMost(true);
+      }
       settled = true;
       helpful.tell(['With the habits that you have now nothing that the page tried makes most nights better.'], 'Look at your habits', () => showHabits());
     }
