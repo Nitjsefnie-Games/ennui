@@ -436,30 +436,33 @@ seen('whoever has looked for habits keeps what they have found while the page fi
 
 seen('one press leads back to the warmest words, and what is put aside is there again until it is thrown away', async () => {
   const page = await heaped({ save: VILLAGE });
-  const choose = (called: string, value: string) => on(page, ([called, value]) => {
+  /** Each step waits until there is what it presses or chooses from: a machine may be busy with the nights, and a press that did nothing has to be told from one that was too early. */
+  const goes = async (name: string) => { for (let n = 0; !(await press(page, name)); n++) { if (n === 100) throw new Error(`There has never been a “${name}” to press.`); await pause(100); } };
+  const listed = async (called: string) => { for (let n = 0; !(await on(page, (called) => [...document.querySelectorAll('.editor select')].some((x) => x.getAttribute('aria-label') === called), called)); n++) { if (n === 100) throw new Error(`There has never been a list “${called}”.`); await pause(100); } };
+  const choose = async (called: string, value: string) => { await listed(called); await on(page, ([called, value]) => {
     const list = [...document.querySelectorAll<HTMLSelectElement>('.editor select')].find((x) => x.getAttribute('aria-label') === called)!;
     list.value = value;
     list.dispatchEvent(new Event('change'));
-  }, [called, value] as const);
+  }, [called, value] as const); };
   const where = () => on(page, () => [...document.querySelectorAll<HTMLSelectElement>('.editor select')].find((x) => x.getAttribute('aria-label') === 'to')!.value);
   const goesOn = () => on(page, () => [...document.querySelectorAll('.begun')].filter((x) => x.textContent!.startsWith('Go on with what you were writing')).length);
   const judged = () => until(page, () => /without it\./.test(document.querySelector('.editor .ahead')!.textContent!) && !document.querySelector('.editor .not-known'), 600);
-  await press(page, 'Write one from nothing');
+  await goes('Write one from nothing');
   await choose('What to wait for', 'hamlet.grown');
-  await press(page, 'What to do');
-  await press(page, 'put …');
+  await goes('What to do');
+  await goes('put …');
   await choose('who', '@it');
   await choose('to', 'wood');
   await judged();
   await choose('to', 'field');
   await until(page, () => document.querySelector('.warmth')!.textContent!.startsWith('Colder'), 600);
-  await press(page, 'Back to the warmest');
+  await goes('Back to the warmest');
   expect(await where()).toBe('wood');
-  await press(page, 'Not now');
+  await goes('Not now');
   expect(await goesOn()).toBe(1);
-  await press(page, 'Go on with what you were writing');
+  await goes('Go on with what you were writing');
   expect(await where()).toBe('wood');
-  await press(page, 'Throw it away');
+  await goes('Throw it away');
   expect(await goesOn()).toBe(0);
   await page.close();
 }, 120_000);
