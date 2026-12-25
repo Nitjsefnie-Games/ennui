@@ -672,6 +672,16 @@ describe('a letter', () => {
     expect(of(life).post).toMatchObject({ to: 'swan', via: '', shun: [], tries: 3 });
   });
 
+  test('is never to go uphill, whoever moves about while it lies there', () => {
+    const asks = (change: Partial<Post>, beaver: number) => of(pass(given(shore({ no: 5, ...change }), (s) => { s.folk.beaver!.at = beaver; s.t = 3 * TIDE - 1; }), 1)).post!;
+    // Low water is when they move. The beaver may do so in that very moment.
+    const turned = asks({ to: 'swan', via: 'beaver' }, at(2, 14));
+    expect(turned.to === 'beaver' ? turned.via : turned.to).toBe('swan');
+    // And nobody gets past a heron that stands right before the spring.
+    const shut = given(shore({ no: 5, to: 'swan', shun: ['heron'] }), (s) => { s.folk.heron = lives(at(5, 2)); s.t = 3 * TIDE - 1; });
+    expect(of(pass(shut, 1)).post).toMatchObject({ to: 'swan', shun: [] });
+  });
+
   test('comes to a shore from before there were any', () => {
     const all = createGame(pastimes, twists, rooms);
     const old = read(readFileSync(new URL('./saves/v6-three-finished.json', import.meta.url), 'utf8'), all.pastimes).life;
