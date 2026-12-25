@@ -570,7 +570,7 @@ test('a hand that was right with what takes a thought has as much of that each t
     life = one.step(life, { do: 'deed', p: 'quiz', key: 'say', args: { what } });
     return life.ennui - ennui;
   });
-  expect(gains).toEqual([THOUGHT, THOUGHT, 2, 3, THOUGHT]);
+  expect(gains).toEqual([THOUGHT, THOUGHT, 0, 0, THOUGHT]);
   // A habit has none of it.
   const habit = fresh({ name: '', when: { p: 'quiz', key: 'due' }, ifs: [], dos: [{ p: 'quiz', key: 'say', args: { what: 'yes' } }] }, 1, 0);
   expect(one.step({ ...life, habits: [habit] }, { do: 'pass', to: 100 }).ennui).toBe(life.ennui);

@@ -93,7 +93,7 @@ export interface DeedSpec<S> {
    * its habit. Without it every time counts.
    */
   dull?(s: S, args: Args, ctx: Ctx): boolean;
-  /** It takes a thought. A hand that was right with it, which is what `act` says, has some ennui of that, as much each time: see `THOUGHT` in `habits.ts`. */
+  /** It takes a thought. A hand that was right with it, which is what `act` says, has some ennui of that, as much each time, and one that was wrong has none: see `THOUGHT` in `habits.ts`. */
   thought?: true;
   /**
    * What it takes, for whoever writes it on a card or is about to do it: as things stand now, and what that depends on. Completes “It takes …”, and names what is taken: “12 ennui”,

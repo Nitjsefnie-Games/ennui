@@ -79,7 +79,7 @@ smallest complete example.
   `src/core/habits.ts`). So a deed that is good for something has its signal, and no signal comes of itself just because a hand does the same thing over and over.
 - **Not every time is the same thing again.** Where a deed has thirty things to choose from, `dull` says whether it is more of the same to do it like this. What has something
   new in it makes no ennui, and does not bring its habit nearer.
-- **To have been right is worth something.** A deed that takes a thought says so (`thought`), and its `act` says whether the hand was right. Then there is ennui in it, as much each time, and none for having done it before.
+- **To have been right is worth something.** A deed that takes a thought says so (`thought`), and its `act` says whether the hand was right. Then there is ennui in it, as much each time, and none for having done it before or for having been wrong.
 - **A card can ask about the habit that it is on:** while a sense is asked for a card `ctx.habit` is that habit, and 0 wherever else it is read, as for whoever is only shown what it is.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
