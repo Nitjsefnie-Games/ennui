@@ -223,7 +223,7 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
   called: { ...WAITS, many: 'visits while you were out', say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
   waited: { many: 'nights on which they sat up for you', say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
   reading: { many: 'nights on which they read it all again', say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
-  here: { ...WAITS, say: [({ too }) => `${too ? 'Over here it has gone out as well' : 'It has gone out over here'}, and you had changed nothing. For one evening something else stood on one of your own cards. It hangs there as you wrote it now, a little straighter than before.`] },
+  here: { ...WAITS, say: [({ first }) => `${first ? 'It has gone out over here' : 'Over here it has gone out as well'}, and you had changed nothing. For one evening something else stood on one of your own cards. It hangs there as you wrote it now, a little straighter than before.`] },
   'here-past': {
     ...WAITS,
     bad: true,

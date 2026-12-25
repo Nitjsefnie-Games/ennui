@@ -750,7 +750,7 @@ function comes(s: Understudy, ctx: Ctx, kind?: string): boolean {
   s.own = { ...s.ready, wrong: null, done: null, at: ctx.now, asked: ctx.now };
   s.theirs = [asTried(s.own), ...s.theirs].slice(0, 8);
   [s.ready, s.due] = [null, false];
-  if (ctx.first('rule', 'own')) ctx.tell('here', 16, isUntouched(s) ? {} : { too: 1 });
+  if (ctx.first('rule', 'own')) ctx.tell('here', 16, isUntouched(s) ? { first: 1 } : {});
   else if (kind) ctx.tell(kind, 12);
   else tellNext(s, ctx, 'here-past', 12);
   ctx.signal('own');
@@ -1021,8 +1021,8 @@ export const understudy: Pastime<Understudy> = {
         if (s.end >= 4) turnUp(s, ctx, () => wallHere(ctx.beside!));
         // Whether they will be fooled nobody knows, so both take turns.
         const ahead = s.ahead && !s.ahead.coming && (ctx.now % 2 === 0 || !s.looking) ? s.ahead : null;
-        // Whoever has asked them in, and has their evening, waits for nothing else.
-        if (s.due && s.tonight && thinks(s, ctx)) Object.assign(s, remembered(s, ctx, schemes));
+        // Whoever has asked them in, and has their evening, waits for nothing else, until they have given it up.
+        if (s.due && s.tonight && thinks(s, ctx) && (s.seeking?.tried ?? 0) <= ENOUGH_OF_IT) Object.assign(s, remembered(s, ctx, schemes));
         else if (ahead) Object.assign(ahead, remembered({ ...later(s), ...ahead }, ctx));
         else if (s.writing || s.looking) Object.assign(s, remembered(later(s), ctx));
         // Nobody waits for it, so it comes after all the rest.

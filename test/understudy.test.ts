@@ -357,6 +357,15 @@ describe('whoever is there for the first time', () => {
     expect(at(on(answered(life))).tonight!.goal.kind).toBe('dark');
   });
 
+  test('has the next evening looked for while they think about tonight, also where nobody can think of anything for their own cards', () => {
+    let life = dusk(opened(1, { habits: [] }));
+    for (let i = 0; i < 9 && (at(life).learnt.length < 3 || at(life).coming); i++) life = on(answered(life));
+    expect(at(life)).toMatchObject({ due: true, coming: null });
+    const then = pass(life, 60);
+    expect(at(then).tonight).not.toBeNull();
+    expect(at(then).looking).not.toEqual(at(life).looking);
+  });
+
   test('has them over as soon as the door is open, also before they have learnt anything', () => {
     let life = deed(dusk(deed(found(news[0]!), 'close')), 'invite');
     for (let i = 0; i < 90 && !at(life).own; i++) life = pass(life, 1);
