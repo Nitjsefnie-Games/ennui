@@ -211,6 +211,8 @@ surprised: its deeds are then tried at any moment, and with a `subject` that ano
 - **Such a call is `asked`.** It wears no card, leaves nothing be for longer than the moment, and meets whatever the deeds are `about`,
   since a habit now has to ask itself what its signal used to say.
 - **`quiet` on a signal** keeps the Chronicle from bringing up that nobody did anything about it. `unanswered` of a rule can do the same for one time.
+- **`otherwise` on a signal of a room** is what is left for whoever sees to all that nobody else does: nothing signals it, and a habit that waits for it is asked about whatever came, right after all others have let it pass. What it does something about counts as answered. Nothing that is `quiet` is brought to it, so mark as `quiet` whatever is no trouble.
+- **`thing` on a sense** names what it goes by where `say` is about something else: “who is on the list”. Whoever tells who changes that says it.
 - **`aside` on a deed** makes a card that says how the others are done: “nudge nobody”. It is never carried out. Whoever made it looks for it on the habit.
 - **`single`** is for a rule that picks one of all who wait for the same thing, and **`apart`** for two that are too much for one life.
 

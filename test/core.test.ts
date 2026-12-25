@@ -581,3 +581,39 @@ test('what a place has before it can be had but for one thing, goes along with t
   // An object that stands behind another makes all that read any of its kind slow from then on.
   expect(Object.getPrototypeOf(other)).toBe(Object.getPrototypeOf(ctx));
 });
+
+/** A well at which something happens every ten seconds, by turns, with somebody who may draw, and a place that belongs to no page. */
+const water: Pastime<{ drew: number[]; who: string[] }> = {
+  id: 'well', no: 1, name: 'Well', v: 1, begin: () => ({ drew: [], who: [] }), beat: (_, ctx) => (ctx.signal(ctx.now % 20 < 10 ? 'look' : 'drip', `b${ctx.now}`), 10),
+  signals: { look: { say: 'somebody looks' }, drip: { say: 'it drips' }, splash: { say: 'it splashes' } }, tales: {},
+  senses: { deep: { say: 'the water', read: () => 3, steps: [1, 2, 3] } },
+  deeds: { draw: { say: 'draw', can: () => true, act: (s, _, ctx) => (s.drew.push(ctx.now), s.who.push(ctx.subject), ctx.signal('splash'), true) } },
+};
+const hatch: Room<{ n: number }> = {
+  id: 'hatch', no: -1, name: 'Hatch', v: 1, rule: '', always: true, found: () => true, begin: () => ({ n: 0 }), beat: () => 1000, senses: {}, deeds: {}, tales: {},
+  signals: { rest: { say: 'nobody else sees to it', quiet: true, otherwise: true } },
+};
+const yardWith = (...all: string[]): Life => {
+  // Such a place opens as soon as somebody is there.
+  const life = wells.step(wells.begin(1), { do: 'pass', to: 1, here: true });
+  return { ...life, story: newStory(1), habits: all.map((when, i) => fresh({ name: when, when: { p: when === 'rest' ? 'hatch' : 'well', key: when }, ifs: [], dos: [{ p: 'well', key: 'draw', args: {} }] }, 50 + i, 0)) };
+};
+const wells = createGame([water as unknown as Pastime], [], [hatch as unknown as Room]);
+const wellOf = (life: Life) => life.pastimes.well!.s as { drew: number[]; who: string[] };
+
+test('whoever waits for what nobody else sees to is asked about just that, and only then', () => {
+  const alone = wells.step(yardWith('rest'), { do: 'pass', to: 60 });
+  expect(wellOf(alone).drew).toHaveLength(5);
+  // It is about the same as what had come.
+  expect(wellOf(alone).who).toEqual(wellOf(alone).drew.map((t) => `b${t}`));
+  // What came of that at once is not brought to them again, or they would be after themselves all night.
+  expect(alone.story.unanswered).toEqual({ 'well.splash': 5 });
+  const life = yardWith('look', 'rest');
+  const both = wells.step(life, { do: 'pass', to: 60 });
+  // Of what the other one does it is asked, as of all else.
+  expect(both.habits.map((x) => x.done)).toEqual([2, 5]);
+  expect(both.story.unanswered).toEqual({ 'well.splash': 5 });
+  // One that lets it pass has not seen to it.
+  const held = wells.step({ ...life, habits: life.habits.map((x, i) => (i === 1 ? { ...x, ifs: [{ p: 'well', key: 'deep', op: 'under' as const, v: 0 }], wear: [...x.wear, ...x.wear] } : x)) }, { do: 'pass', to: 60 });
+  expect(held.story.unanswered).toEqual({ 'well.drip': 3, 'well.splash': 2 });
+});
