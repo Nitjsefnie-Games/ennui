@@ -3194,7 +3194,7 @@ function goatBack(s: Hamlet) {
   if (!isHeld(s, p)) Object.assign(p, { at: '', went: null, kept: false });
 }
 /** When the habit that is doing something was written as it is now, or 0. */
-function madeOf(ctx: Ctx): number {
+export function madeOf(ctx: Ctx): number {
   const { habit, habits } = ctx;
   if (habit > 0) for (const h of habits) if (h.id === habit) return h.made;
   return 0;

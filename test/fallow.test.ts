@@ -88,6 +88,19 @@ test('a habit that lets it lie keeps the soil, and more bowls are filled by the 
   expect(later({ ...s, fallow: { ...s.fallow, by: 7, till: s.day } }).full).toBeGreaterThan(later(s).full);
 });
 
+test('the same words get old: they sit for longer, and get up at once for other words or for whoever comes to say it', () => {
+  const rest = { name: 'a rest', when: { p: 'hamlet', key: 'thins' }, ifs: [], dos: [{ p: 'hamlet', key: 'lie', args: {} }] };
+  const said = fresh(rest, 900, 0);
+  const begun = town([...of('field', 8), ...of('wood', 6)], 2, { soil: 830 });
+  const old = village(begun);
+  old.fallow = { ...old.fallow, by: 900, since: old.day - 30 * YEAR, made: said.made };
+  const after = (life: Life): Hamlet => { for (let i = 0; i < 2; i++) life = day(life); return village(life); };
+  expect(after({ ...begun, habits: [said] }).fallow).toMatchObject({ over: 2, long: 3 });
+  expect(after({ ...begun, habits: [{ ...said, made: said.made + 1 }] }).fallow).toMatchObject({ over: 0, long: 1 });
+  Object.assign(old, { soil: 780 });
+  expect(village(lie({ ...begun, habits: [said] })).fallow).toMatchObject({ over: 0, long: 1, by: 900, since: old.day });
+});
+
 test('of more hands and a day with none one is said, wherever somebody looks', () => {
   const life = town([...of('field', 8), ...of('hill', 12)], 3, { most: { ...village(town(['field'], 3)).most, n: 24, day: YEAR * 9 } });
   const s = village(life);

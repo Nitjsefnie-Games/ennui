@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { helpsToLie, kept, lasts, lies, withRests } from './fallow.ts';
+import { helpsToLie, kept, lasts, lies, lingers, withRests } from './fallow.ts';
 import { BARN, BREAD, custom, folk, goatAt, hands, isAble, isTold, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, wise, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
@@ -54,7 +54,7 @@ function soon(s: Hamlet): number {
     const farmers = day < till ? 0 : day % 6 === 0 ? holy : plain;
     if (day > s.day + YEAR && !winter && day >= till) sum += soil;
     soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, farmers, soil)));
-    if (rests && soil < THIN && day >= till && season(day + 1) !== 3) till = day + lasts(soil, day) + 1;
+    if (rests && soil < THIN && day >= till && season(day + 1) !== 3) till = day + lasts(soil, day, lingers(s)) + 1;
   }
   return Math.floor(sum / (YEAR - SNOW));
 }

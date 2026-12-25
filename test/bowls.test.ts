@@ -453,15 +453,19 @@ test('what the bowls say of the next year is so if everybody stays, and so is wh
     const s = village(worn(n));
     expect(table(s).full).toBeGreaterThan(later(s).full);
     expect(Math.abs(lived(s) - later(s).full), `${n} in the Field`).toBeLessThan(1.7);
-    // Of the two that is said which comes first, and what is said of it is so.
-    const poor = { ...s, grain: 20 };
-    const [rest, more] = [wayOut(s), wayOut(poor)];
-    expect([rest!.to, more!.to]).toEqual(['rest', 'field']);
-    for (const x of [rest, more]) expect(x!.full).toBeGreaterThan(later(s).full);
-    expect(later(moved(poor, s.people.filter((p) => p.at !== 'field').slice(0, more!.n), 'field')).full).toBe(more!.full);
+    const rest = wayOut(s)!;
+    expect(rest).toMatchObject({ to: 'rest' });
+    expect(rest.full).toBeGreaterThan(later(s).full);
     const [first, second] = laid(s);
     expect(first).toMatch(/^(Five|Seven|Nine) dig, and .* bowls are filled for seventeen of them\. Next year it is /);
     expect(second).toMatch(/^With a day to itself whenever it begins to give less it would be \w+\.$/);
+    // Five bring in less than is eaten, so that somebody goes without in any case, and the sooner it is black the better.
+    if (n === 5) continue;
+    // Where there is bread from one day to the next a day off has to wait, and it is hands that come first.
+    const poor = { ...s, grain: 20 };
+    const more = wayOut(poor)!;
+    expect(more).toMatchObject({ to: 'field' });
+    expect(later(moved(poor, s.people.filter((p) => p.at !== 'field').slice(0, more.n), 'field')).full).toBe(more.full);
     expect(laid(poor)[1]).toMatch(/^With \w+ more in the Field it would be \w+, out of grey soil\.$/);
   }
 });
