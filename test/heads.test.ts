@@ -8,8 +8,8 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { bestFor, ifWoken, mostOf, sayAnswer, sayMost, type Answer } from '../src/ui/answer.ts';
-import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
+import { bestFor, borneOut, ifWoken, mostsOf, sayAnswer, sayLastNight, sayMost, type Answer, type Tried } from '../src/ui/answer.ts';
+import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof, type Had } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
@@ -151,10 +151,35 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(often).toEqual(often.toSorted((a, b) => b - a));
   // A quarrel is somebody's doing, and no place is short of anything for it.
   expect(isShared(game, { p: 'hamlet', kinds: ['hamlet.fight'] })).toBe(false);
-  expect([sayDoerOf('“X”', doer!), sayDoerOf('“X”', { hands: doer!.hands.slice(0, 3) })]).toEqual(['“X” did most towards that.', '“X” had a hand in that, and 2 more.']);
+  const names = (x: Habit) => `“${x.id}”`;
+  const had = (id: number, n: number, more: Partial<Had> = {}): Had => ({ x: { ...doer!.h!, id, made: 0 }, did: { n, at: 9, no: 1, say: 'took Osk from the Field to the Edge' }, moves: true, ...more });
+  const say = (hands: readonly Had[], h?: Habit) => sayDoerOf(names, { hands, ...(h && { h }) }, 7200, 'people out of the Field');
+  // What was changed last evening is named first, with how often it was at it, and beside it whoever was so oftener, or did most.
+  expect(say([had(1, 20, { how: 'new' }), had(2, 43), had(3, 8)])).toBe('“1”, new since last evening, took people out of the Field 20 times, and “2” 43 times.');
+  expect(say([had(1, 20, { how: 'rewritten' }), had(2, 8)], had(1, 0).x)).toBe('“1”, rewritten last evening, did most towards that: it took people out of the Field 20 times.');
+  expect(say([had(1, 20, { how: 'new' }), had(2, 8)], had(2, 0).x)).toBe('“1”, new since last evening, took people out of the Field 20 times. “2” did most towards that.');
+  expect(say([had(2, 43), had(3, 8)])).toBe('“2”, there for 2 hours, took people out of the Field 43 times, more often than any other.');
+  expect(say([])).toBe('None of your habits took people out of the Field.');
   expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
   // Two numbers say what they are of.
   expect([sayProof({ ...doer!, now: 50, without: 36 }, 'days without a child'), sayProof({ ...doer!, now: 50, without: 0 })]).toEqual(['Days without a child on nights like this one: 50 a night, and 36 without that one.', 'On nights like this one that is told 50 times, and never without that one.']);
+});
+
+test('of a trouble that many had a hand in what was written last evening comes first, and whoever only brings somebody there is not named', () => {
+  const session = page('v11-pastime-2');
+  session.life.ennui = 500;
+  const put = (key: string, who: string, to: string): HabitDraft => ({ name: `Put ${who} at the ${to}`, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
+  for (const habit of [put('died', '@youngest', 'watch'), put('born', '@oldest', 'field')]) expect(session.send({ do: 'write', habit })).toBe(true);
+  const [takes, brings] = session.life.habits.slice(-2) as [Habit, Habit];
+  sleep(session);
+  const { doer, did } = first(session, function* (book) { return { doer: (yield* doerOf(game, session, book, { p: 'hamlet', kinds: ['hamlet.ebb'] }))!, did: book.why.did('hamlet', 'field')! }; });
+  expect(doer.hands[0]).toMatchObject({ x: { id: takes.id }, how: 'new', moves: true });
+  // The other one has sent people there, and is not behind there being too few.
+  expect(did.get(brings.id)!.n).toBeGreaterThan(0);
+  expect(doer.hands.map(({ x }) => x.id)).not.toContain(brings.id);
+  // It is told how often each of them took somebody, and not how often it did anything there.
+  for (const { x, did: { n, say } } of doer.hands) expect([n, say]).toEqual([did.get(x.id)!.took!.n, did.get(x.id)!.took!.say]);
+  expect(doer.hands[0]!.did.say).toMatch(/^took .+ from the Field to the Watch$/);
 });
 
 test('what would have helped is looked for in the numbers of the others that had a hand in it as well, a step up and a step down', () => {
@@ -204,7 +229,7 @@ test('where nothing helps against the worst the one thing to do is what helps mo
   const [a, b, c] = life.habits.filter((x) => x.on) as [Habit, Habit, Habit];
   const v = (more: Partial<Verdict>): Verdict => ({ odds: { better: -1, by: -90, changes: [] }, minded: [], idle: false, ...more });
   const known = new Map([[a, v({ word: 'rest', by: 40 })], [b, v({ word: 'change', by: 90, way: { at: b.ifs.length + 1, draft: { ...draftOf(b), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })], [c, v({ word: 'leave' })]]);
-  const most = (all: readonly Habit[], tried: Parameters<typeof mostOf>[2] = []) => mostOf(all, (x) => known.get(x), tried);
+  const most = (all: readonly Habit[], tried: Parameters<typeof mostsOf>[2] = []) => mostsOf(all, (x) => known.get(x), tried)[0];
   expect(most([a, b, c])).toMatchObject({ x: b });
   expect(sayMost(game, life, most([a, b, c])!)).toMatch(/^Better by about 9 most nights: “trim the wick” instead, on “.+”\.$/);
   expect(sayMost(game, life, most([a, c])!)).toMatch(/^Better by about 4 most nights without “.+”\.$/);
@@ -235,6 +260,23 @@ function drowned(): { session: Session; feeds: Habit; hand: Habit } {
   sleep(session);
   return { session, feeds, hand };
 }
+test('what helps most nights is held against last night before anybody is told of it, and where that speaks against it that is said', () => {
+  const { session, feeds } = drowned();
+  const x = session.life.habits.find((y) => y.id === feeds.id)!;
+  // The same habit for a time that never comes, and a candle that nobody feeds when there is a draught.
+  const never: Tried = { draft: { name: 'never', when: x.when, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 9999 }], dos: x.dos }, by: 200 };
+  const rests: Verdict = { odds: { better: -1, by: -90, changes: [] }, minded: [], idle: false, word: 'rest', by: 90 };
+  const ask = (all: Parameters<typeof borneOut>[3]) => first(session, (book) => borneOut(game, session, book, all))!;
+  const [idle, good] = [ask([never]), ask([never, { x, v: rests }])];
+  expect([idle.most, idle.last!.idle]).toEqual([never, true]);
+  expect([good.most, good.last!.idle]).toEqual([{ x, v: rests }, false]);
+  expect(good.last!.by).toBeGreaterThan(0);
+  // Of one that has been written since that night it has nothing to say.
+  expect(ask([{ x: { ...x, id: 999 }, v: rests }]).last).toBeUndefined();
+  expect(first(session, (book) => borneOut(game, session, book, []))).toBeUndefined();
+  expect([{ by: 90, idle: false }, { by: 2, idle: false }, { by: -40, idle: false }, { by: 0, idle: true }].map(sayLastNight))
+    .toEqual(['So it is of last night.', 'Last night would have come to the same.', 'Last night would have been worse for it, by 4.', 'Last night it would have done nothing.']);
+});
 test('what is offered against a trouble leaves less of it, and is found again once another habit is another one', () => {
   const { session, feeds, hand } = drowned();
   const kinds = ['ember.blown', 'ember.drowned'];

@@ -1,13 +1,14 @@
+import { changed, type How } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { wasLent } from '../twists/tasks.ts';
 import type { Outcome } from './foremost.ts';
 import { harmsIn } from './harm.ts';
-import type { Hand } from './many.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
-import { capital } from './words.ts';
+import type { Did } from './why.ts';
+import { capital, sayTime } from './words.ts';
 import { times, type Book } from './worth.ts';
 
 /** Whose doing something was that no single deed has brought about: a barn is empty for all that took from it, and for all that wore out its field. */
@@ -24,11 +25,18 @@ export function lackedAt({ was, lacked }: Pick<Book, 'was' | 'lacked'>, { p, kin
   return [...new Set(told.flat())].filter((x) => often(x) >= 0.5).sort((a, b) => often(b) - ever(b) - (often(a) - ever(a)))[0];
 }
 
-/** One that had a hand in it, as it was written that night, and what it did there. */
-export type Had = Required<Pick<Hand, 'x' | 'did'>>;
+/** One that had a hand in it, as it was written that night, and what it took there. */
+export interface Had {
+  x: Habit;
+  did: Did;
+  /** What had been done to it in the evening before that night. */
+  how?: How;
+  /** What it took is what the place says that habits take from there. */
+  moves?: true;
+}
 /** What is known of whose doing it was. */
 export interface Doer {
-  /** All that had a hand in it that night, whoever had it in there oftenest first. */
+  /** All that took anything there that night: first what had been changed in the evening, unless it hardly did, and then whoever did so oftenest. None where all that were there only brought something. */
   hands: readonly Had[];
   /** The one without which there is least of it on nights to come, and how often it is told in a night with that one and without. */
   h?: Habit;
@@ -69,18 +77,40 @@ export function* doerOf(game: Game, session: Session, book: Book, m: Pick<Outcom
   const what = lackedAt(book, m);
   if (what === undefined) return undefined;
   const [{ life }, left, night] = [session, session.left!, book.was!];
-  const hands = [...(book.why.did(m.p, what) ?? [])].flatMap(([id, did]): Had[] => { const x = left.habits.find((y) => y.id === id); return x && !wasLent(left, id) ? [{ x, did }] : []; }).sort((a, b) => b.did!.n - a.did!.n);
-  if (hands.length === 0) return undefined;
+  const did = [...(book.why.did(m.p, what) ?? [])];
+  if (did.length === 0) return undefined;
+  const evening = new Map(changed(left.habits, session.tried ?? {}).map(({ id, how }) => [id, how]));
+  const moves = game.pastimes.get(m.p)!.fares!.moves?.[what];
+  const all = did.flatMap(([id, { took, ...did }]): Had[] => {
+    const [x, how] = [left.habits.find((y) => y.id === id), evening.get(id)];
+    return x && took && !wasLent(left, id) ? [{ x, did: { ...did, n: took.n, say: took.say }, ...(how && { how }), ...(moves?.is(took.less) && { moves: true as const }) }] : [];
+  });
+  const most = Math.max(...all.map((x) => x.did.n));
+  const isFirst = (x: Had) => Number(!!x.how && x.did.n >= most * WORTH);
+  const hands = all.sort((a, b) => isFirst(b) - isFirst(a) || b.did.n - a.did.n);
   const missed = harmsIn(game, life, m.p).filter((x) => x.what === what).flatMap(({ all }) => all.map((x) => x.h.id)).slice(0, MISSED);
-  const asked = [...new Set([...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
-  const most = yield* mostTowards(game, session, asked, ({ counts }) => m.kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0));
-  return (book.doer = { hands, ...most });
+  const asked = [...new Set([...hands.filter(isFirst).map(({ x }) => x.id), ...missed, ...hands.map(({ x }) => x.id)])].slice(0, ASKED).flatMap((id) => life.habits.find((x) => x.id === id && !x.nature && !isSeenTo(session, night, x)) ?? []);
+  const found = yield* mostTowards(game, session, asked, ({ counts }) => m.kinds.reduce((sum, kind) => sum + (counts[kind] ?? 0), 0));
+  return (book.doer = { hands, ...found });
 }
-/** In a line, by its `name`. Where nobody alone has made it that is said of the one that the place has named. */
-export const sayDoerOf = (name: string, { h, hands }: Pick<Doer, 'h' | 'hands'>): string =>
-  `${name} ${h ? 'did most towards that' : `had a hand in that${hands.length > 1 ? `, and ${hands.length - 1} more` : ''}`}.`;
+/** Since when it is as it was that night, for a sentence that goes on after its name. */
+const SINCE: Partial<Record<How, string>> = { new: 'new since last evening', instead: 'new since last evening', rewritten: 'rewritten last evening', woken: 'awake since last evening', moved: 'with another turn since last evening' };
+const sayTook = ({ did: { n, say }, moves }: Had, take: string | undefined): string => `${moves && take ? `took ${take}` : say}${n > 1 ? `${moves && take ? '' : ', the last of'} ${times(n)}` : ''}`;
+/**
+ * In a line, by the `names` of habits: the first of them with what it took, how often, and since when it is there, and beside it the one that did most towards that, or that was at it oftenest, where that is another one. `take` is what the
+ * place says that habits take from there, and `now` when somebody was back.
+ */
+export function sayDoerOf(names: (x: Habit) => string, { h, hands }: Pick<Doer, 'h' | 'hands'>, now: number, take?: string): string {
+  const [first, ...others] = hands;
+  if (!first) return `None of your habits took ${take ?? 'anything from there'}.`;
+  const since = (first.how && SINCE[first.how]) ?? `there for ${sayTime(now - first.x.made)}`;
+  const oftenest = others.reduce<Had>((a, b) => (b.did.n > a.did.n ? b : a), first);
+  const lead = `${names(first.x)}, ${since},`;
+  if (h?.id === first.x.id) return `${lead} did most towards that: it ${sayTook(first, take)}.`;
+  return `${lead} ${sayTook(first, take)}${h ? `. ${names(h)} did most towards that.` : oftenest !== first ? `, and ${names(oftenest.x)} ${times(oftenest.did.n)}.` : others.some((x) => x.did.n < first.did.n) ? ', more often than any other.' : '.'}`;
+}
 /** What that goes by. Two numbers say what they are of: what a lot of it is called (`many`), or how often it is told. */
-export const sayProof = ({ h, hands, now, without }: Doer, many?: string): string => (h ? many ? `${capital(many)} on nights like this one: ${now} a night, and ${without === 0 ? 'none' : without} without that one.` : `On nights like this one that is told ${times(now)}, and ${without === 0 ? 'never' : times(without)} without that one.`
+export const sayProof = ({ h, hands, now, without }: Doer, many?: string): string => (hands.length === 0 ? '' : h ? many ? `${capital(many)} on nights like this one: ${now} a night, and ${without === 0 ? 'none' : without} without that one.` : `On nights like this one that is told ${times(now)}, and ${without === 0 ? 'never' : times(without)} without that one.`
   : hands.length > ASKED ? `Without any one of the ${ASKED} that were at it most it is much the same.` : `Without ${hands.length > 1 ? 'any one of them' : 'it'} it is much the same.`);
 /** Whoever was behind it by what was told of it, the one that was so oftenest first. */
 export function behindIt({ was }: Pick<Book, 'was'>, kinds: readonly string[], habits: readonly Habit[]): Habit[] {

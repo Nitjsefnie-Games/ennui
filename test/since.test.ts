@@ -113,6 +113,8 @@ test('what nights are without what was lent begins with the verdict, and says wh
   expect(sayGone(game, same, [], { say: 'fights', was: 21, now: 12 })).toMatch(/ Fights: 21 a night with it, and 12 without it\.$/);
   expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
     .toBe('Without what was lent to you most nights like that one are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
+  // Where the night was what they had asked for, only the other places are spoken of.
+  expect(sayGone(game, { better: 1, by: 50, changes: [{ p: 'ember', key: 'light', by: 50, gone: false }] }, [], undefined, ' in the other places')).toBe('Without what was lent to you most nights like that one are better in the other places, by 5: more light in the Ember.');
 });
 
 test('what is asked for is tried on the evening by which habits are judged, or on a later one until that is over', () => {

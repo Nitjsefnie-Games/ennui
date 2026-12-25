@@ -200,8 +200,8 @@ export function sayBehind({ pastimes }: Pick<Game, 'pastimes'>, p: string, { who
   if (!one) return `have a hand in it together: ${without}`;
   return one.c ? `has a hand in it. ${one.c.does} ${without.replace(/^w/, 'W')}` : take ? `takes ${take}, and ${without}` : `has a hand in it: ${without}`;
 }
-/** Where it is none of theirs. What a hand has done nobody has tried, so nothing is said of that. */
-export const sayNobody = (habits: readonly Pick<Habit, 'on'>[]): string => (habits.some((h) => h.on) ? 'None of your habits is behind it.' : 'No habit is behind it.');
+/** Where it is none of theirs. It says what was tried, and no more: a habit can take somebody from where they are missed, as the morning says, and there be no more of them without it. What a hand has done nobody has tried, so nothing is said of that. */
+export const sayNobody = (habits: readonly Pick<Habit, 'on'>[]): string => (habits.some((h) => h.on) ? 'There would be no more of them without your habits.' : 'No habit is behind it.');
 /** From such a share on it is nearly the same. */
 const NEARLY = 0.85;
 /** For whoever has come to one of them from there: what the page has tried, and what it would be like with one more card (`card`). */

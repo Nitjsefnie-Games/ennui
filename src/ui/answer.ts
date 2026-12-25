@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { nameOf, placeOf, titleOf, waitsLike } from '../core/habits.ts';
-import { gain, withDraft, type Night } from '../core/again.ts';
+import { gain, MOVED, withDraft, type Night } from '../core/again.ts';
 import { ACT } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
@@ -206,13 +206,42 @@ export interface Tried {
   by: number;
   wish?: Wished | undefined;
 }
-/** The one thing that helps most of all that the page has found out, wherever else it says so: what is to be done about any habit, or something new. */
+/** Something that helps, of all that the page has found out, wherever else it says so: what is to be done about any habit, or something new. */
 export type Most = { x: Habit; v: Verdict } | Tried;
 const muchOf = ({ by = 0, wish }: { by?: number | undefined; wish?: Wished | undefined }): number => weightOf({ odds: { better: 1, by, changes: [] }, wish });
-export function mostOf(habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined, tried: readonly Tried[]): Most | undefined {
+/** All of that, whatever helps most first. */
+export function mostsOf(habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined, tried: readonly Tried[]): Most[] {
   const known = habits.flatMap((x) => { const v = verdict(x); return v?.word === 'rest' || v?.word === 'change' ? [{ it: { x, v }, much: muchOf({ by: v.by, wish: v.gains }) }] : []; });
-  return [...known, ...tried.map((it) => ({ it, much: muchOf(it) }))].filter((y) => y.much >= ACT).sort((a, b) => b.much - a.much)[0]?.it;
+  return [...known, ...tried.map((it) => ({ it, much: muchOf(it) }))].filter((y) => y.much >= ACT).sort((a, b) => b.much - a.much).map((y) => y.it);
 }
+/** So many of them are held against last night: each takes that night once more, and whoever tries it like that needs it as well. */
+const HELD = 2;
+/** What last night has to say of one of them: by how much it goes better for it, of 1000, and whether it does nothing then. */
+export interface LastNight { by: number; idle: boolean }
+/**
+ * The first of these that last night speaks for as well, or not against: whoever is told of one tries it on that night first of all. Where it speaks against the first few it is the first of all, and that is said with it. Nothing is known (`last`) of one that has been written
+ * since that night.
+ */
+export function* borneOut(game: Game, { left, life }: Pick<Session, 'left' | 'life'>, { was }: Pick<Book, 'was'>, all: readonly Most[]): Generator<void, { most: Most; last?: LastNight } | undefined> {
+  const asked: { most: Most; last?: LastNight }[] = [];
+  for (const most of all.slice(0, HELD)) {
+    const id = 'x' in most ? most.x.id : most.wakes ? most.draft.id : undefined;
+    const old = left!.habits.find((y) => y.id === id);
+    const now = life.habits.find((y) => y.id === id);
+    if (id !== undefined && (!old || !now || now.made >= was!.to)) return asked[0] ?? { most };
+    const habits = 'x' in most ? (most.v.word === 'rest' ? left!.habits.filter((y) => y !== old) : withDraft(left!, most.v.way!.draft)) : most.wakes ? left!.habits.map((y) => (y === old ? { ...y, on: true } : y)) : withDraft(left!, most.there ?? most.draft);
+    const [night] = (yield* nightsOf(game, left!, was!.to, [habits], was)) as [Night];
+    const does = 'x' in most && most.v.word === 'rest' ? undefined : id ?? left!.nextHabit;
+    const last = { by: gain(was!, night), idle: does !== undefined && !night.calls.some((c) => c.h === does && c.did.length > 0) };
+    // What is done for a wish is not told by how well a night goes.
+    if (!last.idle && ('x' in most ? most.v.gains : most.wish)) return { most };
+    if (last.by > -MOVED && !last.idle) return { most, last };
+    asked.push({ most, last });
+  }
+  return asked[0];
+}
+/** The same in a sentence that goes on after what most nights say. */
+export const sayLastNight = ({ by, idle }: LastNight): string => (idle ? 'Last night it would have done nothing.' : by <= -MOVED ? `Last night would have been worse for it, by ${points(by)}.` : by >= MOVED ? 'So it is of last night.' : 'Last night would have come to the same.');
 export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;

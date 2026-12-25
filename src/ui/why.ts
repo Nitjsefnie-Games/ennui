@@ -66,6 +66,8 @@ export interface Did {
   say: string;
   /** Several do something within a second: a later deed has a higher number. */
   no: number;
+  /** The same of what it took from there alone (`Touch.less`), and what that was the last time: whoever only brings something is not behind there being too little of it. */
+  took?: { n: number; say: string; less: string };
 }
 
 type Often = Map<string, { n: number; say: string; would?: Would | undefined }>;
@@ -139,11 +141,12 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
 
   touched(h: Habit, at: Tick, p: string, all: readonly Touch[]): void {
     this.#deeds += 1;
-    for (const { what, say } of all) {
+    for (const { what, say, less } of all) {
       const thing = this.#things.get(`${p} ${what}`) ?? new Map<number, Did>();
       const did = thing.get(h.id);
       // One deed may do two things to it, such as bring two of the same.
-      thing.set(h.id, { n: (did?.n ?? 0) + (did?.no === this.#deeds ? 0 : 1), at, say, no: this.#deeds });
+      const took = less === undefined ? did?.took : { n: (did?.took?.n ?? 0) + 1, say, less };
+      thing.set(h.id, { n: (did?.n ?? 0) + (did?.no === this.#deeds ? 0 : 1), at, say, no: this.#deeds, ...(took && { took }) });
       this.#things.set(`${p} ${what}`, thing);
     }
   }
