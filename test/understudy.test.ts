@@ -13,7 +13,7 @@ import { actsOf, momentOf } from '../src/pastimes/understudy/goes.ts';
 import { stopsOf, turn } from '../src/pastimes/understudy/lines.ts';
 import { asItWent } from '../src/pastimes/understudy/own.ts';
 import { pencilOf } from '../src/pastimes/understudy/pencil.ts';
-import { backsOf, doorOf, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { backsOf, doorOf, isFirstHere, nameOn, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { fooledWith, sayGrey } from '../src/pastimes/understudy/words.ts';
@@ -33,8 +33,9 @@ function opened(seed: number, more: Partial<Life> = {}): Life {
 const at = (life: Life) => life.pastimes.understudy!.s as Understudy;
 const beside = (life: Life) => game.look(life, 'understudy').beside!;
 const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, here });
+/** The next evening next door. Whoever has just come has them over here before that, and is told here which card it was. */
 function dusk(life: Life): Life {
-  for (let i = 0; i < 400 && !at(life).tonight; i++) life = pass(life, 1);
+  for (let i = 0; i < 400 && !at(life).tonight; i++) life = isFirstHere(at(life)) ? deed(deed(life, 'told'), 'close') : pass(life, 1);
   expect(at(life).tonight).not.toBeNull();
   return life;
 }
@@ -292,7 +293,11 @@ test('whoever has just come finds the page at rest: for two beats nothing is loo
   const { life } = read(readFileSync(new URL('./saves/v7-pastime-8-new.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
   const there = pass(life, 2);
   expect(at(there).looking).toEqual(at(life).looking);
-  expect(at(pass(there, 28)).tonight).not.toBeNull();
+  // That life has seen nothing here yet, so they come over first.
+  expect(at(there).own).toBeNull();
+  const found = pass(there, 20);
+  expect(isFirstHere(at(found))).toBe(true);
+  expect(at(pass(deed(deed(found, 'told'), 'close'), 28)).tonight).not.toBeNull();
   // The same after an absence in the middle of it.
   const left = pass(games[0]![4]!, 3600, false);
   let back = left;
@@ -308,6 +313,54 @@ test('an evening can be written down and read again', () => {
 test('a habit that is made of what a hand did always has something to look for', () => {
   for (const life of evenings.filter((l) => !at(l).none && !isWhose(l))) for (const f of at(life).open)
     expect(understudy.deeds.slip!.fits!(at(life), { habit: String(f.id), way: f.key }, game.look(life, 'understudy')).some((x) => x.startsWith('way=@'))).toBe(true);
+});
+
+describe('whoever is there for the first time', () => {
+  const news = [1, 2, 3].map((seed) => {
+    let life = opened(seed);
+    for (let i = 0; i < 20 && !at(life).own; i++) life = pass(life, 1);
+    return life;
+  });
+  const found = (life: Life) => deed(life, 'find', { card: String(at(life).own!.id), way: at(life).own!.key });
+
+  test('has something to find out within twenty seconds, on their own wall, before anything is wanted of them next door', () => {
+    for (const life of news) {
+      expect(isFirstHere(at(life))).toBe(true);
+      expect(at(pass(life, 300)).tonight).toBeNull();
+      const { own } = at(life);
+      const night = live(beside(life), own!.e, own!.wall, asItWent(beside(life), own!));
+      const h = asItWent(beside(life), own!).find((c) => c.id === own!.id)!;
+      // A curtain does it, and it can be seen on that evening at which minute the card said no.
+      expect(own!.key).toMatch(/^\d/);
+      expect(night.heard!.some((x) => x.key === h.when.key && h.ifs.some((c) => !passes(c, x.saw[c.key] as number)))).toBe(true);
+    }
+  });
+
+  test('has it dark next door after that with the card that they have found, which nobody tries, and it takes none of the evenings on which the book is open', () => {
+    for (const life of news) {
+      const tonight = dusk(deed(found(life), 'close'));
+      const { open, pens, peeks } = at(tonight);
+      expect([at(tonight).tonight!.goal.kind, pens]).toEqual(['dark', 1]);
+      const done = deed(tonight, 'forge', { habit: String(open[0]!.id), way: open[0]!.key });
+      expect(at(done)).toMatchObject({ slipped: { end: 'dark' }, peeks, pens: 0 });
+    }
+  });
+
+  test('is asked for one thing more on each of the first evenings', () => {
+    for (const all of games) expect(all.slice(0, 4).map((l) => at(l).tonight!.goal.kind)).toEqual(['dark', 'whose', 'dark', 'seen']);
+  });
+
+  test('begins by reading a card next door where they have none at home that anybody could have been at', () => {
+    const life = dusk(opened(1, { habits: [] }));
+    expect(at(life)).toMatchObject({ own: null, evenings: 0, tonight: { goal: { kind: 'whose' } } });
+    expect(at(on(answered(life))).tonight!.goal.kind).toBe('dark');
+  });
+
+  test('has them over as soon as the door is open, also before they have learnt anything', () => {
+    let life = deed(dusk(deed(found(news[0]!), 'close')), 'invite');
+    for (let i = 0; i < 90 && !at(life).own; i++) life = pass(life, 1);
+    expect(at(life).own).toMatchObject({ done: null });
+  });
 });
 
 describe('over here', () => {
