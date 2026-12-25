@@ -12,7 +12,7 @@ const COAT = 'M16 13q6-4 12 0l7 4q3 2 3.500 6l3.500 21-6 1-3-14 2 26H9l2-26-3 14
 const HOOK = 'M20.500 12V6a3 3 0 1 1 5 2l-1.500-1.500a1 1 0 1 0-1.500-.5v6z';
 const WORN = 'M12 9q2-1 4-1l1-6h10l1 6q2 0 4 1v2H12zM18 11h8v3h-8zM15 57h6v3h-7zM23 57h6l1 3h-7z';
 
-type Say = (n: string, x: string) => string;
+type Say = (n: string, x: string, it: string) => string;
 /** What they say about whoever it is that moves them about, to somebody who is one of them. */
 const ABOUT: readonly Say[] = [
   (n) => `“It means well,” says ${n}. Nobody had asked.`,
@@ -46,7 +46,7 @@ const CONFIDES: Readonly<Record<Exclude<Beside['told'], 'temper'>, readonly Say[
   cross: [
     (n, x) => `“I have nothing against ${x},” says ${n}. “I have only stopped talking to ${x}, and I count what ${x} eats.”`,
     (n, x) => `“If ${x} came and said one word I would let it go,” says ${n}. “I have told everybody so. Except for ${x}.”`,
-    (n, x) => `“It is about the &,” says ${n}. “${x} knows what was said. I have forgotten it. But ${x} knows.”`,
+    (n, x, it) => `“It is about the ${it},” says ${n}. “${x} knows what was said. I have forgotten it. But ${x} knows.”`,
     (n, x) => `“I am waiting for ${x} to be sorry,” says ${n}. “I am a patient person. I could go on like this for ever.”`,
   ],
   sulks: [
@@ -107,7 +107,7 @@ export function overheard(s: Hamlet, i: number, called: (habit: number) => strin
   const p = find(s, who);
   if (!p) return ['Whoever stood there is not there any more.'];
   const way = n * HOURS + i;
-  const pick = (all: readonly Say[], x = '') => all[way % all.length]!(p.name, x);
+  const pick = (all: readonly Say[], x = '') => all[way % all.length]!(p.name, x, over(s));
   if (told === 'goat' || told === 'soul' || told === 'small') return [pick(CONFIDES[told])];
   const rule = p.by !== 0 && called(p.by);
   const about = n >= KNOWN ? pick(TO_YOU) : i === 0 && p.kept && p.at !== '' ? `“It was the hand that put me here,” says ${p.name}. “Itself. I have not washed that shoulder since.”`
@@ -115,9 +115,9 @@ export function overheard(s: Hamlet, i: number, called: (habit: number) => strin
     : i === 2 && p.paid ? `“It sat up with me for a whole night once, and told me about ${p.paid},” says ${p.name}. “I had only asked what time it was.”`
     : i === 2 && s.bucket.whose === 'yours' ? `“It has a bucket,” says ${p.name}. “It said so itself. Nobody had the heart.”` : pick(ABOUT);
   const foe = find(s, of);
-  const mine = told === 'cross' && foe ? pick(CONFIDES.cross, foe.name).replace('&', over(s)) : told === 'wish' ? pick(CONFIDES.wish, PLACE_SAY[p.wish]) : told === 'sulks' ? pick(CONFIDES.sulks)
+  const mine = told === 'cross' && foe ? pick(CONFIDES.cross, foe.name) : told === 'wish' ? pick(CONFIDES.wish, PLACE_SAY[p.wish]) : told === 'sulks' ? pick(CONFIDES.sulks)
     : told === 'knows' && what ? (knowers(s, what) === 1 && way % 2 === 0 ? `“When I am gone nobody will know ${SAYS[what]},” says ${p.name}. “I have mentioned it. They all said that it was a pity.”` : pick(CONFIDES.knows, SAYS[what]))
-    : TEMPER[p.trait](p.name, String(folk(s) + 1));
+    : TEMPER[p.trait](p.name, String(folk(s) + 1), '');
   return [about, mine];
 }
 
@@ -133,8 +133,9 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
   const answers = h('div', { class: 'choice' });
   const el = h('div', { class: 'evening among', role: 'group', 'aria-label': 'A day as one of them', 'aria-describedby': spoken.id, hidden: true, 'data-still': true }, hour, scene, spoken, crew, answers);
   let print = '';
-  /** Whoever has heard the last of them goes on to the evening by themselves. */
-  let late = false;
+  /** Whoever has heard the last of them goes on to the evening by themselves, and from there to what they could say. */
+  let late: 0 | 1 | 2 = 0;
+  const goes = (to: 1 | 2) => () => { late = to; update(state(host.life()), host.life().ennui); focus(); };
   const looks = (s: Hamlet, p: Person) => (grown(s, p) ? '' : 'small');
   const leave = (say: string) => h('button', { class: 'bed', onclick: close }, say);
 
@@ -145,19 +146,20 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
       const enough = ennui >= costs(s);
       return { time: 'It hangs by the doors.', here: [], lines: [
         'Whoever puts it on is one of them for a day. You can stand beside three of them, and hear what nobody says to a hand.',
-        `In the evening you can say one thing yourself, going by what you have heard, and they say it to each other from then on, and live by it.${s.coat!.says ? ` What they say now is “${SAID[s.coat!.says]}”.` : ''}`,
+        `In the evening you can say one thing yourself, going by what you have heard, and they say it to each other from then on, and live by it.${s.coat!.says ? ` So far they say: “${SAID[s.coat!.says]}”` : ''}`,
       ], buttons: [
         h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => (enough ? host.deed('coat', { what: 'coat' }) : host.hinder(`It takes ${costs(s)} ennui, and there is less than that.`)) }, enough ? `Put it on (${costs(s)} ennui)` : `You are not bored enough (${ennui} of ${costs(s)} ennui)`),
         leave('Leave it there'),
       ] };
     }
     const words = sayings(s);
-    if (n === 0) late = false;
+    if (n === 0) late = 0;
     if (n === 0 && words.length === 0) return { time: TIMES[0]!, here: all, lines: ['It smells of tallow, and comes down to your ankles. You have walked right through the middle of them, and nobody has looked twice.', 'Beside whom do you stand?'], buttons: [leave('Step out for a moment')] };
     if (words.length === 0) return { time: TIMES[n]!, here: all, lines: overheard(s, n - 1, named), buttons: [leave('Step out for a moment')] };
-    if (!late && n > 0) return { time: TIMES[HOURS - 1]!, here: [], lines: overheard(s, n - 1, named), buttons: [h('button', { class: 'telling', onclick: () => { late = true; update(state(host.life()), host.life().ennui); focus(); } }, 'Walk back with them'), leave('Step out for a moment')] };
+    if (late === 0) return { time: TIMES[HOURS - 1]!, here: [], lines: overheard(s, n - 1, named), buttons: [h('button', { class: 'telling', onclick: goes(1) }, 'Walk back with them'), leave('Step out for a moment')] };
     const times = s.coat!.n;
-    return { time: TIMES[HOURS]!, here: [], lines: [(EVENINGS[times] ?? AFTER[times % AFTER.length]!)(folk(s)), `You can say one thing before you go. They will live by it until you come and say something else.${s.coat!.says ? ` Now it is “${SAID[s.coat!.says]}”.` : ''}`],
+    if (late === 1) return { time: TIMES[HOURS]!, here: [], lines: [(EVENINGS[times] ?? AFTER[times % AFTER.length]!)(folk(s))], buttons: [h('button', { class: 'telling', onclick: goes(2) }, 'Say something before you go'), leave('Step out for a moment')] };
+    return { time: `One thing, and they live by it until you come and say another.${s.coat!.says ? ` So far: “${SAID[s.coat!.says]}”` : ''}`, here: [], lines: [],
       buttons: forLife(words.map(({ what, say, then }) => ({ value: what, say, then })), 'verdict', (what) => { host.deed('murmur', { what }); close(); }) };
   }
   function update(s: Hamlet, ennui: number) {
@@ -169,7 +171,7 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
     if (now === print) return;
     print = now;
     hour.textContent = time;
-    el.classList.toggle('asks', late && isOn(s));
+    el.classList.toggle('asks', late === 2 && isOn(s));
     const [p, foe] = [last && find(s, last.who), last?.of && find(s, last.of)];
     scene.replaceChildren(...(late && isOn(s) ? beside.flatMap(({ who }) => find(s, who) ?? []).map((x) => one(figure[x.trait], looks(s, x))) : []), one(isOn(s) ? COAT + WORN : COAT + HOOK, 'you'), ...(p ? [one(figure[p.trait], looks(s, p))] : []), ...(foe ? [one(figure[foe.trait], `far ${looks(s, foe)}`)] : []));
     spoken.replaceChildren(...lines.map((x) => h('p', {}, x)));
