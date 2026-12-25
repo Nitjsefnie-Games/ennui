@@ -78,7 +78,7 @@ import { giversIn, sayGivers, sayVow } from './inname.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { Elsewhere, sayWaits, type Waits } from './waiting.ts';
 import { introduced, sayNow } from './why.ts';
-import { asNamed, capital, cut as cutTo, doneBy, listed, nameIn, sayAsOf, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
+import { asNamed, capital, cut as cutTo, doneBy, listed, nameIn, sayAsOf, sayDo, sayIf, sayTime, sayTired, sayWhen, thePlace, withName } from './words.ts';
 import { foresee, hasSlept, notThen, onceFor, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { payLine, saysLeft, tollLine } from './pays.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
@@ -1890,19 +1890,19 @@ function remedy(waits: string, row: At, room: number): Remedy {
 }
 /** Whether last night says the opposite of something by as much as would be worth doing something about, or it would have done nothing then. */
 const speaksAgainst = ({ by, idle }: LastNight): boolean => idle || by <= -ACT;
-/** Under a trouble, where what there is to do about it stands before everything else on the sheet: the button is here as well, for whoever is reading here. */
-const ABOVE = 'What helps against this stands at the top as well.';
+/** Under a trouble, where what there is to do about it is what would help most as well: the button is here as well, for whoever is reading here. */
+const ABOVE = 'What helps against this stands under “What would help most” as well.';
 /** So many things that a hand can do are offered at a time, as on the page of their place. */
 const EASES = 2;
 /** Where on its page something can be done about what went wrong: at what is lacking, or where its tale says. */
 const easedAt = ({ p, kinds, line, lack }: Outcome): string | undefined => lack ?? kinds.map((kind) => game.pastimes.get(p)!.tales[kind.slice(p.length + 1)]?.help?.(session.life.pastimes[p]!.s, line?.t.d ?? {})).find((x) => !!x);
-/** What a hand can do at this moment about something that is lacking at a place on its page, by the words that its page has for it and with the same press. It is known at once. Undefined where there is nothing. */
-function byHandNow(p: string, at: string | undefined): HTMLElement | undefined {
-  const now = () => (at ? game.pastimes.get(p)!.fares?.eases?.(session.life.pastimes[p]!.s, at, game.look(session.life, p)).slice(0, EASES) ?? [] : []);
+/** What a hand can do at this moment about something that is lacking at a place on its page, by the words that its page has for it and with the same press. It is known at once. Undefined where there is nothing. Where it stands in several places on a sheet a press on one has the others look again. */
+function byHandNow(p: string, at: string | undefined, most = EASES): HTMLElement | undefined {
+  const now = () => (at ? game.pastimes.get(p)!.fares?.eases?.(session.life.pastimes[p]!.s, at, game.look(session.life, p)).slice(0, most) ?? [] : []);
   if (now().length === 0) return undefined;
   const el = h('div', { class: 'eases' });
   const draw = (said = '') => {
-    const keys = now().map(({ key, args, say, guess, done }) => h('button', { class: 'wide', disabled: said !== '', onclick: () => { doDeed(p, key, { ...args }); draw(did ? done : because); } }, h('span', {}, capital(say)), h('small', {}, guess)));
+    const keys = now().map(({ key, args, say, guess, done }) => h('button', { class: 'wide', disabled: said !== '', onclick: () => { doDeed(p, key, { ...args }); draw(did ? done : because); for (const x of sheet.querySelectorAll('.eases')) if (x !== el) x.dispatchEvent(new Event('look')); } }, h('span', {}, capital(say)), h('small', {}, guess)));
     const status = said !== '' && h('p', { role: 'status', tabindex: -1 }, said);
     el.replaceChildren(...(status ? [status] : []), ...keys);
     if (!status) return;
@@ -1910,6 +1910,7 @@ function byHandNow(p: string, at: string | undefined): HTMLElement | undefined {
     // What has only just come under a finger is not what it meant to press.
     window.setTimeout(() => { for (const x of keys) x.disabled = false; }, UNSEEN);
   };
+  el.addEventListener('look', () => draw());
   draw();
   return el;
 }
@@ -2400,18 +2401,26 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const sides = canLookBack(session) ? [h('button', { class: 'wide', onclick: () => showAgain(back) }, loanOf(session.left) ? 'See it without what was lent' : besides() ? 'See it without what you changed' : 'Go through it again')] : [];
   /** By what a sentence is told from one of another place, and the way to whatever it is about. */
   const about_ = lead && h('p', { class: 'about-it' }, wayTo(lead.p, game.pastimes.get(lead.p)!.name), ...(lead.h ? [': ', wayIn(`“${nameIn(game, session.life, lead.h)}”`, () => edit(lead.h!, -1, back, back))] : []));
-  /** The one thing that wants the player now: whoever waits and will not wait long, or else the night that was asked for, or else what would help most. */
+  /** What is lacking that a hand can do something about at once, first in the place of the trouble. */
+  const lacksNow = () => {
+    for (const p of new Set([...(worst ? [worst.p] : []), ...lacks.map((x) => x.p)])) for (const { say, what } of game.pastimes.get(p)!.fares?.lacks?.(session.life.pastimes[p]!.s) ?? []) {
+      const key = byHandNow(p, what, 1);
+      if (key) return h('section', { class: 'wants-you' }, h('p', {}, placed(p), say), key);
+    }
+    return undefined;
+  };
+  /** The one thing that wants the player now: whoever waits and will not wait long, or else the night that was asked for, or else what is lacking and a hand can see to, or else what would help most. */
   const wants = (say: string, name: string, go: () => void) => h('section', { class: 'wants-you' }, h('p', {}, say), h('div', { class: 'row' }, h('button', { class: 'main', onclick: go }, name)));
   const askedFor = asked && part('asked', asked.title, asked.el);
-  const now = waits ? wants(waits.say, `Go to the ${game.pastimes.get(waits.who.p)!.name}`, () => { sheet.close(); if (waits.who.want === undefined) goTo(waits.who.p, waits.who.at); else leadTo(waits.who.p, waits.who.want); })
-    : asked && askedFor ? wants(asked.said, asked.go ? 'See what was in the way' : 'See what came of it', asked.go ?? (() => { askedFor.open = true; askedFor.scrollIntoView({ block: 'start' }); })) : undefined;
+  const now = waits ? wants(waits.say, `Go to ${thePlace(game.pastimes.get(waits.who.p)!.name)}`, () => { sheet.close(); if (waits.who.want === undefined) goTo(waits.who.p, waits.who.at); else leadTo(waits.who.p, waits.who.want); })
+    : asked && askedFor ? wants(asked.said, asked.go ? 'See what was in the way' : 'See what came of it', asked.go ?? (() => { askedFor.open = true; askedFor.scrollIntoView({ block: 'start' }); })) : story === night ? lacksNow() : undefined;
   if (asked && waits) asked.el.prepend(h('p', {}, asked.said));
   const helps = keyed && h('section', { class: 'foremost helps-most' }, helpful.el);
   const theirs = [...became, ...beside.map((t) => ({ p: t.p, say: sayHere(t, met) }))];
   const fresh = [...lasting(further(front.news, beside)), ...sayBecame(better),
     ...firsts.map((x) => h('details', { class: 'brief' }, h('summary', {}, h('span', {}, placed(x.t.p), tellers.say(x, sayHere(x.t, met)))), told(x.t))),
     ...toFriends(front.sentences)];
-  const inPlaces = (all: readonly { p: string }[]) => listed([...new Set(all.map((x) => `the ${game.pastimes.get(x.p)!.name}`))]);
+  const inPlaces = (all: readonly { p: string }[]) => listed([...new Set(all.map((x) => thePlace(game.pastimes.get(x.p)!.name)))]);
   const changes = changed(loanOf(session.left)?.own ?? session.left!.habits, session.tried ?? {}).length;
   const page = h('div', { class: 'first-things' },
     lead && h('div', { class: 'lead' }, h('p', {}, lead.t ? sayHere(lead.t, met) : lead.say), about_),

@@ -7,6 +7,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { hastiest, leadOf } from '../src/ui/lead.ts';
 import { Session } from '../src/ui/session.ts';
+import { thePlace } from '../src/ui/words.ts';
 
 /** The one sentence that a morning begins with, and whoever waits and will not wait long. */
 
@@ -77,4 +78,8 @@ test('whoever will not wait long is named with how long, or in the words of what
   expect(hastiest(life, [{ key: 'why', p: 'hamlet', say: 'Somebody asks why' }], [])).toBeUndefined();
   const owed = { p: 'hamlet', say: 'Wick has died, and has your word. It takes 35 ennui to keep it, with 24 days left as you came back.' };
   expect(hastiest(life, [{ ...word, say: 'Wick has your word', want: 'word' }], [owed])).toMatchObject({ say: owed.say, told: owed });
+});
+
+test('a page that has a “The” of its own is not given another one', () => {
+  expect(['Hamlet', 'The hand'].map(thePlace)).toEqual(['the Hamlet', 'the hand']);
 });
