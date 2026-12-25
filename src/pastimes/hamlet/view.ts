@@ -33,7 +33,7 @@ import { undoing } from './undo.ts';
 import { goesOnLying, lies, offers, sayField } from './fallow.ts';
 import { plight, sayPlight } from './plight.ts';
 import { comesBack, sayBowls, sayRate, sayWent, sends, wanes } from './wanes.ts';
-import { ASKS, BUTTON, GROUND, HATES, lasts, LOVES, nears, signOf, type Said } from './signs.ts';
+import { ASKS, BUTTON, goesWith, GROUND, HATES, lasts, LOVES, nears, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
   age, amiss, askerOf, backIn, bareAfter, became, cradles, CRAFT_SAY, crafts, DAY, daysOf, dearer, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isTold, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, rocker, rooted, season, SLOW, SORRY, soilSay, span, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, WALK, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
@@ -146,12 +146,20 @@ function write(el: Element, text: string) {
 
 /** So many things that somebody knows are named one by one. */
 const MANY = 4;
-/** What somebody knows. Of a great deal it is said what nobody else does: that is what goes with them. */
-function knowing(s: Hamlet, p: Person): string {
+/** What somebody knows. Of a great deal it is said what nobody else does, unless that is only what is `known` of them already: that is what goes with them. */
+function knowing(s: Hamlet, p: Person, known?: Craft): string {
   const all = crafts(p.knows);
   if (all.length <= MANY) return `Knows ${all.map((c) => CRAFT_SAY[c]).join(', and ')}.`;
-  const alone = all.filter((c) => whoKnows(s, c).length === 1).map((c) => CRAFT_SAY[c]);
-  return `Knows ${NUMBER[all.length]} things${alone.length === 0 ? ', and somebody else knows each of them' : alone.length === all.length ? ', and nobody else knows any of them' : `. Nobody else knows ${some(alone)}`}.`;
+  const only = alone(s, p).map((c) => CRAFT_SAY[c]);
+  if (known && only.length === 1) return `Knows ${NUMBER[all.length]} things.`;
+  return `Knows ${NUMBER[all.length]} things${only.length === 0 ? ', and somebody else knows each of them' : only.length === all.length ? ', and nobody else knows any of them' : `. Nobody else knows ${some(only)}`}.`;
+}
+/** What nobody knows but them. */
+const alone = (s: Hamlet, p: Person): Craft[] => crafts(p.knows).filter((c) => whoKnows(s, c).length === 1);
+/** Each sentence once, whatever has said it: they come from many places, and two of those may know the same. */
+function onceEach(all: readonly Said[]): Said[] {
+  const said = new Set<string>();
+  return all.flatMap((x) => { const says = x.says.split(/(?<=[.!?]”?) /).filter((y) => !said.has(y) && said.add(y)).join(' '); return says === '' ? [] : [{ ...x, says }]; });
 }
 
 /** The amount as a habit counts it, and what it means to so many people: from autumn on whether it lasts until the snow goes, and what is missing for that (`lasts`), or that there is none right after that (`gone`). Where there is little room (`brief`) the amount stands by itself: the place says of what. */
@@ -402,7 +410,7 @@ const tells = (life: Life) => life.habits.some((x) => x.on && x.dos.some((d) => 
 const staying = (s: Hamlet, p: Person) => (p.held - s.day > 5 ? 'for days yet' : p.held - s.day > 2 ? 'for some days yet' : p.held - s.day > 1 ? 'until the day after tomorrow' : 'until tomorrow');
 
 /** Who somebody is, and whatever else there is to say of them: first what can be seen on them, with the sign that it is seen by. */
-function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): [string, Said[]] {
+export function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): [string, Said[]] {
   const stays = told && isHeld(s, p) ? [{ mark: GROUND, says: amiss(s, p) ? `${p.kept ? 'You put them here yourself' : 'They are to be kept here'}. Over ${p.ill > s.day ? 'the cough' : `${s.people.find((q) => q.id === p.hate)?.name}, who is there as well`}, a habit that is about them may move them all the same.` : `${p.kept ? 'You put them here yourself, and' : 'They are to be kept here, and'} ${staying(s, p)} no habit moves them.` }] : [];
   if (p.trait === 'goat') return ['is a goat.', [{ says: 'It has views.' }, ...(hasButton(p) ? [{ mark: BUTTON, says: sayButton(s, p) }] : []), ...stays]];
   const name = (id: number) => s.people.find((q) => q.id === id)?.name;
@@ -413,11 +421,18 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (wise(s) && isTold(p) && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
   if (p.id === s.word.who && s.word.given) more.push(capital(hasYours(s, p)));
-  if (p.knows) more.push(knowing(s, p));
-  const last = lasts(s, p);
+  const last = goesWith(s, p);
+  /** The sign beside their head says it. */
+  const signs = !!last && sign?.says === lasts(s, p);
+  if (p.knows) more.push(knowing(s, p, signs ? last.craft : undefined));
   // How much time they have is what everything that is done for them hangs on, so it comes before what they are like at home.
-  const soon = sign?.mark === '…' && /^(Has|Could) /.test(sign.says) ? '' : nears(s, p);
-  if (last) more.push(nears(s, p) ? last.replace(/^Has not long left, and nobody/, 'Nobody') : last);
+  const soon = sign?.mark === '…' && /^(Has|Could|Should) /.test(sign.says) ? '' : nears(s, p);
+  if (last && !signs) {
+    // Where they know a great deal it has been said already that nobody else knows it.
+    const all = crafts(p.knows).length > MANY && alone(s, p);
+    if (all && !nears(s, p)) more.push('Has not long left.');
+    more.push(all ? last.learnt(all.length > 1 ? CRAFT_SAY[last.craft] : 'it') : nears(s, p) ? `Nobody else knows ${CRAFT_SAY[last.craft]}. ${last.learnt('it')}` : lasts(s, p)!);
+  }
   if (s.customs.includes('reckoning') && grown(s, p) && !nears(s, p)) more.push(`Has ${daysOf(s, p)} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}: ${inDays(daysLeft(s, p, lesson.what))} yet.`);
@@ -442,10 +457,12 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (waited >= WAITED) more.unshift(`Would have died ${waited} days ago, and has waited for you instead.`);
   else if (waited > 0 && s.dead[0]?.day !== undefined && s.day - s.dead[0].day < 2) more.unshift(`Should have died by now. ${s.dead[0].name} has gone first, and they do it one at a time.`);
   else if (waited > 0 && isSeen(s, p)) more.unshift('Should have died by now, and does not like to while you are looking.');
+  // What the sign says may be the beginning of what is said in any case.
+  const longer = sign && more.find((x) => x.startsWith(sign.says.replace(/\.$/, ',')));
   // The two of them are marked for as long as this one is in hand.
   const marks = new Map([[`Goes home with ${love}.`, LOVES], [`Cannot stand ${hate}.`, HATES], ...(hasButton(p) ? [[sayButton(s, p), BUTTON] as const] : [])]);
   return [`${TRAIT_SAY[p.trait]}. ${capital(grown(s, p) ? years(s, p) : childhood(s, p))}${soon && !due ? `, and ${soon}` : ''}.`,
-    [...(sign ? [sign] : []), ...stays, ...more.filter((x) => x !== sign?.says).map((says): Said => ({ says, ...(marks.has(says) && { mark: marks.get(says)! }) }))]];
+    onceEach([...(sign ? [{ ...sign, says: longer ?? sign.says }] : []), ...stays, ...more.map((says): Said => ({ says, ...(marks.has(says) && { mark: marks.get(says)! }) }))])];
 }
 
 /** What can be seen on somebody at this moment. */
