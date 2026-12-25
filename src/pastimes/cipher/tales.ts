@@ -196,6 +196,12 @@ const LAPSES: Readonly<Record<string, string>> = {
 /** Whoever has left the yard may have been called back before that is told. */
 const gone = (who: string) => (s: unknown): boolean => (s as Pick<Cipher, 'yard'>).yard[who as Body]?.n === 0;
 
+/** What has left the yard dark or empty. What was said is only there where the player can read any of it. */
+const BEHIND: Readonly<Record<string, string>> = {
+  nail: 'an order on a nail', worn: 'an order that had lost a sign on its nail, and was carried out as it was then', wall: 'a line on the wall', stone: 'a stone that was said aloud', habit: 'what a habit had said aloud',
+  wind: 'the wind, which had blown out the fire', water: 'the water, which had reached the fire', self: 'the light itself, which nobody had kept there',
+};
+const behind = ({ from: by, order }: TaleData): string | undefined => { const it = BEHIND[by ?? '']; return it && order ? `${it}: “${order}”` : it; };
 export const tales: Readonly<Record<string, TaleSpec>> = {
   begin: { say: [() => 'You are on the other side of the wall. It is written on from end to end, and it always was. In front of it there is a yard, with one small fire in it.'] },
   'begin-again': { say: [() => 'The wall again. They have changed what every sign on it means. Somebody has left you a few slips of paper. They are in your hand.'] },
@@ -204,12 +210,12 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ...Object.fromEntries([...Object.entries(BECAME).map(([k, all]) => [`became-${k}`, all] as const), ...Object.entries(ATE).map(([k, all]) => [`ate-${k}`, all] as const)].map(([k, all]) => [k, { say: tails(all), many: 'things that were said and so happened' }])),
   done: { say: [said], many: 'things that were said and so happened' },
   'by-night': { say: [(d) => `Nobody was in the yard when it was said, and so nobody stopped it. ${said(d)}`] },
-  'night-dark': { bad: true, many: 'nights in the dark', say: [
+  'night-dark': { bad: true, many: 'nights in the dark', whose: behind, say: [
     () => 'The fire in the yard went out in the night, and nobody who was awake knew the word for it. The stones went on coming, and lay there in the dark like letters to somebody who has moved.',
     () => 'It got dark in the yard while you were gone. They have been taking turns at saying words into it, in case one of them was the one for the fire.',
     from(2, () => 'There was no light in the yard again, for most of the night. The stones that came have been read with the elbows.'),
   ] },
-  'night-empty': { bad: true, many: 'nights on which they all left', say: [
+  'night-empty': { bad: true, many: 'nights on which they all left', whose: behind, say: [
     () => 'One after another they all left the yard in the night. Whatever was said after that was said to a wall.',
     () => 'By morning there was nobody left in the yard to say anything to. It was said all the same, and it has an echo now.',
     from(2, () => 'They have all gone from the yard again. Somebody must have been the last, and has left it quite tidy.'),
@@ -259,7 +265,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     () => 'There was one word left at the end. Nobody knew where to put it, and they have stepped round it.',
     from(3, () => 'Another sign was left over. There is a small heap of them by now, and from the side it nearly says something.'),
   ] },
-  dark: { bad: true, many: 'times it was too dark to read', say: [
+  dark: { bad: true, many: 'times it was too dark to read', whose: behind, say: [
     () => 'It is dark. The signs are still there. You can feel them, and that is not the same as reading.',
     () => 'The light is gone, and with it everything that is written.',
     () => 'The fire is out, and the wall has gone back to being only a wall.',

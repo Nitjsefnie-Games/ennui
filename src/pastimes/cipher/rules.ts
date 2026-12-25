@@ -105,6 +105,11 @@ export interface Nail {
   /** How often it has been obeyed since it last lost a sign. */
   n: number;
 }
+/** What has left the yard dark or empty: an order that hangs on a nail, one that has lost a sign there and was carried out as it was then, a line on the wall, a stone or a habit that said so (`row`), the wind or the water, or the light itself. What a hand has said it knows. */
+export interface Undid {
+  row: Sign[];
+  from: 'nail' | 'worn' | 'wall' | 'stone' | 'habit' | 'wind' | 'water' | 'self';
+}
 export interface Line {
   row: Sign[];
   /** The habit of another life that it says. */
@@ -172,6 +177,9 @@ export interface Cipher {
   naps: number;
   /** Beats it has been dark, and what has been told of this absence. */
   dark: number;
+  /** What has left the yard in the dark, until there is light again, and what has sent everybody away at once, until somebody has come: whoever wants to know whose doing that was is told. An older save does not know. */
+  out?: Undid | null;
+  empty?: Undid | null;
   night: string[];
   /** How often something has happened in this absence, and who stood in the yard when it began. */
   tally: { falls: number; worn: number; back: number; beats: number };
@@ -278,23 +286,36 @@ function notice(s: Cipher, ctx: Ctx, was: Yard, by: By) {
   }
   if (lit(was) && !lit(s.yard)) {
     s.dark = 1;
+    if (by === 'world') s.out = { row: [], from: 'self' };
     ctx.signal('dark', 'fire');
   } else if (!lit(was) && lit(s.yard)) {
     // Somebody had the word for it ready.
+    s.out &&= null;
     speak(s, ctx, s.dark === 1 ? 'blink' : 'light', s.dark === 1 ? 5 : 3, {}, undefined, () => yes({ cat: up(s.yard, 'cat') }));
     s.dark = 0;
     // What came in the dark can be read now.
     if (s.unseen) s.rang = -1;
   }
 }
+const company = ({ yard }: Cipher): number => YARD.reduce((n, w) => n + Number(present(yard, w)), 0);
+/** So many have to have been there for the yard to have been emptied at once. */
+const MOST_OF_THEM = 3;
+/** What has just been done to the yard is written down with what did it. Where one thing follows on another it is the doing of the last, which was the first to write it down. */
+function wrote(s: Cipher, was: boolean, n: number, { row }: { row: readonly Sign[] }, from: Undid['from']) {
+  if (was && !lit(s.yard)) s.out ??= { row: [...row], from };
+  if (n >= MOST_OF_THEM && company(s) <= 1) s.empty ??= { row: [...row], from };
+}
+/** The same for a tale, with what was said as far as the player can read any of it. */
+const behind = (s: Cipher, did: Undid | null | undefined): TaleData =>
+  (did ? { from: did.from, ...(reading(s, did.row).unread < did.row.length && { order: sayReading(s, did.row).replace(/\.$/, '') }) } : {});
 /** It is dark, and has been for a while. */
 function inTheDark(s: Cipher, ctx: Ctx) {
   s.dark += 1;
   if (s.dark === 2) {
-    speak(s, ctx, 'dark', 7, {}, 'dark');
+    speak(s, ctx, 'dark', 7, behind(s, s.out), 'dark');
     if (ctx.first('failure', 'dark')) ctx.tell('dark-heart', 9);
   }
-  if (s.dark >= 4) byNight(s, ctx, 'night-dark', {}, 'dark');
+  if (s.dark >= 4) byNight(s, ctx, 'night-dark', behind(s, s.out), 'dark');
 }
 /** Once in an absence each: what whoever comes back is told first. */
 function byNight(s: Cipher, ctx: Ctx, kind: string, d: TaleData = {}, about?: string) {
@@ -306,8 +327,9 @@ function byNight(s: Cipher, ctx: Ctx, kind: string, d: TaleData = {}, about?: st
 function overnight(s: Cipher, ctx: Ctx) {
   s.tally.beats += 1;
   const here = YARD.filter((w) => present(s.yard, w));
+  if (here.length > 1) s.empty &&= null;
   const left = s.there.filter((w) => !here.includes(w));
-  if (here.length <= 1 && left.length > 0) byNight(s, ctx, 'night-empty', {}, 'gone');
+  if (here.length <= 1 && left.length > 0) byNight(s, ctx, 'night-empty', behind(s, s.empty), 'gone');
   else if (left.length >= 3) byNight(s, ctx, 'night-left', { who: listed(left), rest: listed(here) }, 'gone');
   if (s.tally.beats === QUIET && s.night.length === 0) byNight(s, ctx, 'night-quiet', { rest: listed(here) });
 }
@@ -480,10 +502,12 @@ function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
       speak(s, ctx, 'knot', 7);
       return;
     }
+    const [was, before] = [lit(s.yard), company(s)];
     for (const x of all) {
       if (x.not) nail(s, ctx, signsOf(s, [x]), 'law');
       else happen(s, ctx, x, 'order', depth + 1, yard);
     }
+    wrote(s, was, before, n, s.nails.includes(n as Nail) ? 'nail' : 'wall');
     if (n === s.own) keeps(s, ctx);
     else if (s.nails.includes(n as Nail)) wear(s, ctx, n as Nail);
   }
@@ -493,10 +517,12 @@ function holds(s: Cipher, ctx: Ctx, c: Clause, yard: boolean) {
   for (const i of s.lines) {
     const { says, off } = s.wall[i]!;
     if (!says || off || !covers(says.when!, c)) continue;
+    const [was, before] = [lit(s.yard), company(s)];
     for (const x of says.all) {
       if (x.not) s.wall[i]!.on = true;
       else if (!same(x, c)) happen(s, ctx, x, 'order', 1, yard);
     }
+    wrote(s, was, before, s.wall[i]!, 'wall');
   }
 }
 /** Stones do as they are told as well. False when whoever it was to be done to is not there. */
@@ -531,6 +557,7 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By, wish = false):
     ctx.tell('silence', 9);
     return [];
   }
+  const [was, before] = [lit(s.yard), company(s)];
   let out: Out[];
   if (when) {
     nail(s, ctx, row, 'order');
@@ -543,6 +570,7 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By, wish = false):
       return { ...c, r: 'law' };
     });
   }
+  if (by !== 'you') wrote(s, was, before, { row }, by === 'order' ? 'worn' : by === 'habit' ? 'habit' : 'stone');
   for (const o of out) {
     if ((o.r === 'absent' || o.r === 'told') && !wish) {
       ctx.tell(o.r, s.told[o.r] ? 1 : 6);
@@ -955,8 +983,9 @@ function deliver(s: Cipher, ctx: Ctx) {
   for (const x of s.bed.row) if (!isJoined(x)) meet(s, x);
   // A line that says what is to be done, and not when, is kept whenever a stone comes.
   if (minds(s, ctx)) {
-    const todo = plainly(s.own!);
+    const [todo, was, before] = [plainly(s.own!), lit(s.yard), company(s)];
     for (const c of todo) happen(s, ctx, c, 'order', 1);
+    wrote(s, was, before, s.own!, 'wall');
     if (todo.length > 0) keeps(s, ctx);
   }
   holds(s, ctx, clause('stone', 'come'), true);
@@ -1005,7 +1034,9 @@ function live(s: Cipher, ctx: Ctx) {
     if (s.danger[k] < (slow ? 2 : WARNING)) continue;
     s.danger[k] = 0;
     const [c, how] = COMES[k];
+    const was = lit(s.yard);
     if (happen(s, ctx, c, 'world').r !== 'did') continue;
+    if (was && s.out?.from === 'self' && (k === 'gale' || k === 'flood')) s.out.from = k === 'gale' ? 'wind' : 'water';
     ctx.first('failure', how);
     speak(s, ctx, how, 8, {}, k);
     if (k === 'flood') s.yard.water.big = 1;
