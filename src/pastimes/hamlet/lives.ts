@@ -1,6 +1,6 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
 import { over } from './bucket.ts';
-import { crafts, find, PLACE_SAY, season, spelt, type Dead, type Hamlet, type Person } from './rules.ts';
+import { find, many, PLACE_SAY, season, spelt, type Dead, type Hamlet, type Person } from './rules.ts';
 import { cap } from './tales.ts';
 import { when, type Telling } from './tongue.ts';
 
@@ -37,7 +37,7 @@ const [YOUNG, ALONE] = [15, 20];
 /** Asked just before they go. */
 export function seen(s: Hamlet, p: Person): Seen {
   const x: Seen = { stood: p.at === '' ? 0 : s.day - p.since };
-  const knew = crafts(p.knows).length;
+  const knew = many(p.knows);
   const [love, foe] = [find(s, p.love), find(s, p.hate)];
   const left = p.love === 0 ? s.asks.widowed?.findLast((d) => d.who === p.id) ?? s.dead.find((d) => d.love === p.id) : undefined;
   const kid = s.people.find((y) => y.parents.includes(p.id));
