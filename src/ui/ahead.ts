@@ -334,15 +334,16 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         return;
       }
       const hooks = !first && (session.said.ahead ?? 0) < TWICE;
-      let rest = '';
+      let [rest, warmed] = ['', false];
       const v = yield* judgeWords(game, session, habits, it, had, (v, say, more) => {
         rest = more;
         vain = isVain(game, life, it, v, next);
         tell(v, first && FOUND, say, hooks && v.odds.better > 0 && HOOK);
         tellMore(more);
+        // What nothing calls is neither.
+        if (!warmed && !v.idle) warms(it, habits, had);
+        warmed = true;
       });
-      // What nothing calls is neither.
-      if (!v.idle) warms(it, habits, had);
       if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tellMore(rest = `${rest} ${yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id)}`.trim());
       if (hooks && v.odds.better > 0) session.saying('ahead');
       if (side(game, v) <= 0) {
