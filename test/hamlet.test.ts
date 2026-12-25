@@ -554,6 +554,29 @@ test('whoever is at the Edge comes home, whatever waits to be seen and whoever h
   }
 });
 
+test('what came of an errand of the hand is kept as one, though whoever knows it is out once more before they have told it', () => {
+  const [again, stuck] = [true, false].map((sent) => {
+    const life = settled();
+    const s = plain(life);
+    const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+    Object.assign(s, { waits: 'way-1', holder: a.id });
+    a.sent = true;
+    // Sent once more by a habit, or in an older save, where they waited out there.
+    if (sent) hamlet.deeds.put!.act(s, { who: `p${a.id}`, to: 'edge' }, Object.create(game.look(life, 'hamlet'), { habit: { value: 1 } }) as Ctx);
+    else Object.assign(a, { at: 'edge', left: 'wood', since: s.day - 90 });
+    const home = pass({ ...life, here: life.now - 600 }, 120);
+    expect(village(home).people.filter((p) => p.at === 'edge')).toEqual([]);
+    return { life, home, b };
+  }) as [{ life: Life; home: Life; b: Person }, { life: Life; home: Life; b: Person }];
+  const kept = (l: Life) => village(l).yours.filter((x) => x.errand).map((x) => x.kind);
+  const see = (l: Life) => game.step(l, { do: 'deed', p: 'hamlet', key: 'see' });
+  for (const { home } of [again, stuck]) expect([kept(home), kept(see(home))]).toEqual([[], ['way-1']]);
+  // Nor is it told while they are out as if it were the errand of somebody else, who is out as well.
+  const { life, b } = stuck;
+  Object.assign(village(life).people.find((p) => p.id === b.id)!, { at: 'edge', left: 'wood', sent: true, since: village(life).day });
+  expect(village(see(life)).people.find((p) => p.id === b.id)!.sent).toBe(true);
+});
+
 test('those who set out after somebody who has something to tell are not brought home by its being told', () => {
   const life = settled();
   const s = plain(life);
