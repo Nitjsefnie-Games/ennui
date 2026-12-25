@@ -498,12 +498,13 @@ export const understudyView: View = {
       };
       const uses = chosen && !whose ? use(s, tonight, chosen) : undefined;
       const [pale, others] = [READ.filter((k) => !uses?.has(k)).length, both && mine.some((x) => x.id !== open)];
+      const theirs = tricks(open).length > 0 ? ', or they know it' : '';
       /** What cannot be chosen says why, before anybody has touched it. */
-      const grey = (say: string) => (pale === 0 ? say : pale === READ.length ? `The lines are grey: nothing that this card could ask ${others ? 'goes with your other card' : 'does anything tonight'}. It could wait for something else.`
-        : `${say} What is grey ${others ? 'does nothing beside your other card' : both ? 'does not put it out at all' : 'does nothing tonight'}.`);
+      const grey = (say: string) => (pale === 0 ? say : pale === READ.length ? `The lines are grey: nothing that this card could ask ${others ? 'goes with your other card' : 'does anything tonight'}${theirs}. It could wait for something else.`
+        : `${say} What is grey ${others ? 'does nothing beside your other card' : both ? 'does not put it out at all' : 'does nothing tonight'}${theirs}.`);
       const nothing = uses && line && !uses.has(line) && !changes[line];
       const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`)
-        : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight${tricks(open).length > 0 ? ', or they know it' : ''}.`
+        : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight${theirs}.`
         : chosen ? uses!.size === 0 ? `Nothing that this card could ask does anything tonight${tricks(open).length > 0 ? ', but for what they know' : ''}.` : tricks(open).length > 0 ? grey(`This card has fooled them already, ${fooledWith(tricks(open))}. They know that.`) : grey(DRAW)
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 && (opened || !isNew) ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : both || kind === 'burn' ? WHOSE : HOW);
       now.replaceChildren(gone && `${gone} `, text, ...(told && told !== text ? [h('span', { class: 'unseen' }, ` ${told}`)] : []));
