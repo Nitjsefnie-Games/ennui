@@ -136,16 +136,16 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 
     | habits | first | seventh |
     |---|---|---|
-    | none | 22 | 20 |
-    | a night by name | 24 | 20 |
-    | the night these have not seen for longest | 35 | 33 |
-    | the night that sent these home last | 37 | 24 |
-    | somebody put where they got through | 37 | 34 |
-    | that night, and somebody in the gap when they have got through | 36 | 25 |
-    | that night for whoever stands in a new way, and somebody in the gap when they have got through | 52 | 44 |
+    | none | 22 | 21 |
+    | a night by name | 23 | 21 |
+    | the night these have not seen for longest | 34 | 31 |
+    | the night that sent these home last | 34 | 26 |
+    | somebody put where they got through | 35 | 29 |
+    | that night, and somebody in the gap when they have got through | 35 | 29 |
+    | that night for whoever stands in a new way, and somebody in the gap when they have got through | 52 | 46 |
 
   Two hold together because each sees to what the other cannot: the night that sent these home last is for whoever stands in a new way, and somebody in the gap is for whoever comes as before. Where the first is asked every time it undoes the second, and both come to no more than one. What puts everybody back into the same line-up
-  wears soonest, since that is what a band gets to know by heart. With somebody there the order is the same, at 21 for none, 28 for the night that sent them home last and 43 for two that hold together.
+  wears soonest, since that is what a band gets to know by heart. With somebody there the order is the same, at 20 for none, 29 for the night that sent them home last and 43 for two that hold together.
 - **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to
   the mistake, in your words. Ten beats of looking at each other, after which both candles are
   said to be burning still, and that it is five steps from their light to yours. For the first time somebody has to go over there. When their
