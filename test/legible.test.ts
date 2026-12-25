@@ -25,7 +25,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { HARDLY, rowsOf } from '../src/ui/beyond.ts';
 import { blank } from '../src/ui/habits.ts';
-import { Browser, browser, on, type Page } from './browser.ts';
+import { Browser, browser, on, pause, press, soon, until, type Page } from './browser.ts';
 import { unreadable } from './legible.ts';
 
 /** What a phone's own bars leave, and all of it. */
@@ -332,27 +332,6 @@ function text({ save, change, beside, begun }: Pick<Sight, 'save' | 'change' | '
   change?.(life);
   return write({ ...it, life, ...(beside && { beside }), ...(begun && { begun: [{ draft: begun(life), from: blank('hamlet') }] }) });
 }
-
-/** On a page before the game begins: it is a moment after the save was written. */
-function soon(): void {
-  const now = Date.now.bind(Date);
-  const by = JSON.parse(localStorage.getItem('ennui')!).wall + 5000 - now();
-  Date.now = () => now() + by;
-}
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** Waits until something on the page is so. A page that is on its way to another has no answer. */
-async function until(page: Page, is: () => boolean, tries = 300): Promise<void> {
-  for (let n = 0; !(await on(page, is).catch(() => false)); n++) {
-    if (n === tries) throw new Error(`It has never been so: ${is}`);
-    await pause(100);
-  }
-}
-const press = (page: Page, name: string) => on(page, (name) => {
-  const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document;
-  const it = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), summary')].find((x) => x.checkVisibility() && (x.getAttribute('aria-label') ?? x.innerText).includes(name));
-  it?.click();
-  return !!it;
-}, name);
 
 let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefined] = ['', undefined, undefined];
 const found = new Map<string, string[]>();
