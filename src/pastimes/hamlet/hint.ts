@@ -77,7 +77,7 @@ export const hint: Hint<Hamlet> = {
         return p && { key: 'cradle', args: { who: `p${p.id}` } };
       }
       case 'thins':
-        return helpsToLie(s, ctx.world('light', 700)) ? { key: 'lie' } : undefined;
+        return helpsToLie(s, ctx.world('light', 700)) ? { key: 'lie', args: { long: 'black' } } : undefined;
       case 'seed':
         return { key: 'seed-keep' };
       case 'why':
