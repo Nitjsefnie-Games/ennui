@@ -787,12 +787,12 @@ test('a wedding with a cake and a table with one of each are had in two ways eac
   const own = life.habits.filter((h) => h.on && h.dos.some((d) => d.p === 'bazaar')).map((h) => h.id);
   const table = life.pastimes.bazaar!.s as { table: ({ kind: string } | null)[] };
   const eve: Life = { ...life, pastimes: { ...life.pastimes, bazaar: { ...life.pastimes.bazaar!, s: { ...table, table: table.table.map((x) => (x?.kind === 'ring' ? null : x)) } } } };
-  // Whoever sits there is served until there is a ring, what leads to the three goes first, and what no card names after it.
-  const both = [card('bazaar.comes', ['bazaar.n-ring under 1'], 'bazaar.hand who=@any'), swap('@any', ['bazaar.n-ring under 1'], 'cake'), swap('@any', [], 'goose', 'cow', 'egg', 'drum', 'letter', 'mirror'), swap('@any', [], '@rest', '@two'), card('bazaar.comes', ['bazaar.n-flowers under 1'], 'bazaar.cry how=bring what=sweet')];
-  const spare = ['ring', 'flowers', 'cake'].map((x) => swap('@any', [`bazaar.n-${x} atLeast 2`], x));
-  const road = ['ring', 'flowers', 'cake'].map((x) => still([`bazaar.n-${x} under 1`], 'bazaar.drop what=@rest'));
+  // Whoever sits there is served until there is a ring, and then all goes that no card names, and the second of what they name: ring, cake and flowers are named by asking for them.
+  const both = [card('bazaar.comes', ['bazaar.n-ring under 1'], 'bazaar.hand who=@any'), swap('@any', ['bazaar.n-ring under 1'], 'cake'), swap('@any', [], '@rest', '@two')];
+  const voice = [...both, card('bazaar.comes', ['bazaar.n-flowers under 1'], 'bazaar.cry how=bring what=sweet')];
+  const road = [both[0]!, both[1]!, swap('@any', [], 'goose', 'cow', 'egg', 'drum', 'letter', 'mirror'), both[2]!, still(['bazaar.n-flowers under 1'], 'bazaar.drop what=@rest')];
   expect(onThePage(eve, 'bazaar', 'wedding', { n: 1 }, [swap('@any', [], '@rest')], own, [1, 4])).toEqual([false, false]);
-  for (const way of [spare, road]) expect(onThePage(eve, 'bazaar', 'wedding', { n: 1 }, [...both, ...way], own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+  for (const way of [voice, road]) expect(onThePage(eve, 'bazaar', 'wedding', { n: 1 }, way, own).filter(Boolean).length).toBeGreaterThanOrEqual(3);
   const once = { n: 1, ...MEASURED };
   const two = swap('@any', [], '@two');
   expect(onThePage(life, 'bazaar', 'drawn', once, [two], own, [1, 4])).toEqual([false, false]);
