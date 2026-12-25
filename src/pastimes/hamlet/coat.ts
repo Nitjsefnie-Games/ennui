@@ -37,7 +37,8 @@ export interface Beside { who: number; told: Told; of?: number; what?: Craft; ab
 /** What it takes, how much more each time, and at most. */
 export const FIRST = 36;
 const [MORE, MOST] = [8, 60];
-export const costs = (s: Hamlet): number => Math.min(MOST, FIRST + MORE * (s.coat?.n ?? 0));
+export const costsAt = (n: number): number => Math.min(MOST, FIRST + MORE * n);
+export const costs = (s: Hamlet): number => costsAt(s.coat?.n ?? 0);
 /** Of so many one can hear something in a day. */
 export const HOURS = 3;
 /** Days of the story after which it hangs there, for whoever has something to spare and for anybody. */
