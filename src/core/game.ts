@@ -1049,6 +1049,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
+          // Whoever keeps the cards has changed nothing: what it has done was done by this very one, whatever it is called now.
+          if (JSON.stringify([was.when, was.ifs, was.dos]) === JSON.stringify([draft.when, draft.ifs, draft.dos])) {
+            was.name = named(draft, life).name;
+            break;
+          }
           namesOld(life, was);
           const kept = price.n > 0 || price.by ? pay(life, price, was) : was.paid && { paid: was.paid };
           life.habits = written(life.habits, { ...settled(named(draft, life), life), ...kept, id: was.id, on: was.on, before: (was.before ?? 0) + was.done, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);

@@ -98,6 +98,9 @@ test('a habit that a hand has written says once that it has done what it is for,
   expect(session.theirs.first).toEqual([{ id, anew: false }]);
   passes(session, 6, 'bell');
   expect(session.theirs.first).toHaveLength(1);
+  // It is still to be told of where somebody has only looked at its cards and kept them.
+  writes(session, { ...habit('quiet', 'ring'), id });
+  expect(session.theirs.first).toHaveLength(1);
   session.theirs.first = [];
   writes(session, { ...habit('quiet', 'ring'), id, name: 'another' });
   passes(session, 6, 'bell');
