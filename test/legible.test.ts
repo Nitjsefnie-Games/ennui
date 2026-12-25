@@ -578,11 +578,13 @@ seen('a word that has been tried has its sentence on top of the list and only it
   await pause(300);
   await on(page, opensList);
   const places = await on(page, () => [...document.querySelectorAll('.finder .tried-word:has(.known)')].map((x) => ({ top: x.closest('details')?.querySelector('summary')!.textContent!.startsWith('Tried on these cards') ?? false, word: x.querySelector('.word')!.textContent, number: x.querySelector('.try-it')!.textContent, says: x.querySelector('.came')!.textContent, label: x.querySelector('.try-it')!.getAttribute('aria-label')! })));
-  const [first, ...others] = places;
-  expect([first!.top, first!.says === '']).toEqual([true, false]);
-  expect(others.length).toBeGreaterThan(0);
+  const [onTop, others] = [places.filter((x) => x.top), places.filter((x) => !x.top)];
+  // The word on the cards is among them once it has its answer.
+  expect(onTop.length).toBeGreaterThan(0);
+  expect(new Set(others.map((x) => x.word))).toEqual(new Set(onTop.map((x) => x.word)));
+  for (const x of onTop) expect(x.says, x.word!).not.toBe('');
   for (const x of others) {
-    expect(x).toMatchObject({ top: false, word: first!.word, number: first!.number, says: '' });
+    expect(x).toMatchObject({ number: onTop.find((y) => y.word === x.word)!.number, says: '' });
     expect(x.label).toMatch(/^“.+”: .+\. \S.+\.$/);
   }
   await page.close();

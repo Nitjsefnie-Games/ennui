@@ -42,11 +42,19 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
     const key = h('button', { class: 'try-it', 'aria-label': `Try “${called}”`, onclick: () => { if (!key.hasAttribute('aria-disabled')) ask(); } }, 'try');
     const tell = ({ number, way, say, takes, left, under }: Trial) => {
       // “271 a night” is no number of points, and nobody takes it for one.
-      key.replaceChildren(...(!left ? [number] : left.n === 0 ? ['none'] : [String(left.n), h('small', {}, 'a night')]));
+      const much = !left ? [number] : left.n === 0 ? ['none'] : [String(left.n), 'a night'];
+      key.replaceChildren(much[0]!, much[1] ? h('small', {}, much[1]) : '');
       key.className = `try-it known${left ? ' left' : way > 0 ? ' good' : way < 0 ? ' harm' : ''}`;
       key.setAttribute('aria-disabled', 'true');
-      key.setAttribute('aria-label', [`“${called}”: ${left ? (left.n === 0 ? 'none' : `${left.n} a night`) : /\d/.test(number) ? number.replace('−', 'minus ').replace('+', 'plus ') : 'tried'}.`, ...(isElsewhere ? [say, takes ?? ''] : [])].join(' ').trim());
-      const says = () => said.replaceChildren(quoted((head && under?.(head.of)) ?? say), takes ? h('b', {}, ` ${quoted(takes)}`) : '');
+      key.setAttribute('aria-label', [`“${called}”: ${left || /\d/.test(number) ? much.join(' ').replace('−', 'minus ').replace('+', 'plus ') : 'tried'}.`, ...(isElsewhere ? [say, takes ?? ''] : [])].join(' ').trim());
+      let last: string | undefined;
+      // What is the same as before is not read aloud once more.
+      const says = () => {
+        const now = quoted((head && under?.(head.of)) ?? say);
+        if (now === last) return;
+        last = now;
+        said.replaceChildren(now, takes ? h('b', {}, ` ${quoted(takes)}`) : '');
+      };
       if (!isElsewhere) told.add(says);
       if (left && !head) {
         head = left;
