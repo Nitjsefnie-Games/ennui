@@ -673,6 +673,34 @@ seen('one press leads back to the warmest words, and what is put aside is there 
   await page.close();
 }, 120_000);
 
+seen('what somebody has written for a slate, or copied from a habit of theirs, never says that it came by itself and that they have not looked at it', async () => {
+  const page = await opens({ save: 'v20-asked-for-and-lent' }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  const said = () => on(page, () => [...document.querySelectorAll('.editor .card.as-it-came .left-over')].map((x) => x.textContent!));
+  /** Whoever has looked at any of the cards sees which of the others are still as they came. */
+  const looks = () => on(page, () => { document.querySelector('.editor .card.do select')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); });
+  await press(page, 'Habits');
+  await pause(500);
+  await press(page, 'They ask for');
+  await until(page, () => !!document.querySelector('[data-row="s1"] .wide'));
+  await on(page, () => document.querySelector<HTMLElement>('[data-row="s1"] .wide')!.click());
+  await until(page, () => !!document.querySelector('.editor .card.if'));
+  // What the nights were before is read beside what they are now, and is not much smaller.
+  expect(await on(page, () => { const [now, was] = ['span', 'small'].map((x) => parseFloat(getComputedStyle(document.querySelector(`.nights-asked td ${x}`)!).fontSize)); return was! / now!; })).toBeGreaterThan(0.85);
+  await looks();
+  expect([await said(), await on(page, () => document.querySelectorAll('.editor .as-it-came').length)]).toEqual([[], 0]);
+  await on(page, () => document.querySelector<HTMLDialogElement>('dialog[open]')!.close());
+  await press(page, 'Habits');
+  await until(page, () => !!document.querySelector('.habit .card.if'));
+  await on(page, () => [...document.querySelector('.habit .card.if')!.closest('.habit')!.querySelectorAll<HTMLElement>('button')].find((x) => x.textContent === 'Copy')!.click());
+  await until(page, () => !!document.querySelector('.editor .card.if'));
+  await looks();
+  // What stays on it is paid for, so that it is on it is said.
+  const all = await said();
+  expect(all.length).toBeGreaterThan(0);
+  expect(new Set(all)).toEqual(new Set(['it came with this one']));
+  await page.close();
+});
+
 seen('what cannot be read is found', async () => {
   const page = await chrome!.page(SIZES[0]);
   await on(page, () => {

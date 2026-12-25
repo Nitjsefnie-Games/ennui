@@ -101,7 +101,7 @@ export interface Than {
 const join = (...all: (string | false | undefined)[]): string => all.filter(Boolean).join(' ');
 const GOES = { 1: 'Better', '-1': 'Worse' } as const;
 const with_ = (say: string | undefined): string => (say === undefined ? '' : `, with ${say}`);
-/** Whether it is better than what they have, with the `reason` and the `price`. Where nights do not agree it is told on how many of them it is so, and what the others have. `why` is what is in its way where nothing comes of it. */
+/** Whether it is better than what they have, with the `reason` and the `price`. That it is neither is said of a whole night: the page of a place may speak of the next day, or of a year. Where nights do not agree it is told on how many of them it is so, and what the others have. `why` is what is in its way where nothing comes of it. */
 function sayAnswer(way: -1 | 0 | 1, { torn, split, nights = 0 }: Odds, reason?: string, price?: string, why = ''): string {
   const but = price === undefined ? '' : ` But ${price}.`;
   if (way !== 0) return `${GOES[way]} than what you have${with_(reason)}.${but}`;
@@ -110,7 +110,7 @@ function sayAnswer(way: -1 | 0 | 1, { torn, split, nights = 0 }: Odds, reason?: 
     const goes = leanOf(split);
     return `${GOES[goes]} than what you have on ${most} of ${nights} nights${with_(reason)}. ${GOES[-goes as 1 | -1]} on ${often(few)}${few === 0 ? `.${but}` : `${with_(price)}.`}`;
   }
-  return `${torn ? 'Better than what you have on some nights, and worse on others' : `${reason ?? price ? 'All in all n' : 'N'}o better and no worse than what you have${why}`}${with_(reason)}.${but}`;
+  return `${torn ? 'Better than what you have on some nights, and worse on others' : `Over a whole night no better and no worse than what you have${why}`}${with_(reason)}.${but}`;
 }
 /** Which way most of these nights go. */
 const leanOf = ({ better, worse }: NonNullable<Odds['split']>): 1 | -1 => (worse.n > better.n ? -1 : 1);

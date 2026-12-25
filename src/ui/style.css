@@ -798,7 +798,7 @@ small.came-to .missed { color: #f2a58e; }
 .asked > .late-door.stays { font-style: italic; }
 ul.came-to .missed b { color: #f2a58e; }
 ul.came-to .met b { color: #e9c46a; }
-.nights-asked td small { display: block; font-size: 0.68rem; font-weight: normal; opacity: 0.8; text-decoration: line-through; }
+.nights-asked td small { display: block; font-size: 0.88rem; font-weight: normal; text-decoration: line-through 1px color-mix(in srgb, currentColor 60%, transparent); }
 .nights-asked td small:empty { display: none; }
 .nights-asked.brief.all-met .came-of-it, .answer.all-met { color: #e9c46a; }
 /* Which of them is on the slate, and whether it will do: eight nights side by side, those above first. */

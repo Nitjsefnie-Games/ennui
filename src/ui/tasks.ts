@@ -19,7 +19,7 @@ import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import type { Asked as Asks } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
-import { saySplit } from './verdict.ts';
+import { opposite, saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
 import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
@@ -80,7 +80,7 @@ export interface Around {
   /** Somebody says that it is to be so: the sheet is closed, and what comes of that is an answer to a press. */
   agrees(): void;
   /** Opens the editor, and leads back to `back`. With a `slate` what is written goes there, as the `at`th, and is nobody's yet. It can be had for good as well (`real`), or a habit of one's own be changed from now on. */
-  edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean; real?(draft: HabitDraft): boolean }): void;
+  edit(habit: HabitDraft, back: () => void, slate?: { at: number; put(draft: HabitDraft): boolean; real?(draft: HabitDraft): boolean; own?: boolean }): void;
   /** Something has been changed. */
   done(): void;
 }
@@ -173,8 +173,8 @@ export class Nights {
   get #slate(): Slate { return tasksOf(this.#to.session.life)?.slate ?? { drafts: [], struck: [] }; }
   /** Whoever writes something for it has said that they will see to it. */
   #take(): void { if (!this.#task?.taken) this.#to.deed('take'); }
-  /** The one that stands at this place on the slate, or a new one: whoever changes anything has another slate, with others on it that only look the same. */
-  #write(place: number | undefined, back: () => void, begins?: HabitDraft): void {
+  /** The one that stands at this place on the slate, or a new one, or one that begins with these cards, which can be the player's `own` from before: whoever changes anything has another slate, with others on it that only look the same. */
+  #write(place: number | undefined, back: () => void, begins?: HabitDraft, own = place !== undefined): void {
     const { game, session, edit, deed } = this.#to;
     this.#take();
     const { drafts } = this.#slate;
@@ -182,7 +182,7 @@ export class Nights {
     const { id: of, ...old } = drafts[at] ?? {};
     if (session.life.habits.some((x) => x.id === of)) return this.#change(drafts[at]!, back);
     // Whoever it stood for has been forgotten since: then it is one like any other.
-    edit(drafts[at] ? old as HabitDraft : begins ?? blank(placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, put({ id: _, ...mine }) {
+    edit(drafts[at] ? old as HabitDraft : begins ?? blank(placesIn(needsOf(game.pastimes, this.#task!))[0]!), back, { at, own, put({ id: _, ...mine }) {
       return deed('note', { at: place === undefined ? '' : String(at), draft: JSON.stringify(mine) });
     }, real: ({ id: _, ...mine }) => session.send({ do: 'write', habit: mine }) && (place === undefined || deed('rub', { at: String(at) })) });
   }
@@ -866,7 +866,7 @@ export class Nights {
   #takesUp(here: (e: Event) => () => void): HTMLElement | false {
     const { game, session: { life } } = this.#to;
     const all = tookUp(tasksOf(life)!.tries, this.#slate, life.habits);
-    const goesOn = ({ id, ...x }: HabitDraft, back: () => void) => (life.habits.some((y) => y.id === id) ? this.#change({ id: id!, ...x }, back) : this.#write(undefined, back, x));
+    const goesOn = ({ id, ...x }: HabitDraft, back: () => void) => (life.habits.some((y) => y.id === id) ? this.#change({ id: id!, ...x }, back) : this.#write(undefined, back, x, true));
     const row = (x: HabitDraft) => h('button', { class: 'wide', onclick: (e: Event) => goesOn(x, here(e)) },
       `“${titleOf(game.pastimes, x, life)}”`, h('small', {}, capital([x.when, ...x.ifs].map((_, i) => sayCard(game, life, x, i)).join(', '))));
     return all.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `Take one up again (${all.length})`), ...all.map(row));
@@ -1141,16 +1141,17 @@ export function elsewhere(x: Brief, p: string): Brief {
   const others = <V>(all: Readonly<Record<string, V>>) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== p && !key.startsWith(`${p}.`)));
   return { ...x, fared: others(x.fared), parts: others(x.parts), counts: others(x.counts) };
 }
-/** What comes of doing without what was lent: the verdict first, then what somebody would mind, or else what happens more often without it, or less. */
+/** What came of what was lent, by nights without it: the verdict first, then what somebody would miss without it, or else what happens more often without it, or less. It is said of nights with it, since it is gone, and nobody can weigh what is worse without something that they do not have. */
 export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?: Often, where = ''): string {
-  const { better, by, torn, split, changes } = odds;
+  const lent = opposite(odds);
+  const { better, by, torn, split, changes } = lent;
   // The nights without it are the second of the two here, and everywhere else the first.
   const both = (x: Often) => sayOften({ ...x, was: x.now, now: x.was }, ' without it');
   const [lost] = minded.filter((x) => !x.good);
   const [why] = sayFor(game, changes, better);
-  const it = 'without what was lent to you';
-  return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights like that one go either way${where}.`) : better === 0 ? `${capital(it)} most nights like that one come to the same${where}.` : `${capital(it)} most nights like that one are ${better > 0 ? 'better' : 'worse'}${where}, by ${points(by)}${why ? `: ${why}` : ''}.`,
-    lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
+  const it = 'with what was lent to you';
+  return [torn ? (split ? saySplit(game, lent, undefined, it) : `${capital(it)} nights like that one go either way${where}.`) : better === 0 ? `${capital(it)} or without it most nights like that one come to the same${where}.` : `${capital(it)} most nights like that one are ${better > 0 ? 'better' : 'worse'}${where}, by ${points(by)}${why ? `: ${why}` : ''}.`,
+    lost ? (lost.often ? both(lost.often) : `Without it: ${lost.say}.`) : more && both(more)].filter(Boolean).join(' ');
 }
 /** One on the slate in a line, with what can be done about it once it is pressed: of many somebody wants to see which there are. The only one is open. */
 const onSlate = (name: string | HTMLElement, how: string, open: boolean, ...keys: HTMLElement[]): HTMLElement => h('details', { class: 'on-slate', open }, h('summary', {}, h('span', {}, name, h('small', {}, how))), ...keys);

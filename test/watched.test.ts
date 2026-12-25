@@ -308,7 +308,7 @@ test('what a home will be without is laid to the one thing on the slate without 
   expect(sayHome(game, none, undefined, [...lacking, { key: 'hamlet.grain', say: 'There is no grain.', now: 9, was: 0 }])).toBe('At home: “There is no wood.” So it will be for 20 of a hundred hours, and for none without it. “There is no grain.” For 9, and for none without it.');
 });
 
-test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and a slate that does no harm costs nothing', () => {
+test('what a night costs at home is said before somebody agrees to it, with whose place nobody takes, and of a slate that does no harm it is said beside what it is no worse', () => {
   const send = card('hamlet', 'grown', []);
   send.dos = [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: '@missed' } }];
   const [struck, idle] = as([send, candle('fox', 'trim')], 950) as [Habit, Habit];
@@ -319,7 +319,9 @@ test('what a night costs at home is said before somebody agrees to it, with whos
   expect(cost.lost.length).toBeGreaterThan(0);
   expect(sayHome(game, cost)).toMatch(/^At home it costs this: .+ without it.*\.$/);
   expect(whole(owedTo(game, page, NIGHT, { drafts: [], struck: [951, 950] }, cost))).toEqual({ id: 950 });
-  expect(sayHome(game, without(951))).toBe('At home it costs nothing.');
+  // What is missing there with it and without it stands on the same sheet, so that it costs nothing would be said beside a trouble by its name.
+  expect(sayHome(game, without(951))).toBe('At home it is no worse than without it.');
+  expect(sayHome(game, without(951), 'as you had it')).toBe('At home it is no worse than as you had it.');
 });
 test('what will be missing at home is said in the words of the place, for how long, and only where that comes of the slate', () => {
   const nights = (...n: number[]) => n.map((x) => ({ lacked: new Map(x > 0 ? [['hamlet.wood', { n: x, say: 'There is no wood.' }]] : []), looks: 480 }) as unknown as Tried);

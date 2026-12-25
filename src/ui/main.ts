@@ -2,7 +2,7 @@ import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
 import { MOVED, changes as changesOf, gain, judge, withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, mind, MOST_CARDS, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, livedWith, mind, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { canLookAhead, changed, lastNight, undoAll } from '../core/evening.ts';
 import { ACT } from '../core/odds.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
@@ -26,7 +26,7 @@ import { isWhole, type Wanted } from './bench.ts';
 import { ownHands } from './byhand.ts';
 import { h, reword, watchKeys } from './dom.ts';
 import { affordable, dearly, ennuiSheet, isDear, isEager, isEmpty, isGoal, news, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
-import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
+import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayRoom, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
 import { forLife, sayChosen } from './forlife.ts';
@@ -148,8 +148,8 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: 'Try it', take: slate.put, then: back, at: slate.at, roomless: true, listed: true, ...(slate.real && { or: { say: 'Keep it for good', take: slate.real } }) }), done: () => refresh() });
-const pair = new Pair({ game, session, open, where, edit: (habit, back, { at, put, over }) => edit(habit, -1, back, undefined, undefined, { say: 'Try it with the rest', take: put, then: back, at, over, roomless: true }), done: () => { showHabits(); refresh(); } });
+const nights = new Nights({ game, session, open, where, putBack, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(asNamed(game, life)), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), agrees: () => { sheet.close(); doDeed(TASKS, 'agree', {}); }, edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: 'Try it', take: slate.put, then: back, at: slate.at, roomless: true, listed: true, ...(slate.own && { own: true }), ...(slate.real && { or: { say: 'Keep it for good', take: slate.real } }) }), done: () => refresh() });
+const pair = new Pair({ game, session, open, where, edit: (habit, back, { at, put, over }) => edit(habit, -1, back, undefined, undefined, { say: 'Try it with the rest', take: put, then: back, at, over, roomless: true, own: true }), done: () => { showHabits(); refresh(); } });
 session.spoils = (habits, ways) => nights.spoils(habits, ways);
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
@@ -680,7 +680,7 @@ function refresh() {
   habitsButton.classList.toggle('fresh', fresh);
   // How many there are, and nothing of their cards before there is hardly room for another one.
   const awake = life.habits.filter((x) => x.on).length;
-  habitsButton.replaceChildren('Habits', h('span', { class: 'held' }, awake > 0 ? ` ${awake}${cardsHeld(life) + MOST_CARDS > mind(life) ? ', nearly full' : ''}` : ''), fresh ? h('span', { class: 'unseen' }, ', new words') : '');
+  habitsButton.replaceChildren('Habits', h('span', { class: 'held' }, awake > 0 ? ` ${awake}${sayRoom(cardsHeld(life), mind(life))}` : ''), fresh ? h('span', { class: 'unseen' }, ', new words') : '');
   if (tabs.dataset.open !== doors.join(' ')) {
     tabs.dataset.open = doors.join(' ');
     tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else if (id === shown) askName(id); else goTo(id); } }, game.pastimes.get(id)!.name, h('span', { class: 'unseen' }))) : []));
@@ -2042,7 +2042,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   let settled = just !== undefined;
   const top = () => (settled ? thing : helpful);
   const blame = worst && blamed(worst, story, shared && !!ease, thing, top, does('against'), back);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), () => [blame?.prove?.cleared ? undefined : blame?.ask?.h.id, about].flatMap((x) => x ?? []));
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), () => [blame?.prove?.cleared ? undefined : blame?.ask?.h.id, about].flatMap((x) => x ?? []), best ? [best.h!, ...best.with].map((x) => x.id) : []);
   /** Where the player has changed something the best of that is named, and what else went best can wait. So it can where it is said how many there are of those whom somebody looks after, which is what they want to know first of all numbers. */
   const later = !!heads || (!!mine && !!mine.deeds);
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = blame?.wait ? [blame.wait] : [];
