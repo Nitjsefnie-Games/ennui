@@ -1623,13 +1623,16 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   // When it was says nothing by itself of a night that is over.
   if (tale.h === 0) return story === session.life.story || by ? plain('') : h('p', { class: 'note' });
   const habit = session.life.habits.find((x) => x.id === tale.h);
+  if (tale.asked && (!habit || habit.made > tale.at)) return h('p', { class: 'note' }, `${at}${by ? ` Behind it was ${by}.` : ''} ${habit ? `“${nameIn(game, session.life, habit)}”, as it was before you rewrote it,` : 'A habit you have since forgotten'} was asked about it, and did no good.`);
   if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ` ${sayLent(tale.h)}` : ' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was ${story === session.night() ? thatNight(game, session, habit).name.replace(/,$/, '') : `“${nameIn(game, session.life, habit)}”, as it was before you rewrote it`}.`);
   // It is about the habit, and not about something that it did.
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
   const deed = habit.dos[tale.card - habit.ifs.length - 1];
   const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told:' : tale.card <= habit.ifs.length ? 'was held back by this card:' : tale.asked ? 'was asked about it, and this did no good:' : 'had this to do with it:';
-  const why = !tale.asked ? undefined : story === session.life.story ? session.why.mostly(habit.id, tale.card) || sayNow(game, session.life, habit, deed!) : story === session.night() && bookOf(session)?.why.mostly(habit.id, tale.card);
+  // Of that one time, where it is one of the last of which that is remembered, or else what is in its way now.
+  const call = tale.asked && habit.calls.findLast((c) => c.at <= tale.at && c.card === tale.card);
+  const why = tale.asked && story === session.life.story && ((call && session.why.at(habit.id, call.at)) || sayNow(game, session.life, habit, deed!));
   return behind(habit, tale.card, `${at}${by ? ` Behind it was ${by}.` : ''} “${nameIn(game, session.life, habit)}” ${how}`, back, leave, why ? h('p', { class: 'note' }, why) : undefined, matter);
 }
 
@@ -1865,15 +1868,16 @@ function blamed(m: Outcome, night: Story, eased: boolean, thing: Remedy, topNow:
   const { life } = session;
   const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
   const x = life.habits.find((y) => y.id === id);
-  if (!x) return { who: [wasLent(session.left, id) ? sayLent(id!) : 'Behind it was a habit you have since forgotten.'], els: [] };
+  const by = t && game.pastimes.get(t.p)?.tales[t.kind]?.whose?.(t.d);
+  const behindIt = by ? `Behind it was ${by}.` : '';
+  if (!x) return { who: [wasLent(session.left, id) ? sayLent(id!) : t?.asked ? `${behindIt} A habit you have since forgotten was asked about it, and did no good.`.trim() : behindIt || 'Behind it was a habit you have since forgotten.'], els: [] };
   const card = t?.card ?? m.card ?? 0;
   const deed = x.dos[card - x.ifs.length - 1];
   const [name, { name: called, link }] = [`“${nameIn(game, life, x)}”`, linkTo(x, () => edit(x, card, back, back))];
   const since = !x.on || x.made >= night.to;
   const holds = !since && card > 0 && card <= x.ifs.length ? `${capital(sayCard(game, life, x, card))}` : '';
-  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : t?.asked ? 'was asked about it, and did no good.' : 'had this to do with it.'}`);
-  const ordered = t && game.pastimes.get(t.p)?.tales[t.kind]?.whose?.(t.d);
-  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}${ordered ? ` Behind it was ${ordered}.` : ''}`];
+  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : t?.asked ? 'was asked about it.' : 'had this to do with it.'}`);
+  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : t?.asked && deed ? ` “${capital(sayCard(game, life, x, card))}” did no good.` : ''}${behindIt && ` ${behindIt}`}`];
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
   // What would have done it is said by the answer below.
   const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };

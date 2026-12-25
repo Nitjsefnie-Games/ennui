@@ -389,6 +389,8 @@ export interface Cause {
   by?: number;
   /** As in `Touch.say`: “put them at the School”. Where it was neither a habit nor a hand it is a sentence of its own: “They went there by themselves.” */
   say: string;
+  /** It was no later than this, where that is known: a habit that was rewritten since did it as it was then. */
+  until?: Tick;
 }
 
 /** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others, or what is added to all of them alike, and is never named. */
@@ -765,7 +767,7 @@ export interface Tale {
   /** Behind it: a habit and a card of that habit, 0 for the when. */
   h: number;
   card: number;
-  /** That habit did not do it. It was the last that was asked about it, and this card did no good. A save from before that was written down does not say so. */
+  /** That habit was the last to be asked about it, and this card did no good: it was not this card that did it. A save from before that was written down does not say so. */
   asked?: true;
 }
 
