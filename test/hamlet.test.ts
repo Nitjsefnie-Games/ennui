@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fareOf } from '../src/core/again.ts';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, WALK, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { askerOf, crafts, FINDINGS, goatGone, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, WALK, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { goes } from '../src/pastimes/hamlet/bucket.ts';
 import { whose } from '../src/pastimes/hamlet/whose.ts';
 import { hamletView, purpose } from '../src/pastimes/hamlet/view.ts';
@@ -132,6 +133,22 @@ test('what is left on the post brings back something that depends on what it was
   expect(leave('leave-grain').people.length).toBe(village(life).people.length + 1);
   expect(leave('leave-wood').soil).toBe(800);
   expect(leave('leave-wood').thing).toBe(false);
+});
+
+test('whoever leaves the goat twice has it back, and is told so, and whoever has lost it reads in the morning that it is the goat', () => {
+  const life = settled();
+  const s = village(life);
+  Object.assign(s, { thing: true, gave: 'goat', same: 1 });
+  if (!s.people.some((p) => p.trait === 'goat')) s.people.push({ ...s.people[0]!, id: 9000, name: 'The goat', trait: 'goat', love: 0, hate: 0, knows: 0 });
+  s.people.find((p) => p.trait === 'goat')!.till = s.day + 200;
+  const next = game.step(life, { do: 'deed', p: 'hamlet', key: 'leave-goat' });
+  expect(village(next).people.filter((p) => p.trait === 'goat')).toHaveLength(1);
+  const tale = next.lately.find((t) => t.kind === 'leave-same')!;
+  for (const way of [0, 1, 2]) expect(sayTale({ ...tale, way }, game.pastimes)).toMatch(/goat|sent back/i);
+  // Of ten sacks it is said that they were taken.
+  expect(sayTale({ ...tale, d: { what: 'ten sacks' }, way: 0 }, game.pastimes)).toContain('The ten sacks have been taken');
+  expect(goatGone(village(next), { ...village(next), people: village(next).people.filter((p) => p.trait !== 'goat') })).toMatch(/^The goat has died/);
+  expect(goatGone(village(next), village(next))).toBeUndefined();
 });
 
 test('a habit that sends everybody to the Edge fills the village and no more, and a village with every name in it goes on', () => {

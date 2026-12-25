@@ -160,7 +160,7 @@ test('a cradle that stayed empty says why, and it is so', () => {
     // One from before that was written down says what it said.
     expect(hamlet!.tales['cradle-none']!.say[0]!({ who: 'Orrin' })).not.toMatch(/undefined/);
   }
-  expect(seen.size).toBe(6);
+  expect(seen.size).toBe(3 * hamlet!.tales['cradle-none']!.say.length);
 });
 
 /** Somebody whom a hand has put at the School, and a habit that is about to put them elsewhere. */

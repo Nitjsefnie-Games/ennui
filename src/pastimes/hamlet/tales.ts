@@ -779,14 +779,15 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     is('what', 'one glove', () => 'There was one glove on the post this morning, holding a stick. Nobody has liked to take the stick.'),
     is('what', 'an empty sack', () => 'One of their own sacks was on the post this morning, washed and folded. It is taken as a remark.'),
   ] },
-  'leave-same': { stale: true, many: 'things left twice running, and taken without a word', bad: true, say: [
-    () => 'They left the same as last time. It has been taken, and there is nothing there now but a feeling of having been a disappointment.',
-    when((d) => !!d.twice, () => 'They left the same thing yet again. Out there somebody has taken it, and has taken a look at them as well.'),
-    () => 'What they left was what they had left the last time. It is gone, and the post has been turned round.',
+  'leave-same': { stale: true, many: 'things left twice running, and nothing given for them', bad: true, say: [
+    (d) => (d.goat ? 'They tied the goat to the post again. Nobody out there wanted it twice, and in the morning it was back, unfed, with nothing to show for it but a feeling of having been a disappointment.'
+      : `They left the same as last time. ${d.what ? `The ${d.what} have` : 'It has'} been taken, and there is nothing there now but a feeling of having been a disappointment.`),
+    when((d) => !!d.twice, (d) => (d.goat ? 'The goat has been out at the post yet again, and has come home by itself. It did not wait to be untied, and it has eaten the rope.' : `They left ${d.what ?? 'the same thing'} yet again. Out there somebody has taken ${d.what ? 'them' : 'it'}, and has taken a look at them as well.`)),
+    (d) => (d.goat ? 'The goat was to stay at the post for a second night. It was sent back before supper, and the post has been turned round.' : `What they left was what they had left the last time. ${d.what ? `The ${d.what} are` : 'It is'} gone, and the post has been turned round.`),
   ] },
   taken: { stale: true, many: 'people taken along with the rest', bad: true, say: [
-    (d) => `They left the same again. It has been taken, and so has ${d.who}, who was only standing next to it.`,
-    (d) => `It was the same thing once too often. It is gone, and so is ${d.who}, who had only gone to see whether it was gone.`,
+    (d) => (d.goat ? `They left the goat again. The goat has come home. ${d.who} has not, who was only standing next to it.` : `They left the same again. It has been taken, and so has ${d.who}, who was only standing next to it.`),
+    (d) => (d.goat ? `It was the goat once too often. It is back, chewing, and ${d.who} is gone, who had only gone to see whether anybody had taken it.` : `It was the same thing once too often. It is gone, and so is ${d.who}, who had only gone to see whether it was gone.`),
   ] },
   'leave-grain': { many: 'people paid for in grain', say: [
     (d) => `They left ten sacks at the post. In the morning the sacks were gone and ${d.guest} was there, brushing off crumbs. ${d.guest} ${d.trait}.`,
