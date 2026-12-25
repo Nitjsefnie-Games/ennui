@@ -132,6 +132,10 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 /* While something on the page waits for an answer, this is all that is left of the two rows on a phone, and it brings them back. The line has its place also when there is nothing in it. */
 #game.folded:not(.keeps) > .bar, #game.folded > .bar > .deed:not(.kept) > button, #game.folded > .offers > :not(.can-wait) { display: none; }
 #game.folded > .offers { justify-content: center; height: calc(34px + env(safe-area-inset-bottom)); padding: 0 6px calc(4px + env(safe-area-inset-bottom)); }
+/* Where what is on offer is the one thing that stands there, the way to the others is a line below it. */
+#game.folded[data-one='offer'] > .offers.offers { flex-wrap: wrap; height: auto; padding: 2px 6px calc(4px + env(safe-area-inset-bottom)); gap: 0; }
+#game.folded[data-one='offer'] > .offers > .newest:not([hidden]) { display: flex; flex: 1 0 100%; height: 44px; }
+#game.folded[data-one='offer'] > .offers > .can-wait { order: 2; flex: none; height: 30px; }
 #game > .offers > .can-wait { position: relative; padding: 0 1.2em; border: 0; border-radius: 15px; font-size: 0.86rem; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 /* What belongs to the question stands in the same row, on the right, and the row is as high whether it can be done just now or not. */
 #game.folded.keeps { --row: calc(46px + env(safe-area-inset-bottom)); --line: 50%; }

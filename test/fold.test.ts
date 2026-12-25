@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Folded, givesWay, sayRest, unsettled } from '../src/ui/fold.ts';
+import { Folded, givesWay, oneOf, sayRest, unsettled } from '../src/ui/fold.ts';
 
 test('what does not belong to a question gives it its room on a phone, and is back as soon as nothing is open', () => {
   const rows = new Folded();
@@ -19,6 +19,25 @@ test('whoever has had it back keeps it for as long as something is open, and no 
   expect([rows.look(true, true), rows.is]).toEqual([true, false]);
   expect([rows.look(true, true), rows.is]).toEqual([false, false]);
   rows.look(false, true);
+  expect([rows.look(true, true), rows.is]).toEqual([true, true]);
+});
+
+test('where nothing is asked one of all that can be begun stands there: what is wanted now, then what is on offer, then what can be done', () => {
+  const of = (called: number, ways: number, offers: number, deeds: number) => oneOf({ called, ways, offers, deeds });
+  expect([of(1, 2, 3, 1), of(0, 2, 3, 1), of(0, 2, 0, 1), of(0, 2, 0, 0)]).toEqual(['way', 'offer', 'deed', 'way']);
+  // What stands there by itself gives way to nothing.
+  expect([of(1, 1, 0, 0), of(0, 0, 1, 0), of(0, 0, 0, 0)]).toEqual([undefined, undefined, undefined]);
+});
+
+test('whoever has had all of them back has chosen with the next press, and a question in their place folds them up as well', () => {
+  const rows = new Folded();
+  rows.look(true, true, 'one');
+  rows.back();
+  expect([rows.look(true, true, 'one'), rows.is]).toEqual([true, false]);
+  rows.up();
+  expect([rows.look(true, true, 'one'), rows.is]).toEqual([true, true]);
+  rows.back();
+  rows.look(true, true, 'one');
   expect([rows.look(true, true), rows.is]).toEqual([true, true]);
 });
 

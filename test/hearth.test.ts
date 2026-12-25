@@ -128,13 +128,13 @@ test('what a hand can do about what is lacking is told elsewhere by the answers 
   Object.assign(village(life).most, { n: 15, day: village(life).day - 12, low: { n: 9, day: village(life).day - 1 } });
   const of_ = (life: Life, at: string) => hamlet.fares!.eases!(village(life), at, game.look(life, 'hamlet'));
   const said = ({ key, args, say, guess }: { key: string; args: object; say: string; guess: string }) => ({ key, args, say, guess });
-  expect(of_(life, 'field').map(said)).toEqual(sends(village(life), 700));
+  expect(of_(life, 'field').map(said)).toEqual(sends(village(life), 700).map(said));
   // The barn is empty, and there are as many of them as ever: then it is what the Field answers, but for who goes without, which is asked there.
   const bare = town([...of('field', 1), ...of('hill', 4), ...of('school', 4)], 3, { grain: 0 });
   const there = remedies(village(bare), 'field', 700, 0);
   expect(there.map((x) => x.key)).toEqual(['put', 'without', 'without']);
   const [ease, ...others] = eases(village(bare), 'field', 700, 0);
-  expect([said(ease!), others]).toEqual([there[0], []]);
+  expect([said(ease!), others]).toEqual([said(there[0]!), []]);
   // It can be done, and then it is so.
   const now = deed(bare, ease!.key, ease!.args);
   const sent = village(now).people.find((p) => `p${p.id}` === ease!.args.who)!;

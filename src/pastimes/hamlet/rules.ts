@@ -1812,6 +1812,8 @@ interface Way {
   card?: string;
   /** What anybody there could guess would come of it, before it is said. */
   guess: string | ((s: Hamlet) => string);
+  /** Of that what is lost by it, in a few words. */
+  cost?: string | ((s: Hamlet) => string);
   go(s: Hamlet, ctx: Ctx): void;
   /** Whether there is any sense in it as things are. */
   may?(s: Hamlet): boolean;
@@ -1825,6 +1827,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   bees: [
     {
       key: 'bees-take', say: 'have the honey fetched',
+      cost: (s) => `${PLACE_SAY[s.spot].replace(/^./, (x) => x.toUpperCase())} would be in bed with it for a day or two.`,
       guess: (s) => `As much as fifteen sacks. That is ${fifteen(s)}, and ${PLACE_SAY[s.spot]} would be in bed with it for a day or two.`,
       go(s, ctx) {
         for (const p of s.people) if (p.at === s.spot && p.trait !== 'goat') p.hurt = s.day + 2;
@@ -1834,6 +1837,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
     {
       key: 'bees-keep', say: 'let the bees be',
+      cost: 'Nothing to eat.',
       guess: (s) => `Nothing to eat. ${season(s.day) === 3 ? 'Whatever grows once the snow has gone' : 'Whatever grows'} would do better for having them.`,
       go(s, ctx) {
         s.soil = Math.min(RICH, s.soil + 250);
@@ -1844,6 +1848,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   flood: [
     {
       key: 'flood-field', say: 'send it through the Field',
+      cost: (s) => (s.grain < s.people.length * 10 ? '' : 'It would take a good part of the grain along.'),
       guess: (s) => (s.grain < s.people.length * 10 ? 'There is no grain there for it to take. Mud is good for a field.' : 'It would take a good part of the grain along. Mud is good for a field.'),
       go(s, ctx) {
         tell(s, ctx, 'flood-field', 9, s.grain < s.people.length * 10 ? { bare: 1 } : {});
@@ -1854,6 +1859,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
     {
       key: 'flood-wood', say: 'send it through the Wood',
+      cost: (s) => (s.fuel < s.people.length * 7 ? '' : 'It would take a good part of the pile along.'),
       guess: (s) => (s.fuel < s.people.length * 7 ? 'There is no pile there for it to take. There may be fish in it.' : 'It would take a good part of the pile along. There may be fish in it.'),
       go(s, ctx) {
         tell(s, ctx, 'flood-wood', 9, s.fuel < s.people.length * 7 ? { bare: 1 } : {});
@@ -1872,7 +1878,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
       },
     },
     {
-      key: 'stone-keep', say: 'have it stood up',
+      key: 'stone-keep', say: 'have it stood up', cost: 'Somebody would sit in front of it.',
       guess: 'Somebody would sit in front of it until they had got something out of it.',
       go(s, ctx) {
         const rare = rarest(s);
@@ -1927,7 +1933,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   ],
   choir: [
     {
-      key: 'choir-hear', say: 'let them go on',
+      key: 'choir-hear', say: 'let them go on', cost: 'None of them would sleep, and that adds up.',
       guess: 'More candle, by the look of it. None of them would sleep, and that adds up.',
       go(s, ctx) {
         for (const p of s.people) p.till -= 1;
@@ -1961,7 +1967,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
       },
     },
     {
-      key: 'beloved-bag', say: 'have a bag put over them',
+      key: 'beloved-bag', say: 'have a bag put over them', cost: 'They would be cross.',
       guess: 'They would be cross, and take it out on the wood.',
       go(s, ctx) {
         s.fuel = Math.min(FULL, s.fuel + 120);
@@ -1980,6 +1986,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
     {
       key: 'seed-eat', say: 'have it eaten',
+      cost: (s) => `In ${season(s.day) === 3 ? 'spring' : 'these next days'} the Field would give half.`,
       guess: (s) => `Fifteen sacks. That is ${fifteen(s)}, and in ${season(s.day) === 3 ? 'spring' : 'these next days'} the Field would give half.`,
       go(s, ctx) {
         sow(s, 5);
@@ -1989,14 +1996,14 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
   ],
   why: [
-    { key: 'why-mouths', say: 'there are too many of you', card: 'say that there are too many of them', guess: 'Nobody would have a child, or let a stranger in, unless a bowl is over for them.', go: because('mouths') },
-    { key: 'why-hands', say: 'too few of you dig', card: 'say that too few of them dig', guess: 'In spring as many as can be spared would go there by themselves, unless you had only just put them somewhere.', go: because('hands') },
-    { key: 'why-winter', say: 'it is the winter', card: 'say that it is the winter', guess: 'They would spend it in bed, on half of everything. Nobody would cut any wood in it, or learn anything.', go: because('winter') },
-    { key: 'why-goat', say: 'it is the goat', card: 'say that it is the goat', guess: 'It would have to go and see to it, each time the grain runs low. The goat has not been asked.', go: because('goat'), may: (s) => post(s) && s.people.some((p) => p.trait === 'goat') },
+    { key: 'why-mouths', say: 'there are too many of you', card: 'say that there are too many of them', cost: 'Nobody would have a child, or let a stranger in, unless a bowl is over.', guess: 'Nobody would have a child, or let a stranger in, unless a bowl is over for them.', go: because('mouths') },
+    { key: 'why-hands', say: 'too few of you dig', card: 'say that too few of them dig', cost: 'In spring as many as can be spared would leave their places.', guess: 'In spring as many as can be spared would go there by themselves, unless you had only just put them somewhere.', go: because('hands') },
+    { key: 'why-winter', say: 'it is the winter', card: 'say that it is the winter', cost: 'Nobody would cut any wood in it, or learn anything.', guess: 'They would spend it in bed, on half of everything. Nobody would cut any wood in it, or learn anything.', go: because('winter') },
+    { key: 'why-goat', say: 'it is the goat', card: 'say that it is the goat', cost: 'It would be away each time the grain runs low.', guess: 'It would have to go and see to it, each time the grain runs low. The goat has not been asked.', go: because('goat'), may: (s) => post(s) && s.people.some((p) => p.trait === 'goat') },
   ],
   statue: [
     {
-      key: 'statue-keep', say: 'be pleased with it',
+      key: 'statue-keep', say: 'be pleased with it', cost: 'It takes grain to stiffen it.',
       guess: 'It takes grain to stiffen it. Whoever is where you have put them would be glad to be there.',
       go(s, ctx) {
         tell(s, ctx, 'statue-keep', 9, s.grain < 20 ? { bare: 1 } : {});
@@ -2006,7 +2013,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
       },
     },
     {
-      key: 'statue-burn', say: 'have it burnt',
+      key: 'statue-burn', say: 'have it burnt', cost: 'They would not look up for a while.',
       guess: 'It is a great deal of straw, and warm. They would not look up for a while.',
       go(s, ctx) {
         s.fuel = Math.min(FULL, s.fuel + 200);
@@ -2035,9 +2042,10 @@ function choose(s: Hamlet, ctx: Ctx, way: Way) {
   way.go(s, ctx);
 }
 
+const saidOf = (x: string | ((s: Hamlet) => string), s: Hamlet): string => (typeof x === 'string' ? x : x(s));
 /** The answers to what they are waiting to be told, and what anybody there could guess about each. */
-export const answers = (s: Hamlet): { key: string; say: string; guess: string }[] =>
-  (CHOICES[s.choice] ?? []).filter((x) => x.may?.(s) ?? true).map(({ key, say, guess }) => ({ key, say, guess: typeof guess === 'string' ? guess : guess(s) }));
+export const answers = (s: Hamlet): { key: string; say: string; guess: string; cost?: string }[] =>
+  (CHOICES[s.choice] ?? []).filter((x) => x.may?.(s) ?? true).map(({ key, say, guess, cost }) => ({ key, say, guess: saidOf(guess, s), ...(cost && { cost: saidOf(cost, s) }) }));
 
 const crowded = (s: Hamlet): Place => s.open.filter((x) => x !== 'edge').reduce((a, b) => (working(s, b) > working(s, a) ? b : a));
 
