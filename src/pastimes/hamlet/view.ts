@@ -28,6 +28,7 @@ import { lay, PAD, type Cell } from './rows.ts';
 import { risks, shortAt, some, winterEats } from './short.ts';
 import { bowlsAt, COUNTED, heads, isFewer, laid as bowlsSay, wears, without as unfed } from './table.ts';
 import { because, inDays, mourned, shrunk, weigh } from './since.ts';
+import { isNew, type Begins } from './turn.ts';
 import { undoing } from './undo.ts';
 import { goesOnLying, lies, offers, sayField } from './fallow.ts';
 import { plight, sayPlight } from './plight.ts';
@@ -447,9 +448,6 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
     [...(sign ? [sign] : []), ...stays, ...more.filter((x) => x !== sign?.says).map((says): Said => ({ says, ...(marks.has(says) && { mark: marks.get(says)! }) }))]];
 }
 
-/** Whether nobody has ever done any of these, in this life or in another: whatever they are about is new. */
-const isNew = ({ firsts, known }: Life, ...deeds: readonly string[]): boolean => !deeds.some((x) => `deed:hamlet.${x}` in firsts || `deed:hamlet.${x}` in known);
-
 /** What can be seen on somebody at this moment. */
 const signed = (life: Life, p: Person): Said | undefined => signOf(state(life), p, life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died')?.key.slice(7));
 
@@ -512,19 +510,19 @@ export const hamletView: View = {
     const counts = isCounting(s);
     const [two, p] = [pleaChoices(s), teller(s)];
     return [...(two.length > 0 ? [{
-      want: 'pleas', deed: 'plea', first: true as const, fresh: isNew(life, 'plea'), say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
+      want: 'pleas', deed: 'plea', first: true as const, fresh: isNew(life, 'pleas'), say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
       lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more. After a night it would be two others.`,
       choices: two,
     }] : []), ...(p ? [{
       // The first of them bores nobody, unless it is new and in the way.
-      want: 'ears', deed: 'heed', once: true as const, fresh: isNew(life, 'heed'), say: `Listen to ${p.name}`, note: `about ${storyOf(p)}${felt(life, 'hamlet.heed') > 0 || !isKnown(p, (x) => x in life.firsts || x in life.known) ? ', and there is ennui in it' : ''}`,
+      want: 'ears', deed: 'heed', once: true as const, fresh: isNew(life, 'ears'), say: `Listen to ${p.name}`, note: `about ${storyOf(p)}${felt(life, 'hamlet.heed') > 0 || !isKnown(p, (x) => x in life.firsts || x in life.known) ? ', and there is ennui in it' : ''}`,
       lead: '', choices: [{ args: { who: `p${p.id}` }, say: '', note: '' }],
     }] : []), ...(unsat(s) ? [{
       want: 'bench', deed: 'bench', fresh: isNew(life, 'bench'), say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
       lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
-      want: 'day', deed: 'name', fresh: isNew(life, 'name'), say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
+      want: 'day', deed: 'name', fresh: isNew(life, 'day'), say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
       lead: `All of them would hear all of it, for three ennui for each day that somebody had, ${LEAST} at least and ${DEAREST} at most. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why. ${WHO_IS_ON_IT}${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
       choices: dayChoices(s),
       put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by, the least that it takes` },
@@ -677,10 +675,9 @@ export const hamletView: View = {
     } });
     // On a phone one of them stands there, and what is wanted now before what can be done on any day: see `Fold`.
     const nights = h('div', { class: 'nights', 'data-ways': true }, last_, cradle, thing, hears, coat, sitUp);
-    /** What is said of each of these for as long as nobody has ever done it, and what they do then. */
-    const NEW: readonly (readonly [HTMLElement, string, string, ...string[]])[] = [
-      [last_, 'days', 'somebody’s last days', 'lend'], [cradle, 'cradle', 'the cradle', 'cradle'], [thing, 'post', 'the post', 'leave-grain', 'leave-wood', 'leave-goat'],
-      [hears, 'bucket', 'the bucket', 'hear', 'listen'], [coat, 'coat', 'the coat', 'coat'], [sitUp, 'dead', 'an evening with one of the dead', 'tell'],
+    /** What each of these is called for as long as nobody has ever done it. */
+    const NEW: readonly (readonly [HTMLElement, Begins, string])[] = [
+      [last_, 'days', 'somebody’s last days'], [cradle, 'cradle', 'the cradle'], [thing, 'post', 'the post'], [hears, 'bucket', 'the bucket'], [coat, 'coat', 'the coat'], [sitUp, 'evenings', 'an evening with one of the dead'],
     ];
     stage.append(canvas, picture.el, about.el, replies, nights, night, matter.el, outing.el);
     const g = canvas.getContext('2d')!;
@@ -1253,9 +1250,9 @@ export const hamletView: View = {
       write(coat, sayCoat(s, life.ennui));
       coat.classList.toggle('begun', isOn(s));
       coat.classList.toggle('called', isOn(s) || life.ennui >= costs(s));
-      for (const [el, name, called, ...by] of NEW) {
+      for (const [el, name, called] of NEW) {
         el.dataset.name = called;
-        el.dataset.new = isNew(life, ...by) ? name : '';
+        el.dataset.new = isNew(life, name) ? name : '';
       }
       drawAnswers(s);
       stage.classList.toggle('asks', list.length > 0);
@@ -1418,7 +1415,7 @@ export const hamletView: View = {
         put(sews, 'aria-pressed', String(sewn));
         put(sews, 'aria-disabled', String(!sewn && onCoat(s) === 0));
         put(sews, 'aria-label', sewn ? `Ask ${me.name} for the button` : `Give ${me.name} a button off the coat. There ${onCoat(s) === 1 ? 'is one' : onCoat(s) === 0 ? 'is none' : `are ${NUMBER[onCoat(s)]}`} left`);
-        write(sews.lastElementChild!, hasGiven(s) ? '' : 'Give them a button');
+        write(sews.lastElementChild!, hasGiven(s) ? '' : 'Give them a button off the coat');
       }
       let told = false;
       if (who.dataset.say !== say) {

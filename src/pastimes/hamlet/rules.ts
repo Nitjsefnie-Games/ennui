@@ -3,7 +3,7 @@ import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option
 import { putByElsewhere } from '../gifts.ts';
 import { benchDeeds, benched, benchTales, noBench, sits, type Bench } from './bench.ts';
 import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDays, noCalendar, setAside, takeDays, wonders, type Calendar } from './named.ts';
-import { buttonDeeds, buttonGoes, buttonSense, buttonTales, countsButtons, hasGiven, wears as hasButton } from './button.ts';
+import { buttonDeeds, buttonGoes, buttonSense, buttonTales, hasGiven, wears as hasButton } from './button.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { earDeeds, earSignals, earTales, gathers, type Ears } from './ears.ts';
 import { pleaDeeds, pleads, pleaTales, priceOf, standing as atDoors, type Pleas } from './pleas.ts';
@@ -3511,7 +3511,6 @@ export const hamlet: Pastime<Hamlet> = {
     bearsOut(s, ctx);
     sits(s, ctx, due);
     coatDay(s, ctx, due);
-    countsButtons(s, ctx);
     pleads(s, ctx, due);
     gathers(s, ctx);
     keepsDays(s, ctx, DAY, counts);

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
+import { but } from '../src/core/habits.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { DoCard, HabitDraft, Life, Tale } from '../src/core/types.ts';
@@ -20,13 +21,12 @@ const game = createGame(pastimes, twists, rooms);
 const village = (l: Life) => l.pastimes.hamlet!.s as Hamlet;
 const text = readFileSync(new URL('./saves/v27-pastime-2.json', import.meta.url), 'utf8');
 const does = (life: Life, key: string, args: Record<string, string> = {}): Life => game.step(life, { do: 'deed', p: 'hamlet', key, args });
-/** The village of somebody's first hour, with nothing else to answer, in which the buttons have been seen. */
+/** The village of somebody's first hour, with nothing else to answer, after the coat has hung there. */
 function town(so: (s: Hamlet) => void = () => {}): Life {
   const life = structuredClone(read(text, game.pastimes).life);
   Object.assign(life, { habits: [], ennui: 0 });
   const s = village(life);
   Object.assign(s, { waits: '', choice: '', word: { who: 0, given: false, till: 99_999 }, grain: 900, fuel: 900 });
-  s.told.buttons = [1, s.day, 0];
   so(s);
   return life;
 }
@@ -47,16 +47,9 @@ test('in a village from before there were any nobody has one, and all three are 
   expect([onCoat(s), s.memory.button]).toEqual([BUTTONS, false]);
 });
 
-test('somebody says once that the coat has buttons, where there are many of them, and nobody is proposed for one', () => {
-  const seen: Tale[] = [];
-  const life = town((s) => { delete s.told.buttons; });
-  expect(village(give(life, some(life, 1))).people.some((p) => p.button !== null)).toBe(false);
-  pass(life, 900, (t) => seen.push(t));
-  const said = seen.filter((t) => t.kind === 'buttons');
-  expect(said).toHaveLength(1);
-  expect(village(life).people.some((p) => sayTale(said[0]!, game.pastimes).includes(p.name))).toBe(false);
-  const few = town((s) => { delete s.told.buttons; s.people = s.people.slice(0, 5); });
-  expect(village(game.step(few, { do: 'pass', to: few.now + 20, here: true, at: 'hamlet' })).told.buttons).toBeUndefined();
+test('there is nothing to give before the coat has hung there, nor where nobody is lost among the others', () => {
+  const gives = (so: (s: Hamlet) => void): boolean => { const life = town(so); return buttoned(village(give(life, some(life, 1)))).length === 1; };
+  expect([gives(() => {}), gives((s) => { s.coat = null; }), gives((s) => { s.people = s.people.slice(0, 8); })]).toEqual([true, false, false]);
 });
 
 test('three can have one, a fourth cannot, and one that was asked for can be given to somebody else', () => {
@@ -142,7 +135,7 @@ test('from the first one on a habit has a word for them, and none before that', 
   const one = give(life, some(life, 1));
   expect(words(one)).toEqual([true, true, true]);
   const [p] = buttoned(village(one));
-  const asks = (id: number) => hamlet.senses.button!.read(village(one), { ...game.look(one, 'hamlet'), subject: `p${id}` });
+  const asks = (id: number) => hamlet.senses.button!.read(village(one), but(game.look(one, 'hamlet'), { subject: `p${id}` }));
   expect([asks(p!.id), asks(village(one).people.find((x) => x.id !== p!.id)!.id)]).toEqual(['yes', 'no']);
 });
 
@@ -152,13 +145,11 @@ test('a habit that puts them somewhere takes the next one who is not there yet',
   let now = structuredClone(having(give(life, three), { name: 'up there', when: { p: 'hamlet', key: 'died' }, ifs: [], dos: [card('put', { who: '@button', to: 'hill' })] }));
   for (const p of village(now).people) Object.assign(p, { held: 0, hurt: 0, ill: 0, ...(three.some((x) => x.id === p.id) && { born: village(now).day - 8, till: village(now).day + 60 }) });
   const put = hamlet.deeds.put!;
-  const ctx = { ...game.look(now, 'hamlet'), habit: 1 };
+  const ctx = but(game.look(now, 'hamlet'), { habit: 1 });
   for (let i = 0; i < 3; i++) {
     expect(put.can(village(now), { who: '@button', to: 'hill' }, ctx)).toBe(true);
-    const s = village(now);
-    const next = s.people.find((p) => p.button !== null && p.at !== 'hill')!;
-    put.act(s, { who: '@button', to: 'hill' }, ctx);
-    expect(next.at).toBe('hill');
+    put.act(village(now), { who: '@button', to: 'hill' }, ctx);
+    expect(buttoned(village(now)).filter((p) => p.at === 'hill')).toHaveLength(i + 1);
   }
   expect(put.can(village(now), { who: '@button', to: 'hill' }, ctx)).toBe(false);
 });
@@ -172,12 +163,12 @@ test('a habit can keep them where they are, and no other takes them from there m
   // It was no hand that put them there, and all the others in the Field are gone.
   Object.assign(mine, { kept: false, held: 0, hurt: 0, ill: 0, sulks: false, by: 3 });
   s.people = s.people.filter((x) => x === mine || x.at !== 'field');
-  const ctx = { ...game.look(now, 'hamlet'), habit: 1 };
+  const ctx = but(game.look(now, 'hamlet'), { habit: 1 });
   const taken = () => hamlet.deeds.put!.can(s, { who: '@from-field', to: 'wood' }, ctx);
   expect(taken()).toBe(true);
   expect(hamlet.deeds.keep!.can(s, {}, ctx)).toBe(true);
   hamlet.deeds.keep!.act(s, {}, ctx);
   expect([taken(), hamlet.deeds.keep!.can(s, {}, ctx)]).toEqual([false, false]);
   // That is not something for a hand, which has only to put them there.
-  expect(hamlet.deeds.keep!.can(s, {}, { ...ctx, habit: 0 })).toBe(false);
+  expect(hamlet.deeds.keep!.can(s, {}, but(ctx, { habit: 0 }))).toBe(false);
 });
