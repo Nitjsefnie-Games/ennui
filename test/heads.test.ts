@@ -281,6 +281,9 @@ test('where nothing helps against the worst the one thing to do is what helps mo
   const most = (all: readonly Habit[], tried: Parameters<typeof mostsOf>[2] = []) => mostsOf(all, (x) => known.get(x), tried)[0];
   expect(most([a, b, c])).toMatchObject({ x: b });
   expect(sayMost(game, life, most([a, b, c])!)).toMatch(/^Better by about 9 most nights: “trim the wick” instead, on “.+”\.$/);
+  // Another card on it is not told without whose it would be.
+  const more = { ...draftOf(b), ifs: [...b.ifs, { p: 'ember', key: 'force', op: 'atLeast' as const, v: 3 }] };
+  expect(sayMost(game, life, { x: b, v: v({ word: 'change', by: 40, way: { at: -1, draft: more } }) })).toMatch(/^Better by about 4 most nights: add “if .+”, on “.+”\.$/);
   expect(sayMost(game, life, most([a, c])!)).toMatch(/^Better by about 4 most nights without “.+”\.$/);
   // Something that has been offered against what nobody answered can be the best of all.
   const { id: _, ...draft } = draftOf(c);

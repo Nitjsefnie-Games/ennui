@@ -408,6 +408,9 @@ test('of several that were changed the best and the worst are named, each with w
   expect(extremes([good, better, same], { h: same.x, by: -1 }, [same.x.id])).toEqual({ best: better });
   expect(extremes([good, better, idle, same], { h: same.x, by: -1 }, [same.x.id])).toEqual({ best: better, worst: idle });
   expect(extremes([good, better, bad], { h: bad.x, by: -1 }, [bad.x.id])).toEqual({ best: better, worst: bad });
+  // That it is another matter than what has just been told of it is said also where only the first word of that has room.
+  expect(sayMine('“X”', 'Best of what you changed all the same', better)).toBe('Best of what you changed all the same, by about 9: “X”.');
+  expect(sayMine(`“${'long '.repeat(12)}”`, 'Best of what you changed all the same', better, 'Coughs: 1, and 8.')).toMatch(/^Best all the same: “long/);
   // One that is to be kept all the same is not called the worst.
   expect(extremes([good, better], { h: good.x, by: -3 })).toEqual({ best: better });
   expect(sayMine('“X”', 'Best of what you changed', better)).toBe('Best of what you changed, by about 9: “X”.');
