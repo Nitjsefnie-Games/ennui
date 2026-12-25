@@ -103,7 +103,7 @@ export function sayField(s: Hamlet, light = 700): string {
   const many = bears(s, holy);
   if (s.soil >= THIN) return `${worse} It would bear ${many < 1 ? 'nobody' : spelt(many)} for ever, and ${spelt(n)} for a while.`;
   const run = `${worse}${s.fallow.run > 1 ? ` Somebody has been digging for ${spelt(s.fallow.run)} days running.` : ''}`;
-  const none = holy ? 'one more day with none' : 'a day with none';
+  const none = holy ? 'a day with none besides the holy one' : 'a day with none';
   // Of the two it is one that comes first today, and where it is hands nobody is told that it is not.
   switch (offers(s) ? against(s, light) : 'late') {
     case undefined: return `${run} It is not more hands that it wants, but ${none}.`;
@@ -161,8 +161,9 @@ export const fallowDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
       // Other words are new to them, and so is somebody who comes to say it.
       if (ctx.habit <= 0 || ctx.habit !== s.fallow.by || made !== s.fallow.made) Object.assign(s.fallow, { since: s.day, made: ctx.habit > 0 ? made : s.fallow.made });
       if (ctx.habit > 0) s.fallow.by = ctx.habit;
-      const over = ctx.habit > 0 ? lingers(s) : 0;
-      const long = daysFor(s, how, over);
+      const long = daysFor(s, how, ctx.habit > 0 ? lingers(s) : 0);
+      // The snow gets them up in any case.
+      const over = long - daysFor(s, how);
       s.fallow = { ...s.fallow, till: s.day + long + 1, hand: ctx.habit === 0, bare: false, long, over };
       took(s, 'the Field has been left alone');
       tell(s, ctx, 'lies', 9, { n: spelt(n), days: inDays(long), ...(n > 1 && { many: 1 }), ...(goatAt(s) === 'field' && { goat: 1 }), ...(ctx.habit > 0 && { habit: 1 }), ...(s.grain < folk(s) * 10 * long && { short: 1 }) });
