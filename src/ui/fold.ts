@@ -75,14 +75,14 @@ export class Stood {
 }
 
 /** Something that is on offer: `fresh` is what nobody has ever had before them. */
-export interface Offered { key: string; name: string; fresh: boolean }
+export interface Offered { key: string; name: string; many?: string | undefined; fresh: boolean }
 /** What can wait, by what it is called in a few words, and whether nobody has ever had it before them. */
-export interface Rest { name: string; isNew: boolean }
+export interface Rest { name: string; isNew: boolean; /** What several of it are called, where that is more than the name with an s: “habits in vain”. */ many?: string | undefined }
 /** What the one line says of so many things, from the longest way to the shortest: whoever has the page takes the first that has room. What is new comes first and says so, and several of a name are counted. */
 export function sayRest(all: number, those: readonly Rest[]): string[] {
   const names = [...new Set([...those].sort((a, b) => Number(b.isNew) - Number(a.isNew)).map((x) => x.name))].map((name) => {
     const alike = those.filter((x) => x.name === name);
-    return `${alike.length > 1 ? `${alike.length} ${name.replace(/^an? /, '')}s` : name}${alike.some((x) => x.isNew) ? ' (new)' : ''}`;
+    return `${alike.length > 1 ? `${alike.length} ${alike[0]!.many ?? `${name.replace(/^an? /, '')}s`}` : name}${alike.some((x) => x.isNew) ? ' (new)' : ''}`;
   });
   return [...names.map((_, i) => names.length - i).map((n) => `${all === 1 ? 'Can wait' : `${all} can wait`}: ${names.slice(0, n).join(', ')}${n < names.length ? ' …' : ''}`), all === 1 ? 'One thing can wait' : `${all} things can wait`];
 }
@@ -247,9 +247,10 @@ export class Fold {
     // Whoever will not wait long goes before what is wanted now, and that before the rest.
     const waits = (key = '', wants = '') => Number(hasty.some((want) => key.endsWith(` ? ${want}`) || wants.split(' ').includes(want)));
     const ways = this.#ways().filter((x) => this.#one !== 'way' || !x.classList.contains('first')).sort((a, b) => waits('', b.dataset.want) - waits('', a.dataset.want) || Number(b.classList.contains('called')) - Number(a.classList.contains('called')));
+    const rest = ({ name, many, fresh }: Offered): Rest => ({ name, many, isNew: fresh });
     const others = all.filter((x) => this.#one !== 'offer' || x.key !== front);
-    const those = [...others.filter((x) => waits(x.key)).map((x) => ({ name: x.name, isNew: x.fresh })), ...ways.map((x) => ({ name: x.dataset.name ?? x.textContent!, isNew: this.#unseen([x]).length > 0 })),
-      ...others.filter((x) => !waits(x.key)).map((x) => ({ name: x.name, isNew: x.fresh })),
+    const those = [...others.filter((x) => waits(x.key)).map(rest), ...ways.map((x) => ({ name: x.dataset.name ?? x.textContent!, isNew: this.#unseen([x]).length > 0 })),
+      ...others.filter((x) => !waits(x.key)).map(rest),
       ...deeds.map(({ el }) => ({ name: el.querySelector('button')!.firstChild!.textContent!, isNew: false }))];
     const print = JSON.stringify([n, those, innerWidth, this.root.className]);
     if (print === this.#said) return;
