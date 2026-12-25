@@ -7,7 +7,6 @@ import { hamlet, isSeen, lasting, tellsEye, YEAR, type Hamlet, type Person, type
 import { remedies, shortAt } from '../src/pastimes/hamlet/short.ts';
 import { because, noSince, weigh } from '../src/pastimes/hamlet/since.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
-import { sayWanes } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -128,9 +127,6 @@ test('while they grow fewer the page says what of, and the answer of the player 
   expect(because(since({ old: 6, lean: 1, hushed: 9 }))).toContain('you had said that there were too many of them');
   expect(because(since({ old: 5, born: 2 }))).toBe('They died of old age, and no two of them go home together.');
   expect(because({ ...since({ old: 5, born: 2 }), people: s.people.map((p, i) => ({ ...p, love: i < 2 ? 1001 - i : 0 })) })).toBe('They died of old age, and fewer were born.');
-  // What helps is said with it: others who are getting fewer, and once those have come along it is the bread, which says by itself why there are fewer.
-  expect(sayWanes(since({ old: 6, lean: 11 }), 700)).toMatch(/^Nine of them, and there were fifteen\. They died of old age, .* Somebody could go to the Edge and ask\.$/);
-  expect(sayWanes({ ...since({ old: 6, lean: 11 }), kin: s.day }, 700)).toMatch(/^Nine of them, and there were fifteen\. (Nobody digs|\w+ digs?), and .* more in the Field/);
 });
 
 test('days on which nobody has a child for the sake of what the player has said are counted as those, and what came of it is said once after a year', () => {

@@ -20,7 +20,8 @@ import { ALONE, attend, tell, told } from './tongue.ts';
 import { comesNow, isFresh, isThere, queue, sooner, type Turn, type Queue } from './turn.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
-import { eases, few, wanes, wantsHands } from './wanes.ts';
+import { weighsPlight, type Plight } from './plight.ts';
+import { eases, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -263,6 +264,8 @@ export interface Hamlet {
   courts?: Courts;
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
   kin?: number;
+  /** What they lack most, while they get fewer or are about to with somebody there. */
+  plight?: Plight;
   /** For how many days running somebody has had this page before them. */
   looked: number;
   /** Whom a hand has put somewhere last, and how they were before that. */
@@ -671,6 +674,14 @@ export function tellsEye(life: Pick<Life, 'at' | 'pastimes'>, chosen: number): n
 }
 /** Nobody dies under a finger. They do as soon as it has gone. */
 const holdsOut = (s: Hamlet, p: Person) => putsOff(p, s.day + 1);
+/** Of old age one of them dies at a time, and nobody on the day after a funeral, unless somebody has waited for so many days by then. */
+const TURN = 8;
+/** Whose turn it is to die of old age today: whoever has waited longest, and nobody while the last one is still being talked about. The one who comes back keeps no order. */
+function whoseTurn(s: Hamlet): Person | undefined {
+  let first: Person | undefined;
+  for (const p of s.people) if (s.day >= p.till && p.name !== s.soul && !stays(s, p) && !isSeen(s, p) && (!first || p.born + span(p) < first.born + span(first))) first = p;
+  return first && s.day - (s.dead[0]?.day ?? -YEAR) >= (s.day - first.born - span(first) >= TURN ? 1 : 2) ? first : undefined;
+}
 
 /** News that changes how things go and asks nothing of anybody. */
 const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4'];
@@ -1029,14 +1040,25 @@ export function scant(s: Hamlet): boolean {
 }
 /** In how many days there will be bread enough for a child, with everybody where they stand now: 0 where there is today, and nothing where that is further off than a year. Whoever asks for a later day says from which one on (`from`). */
 export function breadIn(s: Hamlet, light = 700, from = 0): number | undefined {
+  for (const [i, bread] of breadAhead(s, light)) if (i >= from && bread) return i;
+  return undefined;
+}
+/** Whether there is bread enough for a child on each day from today on until a year from now, with everybody where they stand now. */
+function* breadAhead(s: Hamlet, light: number): Generator<[number, boolean]> {
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
   for (let i = 0; i <= YEAR; i++) {
     const then = { ...s, ...store, day: s.day + i };
-    if (i >= from && feedsOne(then)) return i;
+    yield [i, feedsOne(then)];
     const next = aDay(s, store, then.day + 1, hands(s, then.day + 1), light, 0);
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
   }
-  return undefined;
+}
+/** On how many days of the year to come somebody could have a child: there is bread for one, and nobody minds that there are too many of them. */
+export function breadDays(s: Hamlet, light = 700): number {
+  if (s.hunger.why === 'mouths' && table(s, light).full <= s.people.length) return 0;
+  let n = 0;
+  for (const [i, bread] of breadAhead(s, light)) n += Number(i > 0 && bread);
+  return n;
 }
 /** What each of them needs in a day, in tenths. Where there is less than that for all of them the page says that there is none. */
 const DAILY = { grain: 10, fuel: 7 } as const;
@@ -1411,6 +1433,22 @@ export const kin = (a: Person, b: Person) => a.parents.includes(b.id) || b.paren
 
 /** Whether there is bread enough for somebody to have a child, and a bowl, where they mind that. */
 const cradled = (s: Hamlet, ctx: Ctx): boolean => s.people.length < MOST && feedsOne(s) && !crowdedOut(s, ctx);
+/** So many small children they can look after at once, and for so many days each of them is one. */
+const [LAPS, SMALL] = [7, 8];
+const small = (s: Hamlet): number => { let n = 0; for (const p of s.people) if (p.parents.length > 0 && p.name !== s.soul && age(s, p) < SMALL) n += 1; return n; };
+/** Those who go home together and are both well, the older one of each two. */
+export const homes = (s: Hamlet): Person[] => s.people.filter((p) => { const other = p.love !== 0 && able(s, p) ? find(s, p.love) : undefined; return !!other && p.id < other.id && able(s, other); });
+/**
+ * Whether somebody has a child today, wherever they work: sooner with every couple, and with every lap that is free. So there are always some who are small, and not all of them at once, or whoever was born in one good year would grow old in one bad one: with children
+ * for as long as there was bread, as it once was, a village of any size had fewer of them than it lost, and lived on the few weeks in which it had them all.
+ */
+function expects(s: Hamlet, ctx: Ctx) {
+  if (!cradled(s, ctx)) return;
+  const all = homes(s);
+  if (ctx.roll(13, 8) >= all.length * (LAPS - small(s))) return;
+  const a = all[ctx.roll(15, all.length)]!;
+  birth(s, ctx, a, find(s, a.love)!, 0);
+}
 /** Whether there is bread for one more of them, in autumn and winter until the snow goes. */
 const feedsOne = (s: Hamlet): boolean => s.grain > s.people.length * BREAD && spares(s, 10 * (YEAR - (s.day % YEAR)));
 /** They have been told that there are too many of them, and there is no bowl over. */
@@ -1420,11 +1458,8 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
   if (n < 2) return;
   const a = s.people[ctx.roll(10 + turn * 100, n)]!;
   const far = able(s, a) && a.love !== 0 ? find(s, a.love) : undefined;
-  if (far && far.at !== a.at && able(s, far)) {
-    // Different work, same path home.
-    if (cradled(s, ctx) && ctx.roll(13 + turn * 100, 3) === 0) birth(s, ctx, a, far, turn);
-    return;
-  }
+  // Different work, same path home.
+  if (far && far.at !== a.at && able(s, far)) return;
   if (a.at === '' || !able(s, a)) return;
   let b: Person | undefined;
   let near = 0;
@@ -1462,8 +1497,6 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
     tell(s, ctx, 'fight', 6, { a: older.name, b: younger.name, at: PLACE_SAY[a.at as Place], it: over(s), ...both(s, ctx, older, younger), ...hurt }, 'grown');
     quarrelled(s, a, b, PLACE_SAY[a.at as Place]);
     ctx.signal('quarrel', `p${younger.id}`);
-  } else if (a.love === b.id) {
-    if (cradled(s, ctx) && s.day % 3 !== 0) birth(s, ctx, a, b, turn);
   } else if (a.love === 0 && b.love === 0 && a.hate === 0 && b.hate === 0 && !kin(a, b)) {
     if (meets(s, ctx, a, b)) return;
     if (madeUp(s, a, b)) return;
@@ -1634,9 +1667,9 @@ export const whyNoCradle = (s: Hamlet, p: Person): string => (elsewhere(s, p) ||
   : p.name === s.soul ? `${p.name} looks at the cradle for a long time, and shakes their head.` : `${p.name} is still a child, and has only just got out of one.`);
 /** Whether there is a cradle to be given to somebody, or it has been. */
 export const cradles = (s: Hamlet): boolean => s.cradle.made && season(s.day) === 3;
-/** Whether a bowl stays empty is looked at every third day, and said to the habits. */
+/** Whether no bowl is over is looked at every third day, and said to the habits: where every bowl is only just filled nobody has a child, and whoever waits for one to stay empty is a life too late. */
 function bowls(s: Hamlet, ctx: Ctx) {
-  if (s.day % 3 !== 0 || s.day < YEAR || empty(s, ctx.world('light', 700)) === 0) return;
+  if (s.day % 3 !== 0 || s.day < YEAR || table(s, ctx.world('light', 700)).full > s.people.length) return;
   ctx.first('sense', 'bowls');
   ctx.signal('bowl');
 }
@@ -3259,6 +3292,7 @@ export const hamlet: Pastime<Hamlet> = {
     if (back) waited(s, ctx);
     if (s.loans.length > 0) borrowed(s, ctx);
     if (s.calendar.days.length > 0) awaitsCount(s);
+    const turn = whoseTurn(s);
     // Backwards, since the dead leave the list.
     for (let i = s.people.length - 1; i >= 0; i--) {
       const p = s.people[i]!;
@@ -3266,7 +3300,9 @@ export const hamlet: Pastime<Hamlet> = {
         if (s.day === p.till && (p.at !== 'edge' || p.id === s.holder) && p.id !== s.word.who) tell(s, ctx, 'overdue', 14, { who: p.name, ...(s.open.includes('hill') && { hill: 1 }) });
       // It may be the day after that it is too much for them.
       } else if (s.day >= p.till && isSeen(s, p)) holdsOut(s, p);
-      else if (s.day >= p.till) faster(s) === p && s.without.days > 0 ? die(s, ctx, p, fastedBy(s), 'hungry') : die(s, ctx, p, 'died');
+      else if (s.day >= p.till && faster(s) === p && s.without.days > 0) die(s, ctx, p, fastedBy(s), 'hungry');
+      else if (s.day >= p.till && p !== turn && p.name !== s.soul) putsOff(p, s.day + 1);
+      else if (s.day >= p.till) die(s, ctx, p, 'died');
       else if (custom(s, 'reckoning') && p.till - s.day === 7 && grown(s, p) && p.trait !== 'goat') ctx.signal('ending', `p${p.id}`);
       else if (age(s, p) === GROWN && p.at === '') {
         tell(s, ctx, 'grown', 3, { who: p.name, trait: TRAIT_SAY[p.trait], temper: p.trait });
@@ -3290,6 +3326,7 @@ export const hamlet: Pastime<Hamlet> = {
     arrivals(s, ctx);
     scripture(s, ctx);
     for (let turn = 0; turn <= s.people.length >> 3; turn++) company(s, ctx, turn);
+    expects(s, ctx);
     courts(s, ctx, () => cradled(s, ctx), (a, b) => birth(s, ctx, a, b, 7, true));
     // Whoever was in the cradle is there before anybody says that there are no children.
     rocks(s, ctx, due);
@@ -3298,6 +3335,7 @@ export const hamlet: Pastime<Hamlet> = {
     wintry(s, ctx);
     keeps(s, ctx, lasting(s, 'grain', 0, ctx.world('light', 700)));
     counted(s, ctx);
+    weighsPlight(s, ctx.world('light', 700), heard(ctx));
     sits(s, ctx, due);
     coatDay(s, ctx, due);
     keepsDays(s, ctx, DAY, counts);
@@ -3348,7 +3386,7 @@ export const hamlet: Pastime<Hamlet> = {
     dark: { say: 'their sky goes dark', shows: ['strayed'] },
     dawn: { say: 'their sky comes back' },
     lost: { say: 'something is forgotten', shows: ['again', 'recalled'] },
-    bowl: { say: 'a bowl stays empty', part: 'people' },
+    bowl: { say: 'no bowl is over', part: 'people' },
     seed: { say: 'somebody remembers the seed', once: true },
     why: { say: 'they ask why there is never enough', once: true },
     few: { say: 'there are hardly any of them left', shows: ['born'] },
@@ -3936,7 +3974,7 @@ export const hamlet: Pastime<Hamlet> = {
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
-    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || ['bread', 'apart'].includes(few(s) ?? '') } },
+    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined || (s.plight !== undefined && s.plight.next === undefined && isFewer(s)) } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
