@@ -37,7 +37,7 @@ test('nobody gets past a planted boot, and no shoe does', () => {
   expect(fight([], [post(2, 0, walks)]).held).toBe(false);
 });
 test('whoever stands beside the soup has two helpings, and then goes on', () => {
-  const { acts, result } = met('soup', 2, 3, [post(1, 3, waits)], [post(2, 0, walks)]);
+  const { acts, result } = met('soup', 2, 3, [post(3, 3, waits)], [post(2, 0, walks)]);
   expect(acts(0).slice(0, 3)).toEqual(['eats', 'eats', 'wait']);
   expect(acts(1).filter((x) => x === 'eats')).toHaveLength(2);
   expect(result.held).toBe(false);
@@ -83,7 +83,7 @@ test('the first of theirs to reach the night light goes home with it, and the ne
 test('whoever comes to the feather bed sleeps until somebody helps them up', () => {
   const { all } = met('bed', 1, 3, [], [post(1, 1, walks)]);
   expect(all.at(-1)![0]).toMatchObject({ x: 1, y: 3 });
-  const helped = met('bed', 1, 3, [], [post(1, 1, walks), post(0, 1, order('down', 'help', 'step'))]);
+  const helped = met('bed', 1, 3, [], [post(1, 1, walks), post(0, 2, order('down', 'help', 'step'))]);
   expect(helped.all.at(-1)![0]!.y).toBeGreaterThan(3);
 });
 test('without anything on the cloth a fight is what it was', () => {
@@ -204,6 +204,9 @@ test('a habit that lets them come does not shut out those after it, and the last
   while (of(next).raids === of(life).raids) next = at(next, 1);
   const stood = lastOf(of(next))!;
   b.line.forEach((p, i) => { if (p.on) expect(stood.ours[i]).toMatchObject({ x: p.x, y: p.y, order: p.order }); });
+  // What was overruled has never been seen, so nobody gets to know it.
+  expect(Object.keys(of(next).uses)).toContain(nightArg(b));
+  expect(Object.keys(of(next).uses)).not.toContain(nightArg(a));
   const past = of(life).clans.find((c) => c.past)!.past!;
   expect(would(life, past)).toMatchObject({ who: { id: 2 }, undone: 1 });
   const other = but(life, (s) => { s.line[0] = { ...s.line[0]!, on: false }; });
@@ -224,10 +227,13 @@ test('every field is there from the first day, and stays, also in a save from be
   const file = JSON.parse(saved) as { life: Life };
   const old = file.life.pastimes.skirmish!;
   old.v = 6;
-  Object.assign(old.s as object, { plan: 'onion', lost: 3, wished: 2, held: of(life).line });
+  Object.assign(old.s as object, { plan: 'onion', lost: 3, wished: 2, held: of(life).line, uses: { 'n1:one': { n: 331, at: 9 }, 'n2:other': { n: 66, at: 9 }, '+flip': { n: 4, at: 9 } } });
+  (old.s as Skirmish).clans[0]!.card = 'n2:other';
   (old.s as { people: { rested?: true }[] }).people[0]!.rested = true;
   const six = read(JSON.stringify(file), game.pastimes).life;
   expect(of(six)).toMatchObject({ plan: 'onion', lost: 3, wished: 2, held: of(life).line, idle: false });
+  // A card that was overruled each time was counted all the same.
+  expect(of(six).uses).toEqual({ 'n2:other': { n: 66, at: 9 }, '+flip': { n: 4, at: 9 } });
   expect(of(six).people.map((p) => p.rested).slice(0, 2)).toEqual([true, false]);
   expect(fields(at(game.step(life, { do: 'pass', to: life.now + 86_400 }), 600))).toEqual(fresh);
 });

@@ -305,7 +305,7 @@
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
   the one before has left them. Every one says after and before which others it comes, and the
   list says it in short: “3rd of 22 to be asked”. Where they disagree,
-  the last one has its way. A card that finds nobody is passed over, and what comes
+  the last one has the last word, and it is named. A card that finds nobody is passed over, and what comes
   after it is done all the same.
 - **Leaving it be.** A habit can do nothing on purpose, and that settles what was called: no habit after it is asked. It can do so just
   now, or until somebody is back, which means nothing to whoever is there. One that begins to leave something be is asked first, and any
