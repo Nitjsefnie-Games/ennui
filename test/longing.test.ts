@@ -93,6 +93,14 @@ test('more than one word will do, and another one makes another end', () => {
   expect(of(say(known, clause('', a))).longing.on!.got).toEqual(['cat*water', a]);
 });
 
+test('what somebody has been given was no guess at a riddle, and what they would not have was one', () => {
+  const life = altered(until(lay(yard(), 'cat*water')), (s) => { s.coined.want = { w: 'fall+go', tries: [] }; });
+  const w = next(life);
+  expect(of(lay(life, w)).coined.want!.tries).toEqual([]);
+  const wrong = (Object.keys(IDEAS) as Idea[]).find((x) => !isKind(x, wants(of(life))!.ask.kind))!;
+  expect(of(lay(life, wrong)).coined.want!.tries).toEqual([wrong]);
+});
+
 /** The moon has all but what only a habit can give it. */
 const sleepless = (): Life => altered(yard(), (s) => { s.longing = { ...noLonging(), on: { plot: 'sleepless', got: ['me*sleep', 'grow*cat'], at: s.time, due: true, no: '', tries: 0, own: false, n: 0, last: -99 } }; });
 test('what is not to come from the player’s own mouth is a matter for a habit, or for an order on a nail', () => {
@@ -167,6 +175,31 @@ test('an order that has lost a sign is seen, and one press puts it back together
   expect(of(pass(life, 610)).broken).toBeNull();
 });
 
+test('an order that is put back wakes whom it had sent to sleep, and hangs there once, also where all the nails are taken', () => {
+  const law = (words: Clause, id: number) => (s: Cipher) => ({ id, row: signsOf(s, [words]), says: { all: [words], stray: [] }, n: 0 });
+  const asleep = altered(yard(), (s) => {
+    Object.assign(s.yard.fire, { awake: false });
+    const nail = law(clause('fire', 'sleep', '', { not: true }), 900)(s);
+    s.broken = { nail, now: signsOf(s, [clause('fire', 'sleep')]), at: s.time, were: { fire: { n: 1, big: 1, up: false, awake: true } } };
+    s.nails = (['cat', 'bird', 'tree'] as const).map((w, i) => law(clause(w, 'go', '', { not: true }), 901 + i)(s));
+  });
+  const life = does(asleep, 'mend');
+  expect(of(life).yard.fire.awake).toBe(true);
+  expect(of(life).nails.map((x) => x.id)).toEqual([900, 902, 903]);
+  // Whoever had said it again meanwhile has it once.
+  const twice = does(altered(asleep, (s) => { s.nails = [{ ...s.broken!.nail, id: 904 }]; }), 'mend');
+  expect(of(twice).nails.map((x) => x.id)).toEqual([900]);
+});
+
+test('somebody of whom nobody has heard yet wants nothing', () => {
+  const early = altered(yard(), (s) => { s.words = s.words.filter((w) => w !== 'moon'); });
+  // Nothing but the moon would like to begin with somewhere to lie.
+  for (let k = 0; k < 12; k++) {
+    const { on } = of(pass(lay({ ...early, seed: early.seed + k }, 'sleep*tree'), 15)).longing;
+    expect(on && PLOTS[on.plot]!.who).not.toBe('moon');
+  }
+});
+
 test('a habit can put it back in the moment in which it falls off', () => {
   const card = { name: 'x', when: { p: 'cipher', key: 'frayed' }, ifs: [], dos: [{ p: 'cipher', key: 'mend', args: {} }] };
   // Whoever has seen that once has words for it.
@@ -186,11 +219,12 @@ test('that a new word brings no more ennui is said with the first that does not,
   Object.assign((life.pastimes.ember!.s as { end: object }).end, { open: 1, put: true, takes: 90, told: 0 });
   Object.assign(life.pastimes.ember!.s as object, { kind: '' });
   const said: number[] = [];
-  for (let i = 0; i < 12; i++) {
+  // Four minutes, in which one pays again each minute.
+  for (let i = 0; i < 40; i++) {
     const was = life.lately.at(-1);
     life = lay(life, first[i]!);
     if (life.lately.slice(life.lately.lastIndexOf(was!) + 1).some((t) => /there is no ennui in new words/.test(sayTale(t, game.pastimes)))) said.push(i);
-    life = pass(life, 3);
+    life = pass(life, 6);
   }
   expect(said).toEqual([5]);
 });
@@ -209,6 +243,6 @@ test('a save from before there was any of this goes on, with nothing wanted and 
   expect(JSON.parse(text).life.pastimes.cipher.s).not.toHaveProperty('longing');
   const { life } = read(text, game.pastimes);
   expect(life.pastimes.cipher!.v).toBe(cipher.v);
-  expect(of(life)).toMatchObject({ longing: noLonging(), broken: null, coined: { pays: -1 } });
+  expect(of(life)).toMatchObject({ longing: noLonging(), broken: null, coined: { pays: -1, spent: -1 } });
   expect(sayEnds(of(pass(life, 60)))).toEqual([]);
 });

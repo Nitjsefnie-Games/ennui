@@ -100,7 +100,7 @@ export const PLOTS: Readonly<Record<string, Plot>> = {
   notice: { who: 'fire', opens: 'warm', asks: [
     { kind: 'joy', say: (w) => `With ${w(0)} one needs no fire, somebody has said, and it has heard. It is thinking of giving notice. Unless there were something to look forward to.` },
     { kind: 'toy', say: (_, W) => `${W(1)} is still a good way off, and until then the evenings are long. The fire would like something to play with. It has been told all its life that it is not to.` },
-  ], ends: (w) => `The fire has played with ${w(2)}. There is no ${w(2)} any more, and a very contented fire. Whoever had ${w(0)} has got up to look, and has stayed. It is not giving notice before ${w(1)}, it says.` },
+  ], ends: (w) => `The fire has played with ${w(2)}. That was the end of ${w(2)}, and the fire is very contented. Whoever had ${w(0)} has got up to look, and has stayed. It is not giving notice before ${w(1)}, it says.` },
   rehearsal: { who: 'tree', opens: 'sound', asks: [
     { kind: 'hide', say: (_, W) => `${W(0)} has been practising in the tree since this morning. The tree is fond of music. It would like somewhere to hide.` },
     { kind: 'excuse', say: (w, W) => `The tree is in ${w(1)}, but for the upper two thirds. ${W(0)} has found it at once, and wants to know what it is doing there. It needs something to say for itself.` },

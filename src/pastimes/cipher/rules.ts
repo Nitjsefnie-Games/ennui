@@ -11,7 +11,7 @@ import { falls, found, hears, lastWord, type Heard } from './heard.ts';
 import { IDEAS } from './ideas.ts';
 import { busy, gets, longingSignals, longingTales, longs, noLonging, sayWho, type Longing } from './longing.ts';
 import { begs, latchDeeds, latchTales, mews, noLatch, reserved, type Latch } from './latch.ts';
-import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
+import { attend, byHand, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { lineOf, tales } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { coinedTales } from './words.ts';
@@ -113,12 +113,12 @@ export interface Undid {
   row: Sign[];
   from: 'nail' | 'worn' | 'wall' | 'stone' | 'habit' | 'wind' | 'water' | 'self';
 }
-/** An order as it was before a sign fell off it, what is left of it, when that was, in seconds of company, and those who have left on the word of what is left. */
+/** An order as it was before a sign fell off it, what is left of it, when that was, in seconds of company, and how those were who have left or gone to sleep on the word of what is left. */
 export interface Broken {
   nail: Nail;
   now: Sign[];
   at: number;
-  gone: Partial<Yard>;
+  were: Partial<Yard>;
 }
 export interface Line {
   row: Sign[];
@@ -368,7 +368,7 @@ function wear(s: Cipher, ctx: Ctx, n: Nail) {
   n.n = 0;
   const nail: Nail = { ...n, row: [...n.row] };
   n.row.splice(ctx.roll(40 + s.nails.indexOf(n), n.row.length), 1);
-  const broken: Broken = (s.broken = { nail, now: [...n.row], at: s.time, gone: {} });
+  const broken: Broken = (s.broken = { nail, now: [...n.row], at: s.time, were: {} });
   ctx.first('failure', 'fell');
   speak(s, ctx, 'fell', 12, { now: sayReading(s, n.row), was: sayReading(s, nail.row).replace(/\.$/, '') });
   n.says = truth(s, n.row);
@@ -377,19 +377,23 @@ function wear(s: Cipher, ctx: Ctx, n: Nail) {
     s.nails = s.nails.filter((x) => x !== n);
     const was = twin(s.yard);
     if (n.row.length > 0) utter(s, ctx, n.row, 'order');
-    for (const w of YARD) if (was[w].n > 0 && s.yard[w].n === 0) broken.gone[w] = was[w];
+    for (const w of YARD) if ((was[w].n > 0 && s.yard[w].n === 0) || (was[w].awake && !s.yard[w].awake)) broken.were[w] = was[w];
   }
   ctx.first('signal', 'frayed');
   ctx.signal('frayed');
 }
-/** The sign is put back, and the order hangs there as it did. Whoever has left on the word of what was left of it was never told to. */
+/** The sign is put back, and the order hangs there as it did. Whoever has left or gone to sleep on the word of what was left of it was never told to. */
 function mends(s: Cipher, ctx: Ctx) {
-  const { nail, gone } = s.broken!;
+  const { nail, were } = s.broken!;
   s.broken = null;
-  s.nails = [...s.nails.filter((x) => x.id !== nail.id), { ...nail, n: 0 }].sort((a, b) => a.id - b.id).slice(-nailsOf(s));
+  const key = nail.row.join(' ');
+  s.nails = s.nails.filter((x) => x.id !== nail.id && x.row.join(' ') !== key);
+  if (s.nails.length >= nailsOf(s)) takesOff(s, ctx);
+  s.nails = [...s.nails, { ...nail, n: 0 }].sort((a, b) => a.id - b.id);
   const was = twin(s.yard);
-  const back = YARD.filter((w) => gone[w] && s.yard[w].n === 0);
-  for (const w of back) s.yard[w] = { ...gone[w]!, awake: true };
+  const back = YARD.filter((w) => were[w] && s.yard[w].n === 0);
+  for (const w of back) s.yard[w] = { ...were[w]! };
+  for (const w of YARD) if (were[w]?.awake) s.yard[w].awake = true;
   notice(s, ctx, was, 'you');
   speak(s, ctx, 'mended', 9, { n: back.length }, undefined, () => heard(s, nail.row));
 }
@@ -406,10 +410,12 @@ function nail(s: Cipher, ctx: Ctx, row: readonly Sign[], kind: 'law' | 'order') 
   ctx.first('rule', kind);
   speak(s, ctx, kind, s.told[kind] ? 2 : 10, {}, undefined, () => heard(s, row));
   s.told[kind] = true;
-  if (s.nails.length > nailsOf(s)) {
-    const old = s.nails.shift()!;
-    speak(s, ctx, 'off', 4, {}, undefined, () => heard(s, old.row));
-  }
+  if (s.nails.length > nailsOf(s)) takesOff(s, ctx);
+}
+/** The oldest order makes room. */
+function takesOff(s: Cipher, ctx: Ctx) {
+  const old = s.nails.shift()!;
+  speak(s, ctx, 'off', 4, {}, undefined, () => heard(s, old.row));
 }
 /** How many orders there is room for. */
 export const nailsOf = (s: Cipher): number => (s.words.includes('then') ? 3 : 2);
@@ -451,7 +457,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     // Whatever has only a little fire in it does not put it out.
     const so = IDEAS[c.d]!.does.filter((x) => !(x.w === 'fire' && x.d === 'shrink' && s.yard.fire.big === 0)).map((x) => happen(s, ctx, x, 'idea', depth + 1, yard, after)).filter((x) => x.r === 'did');
     hears(s, ctx, c.d);
-    if (by !== 'world') gets(s, ctx, c.d, by === 'order' || ctx.habit !== 0);
+    if (by !== 'world') gets(s, ctx, c.d, by === 'order' || !byHand(s, ctx));
     // What has been said is taken note of before whatever follows on it.
     for (const x of after) x();
     follow(s, ctx, c, depth, yard);
@@ -1284,7 +1290,7 @@ export const cipher: Pastime<Cipher> = {
   no: 7,
   name: 'Cipher',
   v: 10,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }), 7: (old) => withSentences(old as Cipher), 8: (old) => ({ ...(old as Cipher), heard: [] }), 9: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, pays: -1 }, longing: noLonging(), broken: null }) },
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }), 7: (old) => withSentences(old as Cipher), 8: (old) => ({ ...(old as Cipher), heard: [] }), 9: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, pays: -1, spent: -1 }, longing: noLonging(), broken: null }) },
   later: true,
 
   begin(ctx) {

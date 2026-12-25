@@ -148,7 +148,7 @@ test('a save from the middle of a hunt goes on with it, and tells what its words
   expect(was.v).toBe(7);
   const { life } = read(text, game.pastimes);
   const { coined, voice } = of(life);
-  expect(coined).toEqual({ ...was.s.coined, said: {} });
+  expect(coined).toEqual({ ...was.s.coined, said: {}, pays: -1, spent: -1 });
   expect(Object.keys(voice.told)).toEqual(Object.keys(was.s.voice.told));
   expect(sayWant(of(life))).toContain('“sink”');
   expect(sayGuess(of(life))).toBe('Not “nap”: neither is right.');
