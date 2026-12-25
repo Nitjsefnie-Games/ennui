@@ -34,7 +34,7 @@ import { comesBack, sayBowls, sayRate, sayWent, sends, wanes } from './wanes.ts'
 import { ASKS, GROUND, HATES, lasts, LOVES, nears, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, backIn, bareAfter, became, cradles, CRAFT_SAY, crafts, DAY, daysOf, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isTold, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, rocker, rooted, sayPrice, season, SLOW, SORRY, soilSay, span, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, WALK, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, backIn, bareAfter, became, cradles, CRAFT_SAY, crafts, DAY, daysOf, dearer, eldest, elsewhere, ending, faster, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, isTold, isSeen, itch, LAPSES, lacks, lasting, learning, listening, listens, lived, mayStand, MOST, news, NUMBER, late, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, rocker, rooted, season, SLOW, SORRY, soilSay, span, spared, spelt, starves, stoneOf, stop, tellable, tellsEye, tooSmall, TRAIT_SAY, twinOf, WAITED, waitedFor, WALK, wanting, WAS, whyFull, whyNoCradle, whyNot, wise, WISH, wouldPass, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -305,7 +305,7 @@ const hungers = (s: Hamlet, p: Person | undefined, brief = false): string => (!p
 /** Who does, for whoever sees that there is no grain. */
 const fasting = (s: Hamlet, light: number, bleak: number): string => (!goesShort(outlook(s, 'grain', light, bleak)) ? '' : s.without.who === 'all' ? ' They all go without, a little.' : s.without.hand || faster(s) ? ` ${(faster(s) ?? eldest(s))!.name} goes without.` : '');
 /** What is to be done about a word while whoever has it is alive. */
-const hasYours = (s: Hamlet, p: Person): string => `has your word, for the ${YEAR} days after their death${WAITS} It takes about ${sayPrice(s, span(p))}. ${BROKEN}`;
+const hasYours = (s: Hamlet, p: Person): string => `has your word, for the ${YEAR} days after their death${WAITS} It takes about ${span(p)} ennui${dearer(s)}. ${BROKEN}`;
 /** What stands before it wherever something would be spent on somebody, or for them. */
 const hurry = (s: Hamlet, p: Person | undefined): string => { const soon = p && nears(s, p); return soon ? ` ${p.name} ${soon}.` : ''; };
 /** What is still to be done about a word that was given. */
@@ -329,7 +329,7 @@ export function was(s: Hamlet, d: Dead, p?: Person): string {
   const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
     : p?.trait === d.trait ? `Nobody but ${p!.name} is like that now.` : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
   const passed = d.knows ? ` Whoever has heard it knows ${crafts(d.knows).length > MANY ? `all ${NUMBER[crafts(d.knows).length]} things that ${d.name} knew` : listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))}.` : '';
-  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, ${sayPrice(s, d.days ?? 0)}, also in winter, in the next ${days(s.word.till - s.day)}${WAITS}${passed} ${BROKEN}` : '';
+  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, ${d.days ?? 0} ennui${dearer(s)}, also in winter, in the next ${days(s.word.till - s.day)}${WAITS}${passed} ${BROKEN}` : '';
   return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${d.after ? ` That was since somebody was told about ${d.after}, and it was ${d.name}.` : ''}${(d.waited ?? 0) >= WAITED ? ` ${d.waited} more went by in waiting for you, and there is nothing to tell about those.` : ''}${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''}${word || ` ${now}`}`;
 }
 /** So many mouths there is room for. */

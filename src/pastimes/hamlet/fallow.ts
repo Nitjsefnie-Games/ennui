@@ -6,7 +6,7 @@ import { later } from './table.ts';
 import { from, has, tell } from './tongue.ts';
 
 /**
- * The one thing to know about the soil: it does not mind how many of them dig, it minds that there is never a day on which nobody does. On such a day it gets back more than eight who dig take out of it in five. It can
+ * The one thing to know about the soil: it does not mind how many of them dig, it minds that there is never a day on which nobody does. On such a day it gets back as much as eight who dig take out of it in five. It can
  * have one because all of them are somewhere else, because it is too holy, or because somebody has said so, and then those who are there stay there and have nothing to do. The sooner that is said the shorter it takes:
  * one day where it has only just begun to give less, and three once it is grey.
  */
@@ -23,10 +23,12 @@ export interface Fallow {
   long: number;
 }
 export const noFallow = (): Fallow => ({ till: 0, by: 0, run: 0, bare: false, long: 0 });
+/** Days of a year on which there is snow. */
+const SNOWS = 6;
 /** It is black from here on, and there is nothing to be had by it. */
 const BLACK = 900;
-/** For how many days nobody digs then. */
-export const lasts = (soil: number): number => Math.ceil((BLACK - soil) / BREATH);
+/** For how many days nobody digs from a day on on which the soil is like that: until it is black, or the snow comes. */
+export const lasts = (soil: number, day: number): number => Math.min(Math.ceil((BLACK - soil) / BREATH), YEAR - SNOWS - 1 - (day % YEAR));
 /** Whether nobody digs on that day, because somebody has said so. */
 export const lies = (s: Hamlet, day = s.day + 1): boolean => day < s.fallow.till;
 /** Whether a habit sees to it, and the soil is not going to wear out. */
@@ -35,9 +37,9 @@ export const kept = (s: Hamlet): boolean => s.fallow.by > 0 && s.day - s.fallow.
 const digging = (s: Hamlet): number => s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
 /** Whether they could be told so today: there is something to be had by it, somebody to stop, and no snow to do it for them. */
 const could = (s: Hamlet): boolean => s.soil < BLACK && s.bucket.at !== 'field' && !lies(s) && digging(s) > 0 && season(s.day) !== 3 && season(s.day + 1) !== 3;
-const resting = (s: Hamlet): Hamlet => ({ ...s, fallow: { ...s.fallow, till: s.day + lasts(s.soil) + 1 } });
+const resting = (s: Hamlet): Hamlet => ({ ...s, fallow: { ...s.fallow, till: s.day + lasts(s.soil, s.day) + 1 } });
 /** What they would have brought in meanwhile, in sacks. */
-const harvest = (s: Hamlet): number => Math.round((lasts(s.soil) * hands(s, s.day + 1).farmers * 40 * s.soil) / 100_000);
+const harvest = (s: Hamlet): number => Math.round((lasts(s.soil, s.day) * hands(s, s.day + 1).farmers * 40 * s.soil) / 100_000);
 /** Whether the page has it to be pressed: also where it is not what helps most, since that is for a hand to try. */
 export const offers = (s: Hamlet): boolean => could(s) && soilGoes(s).six < 0;
 /** What is against it today: somebody would go without over it, or it would cost more than it brings in over a year. */
@@ -54,7 +56,7 @@ const sacks = (n: number): string => (n === 1 ? 'one sack' : `${n} sacks`);
 const inDays = (n: number): string => (n === 1 ? 'a day' : `${spelt(n)} days`);
 /** The one thing to press for it. */
 export function lieDown(s: Hamlet): Remedy {
-  const [long, less, there] = [inDays(lasts(s.soil)), sacks(harvest(s)), Math.floor(s.grain / 10)];
+  const [long, less, there] = [inDays(lasts(s.soil, s.day)), sacks(harvest(s)), Math.floor(s.grain / 10)];
   return { key: 'lie', args: {}, say: 'let the Field lie until it is black', guess: `Nobody digs for ${long}. That is ${less} less, and there ${there === 1 ? 'is' : 'are'} ${there}.`, cost: `${long.replace(/^./, (x) => x.toUpperCase())}, and ${less} less.` };
 }
 /** For how long it still lies. */
@@ -72,7 +74,7 @@ export function sayField(s: Hamlet, light = 700): string {
   if (lies(s)) return `${is}, and has ${restLeft(s)} to itself. Nobody digs, and it makes the most of that.`;
   if (six > 0 && s.soil < RICH) return `${is}, and getting better. ${!dug ? 'Nobody is digging there, and it is making the most of that.' : day < 0 ? 'It is the day on which it is too holy to dig that does it.' : 'They take less out by day than comes back overnight.'}`;
   if (six >= 0) return s.soil >= RICH ? `${is}, and could not be better. It is given all the rest that it needs.` : `${is}, and stays that way. What comes back overnight is what they take out by day.`;
-  if (kept(s)) return `${is}. ${n === 1 ? 'One digs' : `${spelt(n).replace(/^./, (x) => x.toUpperCase())} dig`}, and it bears that, since it has a day to itself whenever it begins to give less.`;
+  if (kept(s) && s.soil >= THIN) return `${is}. ${n === 1 ? 'One digs' : `${spelt(n).replace(/^./, (x) => x.toUpperCase())} dig`}, and it bears that, since it has a day to itself whenever it begins to give less.`;
   const worse = `${is}, and ${s.soil <= WORN ? 'has nothing left to wear out' : 'getting worse'}.`;
   const many = bears(s);
   if (s.soil >= THIN) return `${worse} It would bear ${many < 1 ? 'nobody' : spelt(many)} for ever, and ${spelt(n)} for a while.`;
@@ -83,7 +85,7 @@ export function sayField(s: Hamlet, light = 700): string {
 /** What a habit begins with that goes on with it, for whoever has done it by hand and seen what comes of it: with bread enough for a day or two. */
 export function goesOnLying(life: Life): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('rule:hamlet.lain' in life.firsts) || s.soil >= THIN || life.habits.some((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'lie')) || mind(life) - cardsHeld(life) < 3) return undefined;
+  if (!('rule:hamlet.lain' in life.firsts) || !('signal:hamlet.thins' in life.firsts) || s.soil >= THIN || life.habits.some((h) => h.on && h.dos.some((d) => d.p === 'hamlet' && d.key === 'lie')) || mind(life) - cardsHeld(life) < 3) return undefined;
   return { name: 'A new habit', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: Math.min(800, Math.ceil((s.people.length * 2) / 10) * 100) }], dos: [{ p: 'hamlet', key: 'lie', args: {} }] };
 }
 
@@ -104,7 +106,7 @@ export const fallowDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   lie: {
     say: 'let the Field lie until it is black', answers: 'thins', about: ['soil', 'grain'],
     chore: 'telling them to leave the Field alone',
-    costs: (s) => `what the Field brings in meanwhile${could(s) ? `: ${sacks(harvest(s))} in ${inDays(lasts(s.soil))} as it is now` : ''}`,
+    costs: (s) => `what the Field brings in meanwhile${could(s) ? `: ${sacks(harvest(s))} in ${inDays(lasts(s.soil, s.day))} as it is now` : ''}`,
     comes: () => ['lain'],
     needs: (s) => s.soil < BLACK,
     can: could,
@@ -113,8 +115,10 @@ export const fallowDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     act(s, _, ctx) {
       if (ctx.habit === 0) s.hand = ctx.now;
       const n = digging(s);
-      s.fallow = { ...s.fallow, till: s.day + lasts(s.soil) + 1, by: Math.max(0, ctx.habit), bare: false, long: lasts(s.soil) };
-      tell(s, ctx, 'lies', 9, { n: spelt(n), days: inDays(lasts(s.soil)), ...(n > 1 && { many: 1 }), ...(goatAt(s) === 'field' && { goat: 1 }), ...(ctx.habit > 0 && { habit: 1 }), ...(s.grain < folk(s) * 10 * lasts(s.soil) && { short: 1 }) });
+      // Whoever weighs that against the sacks can put it on a card.
+      ctx.first('sense', 'grain');
+      s.fallow = { ...s.fallow, till: s.day + lasts(s.soil, s.day) + 1, by: Math.max(0, ctx.habit), bare: false, long: lasts(s.soil, s.day) };
+      tell(s, ctx, 'lies', 9, { n: spelt(n), days: inDays(lasts(s.soil, s.day)), ...(n > 1 && { many: 1 }), ...(goatAt(s) === 'field' && { goat: 1 }), ...(ctx.habit > 0 && { habit: 1 }), ...(s.grain < folk(s) * 10 * lasts(s.soil, s.day) && { short: 1 }) });
       return true;
     },
   },
@@ -131,7 +135,8 @@ export const fallowTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     has('short', () => 'Nobody digs until it is black. They have looked at the Field, and then into the barn, and then at each other.'),
     from(3, () => 'The Field lies again. Everybody knows by now where their chair is.'),
   ] },
-  lain: { many: 'times that the Field came back', say: [
+  // Whoever reads it is to find it so.
+  lain: { so: (s, d) => soilSay(s.soil) === d.soil, many: 'times that the Field came back', say: [
     (d) => `${cap(d.days)} of nobody, and the Field is ${d.soil}. They would like to know how nobody does it.`,
     (d) => `They have gone back into the Field, and it is ${d.soil}. It had never been that there were too many of them. It was that there was never nobody.`,
     (d) => `The Field is ${d.soil} again, and has let them in. Some of them have wiped their boots first.`,

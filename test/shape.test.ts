@@ -30,8 +30,8 @@ test('whoever is in a save from before everybody had every field is like those w
   expect(life.pastimes.ember!.s).toMatchObject(old.ember!.s as object);
   expect(life.pastimes.hamlet!.s).toMatchObject(old.hamlet!.s as object);
   const [was, s] = [old.hamlet!.s, life.pastimes.hamlet!.s] as [Hamlet, Hamlet];
-  const pairs: [object, object][] = [[old.ember!.s as object, life.pastimes.ember!.s as object], [was, s], ...s.people.map((p, i): [object, object] => [was.people[i]!, p])];
-  for (const [before, now] of pairs) for (const [key, x] of Object.entries(now)) if (!(key in before)) expect(key === 'went' && x === 'before' ? null : x || null, key).toBeNull();
+  const pairs: [object, object, object][] = [[old.ember!.s as object, life.pastimes.ember!.s as object, candle()], [was, s, village()], ...s.people.map((p, i): [object, object, object] => [was.people[i]!, p, newcomer()])];
+  for (const [before, now, blank] of pairs) for (const [key, x] of Object.entries(now)) if (!(key in before)) expect(key === 'went' && x === 'before' ? null : x, key).toEqual(blank[key as keyof typeof blank]);
   const away = game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 86_400 });
   alike(away);
   alike(read(write({ wall: 0, life: away }), game.pastimes).life);

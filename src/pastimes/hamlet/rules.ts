@@ -434,8 +434,8 @@ export function givesMore(s: Hamlet, p: Person, days: number) {
   gives(p, days);
   if (hasWord(s, p)) s.word.more = (s.word.more ?? 0) + days;
 }
-/** What keeping a word takes, and what it comes from, where it takes more than was said as it was given. */
-export const sayPrice = (s: Hamlet, n: number): string => `${n} ennui${s.word.more ? `, ${spelt(s.word.more)} of them for the days that you gave them` : ''}`;
+/** What makes a word dearer than was said as it was given, after what it takes. */
+export const dearer = (s: Hamlet): string => `${s.word.more ? `, ${spelt(s.word.more)} of them for the days that you gave them` : ''}`;
 /** How many days somebody has to live. Whatever comes after those is waiting, and there is nothing to tell about that. */
 export const span = (p: Person): number => (p.due ?? p.till) - p.born;
 /** How many are left of those, for whoever says it: whoever has none left and is alive only waits, for so long as it takes, and that is no number of days. */
@@ -581,7 +581,7 @@ export function ending(s: Hamlet): { say: string; of: Person | Place } | undefin
   if (lacks(s).length > 0 || ebbs(s)) return undefined;
   const last = fading(s, (p, f) => urged(s, p, f), true);
   if (last) return { say: `${last.who.name} is the last who knows ${CRAFT_SAY[last.craft]}, and has not long left.`, of: last.who };
-  return s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 ? { say: `The soil is ${soilSay(s.soil)}, and getting worse.`, of: 'field' } : undefined;
+  return s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 && !lies(s) ? { say: `The soil is ${soilSay(s.soil)}, and getting worse.`, of: 'field' } : undefined;
 }
 /** Why more of them are going than coming, where they are: there is not bread enough for a child, or nobody goes home with anybody. */
 export function ebbs(s: Hamlet): 'bread' | 'apart' | undefined {
@@ -2862,7 +2862,7 @@ function diedThere(was: Hamlet, s: Hamlet): string | undefined {
 /** What came, while nobody was there, of your word, of whoever has died where a hand had put them, and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
-  if (owed) return `${owed.name} has died, and has your word. It takes ${sayPrice(s, price(s, owed))}, to keep it, with ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days` : 'one day'} left as you came back.`;
+  if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it${dearer(s)}, with ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days` : 'one day'} left as you came back.`;
   // A word is the player's own, whoever has kept it for them.
   const word = spent.findLast(({ what }) => what.startsWith(KEPT))?.what;
   // Whoever was told may have died in the evening already, and is known by name alone.

@@ -54,7 +54,7 @@ function soon(s: Hamlet): number {
     const farmers = day < till ? 0 : day % 6 === 0 ? holy : plain;
     if (day > s.day + YEAR && !winter && day >= till) sum += soil;
     soil = Math.max(WORN, Math.min(RICH, soil + turns(s, winter, farmers, soil)));
-    if (rests && soil < THIN && day >= till && season(day + 1) !== 3) till = day + lasts(soil) + 1;
+    if (rests && soil < THIN && day >= till && season(day + 1) !== 3) till = day + lasts(soil, day) + 1;
   }
   return Math.floor(sum / (YEAR - SNOW));
 }
@@ -62,7 +62,7 @@ function soon(s: Hamlet): number {
 export const later = (s: Hamlet, light?: number): Table => table({ ...s, soil: soon(s) }, light);
 /** The village with somebody put somewhere else by hand, to see what would come of it. */
 export const moved = (s: Hamlet, who: readonly Person[], at: Place): Hamlet => ({ ...s, people: s.people.map((p) => (who.includes(p) ? { ...p, at, kept: true } : p)) });
-/** What can be done about a soil that goes: two days to itself whenever it begins to give less, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
+/** What can be done about a soil that goes: a day to itself whenever it begins to give less, or so many more hands, and there is enough of it all the same. With how many bowls that would fill by next year, and no more moved than it takes. */
 export function ways(s: Hamlet, light?: number): { n: number; to: 'rest' | 'field'; full: number }[] {
   const { full, mouths } = later(s, light);
   const more = s.people.filter((p) => p.at !== 'field' && isAble(s, p) && !rooted(p) && mayStand(s, p, 'field'));
@@ -89,7 +89,7 @@ const STRETCHES = 3;
  * Whether the soil would be worse with every year under those who dig there now: seven on grey soil fill fewer bowls than four on black. While it is black nobody has to think of that yet, and once it is grey there is
  * nothing left to spare: then only more hands bring in more.
  */
-const wearing = (s: Hamlet, rested: number): boolean => rested <= RESTED && s.soil < GOOD && s.soil >= GREY && STRETCHES * soilGoes(s).six + SNOW * turns(s, true, 0) < 0;
+const wearing = (s: Hamlet, rested: number): boolean => !kept(s) && rested <= RESTED && s.soil < GOOD && s.soil >= GREY && STRETCHES * soilGoes(s).six + SNOW * turns(s, true, 0) < 0;
 const [GREY, GOOD] = [600, 900];
 /** So many bowls are filled by as many as can dig on black soil and leave it black: four of them. Where there are more to be filled it takes many hands, and the soil is grey under them. */
 const RESTED = 12;
