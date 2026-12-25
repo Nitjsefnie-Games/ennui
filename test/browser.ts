@@ -8,6 +8,9 @@ const NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-br
 export const browser: string | undefined = process.env.ENNUI_BROWSER
   ?? (process.env.PATH ?? '').split(delimiter).flatMap((dir) => NAMES.map((name) => join(dir, name))).find((x) => existsSync(x));
 
+/** Takes away what a browser had for itself. It may be writing there still. */
+const gone = (home: string) => rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+
 type Answer = { result?: Record<string, unknown>; error?: { message: string } };
 
 /** A browser without a window, asked in the browser's own protocol. */
@@ -17,9 +20,10 @@ export class Browser {
   readonly #process: ChildProcess;
   readonly #home: string;
   readonly #socket: WebSocket;
+  readonly #left: () => void;
 
-  private constructor(process: ChildProcess, home: string, socket: WebSocket) {
-    [this.#process, this.#home, this.#socket] = [process, home, socket];
+  private constructor(process: ChildProcess, home: string, socket: WebSocket, left: () => void) {
+    [this.#process, this.#home, this.#socket, this.#left] = [process, home, socket, left];
     socket.onmessage = ({ data }) => {
       const { id, ...answer } = JSON.parse(String(data)) as Answer & { id?: number };
       const waits = this.#asked.get(id ?? 0);
@@ -32,6 +36,16 @@ export class Browser {
     const home = mkdtempSync(join(tmpdir(), 'ennui-'));
     const args = ['--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${home}`, 'about:blank'];
     const child = spawn(file, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    // Whoever has opened it may throw before they close it, and nothing can be waited for by then.
+    const left = () => {
+      child.kill('SIGKILL');
+      // Those that it has started go on writing there until they have noticed.
+      for (let n = 0; n < 20 && existsSync(home); n++) {
+        gone(home);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      }
+    };
+    process.on('exit', left);
     const at = await new Promise<string>((found, lost) => {
       let said = '';
       child.stderr.on('data', (x) => {
@@ -43,7 +57,7 @@ export class Browser {
     });
     const socket = new WebSocket(at);
     await new Promise((open, failed) => { socket.onopen = open; socket.onerror = failed; });
-    return new Browser(child, home, socket);
+    return new Browser(child, home, socket, left);
   }
 
   async ask(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<Record<string, unknown>> {
@@ -69,11 +83,12 @@ export class Browser {
   }
 
   async close(): Promise<void> {
-    const gone = new Promise((done) => this.#process.on('exit', done));
+    const ended = new Promise((done) => this.#process.on('exit', done));
     this.#socket.close();
     this.#process.kill();
-    await gone;
-    rmSync(this.#home, { recursive: true, force: true, maxRetries: 5 });
+    await ended;
+    gone(this.#home);
+    process.off('exit', this.#left);
   }
 }
 
