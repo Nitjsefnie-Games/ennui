@@ -1,5 +1,6 @@
 import { breadIn, custom, folk, HANDFUL, isAble, isHeld, kin, kinOut, mayStand, MOST, PLACE_SAY, rooted, season, spelt, suits, WALK, type Hamlet, type Person, type Place } from './rules.ts';
-import type { Remedy } from './short.ts';
+import type { Ease } from '../../core/types.ts';
+import { remedies, type Remedy } from './short.ts';
 import { because } from './since.ts';
 import { empty, isFewer, later, moved, table } from './table.ts';
 
@@ -144,4 +145,15 @@ export function sends(s: Hamlet, light: number): Remedy[] {
     ...helps(s, light).filter((x) => !two || x.to === 'edge').map(({ to, who: [p, ...more], full }) => ({ key: 'put', args: { who: `p${p!.id}`, to }, say: `send ${p!.name} to ${to === 'field' ? 'the Field' : 'the Edge'}`,
       guess: to === 'edge' ? (kinOut(s) ? 'It takes some days. Whoever comes along comes hungry.' : comesBack(s))
         : `Children are born while a bowl is over. ${full! > s.people.length ? `With ${more.length === 0 ? 'one more there' : `${spelt(more.length + 1)} more there, and ${p!.name} is one of them,`} it would be${season(s.day) === 3 ? ', once the snow goes' : ''}.` : 'It would be nearer to that.'}` }))];
+}
+
+/** Said of whoever has just been sent somewhere. */
+export const sayWent = ({ name }: Pick<Person, 'name'>, to: Place): string => `${name} has gone to ${PLACE_SAY[to]}.`;
+/** Whom a hand can send somewhere now about what is lacking there: first those who stand behind the bowls, and then those whom the place itself names. Who is to go without is asked on the page alone. */
+export function eases(s: Hamlet, at: string, light: number, bleak: number): Ease[] {
+  const all = [...(at === 'field' ? sends(s, light) : []), ...remedies(s, at, light, bleak)].flatMap(({ key, args, say, guess }) => {
+    const p = key === 'put' && s.people.find((x) => `p${x.id}` === args.who);
+    return p ? [{ key, args, say, guess, done: sayWent(p, args.to as Place) }] : [];
+  });
+  return all.filter((x, i) => all.findIndex((y) => y.args.to === x.args.to) === i);
 }

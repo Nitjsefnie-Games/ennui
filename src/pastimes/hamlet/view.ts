@@ -21,7 +21,7 @@ import { risks, shortAt, some, winterEats } from './short.ts';
 import { bowlsAt, COUNTED, heads, isFewer, laid as bowlsSay, wears, without as unfed } from './table.ts';
 import { because, inDays, mourned, shrunk, weigh } from './since.ts';
 import { undoing } from './undo.ts';
-import { comesBack, few, isBowls, sayFew, sayFewer, sayFilled, sayHelp, sayRate, sayWanes, sends, wanes, wantsHands } from './wanes.ts';
+import { comesBack, few, isBowls, sayFew, sayFewer, sayFilled, sayHelp, sayRate, sayWanes, sayWent, sends, wanes, wantsHands } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
@@ -774,7 +774,7 @@ export const hamletView: View = {
       if (key === 'put') {
         const s = state(host.life());
         const [p, to] = [s.people.find((x) => `p${x.id}` === args.who), args.to as Place];
-        if (p?.at === to) sent = `${p.name} has gone to ${PLACE_SAY[to]}. `;
+        if (p?.at === to) sent = `${sayWent(p, to)} `;
         else host.hinder((refused = p ? whyNot(s, p, to) : 'They are not there any more.'));
       }
       update(host.life());

@@ -6,12 +6,13 @@ import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { breadIn, folk, hamlet, HELD, kinOut, POST, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { goesOn } from '../src/pastimes/hamlet/flow.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
+import { remedies } from '../src/pastimes/hamlet/short.ts';
 import { noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
 import { laid, table } from '../src/pastimes/hamlet/table.ts';
 import { undoing } from '../src/pastimes/hamlet/undo.ts';
 import { broke } from '../src/pastimes/hamlet/vow.ts';
 import { befell } from '../src/pastimes/hamlet/moved.ts';
-import { few, helps, isBowls, sayFew, sayFilled, sayHelp, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
+import { eases, few, helps, isBowls, sayFew, sayFilled, sayHelp, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -119,6 +120,27 @@ test('that they are getting fewer is said for as long as they are, with what wou
   expect(wanes(later)).toBeUndefined();
   // And of a few it is not said that they are going to be a few.
   expect(wanes({ ...s, people: s.people.slice(0, 4) })).toBeUndefined();
+});
+
+test('what a hand can do about what is lacking is told elsewhere by the answers that the page itself has', () => {
+  // They are getting fewer, and the bowls say whom to send. The Field has nothing to add to that.
+  const life = town([...of('field', 1), ...of('hill', 4), ...of('school', 4)]);
+  Object.assign(village(life).most, { n: 15, day: village(life).day - 12, low: { n: 9, day: village(life).day - 1 } });
+  const of_ = (life: Life, at: string) => hamlet.fares!.eases!(village(life), at, game.look(life, 'hamlet'));
+  const said = ({ key, args, say, guess }: { key: string; args: object; say: string; guess: string }) => ({ key, args, say, guess });
+  expect(of_(life, 'field').map(said)).toEqual(sends(village(life), 700));
+  // The barn is empty, and there are as many of them as ever: then it is what the Field answers, but for who goes without, which is asked there.
+  const bare = town([...of('field', 1), ...of('hill', 4), ...of('school', 4)], 3, { grain: 0 });
+  const there = remedies(village(bare), 'field', 700, 0);
+  expect(there.map((x) => x.key)).toEqual(['put', 'without', 'without']);
+  const [ease, ...others] = eases(village(bare), 'field', 700, 0);
+  expect([said(ease!), others]).toEqual([there[0], []]);
+  // It can be done, and then it is so.
+  const now = deed(bare, ease!.key, ease!.args);
+  const sent = village(now).people.find((p) => `p${p.id}` === ease!.args.who)!;
+  expect([sent.at, ease!.done]).toEqual(['field', `${sent.name} has gone to the Field.`]);
+  // Where nothing is lacking there is nothing to be done.
+  expect(of_(town([...of('field', 7), ...of('hill', 2)]), 'field')).toEqual([]);
 });
 
 test('whoever goes to the Edge from a village that was larger comes back with all who are left of another one, once a year', () => {

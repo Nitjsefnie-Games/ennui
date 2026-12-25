@@ -259,6 +259,8 @@ export interface Pastime<S = unknown> {
      * the same. The page has to show it to whoever goes and looks.
      */
     lacks?(s: S): readonly Lack[];
+    /** What a hand can do at this moment about what is lacking at a place on the page (`at`, as in `Lack.what`), what helps most first: the answers that the page itself has there, so that nobody reads anything else about it elsewhere. */
+    eases?(s: S, at: string, ctx: Ctx): readonly Ease[];
     /** What habits take away from a thing here and add to it, by its name in `touches`, so that it can be said of all of them together. */
     moves?: Readonly<Record<string, Moves>>;
     /** What somebody who looks after this place minds more than any number, the dearest first. A habit without which there is less good of it is not said to do harm, whatever all the rest comes to. */
@@ -395,6 +397,18 @@ export interface Lack {
   still(less: string): boolean;
   /** The signal that a habit would wait for to do something about it. */
   when?: string;
+}
+
+/** Something that a hand can do about what is lacking: a deed, by the words that it has on its page. */
+export interface Ease {
+  key: string;
+  args: Readonly<Record<string, string>>;
+  /** What is pressed, without a capital: “send Osk to the Field”. */
+  say: string;
+  /** What anybody there could guess would come of it. */
+  guess: string;
+  /** What is so once it is done, in a sentence. */
+  done: string;
 }
 
 /** What a pastime sends elsewhere, seen from where there is too much of it. */

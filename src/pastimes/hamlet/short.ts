@@ -1,4 +1,4 @@
-import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
@@ -169,5 +169,3 @@ export function risks(s: Hamlet, light: number, bleak: number): string {
     : `${weak.length === ends.length ? 'Nobody' : 'Hardly anybody'} would get through all of it${first.length < FEW ? `, and ${names(first)} least of all` : ''}.`;
   return [last.length > 0 && `Nobody else knows what ${names(last)} ${last.length === 1 ? 'knows' : 'know'}.`, through].filter(Boolean).join(' ');
 }
-/** What is to be guessed about whoever is told to go without. */
-export const FASTING = `After ${NUMBER[HUNGERED]} days of it nobody is ever quite full again.`;

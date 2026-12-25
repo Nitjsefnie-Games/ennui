@@ -17,7 +17,7 @@ import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
-import { few, wanes, wantsHands } from './wanes.ts';
+import { eases, few, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -3793,6 +3793,7 @@ export const hamlet: Pastime<Hamlet> = {
     by: 'who was at work, what was in store and what they knew',
     parts,
     lacks,
+    eases: (s, at, ctx) => eases(s, at, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60)),
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
