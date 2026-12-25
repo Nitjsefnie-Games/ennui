@@ -78,7 +78,8 @@ function goes(s: Tide, m: March, i: number, j: number): boolean {
   if (m.cast === 'feet') return w >= WET && w < (small(m) ? KNEE : CHIN);
   return w < KNEE && s.ground[j]! - base(j) - s.ground[i]! + base(i) <= RISE;
 }
-export const small = (m: March): boolean => m.cast === 'feet' && m.n > 5;
+/** Nine of them, and not the five that have fetched a sixth. */
+export const small = (m: March): boolean => m.cast === 'feet' && m.n > 6;
 
 function turn(m: March) {
   m.dir = (m.dir + (m.turns === 2 ? (m.other ? 3 : 1) : m.turns + 4)) % 4;
@@ -169,7 +170,7 @@ const led = recall<ReturnType<typeof turned>>();
 /** Where one of them waits, and where they want to be after that, both on a way that takes two strokes, and never on one that takes only one. Only the latter, where there is no such way, or nothing. */
 function errand(s: Tide, ctx: Ctx, m: March): Partial<Pick<March, 'to' | 'via'>> {
   const { once, twice } = led([s.ground, s.water, s.stone, s.door, m.at, m.turns], () => turned(s));
-  const rows = m.cast === 'feet' ? [2, 3, 4, 5] : [8, 9, 10, 11];
+  const rows = m.cast === 'feet' ? [2, 3, 4, 5, 6, 7, 8] : [6, 7, 8, 9, 10, 11];
   // Whoever goes round and round comes past both in the end, whichever is first.
   const gets = (way: readonly number[], via: number, to: number) => way.some((i) => near(i, via)) && way.some((i) => near(i, to));
   const some = [passes(s), ...once];
@@ -182,8 +183,9 @@ function errand(s: Tide, ctx: Ctx, m: March): Partial<Pick<March, 'to' | 'via'>>
     const via = way.slice(k >> 2, k).find((i) => to !== undefined && far(i, m.at) > 2 && far(i, to) > 3 && !some.some((x) => gets(x, i, to)));
     if (to !== undefined && via !== undefined) return { to, via };
   }
-  // Or there is only something that is hard to get to.
-  const to = twice.flatMap((way) => way.filter((i) => rows.includes(row(i)) && far(i, m.at) > 3)).find((i) => !some.some((x) => x.some((j) => near(j, i))));
+  // Or there is only something that is hard to get to, and if need be harder than that.
+  const free = (i: number) => rows.includes(row(i)) && i % W > 1 && i % W < W - 2 && far(i, m.at) > 3 && !some.some((way) => way.some((j) => near(j, i)));
+  const to = twice.flat().find(free) ?? [m.to, ...rows.flatMap((y) => [2, 3, 4, 5, 6, 7, 8, 9].map((x) => y * W + x))].find(free);
   return to === undefined ? {} : { to };
 }
 
@@ -283,7 +285,7 @@ function step(s: Tide, ctx: Ctx, m: March) {
   if (m.cast === 'boots') {
     if (s.reeds[to]! >= 3 && ctx.first('rule', 'stamped')) ctx.tell('stamped', 8);
     s.reeds[to] = 0;
-    lay(s, to, -4);
+    if (s.firm[to] === 0) lay(s, to, -4);
     if (!m.lost && m.n > 1 && s.water[to]! >= KNEE / 2) {
       m.lost = true;
       m.n -= 1;

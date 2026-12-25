@@ -57,6 +57,8 @@ function astray(s: Tide): number {
   const at = to === 'sea' ? -1 : s.folk[end === 'missed' ? via || to : to]?.at ?? -1;
   return end === 'there' ? 0 : (end === 'read' ? 300 - way.length * 5 : 0) + (at < 0 ? 0 : Math.min(...way.map((i) => 20 * apart(i, at) + Math.abs((i % W) - (at % W)) + Math.abs(Math.floor(i / W) - Math.floor(at / W))))) + 5;
 }
+/** Whether anything would come of its going wrong once more: after some of that less is asked for. */
+const isWorth = (s: Tide): boolean => { const { tries, to, via, shun } = s.post!; return tries < 3 || isBlind(s.post) || (to !== 'sea' && (via !== '' || shun.length > 0)); };
 /** Puts something in the way of a parcel that holds, or takes it out of it: where there are roots already a spadeful is enough, and else they are fetched. */
 function holds(s: Tide, now: number) {
   let [most, at] = [now, -1];
@@ -77,7 +79,7 @@ function holds(s: Tide, now: number) {
     if (then < most) [most, deep] = [then, i];
   }
   if (deep >= 0) return s.bucket.length < ROOM ? to('dig', deep) : { key: 'tip' };
-  if (at < 0) return s.post!.tries < 3 ? { key: 'send' } : undefined;
+  if (at < 0) return isWorth(s) ? { key: 'send' } : undefined;
   if (isHeld(s, at)) return s.bucket.length < ROOM ? to('dig', at) : { key: 'tip' };
   if (s.reeds[at]! >= 2) return s.bucket !== '' ? to('heap', at) : { key: 'fill' };
   if (s.bucket.endsWith('r')) return to('heap', at);
@@ -101,7 +103,7 @@ function mail(s: Tide) {
     const then = astray({ ...s, ground }) + n;
     if (then < most) [most, deed] = [then, { key, at }];
   }
-  if (!deed) return s.post!.tries < 3 ? { key: 'send' } : undefined;
+  if (!deed) return isWorth(s) ? { key: 'send' } : undefined;
   if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : { key: 'tip' };
   return s.bucket !== '' ? to('heap', deed.at) : { key: 'fill' };
 }

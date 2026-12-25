@@ -18,6 +18,7 @@ import type { Understudy } from '../src/pastimes/understudy/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { minds, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
+import { LETTERS, unopened } from '../src/pastimes/tide/post.ts';
 import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -79,7 +80,7 @@ const letter = (life: Life) => {
   const who = (at: number, name: string) => ({ at, since: 0, sour: 0, name, id: 0 });
   Object.assign(s, {
     choice: '', waits: '', drawn: false, march: null, bucket: 'ssssss', folk: { heron: who(40, 'Somebody'), swan: who(113, 'Somebody'), beaver: who(79, 'Somebody') },
-    post: { no: 5, at: s.spring, to: 'swan', via: 'beaver', shun: ['heron'], goes: null, tries: 0, next: 0, had: {}, last: 0 },
+    post: { no: 5, at: s.spring, to: 'swan', via: 'beaver', shun: ['heron'], goes: null, tries: 0, next: 0, had: {}, last: 0, ...unopened() },
   });
 };
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -523,6 +524,27 @@ seen('in pastime 4 a stroke does what the hand is for, and a hand that is for th
   await press(page, 'The bucket');
   await press(page, 'Heap');
   expect(await hand()).toMatchObject({ tool: 'Heap', says: expect.stringContaining('Your hand is for heaping things up.') });
+  await page.close();
+});
+
+seen('in pastime 4 a stroke that would drive somebody off says so before it is made, and what is on its way is called what it is', async () => {
+  const page = await opens({ save: 'v5-second-life-finished', change: (life) => {
+    const s = shore(life);
+    const { march } = s;
+    letter(life);
+    s.march = { ...march!, at: -1, next: s.t + 999 };
+    Object.assign(s.post!, { no: LETTERS, story: true, bed: [...s.ground] });
+    s.folk.heron!.at = 8 * 12 + 6;
+    s.bucket = 's';
+  } }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  await press(page, 'Tide');
+  await pause(900);
+  expect(await on(page, () => document.querySelector('.ask button')!.textContent)).toMatch(/^Let the parcel go/);
+  const at = await on(page, () => { const r = document.querySelector('.chart')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.ask('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button: 'left', clickCount: 1 });
+  await pause(200);
+  expect(await on(page, () => document.querySelector('.says')!.textContent)).toMatch(/^The heron would leave\. .*Then it would/);
+  expect(await on(page, () => document.querySelector('[aria-label^="About the heron"]')!.getAttribute('aria-label'))).toBe('About the heron');
   await page.close();
 });
 

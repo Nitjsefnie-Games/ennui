@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, SenseSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, SenseSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { from, is, when } from '../tongue.ts';
 import { isHeld, road, type Kind, type Tide } from './rules.ts';
 import { OWN, PARCELS, parcelTales } from './parcels.ts';
@@ -192,7 +192,7 @@ function address(s: Tide, ctx: Ctx, p: Post, here: boolean): boolean {
   // The first two only have to get there. Then somebody is not to see one, then one goes by way of somebody, and from then on it is either or both.
   const hows = p.no < 2 ? [''] : p.no === 2 ? ['shun', ''] : p.no === 3 ? ['via', ''] : [...dealt(['shun', 'via', 'both'], 74), ''];
   const asks = hows.flatMap((how) => whom.flatMap((to): Ask[] => {
-    const others = dealt(all.filter((x) => x !== to && (to === 'sea' || far(at(x), at(to)) > 3)), 75);
+    const others = dealt(all.filter((x) => x !== to && x !== meant && (to === 'sea' || far(at(x), at(to)) > 3)), 75);
     const vias = how === 'via' || how === 'both' ? others : ['' as const];
     return vias.flatMap((via) => (how === 'shun' || how === 'both' ? others.filter((x) => x !== via && shy(x)).map((x) => [x]) : [[]]).map((shun) => ({ to, via, shun })));
   }));
@@ -207,7 +207,7 @@ function address(s: Tide, ctx: Ctx, p: Post, here: boolean): boolean {
     for (const some of [late.filter((ask) => !soon.includes(ask) && !spade.includes(ask)), soon.filter((ask) => !spade.includes(ask)), spade, late, open.filter(({ via, shun }) => via === '' && shun.length === 0)])
       best ??= some.find(({ to }) => to === meant) ?? some[0];
   } else if (here && p.no > 3) {
-    const { one, two } = turned([s.ground, s.spring, s.stone, s.folk.heron?.at], () => turns(s));
+    const { one, two } = turned([s.ground, s.spring, s.stone, s.folk.heron?.at, s.folk.swan?.at, s.folk.folk?.at], () => turns(s));
     best = open.find((ask) => !one.some((way) => gets(way)(ask)) && two.some((way) => gets(way)(ask)));
   }
   Object.assign(p, best ?? open[0] ?? { to: whom[0]!, via: '', shun: [] });
@@ -220,7 +220,7 @@ const back = (s: Tide, p: Post) => Object.assign(p, { at: s.spring, goes: null, 
 /** It is over with this one. */
 const done = (s: Tide, p: Post, last: number) => Object.assign(p, { at: -1, goes: null, last: p.no >= LETTERS ? last : 0, next: s.t + (p.no >= LETTERS ? LATER : SOON), bed: [], story: false, meant: '' });
 const nameOf = (s: Tide, kind: Kind | 'sea'): string => (kind !== 'folk' ? `the ${kind}` : (s.folk.folk?.id ?? 0) > 0 ? s.folk.folk!.name : 'whoever lives in the hut');
-const saysOf = (s: Tide, p: Post) => ({ ...(p.meant !== '' && { meant: nameOf(s, p.meant), ...(!s.folk[p.meant] && { away: 1 }) }), to: nameOf(s, p.to), ...(p.via !== '' && { via: nameOf(s, p.via) }), ...(p.shun.length > 0 && { shun: nameOf(s, p.shun[0]!) }) });
+const saysOf = (s: Tide, p: Post) => ({ ...(isBlind(p) && { parcel: 1 }), ...(p.meant !== '' && { meant: nameOf(s, p.meant), ...(!s.folk[p.meant] && { away: 1 }) }), to: nameOf(s, p.to), ...(p.via !== '' && { via: nameOf(s, p.via) }), ...(p.shun.length > 0 && { shun: nameOf(s, p.shun[0]!) }) });
 
 function comes(s: Tide, ctx: Ctx, p: Post, here: boolean) {
   /** What there is to carry goes on where somebody is there to see it. */
@@ -267,17 +267,18 @@ export const homely = (s: Tide): number => (s.post && s.post.home >= 0 ? Math.si
 /** It was not to end like that. It lies by the spring again, and after some of this it is all the same to whoever wrote it. */
 function fails(s: Tide, ctx: Ctx, p: Post, how: 'read' | 'out', by?: Kind) {
   ctx.first('failure', `post-${how}`);
-  tell(s, ctx, `post-${how}`, 6, { ...saysOf(s, p), ...(by && { by: nameOf(s, by), kind: by }) });
+  // What is for the sea has got there, and still has not been where it was to go first.
+  tell(s, ctx, p.to === 'sea' && how === 'out' ? 'post-missed' : `post-${how}`, 6, { ...saysOf(s, p), ...(by && { by: nameOf(s, by), kind: by }) });
   if (p.no >= LETTERS && !p.story && !ctx.looked) return void done(s, p, -1);
   // Whoever has heaped something up in its way sees what that was good for.
   if (isBlind(p) && s.banks.some(({ at }) => !isHeld(s, at) && blindly(s, p.bed).includes(at))) tell(s, ctx, 'post-through', 6);
   p.tries += 1;
-  if (p.tries >= TRIES && (p.via !== '' || p.shun.length > 0) && p.to !== 'sea') {
-    Object.assign(p, { via: '', shun: [] });
-    tell(s, ctx, 'post-minds', 6, { ...saysOf(s, p), ...(how === 'read' && { read: 1 }) });
-  } else if (p.tries >= TRIES && isBlind(p)) {
+  if (p.tries >= TRIES && isBlind(p)) {
     p.bed = [];
     tell(s, ctx, 'post-peeks', 6);
+  } else if (p.tries >= TRIES && (p.via !== '' || p.shun.length > 0) && p.to !== 'sea') {
+    Object.assign(p, { via: '', shun: [] });
+    tell(s, ctx, 'post-minds', 6, { ...saysOf(s, p), ...(how === 'read' && { read: 1 }) });
   }
   back(s, p);
   // They may stand in another way by now, and leave none open.
@@ -365,6 +366,7 @@ export function sayWay(s: Tide, then = ''): string {
 
 const d = (x: unknown): string => String(x ?? 'somebody');
 const C = (x: unknown): string => cap(d(x));
+const it = ({ parcel }: TaleData): string => (parcel ? 'parcel' : 'letter');
 export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
   'posted-1': { stays: isLying, say: [(x) => `A letter has come, folded into a boat. It lies where the water comes out of the hills, and is for ${d(x.to)}, who does not get letters. How it is to get there has been left to the river. The river has always left that to you.`] },
   'posted-2': { say: [(x) => `There is another one by the spring, folded the same way. This one is for ${d(x.to)}. The writing leans downhill.`] },
@@ -422,22 +424,26 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
     from(6, (x) => `Another letter has got to where it was going. ${C(x.to)} has complained that it was late. That is how one knows that there is a post.`),
   ] },
   'post-read': { bad: true, many: 'letters read by somebody else', say: [
-    (x) => `${C(x.by)} has read the letter, out loud, with all the voices. Then it was folded again, almost along the same lines, and carried back up.`,
-    (x) => `The letter has come past ${d(x.by)}, of all of them. It lies by the spring again. There are now remarks in the margin.`,
-    (x) => `${C(x.by)} has only had a quick look at it. The letter is back up there now, a good deal more read.`,
+    (x) => `${C(x.by)} has read the ${it(x)}, out loud, with all the voices. Then it was folded again, almost along the same lines, and carried back up.`,
+    (x) => `The ${it(x)} has come past ${d(x.by)}, of all of them. It lies by the spring again. There are now remarks in the margin.`,
+    (x) => `${C(x.by)} has only had a quick look at it. The ${it(x)} is back up there now, a good deal more read.`,
     is('kind', 'heron', () => 'The heron has read it over the river’s shoulder. It has said nothing. It has only gone on standing there, knowing it.'),
-    is('kind', 'otter', () => 'The otter has got hold of the letter, and has told everybody not to tell anybody. It is back by the spring.'),
+    is('kind', 'otter', (x) => `The otter has got hold of the ${it(x)}, and has told everybody not to tell anybody. It is back by the spring.`),
   ] },
   'post-out': { bad: true, many: 'letters that went out to sea', say: [
-    () => 'The letter has gone out to sea. The sea has brought it back with the next wave but one. It does not open other people’s post, it says, not since the last time.',
+    (x) => `The ${it(x)} has gone out to sea. The sea has brought it back with the next wave but one. It does not open other people’s post, it says, not since the last time.`,
     () => 'It has gone past everybody, and out. By the time that it lay by the spring again there was a stamp on it that nobody could read.',
-    () => 'The sea has had the letter, has turned it over, and has put it back up where it came from. It had hoped that it was for the sea.',
-    from(3, () => 'Out to sea again. It is getting to know the way, that letter, and it is the wrong one.'),
+    (x) => `The sea has had the ${it(x)}, has turned it over, and has put it back up where it came from. It had hoped that it was for the sea.`,
+    from(3, (x) => `Out to sea again. It is getting to know the way, that ${it(x)}, and it is the wrong one.`),
   ] },
   'post-through': { bad: true, many: 'heaps of sand that nobody noticed', say: [
     () => 'With its eyes shut the river has gone straight through the sand in its way, and has not noticed that there was any. Sand by itself holds nothing. Sand that lies over something with roots does.',
     () => 'It has gone through your heap as if it were weather. There was nothing under it that held on to anything.',
     () => 'The river says that there was something soft on the way. It has wished it a good morning.',
+  ] },
+  'post-missed': { bad: true, many: 'parcels that the sea has sent back', say: [
+    (x) => `The sea has had it, and has sent it back. It is for the sea, but ${d(x.via)} was to have it first, and has been standing there all this time.`,
+    (x) => `Out it went, and in again. ${C(x.via)} has not seen it yet, says the sea, and it can wait. It has always been good at that.`,
   ] },
   'post-peeks': { many: 'times the river had to look', say: [
     () => 'The river cannot go on like that, it says. It will open one eye, the one on the other side, and will tell nobody what it has seen. Sand turns it again.',
@@ -445,15 +451,15 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
   ] },
   'post-minds': { many: 'letters that everybody might read', say: [
     when((x) => !!x.read, (x) => `By now they have all read it. On the outside it only says “For ${d(x.to)}” any more, and under that: “Oh well.”`),
-    (x) => `Whoever wrote the letter has given up, and does not mind any more who sees it. It only has to get to ${d(x.to)}.`,
+    (x) => `Whoever wrote the ${it(x)} has given up, and does not mind any more who sees it. It only has to get to ${d(x.to)}.`,
   ] },
   'post-turned': { many: 'letters that were turned round', say: [
-    (x) => `They have moved about down there, and somebody has thought of the letter, and has turned it round. It is to go to ${d(x.via)} first now, and then to ${d(x.to)}.`,
-    (x) => `The letter would have had to go uphill. What stood first on it stands last now: ${d(x.via)}, and then ${d(x.to)}.`,
+    (x) => `They have moved about down there, and somebody has thought of the ${it(x)}, and has turned it round. It is to go to ${d(x.via)} first now, and then to ${d(x.to)}.`,
+    (x) => `The ${it(x)} would have had to go uphill. What stood first on it stands last now: ${d(x.via)}, and then ${d(x.to)}.`,
   ] },
   'post-gone': { many: 'letters to somebody who had gone', say: [
-    (x) => `The letter was for somebody who does not live here any more. The name on it has been crossed out, and there is another one under it: ${d(x.to)}.`,
-    (x) => `Whom the letter was for has gone. It has been turned inside out, and is for ${d(x.to)} now. It says the same in there.`,
+    (x) => `The ${it(x)} was for somebody who does not live here any more. The name on it has been crossed out, and there is another one under it: ${d(x.to)}.`,
+    (x) => `Whom the ${it(x)} was for has gone. It has been turned inside out, and is for ${d(x.to)} now. It says the same in there.`,
   ] },
 };
 /** Whether the small wave lies by the spring. */

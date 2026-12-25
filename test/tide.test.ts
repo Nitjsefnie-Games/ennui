@@ -686,6 +686,21 @@ describe('whoever crosses the shore in a later life', () => {
     expect(column(pass(given(got, (s) => { s.water[column(got).at] = 200; s.ground[column(got).at] = 100; }), 4))).toMatchObject({ n: 5, has: false });
   });
 
+  test('bare feet go on by the same water once they have fetched somebody', () => {
+    // Water that five of them wade through, and small ones do not.
+    const life = given(flat(back(2), (s) => { for (let y = 1; y < 15; y++) s.water[y * W + 5] = 90; }), (s) => { Object.assign(s.march!, { at: 13 * W + 5, from: 13 * W + 5, dir: 2, via: 11 * W + 5, n: 5, to: 2 * W + 5 }); });
+    const { way, end } = ahead(of(life));
+    expect(end).toBe('home');
+    const been = [column(life).at];
+    let now = go(life);
+    for (let k = 0; k < 80 && column(now).at >= 0; k++) {
+      now = pass(given(now, (s) => { for (let y = 1; y < 15; y++) s.water[y * W + 5] = 90; }), 1);
+      if (column(now).at >= 0 && column(now).at !== been.at(-1)) been.push(column(now).at);
+    }
+    expect(been).toEqual(way);
+    expect(now.story.counts['tide.fetched-feet']).toBe(1);
+  });
+
   test('those nobody helps find a way of their own, and after the last of them there is something to answer', () => {
     let life = pass(back(1), 40 * TIDE);
     expect(column(life)).toMatchObject({ no: STORY, asks: true });
@@ -818,6 +833,16 @@ describe('a letter', () => {
       const { home } = of(life).post!;
       const been = Array.from({ length: 12 }, () => { life = pass(life, 10 * TIDE); return Math.abs(of(life).spring - home); });
       expect([...new Set(been)].sort()).toEqual([0, 1]);
+    });
+
+    test('asks nothing of the one it is meant for where somebody else is to pass it on, and says so of whoever is away', () => {
+      for (let seed = 1; seed < 9; seed++) for (const part of [0, 3, 5]) {
+        const { post } = of(pass(given(shore({ no: LETTERS, at: -1, part }, seed), (s) => { Object.assign(s.folk, { crab: lives(at(9, 12)), otter: lives(at(4, 11)) }); }), 1));
+        if (post!.meant !== '') expect([post!.via, ...post!.shun], `${seed} ${part}`).not.toContain(post!.meant);
+      }
+      const read = (d: Record<string, string | number>) => tide.tales['opened-2']!.say[0]!(d);
+      expect(read({ to: 'the crab', meant: 'the heron', away: 1 })).toMatch(/^The crab has sent for the heron, .*The heron has stood in it/);
+      expect(read({ to: 'the crab', meant: 'the heron' })).toMatch(/^How wide/);
     });
 
     test('takes more than one thing that holds wherever two of them will do', () => {
