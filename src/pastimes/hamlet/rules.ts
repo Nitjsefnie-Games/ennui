@@ -1418,7 +1418,8 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
       tell(s, ctx, 'mended', 5, { a: a.name, b: b.name });
       return;
     }
-    if (saysSo(s, 'mend') && ctx.roll(12, 2) === 0) {
+    // By a chance of its own, or it would never come to anything where they have a Shrine as well.
+    if (saysSo(s, 'mend') && ctx.roll(14, 2) === 0) {
       a.hate = b.hate = 0;
       return tell(s, ctx, 'said-mend', 5, { a: a.name, b: b.name });
     }
@@ -1448,10 +1449,17 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
   }
 }
 
+/** Whether somebody has been where they are for long enough to want nothing else, where one says so. */
+function settles(s: Hamlet, ctx: Ctx, p: Person): boolean {
+  if (!saysSo(s, 'stay') || p.at === '' || s.day - p.since < SETTLED) return false;
+  Object.assign(p, { wish: p.at, asked: 0 });
+  tell(s, ctx, 'said-stay', 3, { who: p.name, at: PLACE_SAY[p.at] });
+  return true;
+}
 /** Two who have nothing to fall out over: one of them, who is not where they would like to be, comes and says so. */
 function cross(s: Hamlet, ctx: Ctx, a: Person, b: Person) {
   const p = [a, b].find((x) => x.at !== x.wish && s.open.includes(x.wish) && x.wish !== 'edge' && !rooted(x) && x.name !== s.soul);
-  if (!p) return;
+  if (!p || settles(s, ctx, p)) return;
   tell(s, ctx, 'cross', 4, { a: p.name, b: (p === a ? b : a).name, at: PLACE_SAY[p.wish] });
   asks(s, ctx, p);
 }
@@ -2358,14 +2366,10 @@ function wishes(s: Hamlet, ctx: Ctx) {
   const asking = dig.length > 0 ? dig : all;
   if (choosy && dig.length > 1 && heard(ctx) && s.day - (s.told.choosy?.[1] ?? -99) > YEAR) tell(s, ctx, 'choosy', 12, { a: dig[0]!.name, at: PLACE_SAY[dig[0]!.wish], b: dig[1]!.name, to: PLACE_SAY[dig[1]!.wish] });
   const p = asking[ctx.roll(60, Math.max(1, asking.length))];
-  if (!p || p.name === s.soul) return;
+  if (!p || p.name === s.soul || settles(s, ctx, p)) return;
   if (sideOf(s, p) === 'others') {
     if (!goes(s, p)) return;
     return tell(s, ctx, 'by-themselves', 4, { who: p.name, at: PLACE_SAY[p.at as Place] });
-  }
-  if (saysSo(s, 'stay') && s.day - p.since >= SETTLED) {
-    Object.assign(p, { wish: p.at, asked: 0 });
-    return tell(s, ctx, 'said-stay', 3, { who: p.name, at: PLACE_SAY[p.at as Place] });
   }
   const [love, foe] = [find(s, p.love), find(s, p.hate)];
   if (asks(s, ctx, p)) tell(s, ctx, 'wish', 3, { who: p.name, at: PLACE_SAY[p.wish], trait: TRAIT_SAY[p.trait], ...(p.wish === WISH[p.trait] && { temper: p.trait }), from: PLACE_SAY[p.at as Place], ...(love?.at === p.wish && { love: love.name }), ...(foe?.at === p.at && { foe: foe.name }),

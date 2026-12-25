@@ -549,7 +549,7 @@ export const hamletView: View = {
     const choice = h('div', { class: 'choice' }, tell, bed, back);
     const night = h('div', { class: 'evening', hidden: true, 'data-still': true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), choice);
     /** The night on which they tell about the bucket. */
-    const hears = h('button', { class: 'situp', 'data-want': 'bucket', onclick: () => hear(true) });
+    const hears = h('button', { class: 'situp', 'data-want': 'bucket', onclick: () => hear(true, false) });
     const matter = hearing(host, (p) => {
       const [pic, path] = svg('0 0 44 60');
       put(path, 'd', FIGURE[p.trait]);

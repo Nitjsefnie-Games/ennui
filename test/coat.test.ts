@@ -133,6 +133,33 @@ test('whoever is told that nobody does it as they do wants to stay, and nobody a
   expect(told.map((t) => t.kind)).not.toContain('strike');
 });
 
+test.each(['nobody', 'first'] as const)('nobody who has been in one place for long asks for another or goes there by themselves, also once the bucket is settled (%s)', (whose) => {
+  const life = town((s) => {
+    Object.assign(s.bucket, { open: 1, since: 0, whose, sides: [{ name: 'Oda', trait: 'why' }, { name: 'Osk', trait: 'sings' }] });
+    for (const p of plain(s)) Object.assign(p, { trait: 'sings', love: 0, at: 'field', wish: 'wood', since: s.day - 20, held: 0 });
+  }, { is: 'gone', n: 1, says: 'stay' });
+  const old = new Set(plain(village(life)).map((p) => p.name));
+  told.length = 0;
+  watch(life, 600);
+  expect(told.map((t) => t.kind)).toContain('said-stay');
+  expect(told.filter((t) => ['cross', 'by-themselves'].includes(t.kind) && old.has(String(t.d.who ?? t.d.a)))).toEqual([]);
+});
+
+test('where they have a Shrine that ends grudges, others end as well over what one says', () => {
+  let life = town((s) => { s.found.faith = 1; if (!s.open.includes('shrine')) s.open.push('shrine'); }, { is: 'gone', n: 1, says: 'mend' });
+  told.length = 0;
+  for (let i = 0; i < 120 && !told.some((t) => t.kind === 'said-mend'); i++) {
+    life = structuredClone(life);
+    const [x, y, z] = plain(village(life)).slice(-3);
+    Object.assign(x!, { hate: y!.id, love: 0, at: 'wood', hurt: 0 });
+    Object.assign(y!, { hate: x!.id, love: 0, at: 'wood', hurt: 0 });
+    Object.assign(z!, { at: 'shrine', hurt: 0 });
+    life = watch(life, 20);
+  }
+  expect(told.map((t) => t.kind)).toContain('said-mend');
+  expect(told.map((t) => t.kind)).toContain('mended');
+});
+
 test('whoever has sat down gets up, and nobody sits down again', () => {
   const life = town((s) => { for (const p of plain(s)) Object.assign(p, { at: 'field', wish: 'wood', since: s.day - 20, held: 0, sulks: true, asked: 3 }); });
   const after = says(worn(life, plain(village(life)).slice(0, 3).map((p) => p.id)), 'hand');

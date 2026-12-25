@@ -22,7 +22,7 @@ const ABOUT: readonly Say[] = [
   (n) => `“You have to look busy,” ${n} tells you, without moving their lips. “It goes for whoever is only standing about.”`,
   (n) => `“It dropped somebody once,” says ${n}. “It picked them up again and looked round, to see whether anybody had noticed. We had all noticed.”`,
   (n) => `“One gets used to it,” says ${n}. “It has cold fingers.”`,
-  (n) => `“It has never said a word to me,” says ${n}. “But it breathes. In winter one is glad of that.”`,
+  (n) => `“It breathes,” says ${n}. “In summer one does not hear it. In winter one is glad of that.”`,
 ];
 /** And once they have said that they know who it is. */
 const TO_YOU: readonly Say[] = [
@@ -160,7 +160,7 @@ export function among(host: Host, figure: Readonly<Record<Trait, string>>, one: 
     const times = s.coat!.n;
     if (late === 1) return { time: TIMES[HOURS]!, here: [], lines: [(EVENINGS[times] ?? AFTER[times % AFTER.length]!)(folk(s))], buttons: [h('button', { class: 'telling', onclick: goes(2) }, 'Say something before you go'), leave('Step out for a moment')] };
     return { time: `One thing, and they live by it until you come and say another.${s.coat!.says ? ` So far: “${SAID[s.coat!.says]}”` : ''}`, here: [], lines: [],
-      buttons: forLife(words.map(({ what, say, then }) => ({ value: what, say, then })), 'verdict', (what) => { host.deed('murmur', { what }); close(); }) };
+      buttons: [...forLife(words.map(({ what, say, then }) => ({ value: what, say, then })), 'verdict', (what) => { host.deed('murmur', { what }); close(); }), leave('They will have to wait for that')] };
   }
   function update(s: Hamlet, ennui: number) {
     if (!s.coat) return;

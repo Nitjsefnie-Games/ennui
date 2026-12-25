@@ -346,6 +346,10 @@
   [data-pastime='hamlet'] .choice { margin-bottom: 3px; }
   [data-pastime='hamlet'] .matter { gap: 2px; }
   [data-pastime='hamlet'] .matter.asks .both { min-height: 74px; flex-basis: 74px; }
+  [data-pastime='hamlet'] .among.asks .scene { min-height: 56px; flex-basis: 56px; }
+  [data-pastime='hamlet'] .among.asks .choice { gap: 5px; }
+  [data-pastime='hamlet'] .among.asks .verdict { font-size: 0.78rem; }
+  [data-pastime='hamlet'] .among.asks .bed { min-height: 40px; }
   [data-pastime='hamlet'] .matter.asks .choice { gap: 5px; }
   [data-pastime='hamlet'] .matter.asks .verdict { font-size: 0.78rem; }
   [data-pastime='hamlet'] .matter.asks .bed { min-height: 40px; }

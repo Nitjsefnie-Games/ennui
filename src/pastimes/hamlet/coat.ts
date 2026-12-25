@@ -67,7 +67,7 @@ export function coatDay(s: Hamlet, ctx: Ctx): void {
   if ((matters(s) && !s.bucket.put && s.day - s.bucket.open < TURN) || isNew(s) || ctx.world('opened', false) || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', putBy(s) + setBy(s) + setAside(s) > 0)) return;
   s.coat = { n: 0, peace: [], ...coat, at: s.company, is: 'hangs', beside: [], when: 0 };
   ctx.first('rule', 'coat');
-  tell(s, ctx, coat ? 'coat-back' : ctx.again > 0 ? 'coat-again' : 'coat', 13, coat ? { n: Math.min(coat.n, 5) } : {});
+  tell(s, ctx, coat ? 'coat-back' : 'coat', 13, coat ? { n: Math.min(coat.n, 5) } : {});
 }
 
 /** What somebody says to one of their own. */
@@ -165,7 +165,6 @@ export const coatDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
 };
 export const coatTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   coat: { stays: hangs, say: [() => 'There is a coat on the hook by the doors. They have counted their coats, twice, and it is nobody’s. It is far too large for any of them, and one of the sleeves is singed. It hangs there as if it were waiting for somebody.'] },
-  'coat-again': { stays: hangs, say: [() => 'There is a coat on the hook by the doors, and it is nobody’s. It never is, in any life. You know that sleeve.'] },
   'coat-back': { stays: hangs, many: 'times that the coat was there again', say: [
     () => 'The coat is on its hook again, and there is something in the pocket. It is a piece of bread with a bite out of it. Somebody had thought that you might like some.',
     () => 'The coat is there again. A smaller one hangs beside it. That one is for whoever has to stand beside you, they say, so that you do not stand out.',

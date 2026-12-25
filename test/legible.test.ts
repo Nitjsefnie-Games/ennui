@@ -69,6 +69,7 @@ const SIGHTS: readonly Sight[] = [
   ...[0, 1, 2, 3].map((n) => ({ name: `a day in the coat, beside ${n} of twenty`, save: VILLAGE, change: coat('on', n), press: ['Hamlet', 'the coat'] })),
   { name: 'the evening after it', save: VILLAGE, change: coat('on', 3), press: ['Hamlet', 'the coat', 'Walk back'] },
   { name: 'what can be said on it', save: VILLAGE, change: coat('on', 3), press: ['Hamlet', 'the coat', 'Walk back', 'Say something'] },
+  { name: 'the bucket, once the coat has been left where it is', save: VILLAGE, change: (life) => { coat('hangs', 0)(life); Object.assign(village(life).bucket, { open: 1, whose: '', told: 0, put: false, sides: [{ name: 'Oda', trait: 'why' }, { name: 'Osk', trait: 'sings' }] }); }, press: ['Hamlet', 'The coat', 'Leave it there', 'The matter of the bucket', 'Say that you will hear it'] },
   { name: 'the habits', save: VILLAGE, press: ['Habits'] },
   ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', down] })),
   { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },
