@@ -11,8 +11,8 @@ import { between, partner, single, ways, would } from './between.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
 import { among, sayCoat } from './among.ts';
 import { costs, hangs, isOn } from './coat.ts';
-import { allKnown, earChoices } from './ears.ts';
-import { goIn, pleaChoices, priceOf, standing } from './pleas.ts';
+import { about as storyOf, isKnown, teller } from './ears.ts';
+import { goIn, pleaChoices, priceOf, seenAt, standing } from './pleas.ts';
 import { hung } from './hung.ts';
 import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
@@ -193,7 +193,13 @@ function goes(s: Hamlet): string {
 const long = (life: Life) => life.pastimes.hamlet!.folded && life.at !== 'hamlet';
 
 /** `brief` where two places share a row. */
-function caption(s: Hamlet, at: Place, [light, bleak]: readonly [number, number], brief = false): string {
+function caption(s: Hamlet, at: Place, sky: readonly [number, number], brief = false): string {
+  const there = s.people.filter((p) => p.at === at && !elsewhere(s, p));
+  // Whoever would be missed by the eye is at the doors, and works here all the same.
+  const word = there.length > 0 && there.every((p) => seenAt(s, p) !== at) ? `${listed(there.map((p) => p.name))} ${there.length > 1 ? 'are' : 'is'} at the doors` : '';
+  return [outline(s, at, sky, brief), word].filter(Boolean).join('; ');
+}
+function outline(s: Hamlet, at: Place, [light, bleak]: readonly [number, number], brief: boolean): string {
   const n = Math.max(1, s.people.length);
   if (at === 'field') return `${enough(s.grain, 'grain', s.grain / (n * 10), lasting(s, 'grain', bleak, light), bareAfter(s, light), brief)}; ${soilSay(s.soil)} soil`;
   if (at === 'wood') return enough(s.fuel, 'wood', s.fuel / (n * 7), lasting(s, 'fuel', bleak), false, brief);
@@ -442,7 +448,7 @@ const OVER = 'Nobody here is waiting to show you anything, and they get by.';
 export const hamletView: View = {
   describe(life) {
     const s = state(life);
-    const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
+    const at = (x: Place | '') => s.people.filter((p) => seenAt(s, p) === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
     return [weather(s), pending(s) || wanted(s) || lately(s, long(life), some) || question(s), sayPlight(s), ending(s)?.say, ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
@@ -482,16 +488,15 @@ export const hamletView: View = {
   decides(life) {
     const s = state(life);
     const counts = isCounting(s);
-    const [two, ears] = [pleaChoices(s), earChoices(s)];
+    const [two, p] = [pleaChoices(s), teller(s)];
     return [...(two.length > 0 ? [{
       want: 'pleas', deed: 'plea', first: true as const, say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
       lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more. After a night it would be two others.`,
       choices: two,
-    }] : []), ...(ears.length > 0 ? [{
-      want: 'ears', deed: 'heed', say: 'Listen to somebody', // The first of them bores nobody, unless it is new and in the way.
-      note: `${felt(life, 'hamlet.heed') > 0 || !allKnown(s, (x) => x in life.firsts || x in life.known) ? 'there is ennui in it: ' : ''}${ears.map((x) => x.say).join(', or ')}`,
-      lead: `They have heard that you are short of boredom, and mean well. It takes a while, and a sack of grain, since somebody always brings something to eat. There is more ennui in it each time that you listen to somebody, and three more in what you have not heard the like of, since that is only in the way of what you want.`,
-      choices: ears,
+    }] : []), ...(p ? [{
+      // The first of them bores nobody, unless it is new and in the way.
+      want: 'ears', deed: 'heed', once: true as const, say: `Listen to ${p.name}`, note: `about ${storyOf(p)}${felt(life, 'hamlet.heed') > 0 || !isKnown(p, (x) => x in life.firsts || x in life.known) ? ', and there is ennui in it' : ''}`,
+      lead: '', choices: [{ args: { who: `p${p.id}` }, say: '', note: '' }],
     }] : []), ...(unsat(s) ? [{
       want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
       lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
@@ -1127,7 +1132,15 @@ export const hamletView: View = {
       const old = folk.get(p.id);
       if (old) return old;
       const [pic] = svg('0 0 44 60');
-      const el = h('button', { class: 'one', onclick: (e: Event) => { e.stopPropagation(); pick(p.id); } });
+      const el = h('button', { class: 'one', onclick: (e: Event) => {
+        e.stopPropagation();
+        const s = state(host.life());
+        // Whoever wants something says so as soon as they are touched, and is in hand after that like anybody else.
+        const [asks, tells] = naming !== false || pail || chosen === p.id ? [false, false] : [standing(s).some((x) => x.who === p.id), teller(s)?.id === p.id];
+        pick(p.id);
+        if (asks) host.decide?.('pleas');
+        else if (tells) host.deed('heed', { who: `p${p.id}` });
+      } });
       el.style.setProperty('--tall', String(0.92 + ((p.id * 7) % 5) * 0.03));
       el.style.setProperty('--late', `${-((p.id * 37) % 50) / 10}s`);
       el.append(pic, h('span', {}, p.name));
@@ -1215,13 +1228,13 @@ export const hamletView: View = {
       const ruled = tells(life);
       const day = onShow(s);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
-      const crowd = (at: Place | '') => s.people.filter((p) => p.at === at && !elsewhere(s, p)).length + Number(yours && s.bucket.at === at);
+      const crowd = (at: Place | '') => s.people.filter((p) => seenAt(s, p) === at && !elsewhere(s, p)).length + Number(yours && s.bucket.at === at);
       if (naming === 'two') two = two.map((id) => (s.people.some((p) => p.id === id) ? id : 0)).sort((a, b) => Number(a === 0) - Number(b === 0)) as [number, number];
       const one2 = naming === 'two' ? s.people.find((p) => p.id === two[0]) : undefined;
       for (const at of rows) {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
-        const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
+        const there = s.people.filter((p) => seenAt(s, p) === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at] + leftAt(at, had)}`);
         put(b.seat, 'd', at !== '' && s.bench.at === at ? SEAT : '');
         put(b.string, 'd', day && at !== 'edge' ? hung(day.trait, strung(s, day)) : '');
@@ -1239,19 +1252,20 @@ export const hamletView: View = {
           // Whoever has been told about somebody has their hat from then on.
           put(el.querySelector('path')!, 'd', tooSmall(s, p) ? CRAWLS : FIGURE[day && p.trait !== 'goat' ? day.trait : p.trait]);
           const sign = signed(life, p);
-          const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
+          const wants = standing(s).some((x) => x.who === p.id) || p === teller(s);
+          const waits = p.at === '' && !wants && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
           const stays = ruled && isHeld(s, p);
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const near = one2 && p !== one2 && single(s, p) ? (would(s, one2, p) ? ' takes' : ' shuns') : '';
           const cls = `one${p === me || (naming === 'two' && two.includes(p.id)) ? ' chosen' : ''}${tie}${near}${grown(s, p) || p.trait === 'goat' ? '' : tooSmall(s, p) ? ' small crawls' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
-            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}${hungry?.has(p) ? ' unfed' : ''}${day?.by === p.id ? ' plays' : ''}`;
+            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits || wants ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}${hungry?.has(p) ? ' unfed' : ''}${day?.by === p.id ? ' plays' : ''}`;
           if (stays) el.style.setProperty('--stays', String((p.held - s.day) / HELD));
           if (el.className !== cls) el.className = cls;
           if (sign) put(el, 'data-mark', sign.mark!);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me || (naming === 'two' && two.includes(p.id))));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${near === ' takes' ? `, and would take to ${one2!.name}` : near && `, and would not take to ${one2!.name}`}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}${day?.by === p.id ? `, dressed up as ${day.who} most of all` : ''}${hungry ? (hungry.has(p) ? ', whose bowl is empty' : ', whose bowl is filled') : ''}${sign && !waits && !shows ? `. ${sign.says}` : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${near === ' takes' ? `, and would take to ${one2!.name}` : near && `, and would not take to ${one2!.name}`}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${wants ? `, ${sign!.says.replace(/^./, (x) => x.toLowerCase()).replace(/\.$/, '')}` : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}${day?.by === p.id ? `, dressed up as ${day.who} most of all` : ''}${hungry ? (hungry.has(p) ? ', whose bowl is empty' : ', whose bowl is filled') : ''}${sign && !waits && !shows ? `. ${sign.says}` : ''}`);
         });
         if (holds && b.folk.children[there.length] !== bucket) b.folk.insertBefore(bucket, b.folk.children[there.length] ?? null);
         while (b.folk.children.length > there.length + Number(holds)) b.folk.lastElementChild!.remove();

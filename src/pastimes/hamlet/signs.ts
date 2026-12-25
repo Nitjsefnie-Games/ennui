@@ -2,6 +2,8 @@ import { daysBeside, daysLeft } from './craft.ts';
 import { inDays } from './since.ts';
 import { CRADLE } from './cradle.ts';
 import { cap } from './tales.ts';
+import { teller } from './ears.ts';
+import { standing } from './pleas.ts';
 import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
@@ -50,6 +52,8 @@ export function nears(s: Hamlet, p: Person): string {
 /** What hangs beside somebody's head, and what it is. `news` is what was signalled about them just now. */
 export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   const name = (id: number) => s.people.find((x) => x.id === id)?.name;
+  if (standing(s).some((x) => x.who === p.id)) return { mark: ASKS, says: 'Would like something of you.' };
+  if (p === teller(s)) return { mark: ASKS, says: 'Has a long story for you.' };
   if (p.id === s.holder) return { mark: '✦', says: 'Has something to show you.' };
   if (p.at === '' && grown(s, p) && p.trait !== 'goat') return { mark: '!', says: 'Waits to hear where to go.' };
   if (p.sulks) return { mark: '–', says: 'Will not work here any more.' };

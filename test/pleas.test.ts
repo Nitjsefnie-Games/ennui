@@ -5,8 +5,8 @@ import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { hangsIn, madeUp } from '../src/pastimes/hamlet/coat.ts';
-import { tellers } from '../src/pastimes/hamlet/ears.ts';
-import { goIn, pleaChoices, priceOf, standing } from '../src/pastimes/hamlet/pleas.ts';
+import { teller } from '../src/pastimes/hamlet/ears.ts';
+import { goIn, pleaChoices, priceOf, seenAt, standing } from '../src/pastimes/hamlet/pleas.ts';
 import { crafts, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
@@ -51,6 +51,9 @@ test('in the evening it is known that two will want something in the morning, an
   expect(new Set(two.map((x) => x.kind)).size).toBe(2);
   expect(new Set(two.map((x) => x.who)).size).toBe(2);
   expect(wantsOf('hamlet', village(life)).all.find((x) => x.key === 'pleas')).toMatchObject({ n: Math.min(...two.map(priceOf)) });
+  // They are to be seen there, and go on counting where they work.
+  for (const p of village(life).people) expect(seenAt(village(life), p)).toBe(two.some((x) => x.who === p.id) ? '' : p.at);
+  expect(two.some((x) => village(life).people.find((p) => p.id === x.who)!.at !== '')).toBe(true);
   // What each would have, and what becomes of the other, is said before it is paid for.
   for (const x of pleaChoices(village(life))) expect(x.note).toContain('goes home');
 });
@@ -124,21 +127,21 @@ test('the coat hangs there again by the time that was said, for whoever has enou
 test('whoever saves for something and has too little is told long stories, each another one, and there is ennui in them', () => {
   const short = (ennui: number) => town(ennui, (s) => { s.coat = { at: s.company, is: 'hangs', n: 0, beside: [], when: 0, peace: [] }; });
   // Whoever has enough hears of nobody.
-  expect(tellers(village(watch(short(200), 400, (s) => tellers(s).length > 0)))).toEqual([]);
+  expect(teller(village(watch(short(200), 400, (s) => !!teller(s))))).toBeUndefined();
   // Nor does somebody who is far from it.
-  expect(tellers(village(watch(short(2), 400, (s) => tellers(s).length > 0)))).toEqual([]);
+  expect(teller(village(watch(short(2), 400, (s) => !!teller(s))))).toBeUndefined();
   let life = short(20);
   const heard: string[] = [];
   for (let i = 0; i < 4; i++) {
-    life = watch(life, 400, (s) => tellers(s).length > 0);
-    const [p] = tellers(village(life));
+    life = watch(life, 400, (s) => !!teller(s));
+    const p = teller(village(life));
     expect(p, String(i)).toBeDefined();
     heard.push(p!.trait);
     const { ennui } = life;
     life = does(life, 'heed', { who: `p${p!.id}` });
     // The first is new, and the more of them somebody has listened to the more there is in it.
     expect(life.ennui - ennui).toBeGreaterThanOrEqual(i === 0 ? 0 : 1);
-    expect(tellers(village(life))).toEqual([]);
+    expect(teller(village(life))).toBeUndefined();
   }
   expect(new Set(heard).size).toBe(4);
 });
