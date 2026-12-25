@@ -127,7 +127,7 @@ export function unreadable(): Line[] {
       const step = Math.max(6, (box.right - box.left) / 12);
       const over = new Map<Element, number>();
       let asked = 0;
-      const across = [box.right + 1.5];
+      const across = [box.right + 0.7];
       for (let x = box.left + 2; x < box.right - 2; x += step) across.push(x);
       // A label with a ground of its own that begins where the last letter ends touches that already.
       for (const x of across) for (const y of [box.top + 1, middle, box.bottom - 1]) {

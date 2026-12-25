@@ -183,6 +183,8 @@ const alone = (life: Life) => {
   life.ennui = 0;
   for (const x of ['post', 'home', 'listens']) delete s.past[x];
 };
+/** Somebody would like the player’s word, which is the longest question of all, and there is something of every kind to do beside that. */
+const wants = (life: Life) => { quiet(life); const s = village(life); const p = s.people.find((x) => x.at === 'field')!; p.till = s.day + 9; Object.assign(s, { thing: true, word: { ...s.word, who: p.id, given: false, till: s.day + 8 } }); };
 const why = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'why', until: s.day + 6, about: s.people[1]!.id }); };
 const beloved = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); };
 const SIGHTS: readonly Sight[] = [
@@ -191,7 +193,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
   { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
-  { name: 'a question that is put aside for the rest', save: VILLAGE, low: true, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.situp' },
+  { name: 'a question that is put aside for the rest', save: VILLAGE, change: wants, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.nights' },
   { name: 'what would come of each of three things under the bowls', save: VILLAGE, low: true, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.picture, .about-them' },
   { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, low: true, change: dark, press: ['Hamlet'] },
   { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', low: true, change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
