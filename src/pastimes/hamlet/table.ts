@@ -122,7 +122,7 @@ export function without(s: Hamlet, light?: number): Set<Person> {
   return new Set([...s.people].sort((a, b) => a.born - b.born).slice(0, empty(s, light)));
 }
 
-const sayWay = (x: ReturnType<typeof wayOut>): string => (!x ? '' : x.to === 'rest' ? `With a day to itself whenever it begins to give less it would be ${spelt(x.full)}.` : `With ${spelt(x.n)} more in the Field it would be ${spelt(x.full)}, out of grey soil.`);
+const sayWay = (x: ReturnType<typeof wayOut>, old: boolean): string => (!x ? '' : x.to === 'rest' ? old ? `They know by heart when it is to lie. Said in other words it would be ${spelt(x.full)}.` : `With a day to itself whenever it begins to give less it would be ${spelt(x.full)}.` : `With ${spelt(x.n)} more in the Field it would be ${spelt(x.full)}, out of grey soil.`);
 /** How it stands with the bowls, for whoever has had them put out: how many are filled, and by whom. What is to be done about it is seen by moving somebody. `brief` where it is said already how many more there should be in the Field. */
 export function laid(s: Hamlet, light?: number, brief = false): [string, string] {
   const { full, mouths, field, wood, barn } = table(s, light);
@@ -134,8 +134,8 @@ export function laid(s: Hamlet, light?: number, brief = false): [string, string]
   if (next < full) {
     const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
     const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
-    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}${lies(s) ? ` again in ${restLeft(s)}` : ''}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out${kept(s) ? ' between its days off' : lies(s) || s.holy === 'field' ? '' : ', and there is never a day on which nobody digs'}.`,
-      next < mouths ? sayWay(brief && !helpsToLie(s, light) ? undefined : wayOut(s, light)) : ''];
+    return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}${lies(s) ? ` again after ${restLeft(s)}` : ''}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out${kept(s) ? ' between its days off' : lies(s) || s.holy === 'field' ? '' : ', and there is never a day on which nobody digs'}.`,
+      next < mouths ? sayWay(brief && !helpsToLie(s, light) ? undefined : wayOut(s, light), kept(s)) : ''];
   }
   const first = bare ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
     : full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'

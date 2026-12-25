@@ -121,8 +121,8 @@ export function goesOnLying(life: Life): HabitDraft | undefined {
   return { name: 'A new habit', when: { p: 'hamlet', key: 'thins' }, ifs: [{ p: 'hamlet', key: 'grain', op: 'atLeast', v: Math.min(800, Math.ceil((s.people.length * 2) / 10) * 100) }], dos: [{ p: 'hamlet', key: 'lie', args: { long: 'black' } }] };
 }
 
-/** Whether a habit that waits for that has taken somebody out of there since it was last told. */
-export const seenTo = (s: Hamlet, ctx: Ctx): boolean => s.people.some((p) => p.leftBy > 0 && p.at !== 'field' && p.dugTill >= s.fallow.told && ctx.habits.some((h) => h.id === p.leftBy && h.when.p === 'hamlet' && h.when.key === 'thins'));
+/** Whether a habit that waits for that has taken somebody out of there since it was last told. Where one lets it lie that one is to have its turn all the same. */
+export const seenTo = (s: Hamlet, ctx: Ctx): boolean => !ctx.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'thins' && h.dos.some((d) => d.key === 'lie')) && s.people.some((p) => p.leftBy > 0 && p.at !== 'field' && p.dugTill >= s.fallow.told && ctx.habits.some((h) => h.id === p.leftBy && h.when.p === 'hamlet' && h.when.key === 'thins'));
 /** One more day of it, or one more day without. */
 export function fallows(s: Hamlet, ctx: Ctx, dug: boolean, starving: boolean): void {
   const { fallow } = s;
