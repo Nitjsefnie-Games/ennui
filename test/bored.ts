@@ -194,7 +194,7 @@ const stops = (now: Judged, was: Judged, h: number): boolean => now.acts.get(h)!
  * than as it is. An edit that all but stops a habit is no sensible one: it says the deed is not worth doing.
  *
  * To live a night to its end with each of ten thousand edits takes minutes. So the likeliest are tried first, for a while: of each field of them those that are furthest ahead by then are lived to the end, and one whatever it looks
- * like. The search has an end, or whether a life takes seconds or minutes would hang on luck: of ten thousand edits one helps by chance alone.
+ * like. What did good in one habit is tried in the others before its turn. The search has an end, or whether a life takes seconds or minutes would hang on luck: of ten thousand edits one helps by chance alone.
  */
 export function alone(game: Game, start: Life, id: string, all = false) {
   const added = missing(game, start, id);
@@ -247,16 +247,33 @@ export function alone(game: Game, start: Life, id: string, all = false) {
     looked += 1;
   } else {
     // Any edit that helps will do.
-    const row = likeliest(game, left, judged(no), asked).slice(0, looks);
+    let row = likeliest(game, left, judged(no), asked);
+    /** How far ahead of the night as it is those were at a glance that put the same word on a card, whatever the habit. */
+    const words = new Map<string, { sum: number; n: number }>();
+    /** The next to be tried: what did good in one habit is tried in the others, as somebody would who has found something out, and for the other half it goes on by what is likely. */
+    const next = (n: number): Variant[] => {
+      const worth = ({ say }: Variant) => { const x = words.get(say); return x ? x.sum / (x.n + 1) : 0; };
+      const proven = row.filter((edit) => worth(edit) > 0).toSorted((a, b) => worth(b) - worth(a)).slice(0, FIELD / 2);
+      const field = new Set([...proven, ...row.filter((edit) => !proven.includes(edit)).slice(0, FIELD)].slice(0, n));
+      row = row.filter((edit) => !field.has(edit));
+      return [...field];
+    };
+    /** Takes note of how it went at a glance, and says whether the habit still does something. */
+    const goesOn = ({ edit, at }: Begun): boolean => {
+      const [x, rests] = [words.get(edit.say) ?? { sum: 0, n: 0 }, stops(at, early, edit.draft.id!)];
+      words.set(edit.say, { sum: x.sum + (rests ? 0 : at.well - early.well), n: x.n + 1 });
+      return !rests;
+    };
     let waiting: Begun[] = [];
     const helps = (some: readonly Begun[]): boolean => {
       waiting = waiting.filter((x) => !some.includes(x));
       return some.slice(0, ends - tried.length).some(end);
     };
     let found = false;
-    while (looked < row.length && !found) {
-      const field = row.slice(looked, looked + FIELD).map(begin).filter(({ edit, at }) => !stops(at, early, edit.draft.id!));
-      looked = Math.min(looked + FIELD, row.length);
+    while (looked < Math.min(looks, asked.length) && !found) {
+      const tries = next(Math.min(FIELD, looks - looked)).map(begin);
+      looked += tries.length;
+      const field = tries.filter(goesOn);
       waiting = [...waiting, ...field].sort((a, b) => b.at.well - a.at.well);
       found = helps([...new Set([...waiting.filter(({ at }) => at.well > early.well).slice(0, leaders), ...field.slice(0, 1)])]);
     }
