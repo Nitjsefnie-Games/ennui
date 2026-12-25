@@ -398,6 +398,11 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 /* What there is to do comes late, into room for two lines and the button under them. */
 .remedy { margin-top: 4px; }
 .remedy > p { min-height: 2.7em; margin: 0; }
+/* What comes to stand there takes three lines most times, and nothing below it is to move for that. They are no higher than two others and what is around them. */
+.foremost.helps-most { margin-bottom: 4px; }
+.helps-most .remedy { margin-top: 0; }
+.helps-most .remedy > p { min-height: 3.9em; font-size: 0.92rem; line-height: 1.3; }
+.helps-most .remedy > .row { margin: 2px 0; }
 .remedy > .row { margin: 6px 0 2px; }
 .remedy > .waits { visibility: hidden; }
 .remedy > .row > button { overflow-wrap: anywhere; }
