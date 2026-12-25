@@ -55,7 +55,13 @@ const FORGET = 40;
 const PROUD = 2;
 const OFTEN = 4;
 const SOME = 2;
-const proud = (s: Skirmish, clan: Clan): number => PROUD + Number(s.recent.filter(Boolean).length >= SOME && idling(clan) < 1 && Object.values(clan.met).some(({ n, at }) => n >= OFTEN && at === clan.past?.id));
+const proud = (s: Skirmish, clan: Clan): number => {
+  const easily = s.recent.filter(Boolean).length < SOME;
+  const idle = idling(clan);
+  // With nobody there, whoever does not try any more and walks past a night that a card has called does not come twice for that.
+  if (s.alone > 0 && easily && idle >= 0 && clan.card !== '') return 1;
+  return PROUD + Number(!easily && idle < 1 && Object.values(clan.met).some(({ n, at }) => n >= OFTEN && at === clan.past?.id));
+};
 /** Fights they try out before they come back, with somebody there and with nobody: a line-up that they have hardly seen is a riddle to them. */
 const TRIES = 16;
 const FEW = 1;
@@ -342,25 +348,27 @@ export const same = (a: readonly Spot[], b: readonly Spot[]) =>
     const q = b[i];
     return q ? p.on === q.on && (!p.on || (p.x === q.x && p.y === q.y && p.order.if === q.order.if && p.order.do === q.order.do && p.order.else === q.order.else && p.order.if2 === q.order.if2 && p.order.do2 === q.order.do2)) : !p.on;
   });
-/** How everybody would stand if this night were called. Those who have only been asked in were not there then: they stay where they are, or make room. */
+/** Whether a night says nothing of this one, who has been asked in or has come up to stand here since. */
+const newer = (s: Skirmish, line: readonly Spot[], i: number): boolean => own(s.people[i]!.trait) || !line[i];
+/** How everybody would stand if this night were called. Whoever was not there then stays where they are, or makes room. */
 export function arranged(s: Skirmish, line: readonly Spot[]): Spot[] {
-  const all = s.people.map((p, i) => { const spot = own(p.trait) ? undefined : line[i]; return spot ? { ...spot, order: { ...spot.order } } : { ...s.line[i]!, on: own(p.trait) && s.line[i]!.on, order: { ...s.line[i]!.order } }; });
-  s.people.forEach((p, i) => {
+  const all = s.people.map((_, i) => { const spot = newer(s, line, i) ? s.line[i]! : line[i]!; return { ...spot, order: { ...spot.order } }; });
+  s.people.forEach((_, i) => {
     const it = all[i]!;
-    if (!own(p.trait) || !it.on || !all.some((q, k) => k !== i && q.on && q.x === it.x && q.y === it.y)) return;
+    if (!newer(s, line, i) || !it.on || !all.some((q, k) => k !== i && q.on && q.x === it.x && q.y === it.y)) return;
     it.on = false;
     [it.x, it.y] = free(all);
     it.on = true;
   });
   return all;
 }
-/** The same for whoever only wants to look at it: as long as nobody has stayed, and nothing has been left, it is the night itself. */
-const called = (s: Skirmish, line: readonly Spot[]): readonly Spot[] => (s.people.some((p) => own(p.trait)) ? arranged(s, line) : line);
 /** Whether everybody who can be told something stands the same. Where the others are is no part of a night. */
 function alike(s: Skirmish, a: readonly Spot[], b: readonly Spot[]): boolean {
   const [x, y] = [a, b].map((line) => line.filter((_, i) => !own(s.people[i]?.trait ?? ''))) as [Spot[], Spot[]];
   return same(x, y) && same(y, x);
 }
+/** The same of everybody who was there on that night, whoever has joined since. */
+const within = (s: Skirmish, { line }: Night, ours: readonly Spot[]): boolean => alike(s, line, ours.slice(0, line.length));
 /** Once more, or for the first time in a long while. */
 const oftener = (old: Use | undefined, at: number): Use => ({ n: old && at - old.at < FORGET ? old.n + 1 : 1, at });
 /** A card of a habit has had its say about how they stand. */
@@ -496,12 +504,14 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
   if (!night) return;
   // Where a card keeps changing something they look at how that has left ours, and not at how those stood once.
   const mends = clan.card === '' ? mended(s) : 0;
-  const stood = mends < WORN ? called(s, night.line) : s.line;
+  const stood = mends < WORN ? arranged(s, night.line) : s.line;
   if (foreseen) {
     ctx.first('failure', 'wise');
     tell(s, ctx, 'wise', 6, { banner: BANNER_SAY[clan.banner] }, 'edge');
   }
-  const tries = Math.min(KNOWING, (here(ctx) ? TRIES : FEW) + Math.floor((clan.met[night.id]?.n ?? 0) / MET) + Math.floor(Math.max(worn, mends) / WORN));
+  // Whoever has joined since makes another night of it, which they may have met as well.
+  const met = clan.met[(s.nights.find((n) => alike(s, n.line, stood)) ?? night).id]?.n ?? 0;
+  const tries = Math.min(KNOWING, (here(ctx) ? TRIES : FEW) + Math.floor(met / MET) + Math.floor(Math.max(worn, mends) / WORN));
   const { won, best } = practise(s, ctx, clan, stood, tries);
   // The place of whoever sits by the wall is kept.
   if (!won && clan.line.length < strength(s) && s.listens?.banner !== clan.banner) {
@@ -739,6 +749,8 @@ function arrive(s: Skirmish, ctx: Ctx, two?: readonly [Banner, Banner]) {
       // Whoever wins every time stops trying, makes the old mistake again, and leaves somebody at home.
       const were = clan.line.length;
       const idle = idling(clan);
+      // With nobody there, whoever has never been sent home and knows no old mistake gets careless as they are, or they would all get in for good.
+      if (s.alone > 0 && clan.easy.length === 0) clan.easy = clan.line.map((f) => ({ ...f }));
       if (clan.easy.length > 2) clan.easy.pop();
       if (clan.easy.length > 0) clan.line = clan.easy.map((f) => ({ ...f }));
       // Where nobody else can stay at home and they win like that as well, they do not lift a finger any more, one after the other: or the same two would get in for days.
@@ -879,7 +891,13 @@ function ends(s: Skirmish, ctx: Ctx) {
   const seats = seatsOf(past.people, past.ours, past.taken);
   const whose = (i: number) => past.people[seats[i] ?? -1]?.name ?? 'somebody';
   const night = s.nights.find((n) => alike(s, n.line, past.ours));
-  for (const n of s.nights) if (alike(s, n.line, past.ours)) clan.met[n.id] = oftener(clan.met[n.id], s.raids);
+  for (const n of s.nights) {
+    if (alike(s, n.line, past.ours)) clan.met[n.id] = oftener(clan.met[n.id], s.raids);
+    // Called now, that night would come to what they have just seen. It is another line-up all the same, and they know it no better for that.
+    else if (within(s, n, past.ours)) clan.met[n.id] = { n: clan.met[n.id]?.n ?? 1, at: s.raids };
+  }
+  /** The night that a card has just called by its name, whoever has joined since. */
+  const named = s.nights.find((n) => n.id === Number.parseInt(clan.card.slice(1), 10) && within(s, n, past.ours));
   if (!seen && s.raids % SHIFT === 0 && s.people.length > 2) {
     const seat = ctx.roll(5, s.people.length);
     if (s.people[seat]!.trait !== 'goat' && !own(s.people[seat]!.trait)) {
@@ -929,8 +947,11 @@ function ends(s: Skirmish, ctx: Ctx) {
   clan.last = 'in';
   if (seats[result.by] !== undefined) s.sat = whose(result.by);
   // A card that names one night is good for one visit. The first time that shows, there is a way out of it to be told.
-  if (night && clan.beaten.includes(night.id) && Number.parseInt(clan.card.slice(1), 10) === night.id && ctx.first('rule', 'named')) ctx.tell('named', 13, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
-  else if (night && clan.beaten.includes(night.id)) tell(s, ctx, 'seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+  if (night && clan.beaten.includes(night.id)) {
+    const about = { night: (named ?? night).name, banner: BANNER_SAY[clan.banner] };
+    if (named && ctx.first('rule', 'named')) ctx.tell('named', 13, about, 'edge');
+    else tell(s, ctx, 'seen', 10, about, 'edge');
+  }
   const thing = THINGS.find((t) => !(t in s.taken) && s.step >= NOT_YET[t] && (t !== 'goat' || past.people.some((p) => p.trait === 'goat')));
   if (thing) {
     s.taken[thing] = clan.banner;
@@ -1052,7 +1073,9 @@ function study(s: Skirmish, ctx: Ctx, past: Past, clan: Clan) {
 /** The nights that come to mind: what sent somebody home last, and what was of use lately. Newest last. */
 export function recalled(s: Skirmish): Night[] {
   const last = (n: Night) => s.clans.some((c) => c.beaten[0] === n.id);
-  return [...s.nights].sort((a, b) => Number(last(b)) - Number(last(a)) || b.used - a.used).slice(0, KNOWN).sort((a, b) => a.id - b.id);
+  const known = [...s.nights].sort((a, b) => Number(last(b)) - Number(last(a)) || b.used - a.used).slice(0, KNOWN).sort((a, b) => a.id - b.id);
+  // Where somebody has joined since, two of them can come to the same now. Then it is the one that knows of everybody.
+  return known.filter((n) => n.line.length >= s.people.length || !known.some((m) => m !== n && alike(s, arranged(s, n.line), m.line)));
 }
 /** What a night is called in a line, and by a habit. */
 export const sayNight = (n: Pick<Night, 'name'>): string => (n.name === '' ? 'as you last worked it out' : n.name.startsWith('the night of') || !n.name.startsWith('the night ') ? `as on ${n.name}` : `as when ${n.name.slice('the night '.length)}`);
@@ -1632,7 +1655,7 @@ export const skirmish: Pastime<Skirmish> = {
       can(s, args, ctx) {
         const night = nightOf(s, args.as ?? '');
         // A habit that finds everybody standing as they should has seen to it all the same.
-        return (s.nights.length > 1 || args.as === '@draft' || args.as === SKETCH) && !!night && !fixed(s, ctx) && (!same(called(s, night.line), s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
+        return (s.nights.length > 1 || args.as === '@draft' || args.as === SKETCH) && !!night && !fixed(s, ctx) && (!same(arranged(s, night.line), s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
       },
       because(s, { as = '' }, ctx) {
         if (fixed(s, ctx)) return fixedSay(s, ctx);
@@ -1641,7 +1664,10 @@ export const skirmish: Pastime<Skirmish> = {
       },
       touches(s, { as = '' }) {
         const night = nightOf(s, as);
-        return night ? s.people.flatMap((_, i) => one(s, `s${i}`, `had everybody stand ${as === '@draft' ? HELD : sayNight(night)}`)) : [];
+        if (!night) return [];
+        const line = arranged(s, night.line);
+        // Whoever has joined since stays where they are, and only makes room.
+        return s.people.flatMap((_, i) => (newer(s, night.line, i) && line[i]!.x === s.line[i]!.x && line[i]!.y === s.line[i]!.y ? [] : one(s, `s${i}`, `had everybody stand ${as === '@draft' ? HELD : sayNight(night)}`)));
       },
       act(s, args, ctx) {
         const night = nightOf(s, args.as ?? '')!;

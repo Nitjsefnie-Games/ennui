@@ -766,6 +766,45 @@ test('those who have stayed with yours do not make one night into many, and what
   expect(new Set(told.slice(-2)).size).toBe(2);
 });
 
+test('whoever has joined since a night stays as they stand when it is called, or makes room, and it is another night if that is enough', () => {
+  const short = (s: Skirmish) => s.nights.filter((n) => n.line.length === 1);
+  const start = but(played(18), (s) => {
+    s.people.push({ name: 'Moss', trait: 'sings', rested: false }, { name: 'Oda', trait: 'sings', rested: false });
+    // Nobody else comes up.
+    s.step = 99;
+    // One of them stands where the first of yours stood on that night.
+    s.line = [someone(0, 3, wait), someone(short(s)[0]!.line[0]!.x, short(s)[0]!.line[0]!.y, order('before', 'throw')), someone(4, 4, order('near', 'hold'))];
+  });
+  const [night] = short(of(start));
+  const [first, moss, oda] = of(deed(start, 'stand', { as: `n${night!.id}:x` })).line;
+  expect(first).toEqual(night!.line[0]);
+  expect(moss).toMatchObject({ on: true, order: order('before', 'throw') });
+  expect([moss!.x, moss!.y]).not.toEqual([first!.x, first!.y]);
+  expect(oda).toEqual(of(start).line[2]);
+  // By a habit it comes to the same, and those who are kept out by all three are not said to have been sent home by the one.
+  let life = minded(start, ['edge', 'stand', { as: `n${night!.id}:x` }]);
+  while (!of(life).clans.some((c) => c.past && c.past.id > of(start).raids && c.past.result.held)) life = pass(life, 60, false);
+  const clan = of(life).clans.find((c) => c.past && c.past.id > of(start).raids && c.past.result.held)!;
+  const { id, ours } = clan.past!;
+  expect(ours).toEqual([first, moss, oda]);
+  expect(of(life).nights.filter((n) => JSON.stringify(n.line) === JSON.stringify(ours))).toHaveLength(1);
+  expect(short(of(life))).toEqual(expect.arrayContaining([expect.objectContaining({ id: night!.id, line: night!.line })]));
+  // Called now they come to the same, so they have seen both, and only one of them comes to mind.
+  expect(clan.met[night!.id]!.at).toBe(id);
+  expect(recalled(of(life)).map((n) => n.id)).not.toContain(night!.id);
+  expect(recalled(of(life)).map((n) => n.line)).toContainEqual(ours);
+});
+
+test('a band that has never been sent home gets careless as well, and does not come in the same number for ever', () => {
+  const five = [0, 1, 2, 3, 4].map((x) => ({ x, y: 1, order: order('before', 'shove', 'step'), read: false }));
+  const start = but(played(18), (s) => {
+    s.line = [someone(0, 5, wait)];
+    s.clans = (['onion', 'boot'] as const).map((banner) => ({ ...s.clans[0]!, banner, line: structuredClone(five), easy: [], beaten: [], wins: 0, card: '', out: 0, home: 0, past: null }));
+    s.until = 0;
+  });
+  for (const c of of(pass(start, 86_400, false)).clans) expect(c.line.length, c.banner).toBeLessThan(5);
+});
+
 test('whoever gets in where a habit always mends it comes another way in the end', () => {
   // It is up to chance whether it comes to that within four nights, and mostly it does.
   const all = [1, 2, 3, 4].map((n) => pass({ ...its(MEND), seed: n * 977 }, 4 * 86_400, false)).filter((l) => l.story.counts['skirmish.dodge']);

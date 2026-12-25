@@ -660,8 +660,9 @@ export const skirmishView: View = {
       if (focus?.startsWith('flag-')) flags.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
     }
 
-    function chip(as: string, line: readonly Spot[], short: string, long: string, banner: Banner | '' = ''): HTMLElement {
-      const el = h('button', { 'aria-label': `Stand ${long}${banner ? `, ${BANNER_SAY[banner]}` : ''}`, 'aria-pressed': String(standing(arranged(now(), line), now().line)), onclick: () => { host.deed('stand', { as }); update(host.life()); } });
+    function chip(as: string, night: readonly Spot[], short: string, long: string, banner: Banner | '' = ''): HTMLElement {
+      const line = arranged(now(), night);
+      const el = h('button', { 'aria-label': `Stand ${long}${banner ? `, ${BANNER_SAY[banner]}` : ''}`, 'aria-pressed': String(standing(line, now().line)), onclick: () => { host.deed('stand', { as }); update(host.life()); } });
       el.append(sampler(line.flatMap((p, seat) => (p.on && !isKeep(now().people[seat]?.trait ?? '') ? [{ ...p, seat }] : []))), ...(banner ? [emblem(banner)] : []), h('span', {}, short));
       return el;
     }
