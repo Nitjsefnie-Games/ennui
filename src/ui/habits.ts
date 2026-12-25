@@ -610,8 +610,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const old = new Map(life.habits.map((x) => [x.id, howOf(verdict(x) ?? {})]));
     const at = setInterval(() => {
       if (!alive()) return clearInterval(at);
-      if (busy || document.hidden) return;
-      if (moveOn(game, session)) turned.replaceChildren(ofWhen(session) || '');
+      if (document.hidden) return;
+      if (!busy) moveOn(game, session);
+      const when = ofWhen(session);
+      if ((when ? when.textContent : '') !== turned.textContent) turned.replaceChildren(when || '');
+      if (busy) return;
       for (const x of life.habits) {
         const how = howOf(verdict(x) ?? {});
         if (how !== old.get(x.id)) judged(x);

@@ -6,6 +6,7 @@ import { isHopeless, LATER, oddsOf, OTHERS, withChances, type Odds } from '../sr
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayKept } from '../src/ui/promise.ts';
@@ -159,6 +160,13 @@ test('where a place has become another one since the evening that is asked about
   expect(tonight(game, session).now).toBe(session.life.now);
   expect(sayTurned(session)).toMatch(/^Hamlet, people: \d+ now\. It was \d+ when the page had last looked, 10 minutes ago\. Other nights are asked than a while ago\.$/);
   expect(moveOn(game, session)).toBe(false);
+  // They go on while somebody reads that, and it says as many as the page behind it.
+  session.life = having(all.length - 1, life.now + 660);
+  expect(sayTurned(session)).toMatch(new RegExp(`^Hamlet, people: ${folk(session.life.pastimes.hamlet!.s as Hamlet)} now\\. .+ 11 minutes ago\\.`));
+  session.life = having(all.length, life.now + 680);
+  expect(sayTurned(session)).toBe('It is another evening by now. Other nights are asked than a while ago.');
+  session.life = having(all.length, life.now + 800);
+  expect(sayTurned(session)).toBe('');
 });
 
 test('what is offered for a complaint is tried on other nights before anybody pays for it, and one that does harm is not called a cure', () => {

@@ -210,7 +210,7 @@ export function tonight(game: Game, session: Session): Life {
   if (old && !isAnother(game, old, life)) return old;
   const now = leaving(game, life, life.at || session.page);
   // After a night nobody takes it for the same one.
-  if (old && lived.has(old) && isSameDay(old, life)) turned.set(session, { at: life.now, say: '' });
+  if (old && lived.has(old) && isSameDay(old, life)) turned.set(session, { at: life.now, say: () => '' });
   if (old && isEvening(life, old.now)) settledAt.set(session, life.now);
   if (old) over(session, old);
   eves.set(session, now);
@@ -228,7 +228,7 @@ export const earlier = (session: Session): readonly Life[] => (gone.get(session)
 const settledAt = new WeakMap<Session, Tick>();
 export const settledIn = (session: Session): Tick | undefined => settledAt.get(session);
 /** When an evening of which something had been asked already gave way to another one, with somebody there, and what of it had changed. */
-const turned = new WeakMap<Session, { at: Tick; say: string }>();
+const turned = new WeakMap<Session, { at: Tick; say(life: Life): string }>();
 /** Seconds for which somebody may still have the numbers of the evening before in mind. */
 const MINDED = 120;
 /** What has been read of the coming night, of a place that has become another one since. It is what somebody has been told until they are told something else. */
@@ -243,7 +243,9 @@ export function moveOn(game: Game, session: Session): boolean {
   if (!moved) return false;
   const [p, key] = moved[0].split('.') as [string, string];
   const { name, fares } = game.pastimes.get(p)!;
-  if (lived.has(old)) turned.set(session, { at: life.now, say: `${name}, ${fares!.counted![key]!.many}: ${moved[2]} now. It was ${moved[1]} when the page had last looked, ${sayTime(life.now - old.now)} ago. ` });
+  // A village goes on while that is read, so whoever reads it is told how many there are by then.
+  const say = (x: Life): string => { const n = headsAt(game, x, [p])[moved[0]]!; return n === moved[1] ? '' : `${name}, ${fares!.counted![key]!.many}: ${n} now. It was ${moved[1]} when the page had last looked, ${sayTime(x.now - old.now)} ago. `; };
+  if (lived.has(old)) turned.set(session, { at: life.now, say });
   over(session, old);
   eves.delete(session);
   if (session.promise) outdated.add(session.promise);
@@ -251,8 +253,8 @@ export function moveOn(game: Game, session: Session): boolean {
 }
 /** That it has only just become another evening, for whoever has the numbers of the one before in mind. */
 export function sayTurned(session: Session): string {
-  const { at, say } = turned.get(session) ?? { at: -Infinity, say: '' };
-  return session.life.now - at < MINDED ? `${say || 'It is another evening by now. '}Other nights are asked than a while ago.` : '';
+  const [of, { life }] = [turned.get(session), session];
+  return of && life.now - of.at < MINDED ? `${of.say(life) || 'It is another evening by now. '}Other nights are asked than a while ago.` : '';
 }
 
 /** The life as somebody left it for the last night, where nothing but that night has been since: it is known how nights went from there, and whatever is advised now was not so good an idea if it had not been one then. */
