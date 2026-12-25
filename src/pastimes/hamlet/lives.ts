@@ -39,7 +39,7 @@ export function seen(s: Hamlet, p: Person): Seen {
   const x: Seen = { stood: p.at === '' ? 0 : s.day - p.since };
   const knew = crafts(p.knows).length;
   const [love, foe] = [find(s, p.love), find(s, p.hate)];
-  const left = p.love === 0 ? s.widowed?.findLast((d) => d.who === p.id) ?? s.dead.find((d) => d.love === p.id) : undefined;
+  const left = p.love === 0 ? s.asks.widowed?.findLast((d) => d.who === p.id) ?? s.dead.find((d) => d.love === p.id) : undefined;
   const kid = s.people.find((y) => y.parents.includes(p.id));
   const [gave, had] = [s.loans.findLast((y) => y.of === p.id), s.loans.findLast((y) => y.who === p.id)];
   if (love) x.with = { id: love.id, name: love.name };

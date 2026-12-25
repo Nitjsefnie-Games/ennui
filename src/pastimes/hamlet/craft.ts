@@ -38,7 +38,15 @@ export interface Near {
   lost?: string;
   knew?: number;
 }
-const onlyOne = (s: Hamlet, bit: number): Person | undefined => { const all = s.people.filter((p) => p.knows & bit); return all.length === 1 ? all[0] : undefined; };
+/** Asked whenever somebody goes anywhere, so nothing is laid out for it. */
+function onlyOne(s: Hamlet, bit: number, but?: Person): Person | undefined {
+  let one: Person | undefined;
+  for (const p of s.people) if (p.knows & bit && p !== but) {
+    if (one) return undefined;
+    one = p;
+  }
+  return one;
+}
 function takes(s: Hamlet, p: Person, why: Pick<Near, 'how' | 'whom' | 'to' | 'by' | 'made'>): void {
   const lesson = learning(s, p);
   if (!lesson) return;
@@ -65,8 +73,8 @@ export function brokenBy(s: Hamlet, p: Person): void {
   for (const x of pupils(s, p)) takes(s, x, { ...why, how: 'late' });
   if (p.knows !== 0) for (const { craft, bit } of FINDINGS) {
     if ((p.knows & bit) === 0) continue;
-    const others = s.people.filter((x) => x !== p && x.knows & bit);
-    if (others.length === 1) s.near[craft] = { of: others[0]!.id, who: p.name, days: 0, left: 0, ...why, how: 'knew' };
+    const other = onlyOne(s, bit, p);
+    if (other) s.near[craft] = { of: other.id, who: p.name, days: 0, left: 0, ...why, how: 'knew' };
   }
 }
 /** Nobody knows it any more, and it went with this one. */

@@ -124,6 +124,8 @@ export interface Person {
 }
 
 /** What is left of somebody. Of those who died before anybody asked about them there is only the name. */
+/** Whoever has outlived the one they went home with (`who`), and who that was. It is kept with what is asked of an evening, and neither with them nor with the village: either is looked at all night, and a field more makes that slower. */
+interface Outlived { who: number; id: number; name: string }
 export interface Dead {
   id: number;
   name: string;
@@ -202,7 +204,7 @@ export interface Hamlet {
   /** The last few, newest first. */
   dead: Dead[];
   /** Who has asked about which of the dead, or 0, on which day, and whether anybody ever has. */
-  asks: { who: number; of: number; day: number; ever: boolean };
+  asks: { who: number; of: number; day: number; ever: boolean; widowed?: Outlived[] };
   /**
    * Somebody who has asked for your word that they will be told about, or who had it (`given`), alive or dead, or 0. `till` is the day until which they wait to
    * hear, then the one by which it is to be kept, and with nobody the one from which on somebody may ask again.
@@ -267,8 +269,6 @@ export interface Hamlet {
   courts?: Courts;
   /** The day on which all who were left of some other village last came along with somebody from the Edge. */
   kin?: number;
-  /** Whoever has outlived the one they went home with (`who`), and who that was. It stands here and not with them, since whoever has a field more than the others takes longer to look at. */
-  widowed?: { who: number; id: number; name: string }[];
   /** What they lack most, while they get fewer or are about to with somebody there. */
   plight?: Plight | undefined;
   /** For how many days running somebody has had this page before them. */
@@ -834,7 +834,8 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   for (const other of s.people) {
     if (other.love === p.id) {
       other.love = 0;
-      s.widowed = [...(s.widowed ?? []).filter((x) => x.who !== other.id && x.who !== p.id), { who: other.id, id: p.id, name: p.name }].slice(-WIDOWED);
+      (s.asks.widowed ??= []).push({ who: other.id, id: p.id, name: p.name });
+      if (s.asks.widowed.length > WIDOWED) s.asks.widowed.shift();
     }
     if (other.hate === p.id) other.hate = 0;
   }
@@ -3333,7 +3334,7 @@ export const hamlet: Pastime<Hamlet> = {
         putsOff(p, s.day + 1);
       }
       else if (s.day >= p.till) die(s, ctx, p, 'died');
-      else if (custom(s, 'reckoning') && p.till - s.day === 7 && grown(s, p) && p.trait !== 'goat') ctx.signal('ending', `p${p.id}`);
+      else if (p.till - s.day === 7 && p.trait !== 'goat' && grown(s, p) && custom(s, 'reckoning')) ctx.signal('ending', `p${p.id}`);
       else if (age(s, p) === GROWN && p.at === '') {
         tell(s, ctx, 'grown', 3, { who: p.name, trait: TRAIT_SAY[p.trait], temper: p.trait });
         ctx.signal('grown', `p${p.id}`);
@@ -3583,8 +3584,8 @@ export const hamlet: Pastime<Hamlet> = {
           if (kinOut(s)) p.seeks = true;
         }
         if (to === 'field' && p.trait !== 'goat') pushes(s, ctx.habit, madeOf(ctx), 'put');
-        // Whoever a hand has put beside them stays behind, and that is what is undone by it.
-        const alone = p.at === '' ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
+        // Whoever a hand has put beside them stays behind, and that is what is undone by it. Only somebody who is there is told of that, and a night has other things to do.
+        const alone = p.at === '' || ctx.habit === 0 || !heard(ctx) ? undefined : s.people.find((x) => x.beside === p.id && x.at === p.at && isHeld(s, x) && x.love !== p.id);
         if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...((alone || (p.kept && p.at !== '')) && { from: p.at as Place }), ...(alone && !p.kept && { beside: alone.name }) });
         if (p.at === 'field') {
           [p.dugTill, p.leftBy] = [s.day, ctx.habit];

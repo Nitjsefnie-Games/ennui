@@ -74,14 +74,14 @@ interface Manner<S> {
 export const asksItself = ({ stays, so, help }: Pick<TaleSpec, 'stays' | 'so' | 'help'>): boolean => !!stays || !!help || (!!so && !('byName' in so));
 export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Manner<S>) {
   /** All that can be told, with whether any of it is only so on some occasions, and which of them has to have been heard before each. */
-  const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; after: readonly (readonly [kind: string, way: number] | undefined)[] }>();
+  const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; dear: boolean; after: readonly (readonly [kind: string, way: number] | undefined)[] }>();
   /** Takes note of all the tales there are. One from an older save says nothing of what else was so then, and is told in words that are always true. */
   function told(tales: Readonly<Record<string, TaleSpec<S>>>): Record<string, TaleSpec<S>> {
     const kinds = Object.entries(tales).map(([kind, { say }]) => [kind, say as readonly Telling[]] as const);
     const where = (x: Telling) => { const [kind, all] = kinds.find(([, all]) => all.includes(x))!; return [kind, all.indexOf(x)] as const; };
     for (const [kind, { say, many }] of Object.entries(tales)) {
       const all = say as readonly Telling[];
-      TALES.set(kind, { all, many: !!many, some: all.some((x) => x.fits), after: all.map((x) => x.after && where(x.after)) });
+      TALES.set(kind, { all, many: !!many, some: all.some((x) => x.fits), dear: dear.includes(kind), after: all.map((x) => x.after && where(x.after)) });
     }
     return Object.fromEntries(Object.entries(tales).map(([kind, spec]) => {
       const tale = named(spec);
@@ -105,7 +105,7 @@ export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Ma
    * is only worked out for somebody who is there: of a night it is told in general words.
    */
   function tell(s: S, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string | number, more?: () => TaleData): { d: TaleData; way?: number } {
-    const { all, many, some, after } = TALES.get(kind)!;
+    const { all, many, some, dear, after } = TALES.get(kind)!;
     const here = hears(ctx);
     const whom = here && d.whom === undefined && names?.whom(s, d);
     if (whom) Object.assign(d, { whom });
@@ -141,7 +141,7 @@ export function tongue<S>({ of, day, answers, aside = [], dear = [], names }: Ma
       if ((x.once && at >= 0) || (first && (voice.told[first[0]]?.[first[1] + 2] ?? -1) < 0) || (x.fits && !x.fits(d, before))) continue;
       if (at < age) [oldest, age] = [i, at];
       if (at >= 0 && now - at < HOUR) continue;
-      const order = (!!x.fits === here ? 0 : HOUR * 1e6) + (at >= 0 && dear.includes(kind) ? HOUR * 1e7 : 0) + at;
+      const order = (!!x.fits === here ? 0 : HOUR * 1e6) + (dear && at >= 0 ? HOUR * 1e7 : 0) + at;
       if (order < rank) [best, rank] = [i, order];
     }
     // Whatever a hand has done has an answer.
