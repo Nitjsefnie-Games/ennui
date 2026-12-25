@@ -58,7 +58,14 @@ function takes(s: Hamlet, p: Person, why: Pick<Near, 'how' | 'whom' | 'to' | 'by
   if (old && old.lost === undefined && old.of === teacher.id && old.days > days) return;
   s.near[lesson.what] = { of: teacher.id, who: p.name, days, left: daysLeft(s, p, lesson.what), ...why };
 }
-const pupils = (s: Hamlet, p: Person): Person[] => (p.at === '' || p.knows === 0 ? [] : s.people.filter((x) => x !== p && x.at === p.at && x.lesson > 0 && learning(s, x)?.from === p.name));
+/** Mostly there are none, and it is asked whenever somebody goes anywhere. */
+function pupils(s: Hamlet, p: Person): readonly Person[] {
+  if (p.at === '' || p.knows === 0) return NOBODY;
+  let all: Person[] | undefined;
+  for (const x of s.people) if (x !== p && x.at === p.at && x.lesson > 0 && learning(s, x)?.from === p.name) (all ??= []).push(x);
+  return all ?? NOBODY;
+}
+const NOBODY: readonly Person[] = [];
 /** Somebody goes elsewhere, and with that a lesson is over that nobody else could give, or get. Asked just before they do. */
 export function breaksOff(s: Hamlet, p: Person, to: Place, how: 'put' | 'went' | 'spring', by = 0, made = 0): void {
   if (p.at === '' || p.at === to) return;

@@ -195,7 +195,7 @@ function whither(s: Hamlet, to: string, subject: string): Place | undefined {
 /** `say` is what the places are called. */
 export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<string, DeedSpec<Hamlet>> => ({
   ...Object.fromEntries(([['listen', 'say that you will hear {what}', true], ['defer', 'take back that you will hear {what}', false]] as const).map(([key, words, put]): [string, DeedSpec<Hamlet>] => [key, {
-    say: words, handOnly: true, light: true,
+    say: words, handOnly: true, light: true, needs: matters,
     slots: [{ name: 'what', options: (s) => (matters(s) && s.bucket.told === 0 && s.bucket.put !== put ? [{ value: 'bucket', say: 'the matter of the bucket' }] : []) }],
     can: (s, { what }) => matters(s) && s.bucket.told === 0 && s.bucket.put !== put && what === 'bucket',
     act(s, _, ctx) {
@@ -206,7 +206,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     },
   }])),
   hear: {
-    say: 'hear {what}', handOnly: true, light: true,
+    say: 'hear {what}', handOnly: true, light: true, needs: matters,
     costs: (s) => `${share(s)} ennui`,
     slots: [{ name: 'what', options: (s) => (matters(s) && s.bucket.told < PARTS ? [{ value: 'on', say: 'the next of it' }] : []) }],
     // Nobody begins what they could not hear to the end.
@@ -223,7 +223,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     },
   },
   judge: {
-    say: 'say that it is {whose}', handOnly: true, light: true,
+    say: 'say that it is {whose}', handOnly: true, light: true, needs: ({ bucket: m }) => m.told >= PARTS,
     slots: [{ name: 'whose', options: ({ bucket: m }) => (m.whose !== '' || m.told < PARTS ? [] : [
       { value: 'first', say: `${m.sides[0]!.name}’s` }, { value: 'second', say: `${m.sides[1]!.name}’s` }, { value: 'nobody', say: 'nobody’s' }, { value: 'yours', say: 'yours' },
     ]) }],
@@ -241,7 +241,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     },
   },
   carry: {
-    say: 'put your bucket {to}', chore: 'carrying a bucket about', about: ['bucket'],
+    say: 'put your bucket {to}', chore: 'carrying a bucket about', about: ['bucket'], needs: mine,
     called: ({ to = '' }) => `put the bucket ${to === '@there' ? 'where the one it is about stands' : `at ${say()[to as Place] ?? 'some place'}`}`,
     slots: [{ name: 'to', options: (s, forHabit) => (mine(s) ? [...s.open.map((x) => ({ value: x, say: `at ${say()[x]}` })), ...(forHabit ? [{ value: '@there', say: 'where the one it is about stands' }] : [])] : []) }],
     fits: (s, { to = '' }, ctx) => [`to=${to}`, ...(whither(s, '@there', ctx.subject) === to ? ['to=@there'] : [])],
