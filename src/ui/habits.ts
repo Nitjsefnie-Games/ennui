@@ -442,7 +442,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const heaps = new Map<string, { p: string; heap: Heap; door: HeapDoor }>();
   const heapOf = (p: string, heap: Heap): HeapDoor => {
     const key = `${p} ${heap.key}`;
-    const door = heaps.get(key)?.door ?? heapDoor(session, {
+    const door = heaps.get(key)?.door ?? heapDoor(game, session, {
       rows: (all) => (chained ? all.map((x) => h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x))) : laidOut(all)),
       rests: (all) => { laysNow(game, session, all); redraw(); },
       several: (all) => several(all.map((x) => x.id)),
@@ -872,7 +872,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { p, all } of places) {
       const [{ door, n }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x) && !lifted.has(`h${x.id}`) && !apart(x))];
       door.hidden = others.length === 0;
-      n.textContent = String(others.length);
+      n.textContent = others.length === 1 ? '1 habit' : `${others.length} habits`;
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { heaps: mine, alone: single } = heapsOf(game, life, others);
       for (const [key, x] of heaps) if (x.p === p && !mine.some((y) => `${p} ${y.key}` === key)) { x.door.el.remove(); heaps.delete(key); }
