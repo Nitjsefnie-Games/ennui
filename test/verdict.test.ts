@@ -227,6 +227,14 @@ test('a habit without which there is less good of what somebody minds is left, w
   expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night with it, and (none|\\d+) without it\\. But all in all most nights are worse with it, by \\d+\\.$`));
 });
 
+test('while the page finds out what is to be done it says about which habit, and what is wrong with that one', () => {
+  const session = page(game, drowns);
+  const said = new Set<string>();
+  whole(judgeAll(game, session, () => said.add(sayAll(game, session))));
+  expect(said).toContain('The page tries what else to do with “drowns”, which does harm.');
+  expect(sayAll(game, session)).not.toMatch(/tries what else/);
+});
+
 test('one that was called again and again and never did anything is something to do, wherever that is counted, and one that only has nothing to do tonight is not', () => {
   const never = { p: 'ember', key: 'wax', op: 'atLeast', v: 9000 } as const;
   const vain = (name: string): HabitDraft => ({ ...drowns, name, ifs: [never] });
@@ -293,7 +301,8 @@ test('a verdict says what to do, on which card, and what for, people before nigh
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”. Without it: more light.');
   expect(change(-1, { ifs: [...x.ifs, { p: 'ember', key: 'wick', op: 'atLeast', v: 500 }] })).toBe('−5 Add “if the wick is at least 5 tenths”. Without it: more light.');
   // While it is being tried nobody is told anything else.
-  expect(say({ odds: odds(-52), word: undefined })).toBe('It seems to do harm.');
+  expect(say({ odds: odds(-52), word: undefined })).toBe('It seems to do harm: less light, by 5.');
+  expect(say({ odds: { ...odds(-52), changes: [] }, word: undefined, tells: [{ of: 'ember.drowned', was: 0, now: 3, way: -1 }] })).toMatch(/^It seems to do harm: most nights are worse with it, by 5\. .+: 3 a night with it, and none without it\.$/);
 });
 
 test('only one that never did anything is said never to, and whoever has done something since the last evening can stay', () => {
