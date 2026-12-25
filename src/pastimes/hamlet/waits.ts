@@ -27,6 +27,7 @@ export function waits(s: Hamlet, ctx: Ctx): Waiting[] {
   const owed = of && (ctx.ennui >= putBy(s) || s.word.till - s.day <= HASTE);
   // They would like to be looked at, and would wait for that for as long as it takes.
   const day = unseen(s);
-  const doors = standing(s).length > 0 ? [{ key: `pleas ${s.pleas!.n}`, say: 'Two are at the doors', want: 'pleas', left: `${Math.ceil(goIn(s) / 60)} min`, within: goIn(s) }] : [];
+  const there = standing(s).length;
+  const doors = there > 0 ? [{ key: `pleas ${s.pleas!.n}`, say: `${there > 1 ? 'Two are' : 'Somebody is'} at the doors`, want: 'pleas', left: `${Math.ceil(goIn(s) / 60)} min`, within: goIn(s) }] : [];
   return [...[asks() ?? []].flat(), ...doors, ...(day ? [{ key: `day ${day.on}`, say: `${day.who}’s day waits for you` }] : []), ...(owed ? [{ key: `owed ${of.id}`, say: `${of.name} has your word`, want: 'word', ...until(s.word.till) }] : [])];
 }

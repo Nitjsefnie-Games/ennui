@@ -4,9 +4,10 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { hangsIn, madeUp } from '../src/pastimes/hamlet/coat.ts';
 import { tellers } from '../src/pastimes/hamlet/ears.ts';
 import { goIn, pleaChoices, priceOf, standing } from '../src/pastimes/hamlet/pleas.ts';
-import { crafts, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -76,14 +77,48 @@ test('one of them has what they want, for what it takes, and the other one goes 
   expect([standing(s), s.pleas!.is]).toEqual([[], 'gone']);
 });
 
-test('nobody is worse off for not answering, and they do not go home behind the back of whoever is away', () => {
+test('nobody is worse off for not answering, and after a night two of those who are alive by then stand there', () => {
   const life = morning();
   const those = standing(village(life)).map((x) => x.who);
   const later = watch(life, 1200, (s) => s.pleas!.is === 'gone');
   expect(village(later).pleas!.is).toBe('gone');
   expect(village(later).people.filter((p) => those.includes(p.id) && p.sulks)).toEqual([]);
-  const away = night(life);
-  expect(goIn(village(away))).toBeGreaterThan(goIn(village(life)) - 60);
+  const next = watch(night(life), 300, (s) => s.pleas!.is === 'open');
+  expect(standing(village(next))).toHaveLength(2);
+  expect(goIn(village(next))).toBeGreaterThan(300);
+});
+
+test('two who were told that it is over do not take against each other again', () => {
+  const life = morning();
+  const [a, b] = village(life).people.filter((p) => p.trait !== 'goat' && p.name !== village(life).soul) as [Person, Person];
+  Object.assign(a, { hate: b.id });
+  Object.assign(b, { hate: a.id });
+  village(life).pleas!.two = [{ kind: 'peace', who: a.id, of: b.id }];
+  const s = village(does({ ...life, ennui: 50 }, 'plea', { who: `p${a.id}` }));
+  expect(s.people.filter((p) => [a.id, b.id].includes(p.id)).map((p) => p.hate)).toEqual([0, 0]);
+  expect(madeUp(s, a, b)).toBe(true);
+});
+
+test('where there are not two who want anything nobody is told that two are sure to come', () => {
+  const life = town(40, (s) => { s.pleas = { at: s.company, is: 'said', two: [], n: 0 }; s.people = s.people.filter((p) => p.trait === 'goat'); });
+  const soon = wantsOf('hamlet', village(life)).soon!;
+  expect([soon.sure, soon.in]).toEqual([undefined, undefined]);
+  expect(soon.when).toContain('once');
+});
+
+test('the coat hangs there again by the time that was said, for whoever has enough for it and for whoever has not', () => {
+  const when = (ennui: number): number => {
+    let life = town(ennui, (s) => { s.coat = { at: s.company, is: 'gone', n: 1, beside: [], when: 0, peace: [] }; s.pleas = { at: s.company + 9999, is: 'gone', two: [], n: 0 }; });
+    const from = life.now;
+    life = watch(life, 2400, (s) => s.coat!.is === 'hangs');
+    return life.now - from;
+  };
+  const { soon, late } = hangsIn(village(town(0, (s) => { s.coat = { at: s.company, is: 'gone', n: 1, beside: [], when: 0, peace: [] }; })));
+  // Whatever else comes at that moment goes first, for two or three minutes.
+  for (const [ennui, said] of [[80, soon], [0, late]] as const) {
+    expect(when(ennui)).toBeGreaterThanOrEqual(said - 20);
+    expect(when(ennui)).toBeLessThan(said + 300);
+  }
 });
 
 test('whoever saves for something and has too little is told long stories, each another one, and there is ennui in them', () => {

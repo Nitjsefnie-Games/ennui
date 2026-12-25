@@ -18,7 +18,7 @@ import { LEAST as BUCKET_TAKES, matters, PARTS as BUCKET, rest as bucket, waitsF
 import { costs as wearing, FIRST as COAT, hangs, hangsIn } from './hamlet/coat.ts';
 import { asksIn as asksDay, candidates, countedIn, isCounting, LEAST as DAY_TAKES, nameless, naming, willAsk } from './hamlet/named.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
-import { CHEAPEST, comeIn, goIn, priceOf as pleaTakes, standing, willStand } from './hamlet/pleas.ts';
+import { CHEAPEST, comeIn, goIn, priceOf as pleaTakes, standing, twoWant, willStand } from './hamlet/pleas.ts';
 import { isFewer } from './hamlet/table.ts';
 import { crafts, DAY, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
@@ -85,8 +85,14 @@ const one = (key: string, n: number, say: string, known: boolean, put = false): 
 export const minutes = (seconds: number): string => { const n = Math.max(1, Math.ceil(seconds / 60)); return `${n} minute${n === 1 ? '' : 's'}`; };
 /** Of several that are still to come it is the one that is sure to, then the one that comes first, and then whichever takes the least. */
 export const nearest = <T extends Soon>(all: readonly T[]): T | undefined => [...all].sort((a, b) => Number(!!b.sure) - Number(!!a.sure) || (a.in ?? 1e9) - (b.in ?? 1e9) || a.n - b.n)[0];
-/** A coat is brushed in a night as well. */
-const brushed = (left: string | number): Pick<Soon, 'when' | 'in'> => (typeof left === 'number' && left > 0 ? { when: `when you have been away for a night, and otherwise in about ${minutes(left)}`, in: left } : comes(left));
+/** When a coat hangs by the doors: sooner for whoever has something for it. One that was worn is brushed in a night as well. */
+function hung(s: Hamlet): Pick<Soon, 'when' | 'in'> {
+  const { few, n, soon, late } = hangsIn(s);
+  if (few) return comes('once there are four of them');
+  if (late <= 0) return comes(0);
+  const night = s.coat ? 'when you have been away for a night, or ' : '';
+  return { when: `${night}${soon > 0 ? `in about ${minutes(soon)} if you have ${n} ennui by then, and in about ${minutes(late)} if not` : `as soon as you have ${n} ennui, and otherwise in about ${minutes(late)}`}`, in: Math.max(0, soon) };
+}
 const days = (n: number): string => (n > 1 ? `${n} days` : 'a day');
 /** When somebody who has the player's word is to be told about: once they are dead, and then until a certain day. */
 function wordDue(s: Hamlet): string {
@@ -109,18 +115,19 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const days = old ? givers(s, old).map((q) => asksFor(old, q)) : [];
     const days_ = nameless(s) ? candidates(s).map(naming) : [];
     const soon: Soon[] = [
-      ...(willStand(s) ? [{ n: CHEAPEST, say: 'one of two who will be standing at the doors. Only one of them can have what they want', when: `when you have been away for a night, and otherwise in about ${minutes(comeIn(s))}`, in: comeIn(s), sure: true as const }] : []),
-      ...(!s.coat ? [{ n: COAT, say: 'something that is nobody’s, and that has been waiting for somebody of your size', ...comes(hangsIn(s)) }] : []),
+      ...(willStand(s) ? [{ n: CHEAPEST, say: 'one of two who will be standing at the doors. Only one of them can have what they want',
+        ...(twoWant(s) ? { when: `when you have been away for a night, and otherwise in about ${minutes(comeIn(s))}`, in: comeIn(s), sure: true as const } : comes('once there are two of them who want something')) }] : []),
+      ...(!s.coat ? [{ n: COAT, say: 'something that is nobody’s, and that has been waiting for somebody of your size', ...hung(s) }] : []),
       ...(s.coat && m.open === 0 ? [{ n: BUCKET_TAKES, say: 'something that everybody there has heard about, and nobody to the end', ...comes(waitsFor(s, DAY)) }] : []),
       ...(willAsk(s) ? [{ n: DAY_TAKES, say: 'something that would come back every year', ...comes(asksDay(s)) }] : []),
-      ...(s.coat?.is === 'gone' ? [{ n: wearing(s), say: 'a coat that is just being brushed', ...brushed(hangsIn(s)) }] : []),
+      ...(s.coat?.is === 'gone' ? [{ n: wearing(s), say: 'a coat that is just being brushed', ...hung(s) }] : []),
     ];
     return { soon: nearest(soon), all: [
       ...(unsat(s) ? [one('bench', AFTERNOON, 'to sit on a bench for an afternoon', true)] : []),
       ...(hangs(s) ? [one('coat', wearing(s), 'to put on a coat that is nobody’s, and to be one of them for a day', true)] : []),
       ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true, s.calendar.put > 0), most: Math.max(...days_), ...(isCounting(s) && { due: `They are counting the days once more, for ${minutes(countedIn(s))} yet.` }) }] : []),
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put, m.put)] : []),
-      ...(plea.length > 0 ? [{ key: 'pleas', n: Math.min(...plea), most: Math.max(...plea), say: 'what one of two at the doors would like. The other one goes home', due: `They stand there for ${minutes(goIn(s))} more.` }] : []),
+      ...(plea.length > 0 ? [{ key: 'pleas', n: Math.min(...plea), most: Math.max(...plea), say: plea.length > 1 ? 'what one of two at the doors would like. The other one goes home' : 'what somebody at the doors would like', due: `They stand there for ${minutes(goIn(s))} more.` }] : []),
       ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(isFewer(s) && lonely(s) ? [{ key: 'candle', n: sitting(s), say: 'to be the third one for an evening, with two who go home alone', small: true as const }] : []),
       ...(old ? [{ key: 'days', n: Math.min(...days), most: Math.max(...days), at: `p${old.id}`, say: `twelve more days for ${old.name}, who has not long left. They would be somebody else’s`, small: true as const }] : []),
@@ -155,7 +162,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     ] };
   },
   cipher: (s: Cipher) => ({ soon: s.cut.open === 0 ? { n: DEAREST, say: 'something that there has always been room for on the wall', ...comes(chiselIn(s) ?? 'once you can read enough of it to write some yourself') }
-    : s.own && s.latch.open < 0 && !s.latch.out ? { n: HOLDS, say: 'somebody who has waited for some three thousand years, and will not be hurried', ...comes(s.read ? catIn(s) : 'once you can read the whole of the wall') } : undefined, all: [
+    : s.own && s.latch.open < 0 && !s.latch.out ? { n: HOLDS, say: 'somebody who has waited for some three thousand years, and will not be hurried', ...comes(s.read ? (s.yard.cat.n === 0 ? 'once the cat is there' : catIn(s)) : 'once you can read the whole of the wall') } : undefined, all: [
     ...(chiselled(s) ? [one('line', chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put, s.cut.put)] : []),
     ...(scratches(s) ? [{ ...one('cat', HOLDS, 'to hold the door for the cat', true, s.latch.put), ...(!s.latch.hinged && { due: 'It has no hinges yet.' }) }] : []),
   ] }),

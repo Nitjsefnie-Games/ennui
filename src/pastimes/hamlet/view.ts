@@ -1,4 +1,5 @@
 import './view.css';
+import { felt } from '../../core/habits.ts';
 import { isDone } from '../../core/lives.ts';
 import type { HabitDraft, Life } from '../../core/types.ts';
 import { beyond, rowsOf } from '../../ui/beyond.ts';
@@ -10,7 +11,7 @@ import { between, partner, single, ways, would } from './between.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
 import { among, sayCoat } from './among.ts';
 import { costs, hangs, isOn } from './coat.ts';
-import { earChoices } from './ears.ts';
+import { allKnown, earChoices } from './ears.ts';
 import { goIn, pleaChoices, priceOf, standing } from './pleas.ts';
 import { hung } from './hung.ts';
 import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, strung, WHO_IS_ON_IT } from './named.ts';
@@ -484,10 +485,11 @@ export const hamletView: View = {
     const [two, ears] = [pleaChoices(s), earChoices(s)];
     return [...(two.length > 0 ? [{
       want: 'pleas', deed: 'plea', first: true as const, say: two.length > 1 ? 'Two are at the doors' : 'Somebody is at the doors', note: standing(s).map((x) => { const p = s.people.find((y) => y.id === x.who)!; return `${p.name}, for ${priceOf(x)} ennui`; }).join(', or '),
-      lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more, not counting those when you are away.`,
+      lead: `${two.length > 1 ? 'Both of them want something, and they have agreed that only one of them is to have it' : 'The other one has gone home already'}. They stand there for ${minutes(goIn(s))} more. After a night it would be two others.`,
       choices: two,
     }] : []), ...(ears.length > 0 ? [{
-      want: 'ears', deed: 'heed', say: 'Listen to somebody', note: `there is ennui in it: ${ears.map((x) => x.say).join(', or ')}`,
+      want: 'ears', deed: 'heed', say: 'Listen to somebody', // The first of them bores nobody, unless it is new and in the way.
+      note: `${felt(life, 'hamlet.heed') > 0 || !allKnown(s, (x) => x in life.firsts || x in life.known) ? 'there is ennui in it: ' : ''}${ears.map((x) => x.say).join(', or ')}`,
       lead: `They have heard that you are short of boredom, and mean well. It takes a while, and a sack of grain, since somebody always brings something to eat. There is more ennui in it each time that you listen to somebody, and three more in what you have not heard the like of, since that is only in the way of what you want.`,
       choices: ears,
     }] : []), ...(unsat(s) ? [{

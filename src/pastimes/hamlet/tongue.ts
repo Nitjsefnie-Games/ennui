@@ -2,7 +2,7 @@ import type { TaleData } from '../../core/types.ts';
 import { byHand, tongue } from '../tongue.ts';
 import type { Hamlet } from './rules.ts';
 
-export { ALONE, attend, either, from, has, is, once, when, type Telling } from '../tongue.ts';
+export { ALONE, attend, either, from, has, HOUR, is, once, when, type Telling } from '../tongue.ts';
 
 /** Everybody whom a line names, by their numbers, since names are given again: those who are alive as it is told, and with a minus those who have only just died. A line about somebody of old (`whom: ''`) is so whatever becomes of them. */
 function whom(s: Hamlet, d: TaleData): string {
