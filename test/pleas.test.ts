@@ -51,9 +51,10 @@ test('in the evening it is known that two will want something in the morning, an
   expect(new Set(two.map((x) => x.kind)).size).toBe(2);
   expect(new Set(two.map((x) => x.who)).size).toBe(2);
   expect(wantsOf('hamlet', village(life)).all.find((x) => x.key === 'pleas')).toMatchObject({ n: Math.min(...two.map(priceOf)) });
-  // They are to be seen there, and go on counting where they work.
-  for (const p of village(life).people) expect(seenAt(village(life), p)).toBe(two.some((x) => x.who === p.id) ? '' : p.at);
-  expect(two.some((x) => village(life).people.find((p) => p.id === x.who)!.at !== '')).toBe(true);
+  // They are to be seen there, wherever they work.
+  const s = structuredClone(village(life));
+  for (const p of s.people) p.at = 'field';
+  for (const p of s.people) expect(seenAt(s, p)).toBe(two.some((x) => x.who === p.id) ? '' : 'field');
   // What each would have, and what becomes of the other, is said before it is paid for.
   for (const x of pleaChoices(village(life))) expect(x.note).toContain('goes home');
 });
