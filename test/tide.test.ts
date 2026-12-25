@@ -720,6 +720,29 @@ describe('a letter', () => {
     expect(of(got).post).toMatchObject({ no: 1, at: -1 });
   });
 
+  test('that a hand has let go says what became of it each time, however often that is, and one that a habit has let go is only counted', () => {
+    const ends = (l: Life) => pass(l, 14).lately.filter((t) => t.kind === 'post-out').slice(-1);
+    const by = (hand: boolean) => {
+      let life = shore({ no: LETTERS });
+      const quiet: boolean[] = [];
+      for (let i = 0; i < 8; i++) {
+        life = given(send(given(life, (s) => { Object.assign(s.post!, { at: 5, to: 'swan', via: '', shun: [], goes: null, tries: 0 }); })), (s) => { if (!hand) delete s.post!.mine; });
+        quiet.push(ends(life)[0]!.quiet === true);
+        life = pass(life, 14);
+      }
+      return quiet;
+    };
+    expect(by(true)).not.toContain(true);
+    expect(by(false)).toContain(true);
+    // Whatever it says is among what somebody who has let one go waits to hear.
+    const kinds = Object.keys(tide.tales).filter((kind) => /^(post-|opened-)/.test(kind) && !['post-through', 'post-peeks', 'post-minds', 'post-turned'].includes(kind));
+    expect([...tide.deeds.send!.comes!({})].sort()).toEqual(kinds.sort());
+    // One that was under way when this was written down goes on without it.
+    expect(pass(given(send(shore()), (s) => { delete s.post!.mine; }), 14).story.counts['tide.post-out']).toBe(1);
+    // Nobody is left whom it could be for.
+    expect(pass(given(send(shore()), (s) => { s.folk = {}; }), 1).story.counts['tide.post-nobody']).toBe(1);
+  });
+
   test('is read by whoever is not to see it, and is not there before it has been to whoever is to have it first', () => {
     const near = (change: Partial<Post>) => given(led(shore(change)), (s) => { s.folk.beaver = lives(at(4, 3)); });
     expect(carried(of(near({ shun: ['beaver'] })))).toMatchObject({ end: 'read', by: 'beaver' });

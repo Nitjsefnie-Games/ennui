@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, SenseSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
-import { from, is, when } from '../tongue.ts';
+import { from, hears, is, when } from '../tongue.ts';
 import { isHeld, road, type Kind, type Tide } from './rules.ts';
 import { OWN, PARCELS, parcelTales } from './parcels.ts';
 import { tell } from './tongue.ts';
@@ -40,6 +40,8 @@ export interface Post {
   part: number;
   meant: Kind | '';
   home: number;
+  /** A hand has let it go, and hears what becomes of it in any case. */
+  mine?: true;
 }
 /** What is so before the first parcel. */
 export const unopened = (): Pick<Post, 'bed' | 'story' | 'part' | 'meant' | 'home'> => ({ bed: [], story: false, part: 0, meant: '', home: -1 });
@@ -285,11 +287,19 @@ function fails(s: Tide, ctx: Ctx, p: Post, how: 'read' | 'out', by?: Kind) {
   if (p.to === 'sea' && !(p.story && canBe(s, p))) address(s, ctx, p, true);
 }
 
+/** What becomes now of one that a hand has let go is told as if it had happened under that hand, and so in any case. Returns whether one had. */
+function under(s: Tide, ctx: Ctx, p: Post): boolean {
+  if (!p.mine) return false;
+  delete p.mine;
+  if (hears(ctx)) s.hand = ctx.now;
+  return true;
+}
 /** Goes on by so many squares, and is there in the end, wherever that is. */
 function goesOn(s: Tide, ctx: Ctx, p: Post, course: Course, by: number) {
   const gone = course.way.splice(0, by);
   if (gone.length > 0) p.at = gone.at(-1)!;
   if (course.way.length > 0) return;
+  under(s, ctx, p);
   if (course.end === 'there') arrives(s, ctx, p);
   else fails(s, ctx, p, course.end === 'read' ? 'read' : 'out', course.end === 'read' ? course.by : undefined);
 }
@@ -307,8 +317,12 @@ export function posts(s: Tide, ctx: Ctx, here: boolean, busy: boolean): void {
   // Whom it was for has gone, and somebody else gets it, if there is anybody.
   if (p.to !== 'sea' && !s.folk[p.to]) {
     p.tries = 0;
+    const mine = under(s, ctx, p);
     back(s, p);
-    if (!address(s, ctx, p, here)) return void done(s, p, 0);
+    if (!address(s, ctx, p, here)) {
+      if (mine) ctx.tell('post-nobody', 6);
+      return void done(s, p, 0);
+    }
     tell(s, ctx, 'post-gone', 6, saysOf(s, p));
   }
   if (p.goes) goesOn(s, ctx, p, p.goes, s.slow ? N : 2);
@@ -336,15 +350,18 @@ export const senses: Readonly<Record<string, SenseSpec<Tide>>> = {
     options: () => Object.entries(CLEAR).map(([value, say]) => ({ value, say })),
   },
 };
+/** All that can become of one that has been let go. */
+const ENDS = ['post-read', 'post-out', 'post-missed', 'post-gone', 'post-nobody', 'post-came', 'post-sea', ...READERS.flatMap((kind) => [`post-${kind}-1`, `post-${kind}-2`]), ...PARCELS.map((_, i) => `opened-${i + 1}`)];
 export const deeds: Readonly<Record<string, DeedSpec<Tide>>> = {
   send: {
     say: 'let the letter go', answers: 'posted', light: true, about: ['letter', 'arrives'],
     can: (s) => isLying(s) && !s.off.on,
     because: (s) => (s.off.on ? 'the sea was away, and you were it' : s.post?.goes ? 'it was on its way already' : 'there was no letter'),
     touches: () => [{ what: 'post', say: 'let it go' }],
+    comes: () => ENDS,
     act(s, _, ctx) {
-      if (ctx.habit === 0) s.hand = ctx.now;
       s.post!.goes = carried(s);
+      if (ctx.habit === 0) [s.hand, s.post!.mine] = [ctx.now, true];
       return true;
     },
   },
@@ -457,6 +474,7 @@ export const postTales: Readonly<Record<string, TaleSpec<Tide>>> = {
     (x) => `They have moved about down there, and somebody has thought of the ${it(x)}, and has turned it round. It is to go to ${d(x.via)} first now, and then to ${d(x.to)}.`,
     (x) => `The ${it(x)} would have had to go uphill. What stood first on it stands last now: ${d(x.via)}, and then ${d(x.to)}.`,
   ] },
+  'post-nobody': { say: [() => 'There is nobody left down there whom one could write to. It has come back up by itself, and has been folded smaller, and put away until there is.'] },
   'post-gone': { many: 'letters to somebody who had gone', say: [
     (x) => `The ${it(x)} was for somebody who does not live here any more. The name on it has been crossed out, and there is another one under it: ${d(x.to)}.`,
     (x) => `Whom the ${it(x)} was for has gone. It has been turned inside out, and is for ${d(x.to)} now. It says the same in there.`,
