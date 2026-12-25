@@ -86,7 +86,7 @@ smallest complete example.
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
   A deed that nobody could do yet is asked again after everything that happens in its pastime, a hundred thousand times in a month, so its `can` and `options` say no at once and make no list.
   `means` on a sense says what it measures and whose doing counts, where its name does not: a time in breaths, a share, something of which there is only one for all habits. It stands on the card for whoever has just chosen it, with what it is at that moment. Whoever looks through the words for one finds it by that as well, and a signal by the `many` of the tales that it `shows`.
-  Several that are only there now and then share a `needs`, the very same function, and stand next to each other: they are asked it once for all of them.
+  Several that are only there now and then share a `needs`, the very same function, and stand next to each other: they are asked it once for all of them. One that takes ennui says there that it takes so much, before anybody lays out what there is to choose.
 - **A habit that did nothing says why,** and has it from the pastime without being told. When a deed did no good, that is the tale it told
   at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is what its `because` says was in the way, and
   another choice that would have done. Every deed that a habit can do has a `because`, with an answer to whatever `can` can say no to: it

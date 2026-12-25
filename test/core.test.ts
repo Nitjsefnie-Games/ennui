@@ -40,7 +40,7 @@ test('time away gives the same life as watching', () => {
 
 test('deeds that share what they need are asked it once for all, and count as met in their order as soon as they can be done', () => {
   const asked = { needs: 0, can: 0 };
-  const needs = (s: { n: number }) => (asked.needs += 1, s.n >= 5);
+  const needs = (s: { n: number }, ctx: Ctx) => (asked.needs += 1, s.n >= 5 && ctx.now >= 5);
   const deed = (from: number) => ({ say: 'do it', needs, can: (s: { n: number }) => (asked.can += 1, s.n >= from), act: () => true });
   const spec: Pastime<{ n: number }> = {
     id: 'shy', no: 1, name: 'Shy', v: 1, begin: () => ({ n: 0 }), beat: (s, ctx) => (s.n += 1, ctx.signal('tick'), 1),
