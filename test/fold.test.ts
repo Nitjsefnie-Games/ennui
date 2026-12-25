@@ -22,6 +22,14 @@ test('whoever has had it back keeps it for as long as something is open, and no 
   expect([rows.look(true, true), rows.is]).toEqual([true, true]);
 });
 
+test('whoever looks through the rest first has a question that comes meanwhile before them, and not the one that they have put aside', () => {
+  const rows = new Folded();
+  rows.look(true, true, 'word');
+  rows.back();
+  expect([rows.look(true, true, 'word'), rows.is]).toEqual([true, false]);
+  expect([rows.look(true, true, 'bees'), rows.is]).toEqual([true, true]);
+});
+
 test('where nothing is asked one of all that can be begun stands there: what is wanted now, then what is on offer, then what can be done', () => {
   const of = (called: number, ways: number, offers: number, deeds: number) => oneOf({ called, ways, offers, deeds });
   expect([of(1, 2, 3, 1), of(0, 2, 3, 1), of(0, 2, 0, 1), of(0, 2, 0, 0)]).toEqual(['way', 'offer', 'deed', 'way']);

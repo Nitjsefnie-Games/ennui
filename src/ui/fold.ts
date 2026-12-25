@@ -1,8 +1,10 @@
 import { h } from './dom.ts';
 import { ON_ITS_WAY } from './offers.ts';
 
-/** What on a page is open and waits for the player. It may name what there is to do that belongs to it, one or two things by their keys, with a space between: those stay, beside the line. */
+/** What on a page is open and waits for the player. It may name what there is to do that belongs to it, one or two things by their keys, with a space between: those stay, beside the line. `data-about` says which one it is, where another can come in its place. */
 const ASKS = '[data-asks]:not([hidden], [hidden] *)';
+/** What leads back to it on a page that puts it aside (`aside`) while somebody looks through the rest. */
+const ANSWERS = '[data-answers]';
 /** What else can be begun on a page, each a button of its own. Of all these, what is on offer and what can be done a phone shows one at a time: one that is `begun` or `called` first, then what is on offer, then what can be done, then any other. */
 const WAYS = '[data-ways]:not([hidden], [hidden] *)';
 /** Where there is room nothing has to go. */
@@ -92,6 +94,13 @@ export class Fold {
         if (this.#one && !this.#line.contains(on)) this.#state.up();
       }
     }, true);
+    // After whoever looks for what has come of a press has seen the page as it was.
+    addEventListener('click', (e) => {
+      if (!(e.target as Element).closest(ANSWERS)) return;
+      this.#state.up();
+      this.look();
+      this.stage.querySelector<HTMLElement>(`:is(${ASKS}) button`)?.focus({ preventScroll: true });
+    });
   }
 
   get is(): boolean { return this.#state.is; }
@@ -136,7 +145,9 @@ export class Fold {
   look(): void {
     const open = this.stage.querySelector<HTMLElement>(ASKS);
     const one = open ? undefined : this.#first();
-    const turned = this.#state.look(open !== null || one !== undefined, this.#narrow.matches, one && 'one');
+    const turned = this.#state.look(open !== null || one !== undefined, this.#narrow.matches, open ? open.dataset.about : one && 'one');
+    // There is room for what is asked and its answers, or for all the rest, and never for both.
+    this.root.classList.toggle('aside', open !== null && this.#narrow.matches && !this.is);
     const keeps = open?.dataset.asks ?? (one === 'deed' ? this.#there()[0]!.key : '');
     const other = keeps !== this.#keeps || one !== this.#one;
     [this.#keeps, this.#one] = [keeps, one];

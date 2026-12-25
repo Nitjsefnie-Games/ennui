@@ -157,6 +157,26 @@ const long = (life: Life) => {
   s.word = { who: 7000, given: true, till: s.day + 20 };
   Object.assign(s.dead[0]!, { knows: 7 });
 };
+/** They are a good many fewer, two of them go home alone, and there is a grudge: three things to press under the bowls. */
+const threeWays = (life: Life) => {
+  fewer(life);
+  const s = village(life);
+  Object.assign(s, { grain: 900, fuel: 900, asks: { ...s.asks, who: 0 } });
+  for (const p of s.people) Object.assign(p, { love: 0, sulks: false, hate: s.people[1]!.id, till: s.day + 14 });
+};
+/** What is forgotten is told of on the Hill, right beside the slip on which the Edge has the most to say. */
+const dark = (life: Life) => {
+  quiet(life);
+  const s = village(life);
+  Object.assign(s, { way: 2, lost: ['graves'], open: s.open.filter((x) => x !== 'shrine' && x !== 'school') });
+  s.people = s.people.slice(0, 19);
+  s.people.forEach((p, i) => { if (p.trait !== 'goat') p.at = i < 15 ? 'field' : i < 16 ? 'wood' : 'watch'; });
+};
+const alone = (life: Life) => {
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  Object.assign(s, { sale: null, known: s.known.slice(0, 1), sitters: [], missed: { ...s.missed, tended: true, by: { sharp: 40, warm: 30 } } });
+  delete s.past.post;
+};
 const why = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'why', until: s.day + 6, about: s.people[1]!.id }); };
 const beloved = (life: Life) => { quiet(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); };
 const SIGHTS: readonly Sight[] = [
@@ -165,6 +185,10 @@ const SIGHTS: readonly Sight[] = [
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a question with four answers', save: VILLAGE, change: why, press: ['Hamlet'], all: '.about-them' },
   { name: 'what would come of each of four answers', save: VILLAGE, change: why, press: ['Hamlet', 'What would come'], all: '.about-them' },
+  { name: 'a question that is put aside for the rest', save: VILLAGE, change: beloved, press: ['Hamlet', 'can wait'], all: '.about-them', shows: '.deed' },
+  { name: 'what would come of each of three things under the bowls', save: VILLAGE, change: threeWays, press: ['Hamlet', 'and there were', 'What would come'], all: '.about-them' },
+  { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, change: dark, press: ['Hamlet'] },
+  { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
   { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -346,6 +370,23 @@ seen('on a phone the picture of pastime 2 is as high whatever is asked, said or 
     // More than half of the screen is theirs.
     expect(high[0]! / size[1]).toBeGreaterThan(0.5);
   }
+});
+
+seen('one press brings the answers back to whoever has looked through the rest, and only keys ring what has the focus', async () => {
+  const page = await opens({ save: VILLAGE, change: beloved }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of ['Hamlet', 'can wait']) {
+    await pause(500);
+    expect(await press(page, x), x).toBe(true);
+  }
+  await pause(500);
+  const now = () => on(page, () => ({ answers: document.querySelector('.answers')!.checkVisibility(), focus: !!document.activeElement!.closest('.answers'), ring: getComputedStyle(document.activeElement!).outlineStyle, says: document.querySelector('.voice')!.textContent!.includes('You pressed') }));
+  expect((await now()).answers).toBe(false);
+  expect(await press(page, 'What you can say to that')).toBe(true);
+  await pause(300);
+  expect(await now()).toEqual({ answers: true, focus: true, ring: 'none', says: false });
+  await page.ask('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  expect((await now()).ring).toBe('solid');
+  await page.close();
 });
 
 seen('where an evening of pastime 2 runs on below on a low screen there is a key that says so and leads to it', async () => {

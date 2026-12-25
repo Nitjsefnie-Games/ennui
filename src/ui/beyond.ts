@@ -30,8 +30,8 @@ export function rowsOf(text: Element): Boxed[] {
   return rows;
 }
 
-/** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. */
-export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = items): { el: HTMLElement; look(): void } {
+/** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. `what` they are is said where something else beside it goes on as well. */
+export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = items, what?: readonly [one: string, many: string]): { el: HTMLElement; look(): void } {
   const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', 'data-at': by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
   const [up, down] = [go(-1), go(1)];
   const cut = () => {
@@ -53,7 +53,7 @@ export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = it
     }
     for (const [el, n, way] of [[up, above, '▴'], [down, below, '▾']] as const) {
       el.hidden = n === 0;
-      const say = `${way} ${n} more`;
+      const say = `${way} ${n} more${what ? ` ${what[Number(n > 1)]}` : ''}`;
       if (el.textContent !== say) el.textContent = say;
     }
     of.style.clipPath = foot > 0 ? `inset(0 0 ${foot + EDGE}px)` : '';
