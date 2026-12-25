@@ -11,7 +11,7 @@ import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Keep, type Order, type Post
 import { didKept, isKeep, KEEP_NAME, KEEP_RULE, keptOn, pairKey } from './keeps.ts';
 import { askable, inAll } from './pair.ts';
 import { against, ahead, arranged, BUSY, cards, clanOf, lastOf, midway, nightArg, onceMore, recalled, sayNight, seatsOf, SKETCH, tellAgain, unread, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
-import { asked, unless, would } from './reckon.ts';
+import { asked, lastWord, unless, would } from './reckon.ts';
 import { comesTrue, granted, sayWish, wishOf } from './wishes.ts';
 import { foes, laid, own, thought, whole } from './supper.ts';
 import { overnight, owing, table } from './table.ts';
@@ -219,6 +219,8 @@ export const skirmishView: View = {
     let fightSeen = lastOf(state(host.life()))?.id ?? 0;
     /** The band whose last visit is laid out, when it is not simply the latest thing. */
     let pinned: Banner | undefined;
+    /** A flag has been opened, and no hand has done anything about it yet. */
+    let opened = false;
     /** The last fight whose end has been taken in. */
     let judged = fightSeen;
     const bodies: HTMLButtonElement[] = [];
@@ -300,7 +302,7 @@ export const skirmishView: View = {
     function speak() {
       const at = scene?.cause && !live(now()) ? scene.cause.at : -1;
       const text = Math.round(t) === at ? overall : fell() || overall;
-      const marked = at >= 0 && text === overall;
+      const marked = at >= 0 && text === overall && !opened;
       if (verdict.dataset.say === `${marked}${text}`) return;
       verdict.dataset.say = `${marked}${text}`;
       // The same mark as on the cloth and on the thread.
@@ -328,6 +330,7 @@ export const skirmishView: View = {
     const tell = (what: string) => {
       if (!('seat' in chosen)) return;
       asking = '';
+      opened = false;
       host.deed('tell', { who: `s${chosen.seat}`, what });
       update(host.life());
       // From the moment looked at it goes on as it would have gone.
@@ -335,6 +338,7 @@ export const skirmishView: View = {
     };
     const place = (to: string) => {
       if (!('seat' in chosen)) return;
+      opened = false;
       host.deed('place', { who: `s${chosen.seat}`, to });
       update(host.life());
     };
@@ -347,7 +351,7 @@ export const skirmishView: View = {
     }
 
     slide.addEventListener('input', () => {
-      running = 0;
+      [running, opened] = [0, false];
       t = Number(slide.value);
       pose();
       speak();
@@ -639,6 +643,7 @@ export const skirmishView: View = {
       const flag = (key: Banner | '', cls: string, label: string, ...inside: (Node | string)[]) =>
         h('button', { class: cls, 'data-key': `flag-${key}`, 'aria-pressed': String(shown === key), 'aria-label': label, onclick: () => {
           pinned = key === '' ? undefined : key;
+          opened = key !== '';
           plan();
           [running, t, asking] = [0, key === '' && now().phase !== 'edge' ? Infinity : 0, ''];
           update(host.life());
@@ -718,6 +723,7 @@ export const skirmishView: View = {
       const lost = at && standing(s.line, at.ours) ? 'It would go badly now.' : 'Not like this either.';
       overall = live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : scene.cause ? `Like this it would go out. ${capital(scene.cause.say)}${minded(life) && !s.asks ? ' Your habits leave it to your hand.' : ''}` : minded(life) && !s.asks ? 'As long as your hand is at it, your habits leave this to you.' : scene.turns.length > 0 ? 'Like this, the candle would still be burning when they go.' : strange(s)) : !scene.other ? (scene.cause ? `${capital(scene.cause.say)}${besides}` : (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : `They went home, and the candle is still burning.${yet || besides}`))
         : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : `Like this, the candle would still be burning.${yet || unless(life, pastOf(s)!)}`) : `${lost} ${kept || (scene.cause ? capital(scene.cause.say) : 'Both candles would still be burning.')}`;
+      if (opened && pinned) overall = lastWord(life, pastOf(s)!) || overall;
       // A question stays until somebody has had a look at it.
       if (s.asks && !pastOf(s) && !live(s)) overall += `${overall === '' ? '' : ' '}${s.look ? 'They wait' : 'It waits'} for your hand.`;
       speak();
