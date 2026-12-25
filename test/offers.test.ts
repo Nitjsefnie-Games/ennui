@@ -48,7 +48,7 @@ const lines = (text: string, wide: number) => text.split(' ').reduce(([n, at], w
 const room = (wide: number) => (say: string, note: string) => lines(say, wide) + (note ? lines(note, wide) : 0) <= 3;
 
 /** What stands in front each time that the row is looked at: `rows` says after how many seconds, and what is on offer then. */
-const front = (rows: readonly (readonly [seconds: number, ...all: (Pick<Offer, 'key' | 'p' | 'hasty' | 'first' | 'goal' | 'later' | 'asks'>)[]])[]): string[] => {
+const front = (rows: readonly (readonly [seconds: number, ...all: (Pick<Offer, 'key' | 'p' | 'hasty' | 'first' | 'fresh' | 'goal' | 'later' | 'asks'>)[]])[]): string[] => {
   const met = new Met();
   return rows.map(([s, ...all]) => met.steady(ranked(met.sort(all, 'ember', s * 1000)), s * 1000)[0]!.key);
 };
@@ -67,6 +67,9 @@ test('what has come back and stays has the place that it had, but never that of 
   expect(front([[0, why], [3, why, match], [5, why], [12, why, match], [50, why, match]])).toEqual(['why', 'light', 'why', 'why', 'why']);
   // Nor what is new, once it has been there for long enough to be read, for as long as the question is asked.
   expect(front([[0, why], [3, why, wick], [17, why, wick], [18, why, wick], [60, why, wick], [61, wick]])).toEqual(['why', 'trim', 'trim', 'why', 'why', 'trim']);
+  // What nobody has ever had stays before it.
+  const bench = { key: 'bench', p: 'ember', fresh: 'the bench' };
+  expect(front([[0, why], [3, why, bench], [60, why, bench]])).toEqual(['why', 'bench', 'bench']);
   // The question has been gone as well, and has its place again before all that is older.
   expect(front([[0, wick], [3, wick, why], [90, wick], [120, wick, why], [140, wick, why]])).toEqual(['trim', 'why', 'trim', 'trim', 'why']);
 });

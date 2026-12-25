@@ -800,10 +800,14 @@ seen('a habit for what a hand can only do at times is on offer at any time, and 
   expect(await on(page, () => [...document.querySelectorAll('.deed')].map((x) => x.textContent!).filter((x) => x.startsWith('strike')))).toEqual([]);
   await until(page, () => document.querySelector('.offers .others')!.checkVisibility());
   await on(page, () => document.querySelector<HTMLElement>('.offers .others')!.click());
+  // It says when that would be done.
+  expect(await on(page, () => [...document.querySelectorAll('.on-offer button')].map((x) => x.textContent!).filter((x) => x.startsWith('Never strike')))).toEqual([expect.stringContaining('when it is dark')]);
   expect(await press(page, 'Never strike a match again')).toBe(true);
   expect(await press(page, 'So be it')).toBe(true);
   await press(page, 'Habits');
   await until(page, () => [...document.querySelectorAll('dialog[open] .habit')].some((x) => x.textContent!.includes('Strike a match')));
+  // It is had, and not on offer any more.
+  expect(await on(page, () => document.querySelector('.offers')!.textContent)).not.toContain('Never strike');
   await page.close();
 });
 

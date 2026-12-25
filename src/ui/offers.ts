@@ -25,7 +25,7 @@ export interface Offer {
   fresh?: string;
   /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
   goal?: boolean;
-  /** It asks about something that has just happened, and only what is new goes before it, for as long as it takes to be read. */
+  /** It asks about something that has just happened, and what is only on offer goes before it for no longer than it takes to be read, while it is new. */
   asks?: true;
   go(): void;
 }
