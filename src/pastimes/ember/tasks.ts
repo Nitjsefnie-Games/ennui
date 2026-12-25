@@ -22,9 +22,9 @@ const [HANDS, FED] = [4, 145];
 /** It goes out twice for a short time and then for a long one, over and over: every third time for so much of the night, light for so much, and so many times. Whoever makes all of them long has 140 to 230 and light for 350 to 590, and no more than 16 of them. Whoever goes by the winters has 150 to 170 of the first, or not enough light. */
 const [LONG, BETWEEN, KNOCKS] = [190, 530, 15];
 /** Thieves with a place at the wick, and dogs no larger than a thumb, each as it is asked for now and as it was before (`limit`). By a card for each that asks nothing it is 5 to 15 and 7 to 16, since every other time the dish is too empty and the flame too tall; by whoever sees to that first 20 to 26 and 16 to 23, and by whoever keeps the dish full and the wick short all night 12 to 24 and 12 to 25. */
-const [SUPPERS, THUMBS] = [[12, 15], [12, 14]] as const;
-/** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 157. One of beeswax lies down for most draughts, and takes 105 to 145, 65 to 115 and 45 to 85. The other two kinds mind it too little, or too much, for there to be anything to find out. */
-const BARE = { '': 160, same: 160, bees: 80 } as const;
+const [SUPPERS, THUMBS] = [[12, 15], [13, 14]] as const;
+/** Matches of a night without a hand. Without anything in its place a plain candle takes 185 to 200, with a moth in the door or a night made for the fox 150 to 175, and with both 115 to 157. One of beeswax lies down for most draughts, and takes 74 to 124, 91 to 137 with the moth alone, and 59 to 96 with both. The other two kinds mind it too little, or too much, for there to be anything to find out. */
+const BARE = { '': 160, same: 160, bees: 85 } as const;
 /** With felt under the door nothing gets in that one of beeswax would not lie down for: then nobody needs a hand, and nothing would have to be found out. */
 const bare = (s: Ember): number | undefined => (s.kind === 'bees' && sent(s, 'felt') ? undefined : (BARE as Partial<Record<Ember['kind'], number>>)[s.kind]);
 
