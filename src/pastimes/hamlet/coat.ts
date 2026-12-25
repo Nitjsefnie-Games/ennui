@@ -138,7 +138,7 @@ export function sayings(s: Hamlet): Word[] {
     ...(taught ? [{ what: `teach-${taught.a.id}-${taught.b.id}`, say: words(s, 'teach', taught.a.name, taught.b.name), then: `${capital(taught.b.name)} picks up ${SAYS[taught.craft]}. From then on, whenever somebody has learnt something, one more who stands there knows it as well.`, ...taught }] : []),
     ...stays.map((a) => ({ what: `stay-${a.id}`, say: words(s, 'stay', a.name), then: `${capital(a.name)} wants to be nowhere else. From then on, nor does whoever has been in one place for ${NUMBER[SETTLED]} days, and they stop asking you.`, a })),
     ...looks.map(({ a, b }) => ({ what: `look-${a.id}-${b.id}`, say: words(s, 'look', a.name, b.name), then: `It is not so, and they go home together tonight. From then on, whoever goes home alone looks round where they stand, and sees at once who would take to them.`, a, b })),
-    { what: 'hand', say: words(s, 'hand'), then: `${s.people.some((p) => p.sulks) ? 'Whoever has sat down gets up again. ' : ''}From then on nobody sits down any more, however often you let them ask.` },
+    { what: 'hand', say: words(s, 'hand'), then: `${s.people.some((p) => p.sulks) ? 'Whoever has sat down gets up again. ' : ''}From then on nobody sits down over a place that they have asked you for, however often you let them ask.${(s.pleas?.n ?? 0) > 0 ? ' Whoever is sent home from the doors still does.' : ''}` },
   ];
 }
 const capital = (name: string): string => midway({ name }).replace(/^./, (x) => x.toUpperCase());

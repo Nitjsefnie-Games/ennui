@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { overheard } from '../src/pastimes/hamlet/among.ts';
 import { amid, costs, HOURS, sayings, type Coat, type Saying } from '../src/pastimes/hamlet/coat.ts';
-import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import type { Hamlet, Person } from '../src/pastimes/hamlet/rules.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -278,4 +278,19 @@ test('a day in the coat from before it was written down what is said can be gone
   expect(overheard(s, 0, () => undefined).every((x) => x.length > 20)).toBe(true);
   const next = village(does(life, 'beside', { who: `p${plain(s)[1]!.id}` }));
   expect(overheard(next, 1, () => undefined).every((x) => x.length > 20)).toBe(true);
+});
+
+test('what is said to come of the good word is so: asking in vain has nobody sit down, and being sent home from the doors does', () => {
+  const life = town((s) => { for (const p of plain(s)) Object.assign(p, { at: 'field', wish: 'wood', since: s.day - 20, held: 0 }); });
+  const dressed = worn(life, plain(village(life)).slice(0, 3).map((p) => p.id));
+  const then = (n: number) => { const x = structuredClone(dressed); village(x).pleas = { at: 0, is: 'gone', two: [], n }; return sayings(village(x)).find((w) => w.what === 'hand')!.then; };
+  expect([then(0), then(1)].map((x) => /sent home from the doors still does/.test(x))).toEqual([false, true]);
+  const after = structuredClone(says(dressed, 'hand'));
+  const s = village(after);
+  const [a, b] = plain(s) as [Person, Person];
+  Object.assign(a, { knows: 0 });
+  Object.assign(b, { till: s.day + 9 });
+  s.pleas = { at: s.company, is: 'open', two: [{ kind: 'stay', who: a.id, of: 0 }, { kind: 'stay', who: b.id, of: 0 }], n: 1 };
+  const sent = village(does({ ...after, ennui: 99 }, 'plea', { who: `p${a.id}` }));
+  expect(sent.people.filter((p) => p.sulks).map((p) => p.id)).toEqual([b.id]);
 });
