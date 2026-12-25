@@ -206,7 +206,9 @@ function lentTallow(s: Ember, ctx: Ctx) {
 
 function burn(s: Ember, ctx: Ctx) {
   const { wax, wick } = s;
-  const [way, long] = [WAYS[s.kind], smokes(s)];
+  // Looked up once: what is found by a name takes as long as all the rest of a beat.
+  const way = WAYS[s.kind];
+  const long = longest(s) >= way.long;
   // Salted, it takes something only in every other beat.
   if (!sent(s, 'salt') || s.steady % 2 === 0) {
     s.wax -= wick >= way.long ? way.greedy : way.eats;
@@ -228,7 +230,7 @@ function burn(s: Ember, ctx: Ctx) {
   } else if (wax >= 120 && s.wax < 120) ctx.signal('low');
   const sunk = goesOn(s, ctx, wick);
   if (sunk) return out(s, ctx, sunk, 'smoke');
-  if (smokes(s) && (!long || s.steady % 12 === 0)) {
+  if (longest(s) >= way.long && (!long || s.steady % 12 === 0)) {
     s.met.smoke = true;
     ctx.first('sense', 'wick');
     ctx.signal('smoke');
@@ -339,10 +341,12 @@ export const ember: Pastime<Ember> = {
 
   beats: { looked: 2, folded: 10 },
   beat(s, ctx) {
-    const pace = ctx.folded && !ctx.looked ? 10 : 2;
+    const { now, folded } = ctx;
+    const gone = now - ctx.here;
+    const pace = folded && !ctx.looked ? 10 : 2;
     // Nobody writes one while nobody is there, and asking takes time.
-    if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
-    const there = ctx.now - ctx.here <= COMPANY;
+    if (gone < 3600 && ctx.written >= Math.max(0, now - pace)) waiting(s, ctx);
+    const there = gone <= COMPANY;
     if (there || s.said.company % 2 === 0) attend(s.said, ctx, pace);
     if (there) {
       company(s, ctx, pace);
@@ -352,11 +356,11 @@ export const ember: Pastime<Ember> = {
     } else if (s.hall.open) evening(s, ctx);
     if (watching(s, ctx) || (s.hall.theirs !== null && sitting(s, ctx))) return pace;
     // It gets winter no sooner for being looked at.
-    if (pace === 10 || !ctx.folded || ctx.now % 10 < 2) season(s, ctx);
+    if (pace === 10 || !folded || now % 10 < 2) season(s, ctx);
     wind(s, ctx);
     if (s.lent && --s.lent === 0 && !s.lit) ctx.signal('dark');
-    const gone = comes(s, ctx);
-    if (gone) out(s, ctx, gone, 'moth');
+    const how = comes(s, ctx);
+    if (how) out(s, ctx, how, 'moth');
     if (s.lit) burn(s, ctx);
     else {
       s.steady += 1;
