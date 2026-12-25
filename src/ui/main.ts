@@ -1345,7 +1345,7 @@ function showHabits(at = 0) {
   }, (these) => showTogether(undefined, these), undefined, { asked, open: !tasksOf(session.life)?.slate.lent, ways }), h('div', { class: 'at-foot' }, justNow(redraw), ofTonight(game, session), tollLine(game, session, true))));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
-  sheet.querySelector(':is(.first-calls, .by-place) .habit:is([open], .was-at)')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
+  (sheet.querySelector(':is(.first-calls, .by-place) .habit[open]') ?? sheet.querySelector('.habit.was-at'))?.querySelector('summary')!.scrollIntoView({ block: 'center' });
 }
 
 /** To whoever stands at the door (each an article), or to those who have come together (a section), and not to the habit that was read last. */

@@ -9,7 +9,7 @@ import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
 import { complaintsIn, doesHarm, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
-import { capital, sayTime, sayWhen } from './words.ts';
+import { capital, sayTime, sayWhen, sentencesOf } from './words.ts';
 import { isSameAsWish, sayWanted, sayWished, subjectOf } from './wish.ts';
 import { bookOf } from './worth.ts';
 
@@ -140,7 +140,13 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
 }
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
-export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
+/** All that is said of such a lot: what is the matter (`say`), and right after it what is to be done, or of something that is lacking for how long it is, and what else there is to know. */
+export function tellLot(game: Game, life: Life, lot: Lot, x: Without | undefined): { say: string; does: string; more: string } {
+  const without = lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life);
+  const [[say = '', ...rest], about] = [sentencesOf(lot.say), sentencesOf(without)];
+  const does = (lot.who ? rest.shift() : about.pop()) ?? '';
+  return { say: quoted(say), does: quoted(does), more: quoted([...rest, ...about, sayGoodOnes(lot)].filter(Boolean).join(' ')) };
+}
 
 /** Those that wait for the same thing, each lot in the order in which it is asked, and before them whoever has nobody to share with. */
 export function byOccasion(all: readonly Habit[]): { alone: Habit[]; groups: Habit[][] } {

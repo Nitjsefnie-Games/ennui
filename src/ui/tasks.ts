@@ -566,7 +566,7 @@ export class Nights {
     const undone = h('p', { class: 'note', role: 'status', hidden: !this.#says }, this.#says);
     const without = (x: Habit) => !x.nature && h('button', { class: 'strike', 'aria-label': `Try it without “${nameIn(game, life, x)}”`, onclick: () => { this.#take(); deed('strike', { id: String(x.id) }); back(); } }, 'without');
     const those = h('div', { class: 'on-offer' });
-    /** Whoever stands on the slate, or is struck out there, has a line there. */
+    /** Whoever stands on the slate, or is left out there, has a line there. */
     const mayHave = () => life.habits.filter((x) => x.on && !out.includes(x.id) && !drafts.some((y) => y.id === x.id));
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
@@ -606,7 +606,7 @@ export class Nights {
       !task.taken && said, undone, table.el, will.el, tries.el, table.looks,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
       slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), slate.length + struck.length > 0 && loan, h('div', { class: slate.length + struck.length > 0 && 'on-slate-now' }, ...slate, ...struck), shared,
-      !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
+      !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with the last slate that did it', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} left out` : ''}`)),
       drafts.length < MOST && h('button', { class: 'wide', onclick: (e: Event) => this.#write(undefined, here(e)) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       ...(drafts.length < MOST ? [...this.#withGifts(here), this.#takesUp(here)] : []),
       h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words, or to change it for good.' : 'The slate is full. Whoever changes one of these now changes it for good.'), those,

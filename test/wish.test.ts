@@ -7,7 +7,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { headsOf } from '../src/ui/heads.ts';
-import { quoteLot, theFew } from '../src/ui/many.ts';
+import { tellLot, theFew } from '../src/ui/many.ts';
 import { sayCure, sayWaking } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
@@ -152,7 +152,11 @@ test('of what rests, and of what is offered, it goes by the wish as well', () =>
   expect(sayCure('“X”', { better: -1, by: -40, wish: good }, what(good))).toBe('People: 11 with it, and 9 without it. That comes of a suggestion, “X”. All in all most nights go worse for it, by about 4.');
   const lot = { key: 'wish', say: 'Two wait for the same.', all: life.habits.slice(0, 2), good: [], loud: true };
   const odds = verdict(-90, undefined).odds;
-  expect(quoteLot(game, life, lot, { odds, lost: [], minded: [], wish: bad })).toBe('Two wait for the same. People: 9 with them, and 11 without them. All in all most nights are worse without them, by 9: less light in the Ember. Which of them can rest is for you to say.');
+  expect(tellLot(game, life, lot, { odds, lost: [], minded: [], wish: bad })).toEqual({
+    say: 'Two wait for the same.', does: 'Which of them can rest is for you to say.', more: 'People: 9 with them, and 11 without them. All in all most nights are worse without them, by 9: less light in the Ember.' });
+  // What a place says of them is one thing however many sentences that has, and what is to be done stays beside it where some of them do good.
+  expect(tellLot(game, life, { ...lot, say: 'Three do the same too often: “It is said again. Nobody listens.”', good: life.habits.slice(2, 3) }, { odds: { ...odds, better: 0, by: 0, changes: [] }, lost: [], minded: [] })).toEqual({
+    say: 'Three do the same too often: “It is said again. Nobody listens.”', does: 'They can all rest.', more: 'Without them it comes to the same. One of them does good all the same, and stays.' });
 });
 
 test('with a wish the page of habits begins with who does most for it, a habit keeps its number, and without the wish all is as before', () => {

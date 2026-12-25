@@ -18,7 +18,8 @@ export interface Bearing {
   nobody?(value: string): boolean;
 }
 
-const ABOUT = 'What this is about';
+/** The heading of what goes with the other cards. */
+export const ABOUT = 'What this is about';
 const placeIn = (value: string) => value.slice(0, value.indexOf('.'));
 /** Nobody looks for “the number at the Field” under T. */
 const lookedUp = (say: string) => say.replace(/^(the|an?) /i, '');

@@ -11,7 +11,12 @@ export const wordsIn = (text: string): string[] => text.toLowerCase().split(/[^\
 export const saysAll = (text: string, sought: readonly string[]): boolean => { const all = wordsIn(text); return sought.every((w) => all.some((x) => x.startsWith(w) || w === `${x}s`)); };
 
 /** A text sentence by sentence. What is said within it ends none. */
-export const sentencesOf = (text: string): string[] => text.match(/.+?(?:[.?!]”?(?= [\p{Lu}“]|$)|$)/gu)?.map((x) => x.trim()) ?? [];
+export function sentencesOf(text: string): string[] {
+  const all: string[] = [];
+  const isOpen = (x: string) => x.split('“').length > x.split('”').length;
+  for (const x of text.match(/.+?(?:[.?!]”?(?= [\p{Lu}“]|$)|$)/gu) ?? []) if (all.length > 0 && isOpen(all.at(-1)!)) all[all.length - 1] += x; else all.push(x);
+  return all.map((x) => x.trim());
+}
 
 /** “Ember, Hamlet and Tide”. */
 export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);

@@ -16,7 +16,7 @@ import { find } from './find.ts';
 import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, FIRST, handsIn, isCrowd, isKnown, latestOf, quietLots, quoteLot, sayMore, sayHand, sayLatest, sayYielded, shortLots, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { byOccasion, FIRST, handsIn, isCrowd, isKnown, latestOf, quietLots, sayMore, sayHand, sayLatest, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
 import { changedAt, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
@@ -40,7 +40,7 @@ import { BUDGET, inFrames, OPENED } from './frames.ts';
 import { allJudged, complainedOf, crossed, harms, ifWithout, isAnyDue, isAstray, isBad, judgeAll, judgedSoFar, judgeOne, knownWithout, numberOf, REDO, sayAll, sayForWish, sayTakes, sayTrying, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost, sayNow } from './why.ts';
-import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord, sentencesOf } from './words.ts';
+import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { lookThrough, whole } from './whole.ts';
 import { goThrough, sayAsked, times, type Book } from './worth.ts';
 
@@ -205,7 +205,7 @@ export const foldUp = (): void => {
 let sought = '';
 /** What is laid out where there are many habits: the places, and what is folded up beside them. */
 const opened = new Set<string>();
-const [MORE, SHUT] = [' more', ' shut'];
+const [MORE, NOBODY, SHUT] = [' more', ' nobody', ' shut'];
 const FEW = 4;
 /** So many new words are named, and the rest counted: they stand on the first screen. */
 const SOME = 2;
@@ -275,10 +275,14 @@ export interface Around {
   open?: boolean;
   ways?: readonly HTMLElement[];
 }
-/** `own` is the pastime the player is looking at: what does something there comes first. With a `thing` it is only of those that have a hand in it. Of many the few that want something of the player come first, and all else is behind one door. */
+/** `own` is the pastime the player is looking at: what does something there comes first. With a `thing` it is only of those that have a hand in it. Of many the few that want something of the player come first, and below them stand all others by their place. */
 export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number, as?: HabitDraft) => void, several: (these?: readonly number[]) => void, thing?: Thing, { asked: night, open = false, ways: some = [] }: Around = {}): HTMLElement {
   const { life } = session;
-  const rewrite = (x: Habit, at: number, as?: HabitDraft) => { [unfolded, left] = [undefined, x.id]; edit(x, at, as); };
+  /** Leads from one of them to cards, and folds it up. */
+  const leave = (x: Habit, to: () => void) => () => { [unfolded, left] = [undefined, x.id]; to(); };
+  /** The one that they come back from. It is that once, until another one is opened. */
+  let from = left;
+  left = undefined;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
     const last = habit.calls.findLast((c) => c.by === undefined);
@@ -368,7 +372,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** On a first evening nobody knows before they have come upon the nights to come. */
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
   /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
-  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.wake([x]); wokeNow(game, session, [x]); redraw(); }, (el) => { if (!many || !lifts('nobody', el)) return false; waits.textContent = ''; return true; }, many) : undefined;
+  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.wake([x]); wokeNow(game, session, [x]); redraw(); }, (el) => many && helps(el), many) : undefined;
   if (judges) moveOn(game, session);
   /** That it is another evening since a moment ago. */
   const turned = h('div', {}, judges && ofWhen(session));
@@ -395,6 +399,21 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (lifted.size >= FIRST) return false;
     lifted.set(key, el);
     waits.before(el);
+    return true;
+  };
+  /** Those that are only praised. */
+  const isPraise = (key: string): boolean => best.some((x) => key === `h${x.id}`);
+  /** What the page can help with has its place in front, before any that is only praised. */
+  const helps = (el: HTMLElement): boolean => {
+    const praised = [...lifted.keys()].filter(isPraise);
+    if (praised.length > 0 && !lifted.has('nobody') && !reading()) {
+      for (const key of praised) { lifted.get(key)!.remove(); lifted.delete(key); }
+      lifts('nobody', el);
+      stand = undefined;
+      arrange();
+    }
+    if (!lifts('nobody', el)) return false;
+    waits.textContent = '';
     return true;
   };
   if (many) {
@@ -455,7 +474,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         for (const el of lot.read.querySelectorAll('.named-one')) el.remove();
         lot.read.append(...those.map((x) => (inside ? rows.get(x.id)!.row : h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x), of.does?.has(x.id) ? ' ' : '', of.does?.has(x.id) && h('small', {}, of.does.get(x.id)!)))));
         for (const x of those) if (inside) rows.get(x.id)!.row.classList.remove('same-occasion');
-        if (inside && those.some((x) => x.id === unfolded)) lot.el.open = lot.read.open = true;
+        if (inside && those.some((x) => x.id === (unfolded ?? from))) lot.el.open = lot.read.open = true;
         if (isFirst(of)) { lifted.get(`lot ${of.key}`)!.replaceWith(lot.el); lifted.set(`lot ${of.key}`, lot.el); }
         else if (of.loud) aloud.append(lot.el);
         else folds.append(lot.el);
@@ -463,12 +482,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     for (const { say, does, tells, only, spare, rest: all, choose, row, of } of lots.values()) {
       const without = knownWithout(game, session, of.all);
-      const said = sentencesOf(quoteLot(game, life, of, without));
-      say.textContent = said[0]!;
-      // What is lacking goes on with how long it is, and anything else ends with what is to be done.
-      const next = of.who ? 1 : said.length - 1;
-      does.textContent = next > 0 ? said[next]! : '';
-      reword(tells, said.filter((_, i) => i > 0 && i !== next).join(' '));
+      const said = tellLot(game, life, of, without);
+      say.textContent = said.say;
+      does.textContent = said.does;
+      reword(tells, said.more);
       tells.hidden = tells.textContent === '';
       all.textContent = `Let ${of.all.length === 2 ? 'both' : `all ${of.all.length}`} rest`;
       all.disabled = !without;
@@ -497,6 +514,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   let stand: readonly Habit[] | undefined;
   /** Those that do the most good: they stand in front where nothing else wants to, and else come first in their place. */
   let best: readonly Habit[] = [];
+  /** Whether all of them was known when the page was last put in order, and whether it has been put in order at all. */
+  let [knew, laid] = [false, false];
+  const reading = () => [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
   /** Puts the child of a habit beside it, with how the last absence would have gone its way, if it was there. */
   const akin = (id: number, now?: Book) => {
     const x = life.habits.find((y) => y.id === id)!;
@@ -540,7 +560,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const say = (many ? !stand?.includes(x) && !best.includes(x) : !saysSomething(game, v) && !v.undone) ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}${but && ` ${but}`}`;
     at.line.replaceChildren(number && much(), spoken(number), say);
     const twin = v.way && !v.way.child ? twinOf(life, v.way.draft) : undefined;
-    const more = h('div', {}, h('p', {}, number && much(), spoken(number), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: () => rewrite(x, v.way!.at, v.way!.draft) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
+    const more = h('div', {}, h('p', {}, number && much(), spoken(number), `${sayVerdict(game, life, x, v, 2)}${but && ` ${but}`} ${since.get(x.id) ?? ''}`.trimEnd()), h('p', { class: 'in-your-name' }, sayGivers(game, life, twin ? giversIn(game, life, [twin]) : [])), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twin ? h('button', { class: 'main', disabled: cardsHeld(life) - roomFor(life, x) + roomFor(life, twin) > mind(life), onclick: () => instead(x, twin) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: leave(x, () => edit(x, v.way!.at, v.way!.draft)) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
     // Whoever is about to press something there finds it where it was.
     if (at.row.open && more.innerHTML === at.more.innerHTML) return;
@@ -626,9 +646,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
     const [line, more, last, kin] = [h('small', { class: 'worth' }), h('div', { class: 'to-do' }), h('p', { class: 'note' }), h('div', {})];
     const row: HTMLDetailsElement = h('details', {
-      class: `habit${left === habit.id ? ' was-at' : ''}${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
+      class: `habit${from === habit.id ? ' was-at' : ''}${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
       ontoggle: () => {
-        if (row.open) unfolded = habit.id;
+        if (row.open) [unfolded, from] = [habit.id, undefined];
         else if (unfolded === habit.id) unfolded = undefined;
         if (row.open) lastNight(habit, book);
         if (row.open) inFull(habit);
@@ -643,8 +663,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // What is to be done with it is in reach of its cards, and what it has done comes after that.
     habit.nature ? h('div', { class: 'row' }, habit.on ? h('button', { onclick: say(habit, false) }, 'Break the habit')
       : h('button', { onclick: () => { session.send({ do: 'rest', id: habit.id, on: true }); redraw(); } }, 'Wake it')) : h('div', { class: 'row' },
-      h('button', { onclick: () => rewrite(habit, habit.calls.at(-1)?.card || -1) }, session.begun.some((x) => x.draft.id === habit.id) ? 'Go on rewriting it' : 'Rewrite it'),
-      h('button', { onclick: () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos }) }, 'Copy'),
+      h('button', { onclick: leave(habit, () => edit(habit, habit.calls.at(-1)?.card || -1)) }, session.begun.some((x) => x.draft.id === habit.id) ? 'Go on rewriting it' : 'Rewrite it'),
+      h('button', { onclick: leave(habit, () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos })) }, 'Copy'),
       h('button', {
         class: habit.on ? '' : 'wake',
         onclick: () => {
@@ -726,7 +746,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   // That there is a child is worth no look: it is brought up where its way is the better one, and that is something to do.
   const asks = (x: Habit) => astray.includes(x) || inVain(life, x, session) || sad.includes(x) || complainedOf(game, session, x) !== '';
   /** Something that is folded up, and stays as somebody has left it. */
-  const fold = (key: string, say: string, of: HTMLElement): HTMLDetailsElement => { const el: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(key), ontoggle: () => { if (el.open) opened.add(key); else opened.delete(key); } }, h('summary', {}, say), of); return el; };
+  const stays = <T extends HTMLElement>(key: string, el: T): T => {
+    if (el instanceof HTMLDetailsElement) { el.open = opened.has(key); el.addEventListener('toggle', () => { if (el.open) opened.add(key); else opened.delete(key); }); }
+    return el;
+  };
   const doors = new Map(places.map(({ p }) => {
     const n = h('small', {});
     // Those of the page that somebody comes from are what they are looking for, unless there are too many to look through.
@@ -734,7 +757,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return [p, { door, n }] as const;
   }));
   /** Whatever else wants something of the player than what stands on the first screen. */
-  const further = fold(MORE, '', h('div', {}, aloud, standOut));
+  const further = stays(MORE, h('details', { class: 'by-place' }, h('summary', {}), aloud, standOut));
+  if (nobody) stays(NOBODY, nobody.el);
   const apart = (x: Habit) => shown.some(({ all, good, named }) => !named && (all.includes(x) || good.includes(x)));
   const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
   const nameOnly = (x: Habit) => {
@@ -753,14 +777,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const few = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
     const next = few.filter((x) => wants(x, verdict, asks) || undone?.by === x.id);
     const finest = few.filter((x) => !next.includes(x));
-    const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
     const quiet = chained || !known ? [] : life.habits.filter((x) => x.on && !few.includes(x) && !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
     // That some do nothing just now is no matter while there is room for them.
     const found = [...(known ? [...wishLots(game, session, worn.flatMap(({ all }) => all)), ...shortLots(game, session)] : []), ...worn, ...quietLots(game, session, quiet, verdict).filter(({ key }) => key !== 'idle' || cramped)].filter(({ all, also = [] }) => all.length + also.length > 0);
     const other = (a: readonly Habit[], b: readonly Habit[]) => a.length !== b.length || a.some((x, i) => x !== b[i]);
-    const moves = !stand || (!reading && (other(next, stand) || other(finest, best) || found.length !== shown.length || found.some(({ key, all, good }, i) => key !== shown[i]!.key || other(all, shown[i]!.all) || other(good, shown[i]!.good))));
+    const moves = !stand || (!reading() && (known !== knew || other(next, stand) || other(finest, best) || found.length !== shown.length || found.some(({ key, all, good }, i) => key !== shown[i]!.key || other(all, shown[i]!.all) || other(good, shown[i]!.good))));
     if (moves) {
-      [stand, best] = [next, finest];
+      [stand, best, knew] = [next, finest, known];
       const row = (x: Habit) => (chained ? names.get(x.id)?.el ?? nameOnly(x) : rows.get(x.id)!.row);
       const lifting = (all: readonly Habit[]) => all.map((x) => ({ key: `h${x.id}`, el: () => row(x) }));
       const calls = [...lifting(stand), ...found.filter((x) => x.loud).map((x) => ({ key: `lot ${x.key}`, el: () => h('div', {}) }))];
@@ -781,13 +804,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (night && !lifted.has('asked') && (known || !judges)) { if (lifted.size < FIRST) lifts('asked', night); else later.append(night); }
     const [far, awake] = [judgedSoFar(game, session), life.habits.filter((x) => x.on).length];
     const more = stand!.length > 0 ? 'whatever else' : 'whatever';
-    // The best want nothing, and stand below that.
-    const isCalm = [...lifted.keys()].every((key) => best.some((x) => key === `h${x.id}`));
+    // The best want nothing.
+    const isCalm = [...lifted.keys()].every(isPraise);
     reword(waits, !judges || (known && !isCalm) ? '' : known ? 'Nothing here wants anything of you.' : far < awake ? `The page goes through nights like this one, for ${more} wants something of you: ${far} of ${awake} habits.` : sayTrying(game, session));
     tellLots(moves ? found : shown);
     // Whoever has come to stand out, or does no longer, says more or less for it.
     if (moves) for (const x of life.habits) judged(x);
-    for (const x of stand!) {
+    for (const x of [...stand!, ...best]) {
       const [name, { row, line }] = [names.get(x.id), rows.get(x.id)!];
       name?.el.classList.toggle('harm', row.classList.contains('harm'));
       if (name) name.say.textContent = sayWants(x) + line.textContent!;
@@ -804,11 +827,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       door.append(...[...first, ...alone.toSorted((a, b) => Number(b.on) - Number(a.on))].map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)]));
       const together = groups.flat();
       for (const x of others) rows.get(x.id)!.row.classList.toggle('same-occasion', together.includes(x));
-      // Whoever has just laid one to rest still has it before them.
-      if (others.some((x) => x.id === (unfolded ?? left))) door.open = true;
+      // Whoever has just laid one to rest still has it before them, and so has whoever comes back from its cards.
+      if (others.some((x) => x.id === unfolded || (!laid && x.id === from))) door.open = true;
     }
+    laid = true;
   }
-  const [hits, found, marks] = [h('div', {}), h('p', { class: 'note', role: 'status' }), new Set<HTMLElement>()];
+  const [hits, found, marks] = [h('div', { class: 'by-place' }), h('p', { class: 'note', role: 'status' }), new Set<HTMLElement>()];
   const field = h('input', { type: 'search', 'aria-label': 'Find a habit', placeholder: 'Find one: a word, a place, a name', oninput: () => look(field.value) });
   /** Those that somebody looks for stand below the field, and all else is put away meanwhile. With nothing in it all of it is as it was. */
   function look(text: string) {

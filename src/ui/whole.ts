@@ -1,5 +1,5 @@
 import { h } from './dom.ts';
-import { seek, type Choice, type Shelf } from './lists.ts';
+import { ABOUT, seek, type Choice, type Shelf } from './lists.ts';
 import { saysAll, wordsIn } from './words.ts';
 
 /** More than so many are looked through by a word or by their headings, and not one after the other. */
@@ -41,9 +41,10 @@ export function lookThrough(called: string, all: readonly Shelf<Choice>[], now: 
       return shelves.replaceChildren(...found.flatMap(({ label, of }) => [label && h('h3', {}, label), ...of.map(word)]));
     }
     said.textContent = '';
-    // The first is what this is about, and the next its own place. What was met last stands in its place as well.
-    const [bare, [first, own, ...rest], late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
-    shelves.replaceChildren(...bare.flatMap((x) => x.of.map(word)), ...(first ? [fold(first, true)] : []), ...(own ? [fold(own, false)] : []), ...(late.length > 0 && rest.length > 0 ? [fold({ label: 'Met last', of: late }, false)] : []), ...rest.map((x) => fold(x, false)));
+    // What this is about and its own place come first. What was met last stands in its place as well.
+    const [bare, named, late] = [all.filter((x) => x.label === ''), all.filter((x) => x.label !== ''), latest(all.flatMap((x) => x.of))];
+    const near = named[0]?.label === ABOUT ? 2 : 1;
+    shelves.replaceChildren(...bare.flatMap((x) => x.of.map(word)), ...named.slice(0, near).map((x, i) => fold(x, i === 0)), ...(late.length > 0 && named.length > 1 ? [fold({ label: 'Met last', of: late }, false)] : []), ...named.slice(near).map((x) => fold(x, false)));
   };
   const el = h('dialog', { class: 'finder', 'aria-label': called,
     onclick: (e: Event) => { if (e.target === el) el.close(); },

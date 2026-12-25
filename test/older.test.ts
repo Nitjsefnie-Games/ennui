@@ -19,6 +19,7 @@ test('an old story goes by its best line, and no two of them by the same as long
 
 test('a story that has been read is its first sentence, and nothing that somebody says in it ends that', () => {
   expect(sentencesOf('It struck 1.5 times. “Is it late?” said Moss. “Yes.” Nobody moved.')).toEqual(['It struck 1.5 times.', '“Is it late?” said Moss.', '“Yes.”', 'Nobody moved.']);
+  expect(sentencesOf('Moss said: “It is late. We go.” Nobody moved.')).toEqual(['Moss said: “It is late. We go.”', 'Nobody moved.']);
   expect(sentencesOf('No end')).toEqual(['No end']);
 });
 

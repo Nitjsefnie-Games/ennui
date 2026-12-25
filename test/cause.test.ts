@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, shortagesIn, type Close } from '../src/ui/cause.ts';
 import { answerTo } from '../src/ui/habits.ts';
-import { quoteLot, shortLots } from '../src/ui/many.ts';
+import { shortLots, tellLot } from '../src/ui/many.ts';
 import { findHelp, leadFrom, sayAsked, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
 import { Session } from '../src/ui/session.ts';
 
@@ -121,10 +121,11 @@ test('the habits that take from where something is lacking stand together on the
   expect(lot!.all).toHaveLength(2);
   expect(lot!.also!.every((x) => !lot!.all.includes(x) && /^puts \d+ there$/.test(lot!.does!.get(x.id)!))).toBe(true);
   // “Without all of them” would be said of whoever was spoken of last.
-  expect(quoteLot(game, session.life, lot!, undefined)).toMatch(/ The page goes through a few nights without those that take from there\.$/);
+  expect(tellLot(game, session.life, lot!, undefined).does).toMatch(/^That is so for .+ of a night like this one\.$/);
+  expect(tellLot(game, session.life, lot!, undefined).more).toMatch(/ The page goes through a few nights without those that take from there\.$/);
   const without = (better: -1 | 0, torn = false) => ({ minded: [], lost: [], odds: { better, by: better * 60, changes: [], ...(torn && { torn: true as const }) } });
-  expect(quoteLot(game, session.life, lot!, without(-1))).toMatch(/ Without those that take from there, most nights are worse, by 6\. (One|Some) of them ha(s|ve) to stay\.$/);
-  expect(quoteLot(game, session.life, lot!, without(0, true))).toMatch(/ Without those that take from there, some nights are better, and some worse\. They can all rest\.$/);
+  expect(tellLot(game, session.life, lot!, without(-1)).more).toMatch(/ Without those that take from there, most nights are worse, by 6\. (One|Some) of them ha(s|ve) to stay\.$/);
+  expect(tellLot(game, session.life, lot!, without(0, true)).more).toMatch(/ Without those that take from there, some nights are better, and some worse\. They can all rest\.$/);
   expect(lot!.all.every((x) => /^takes \d+ a night(, puts \d+ there)?$/.test(lot!.does!.get(x.id)!))).toBe(true);
   // One that cannot be laid to rest is named among them, and one alone is not said to be spared.
   const [id] = lot!.all.map((x) => x.id);
