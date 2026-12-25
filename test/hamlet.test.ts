@@ -792,7 +792,8 @@ test('of the dead those stay who have been told about', () => {
     now = watch(now, 20);
   }
   const { dead } = village(now);
-  expect(dead).toHaveLength(6);
+  // Whoever somebody has asked about meanwhile takes nobody's place.
+  expect(dead.filter((d) => d.asked === undefined || d.told !== undefined)).toHaveLength(6);
   expect(dead.map((d) => d.id)).toContain(902);
   expect(dead.map((d) => d.id)).not.toContain(901);
 });

@@ -7,7 +7,8 @@ import type { View } from '../../ui/view.ts';
 import { minutes } from '../wants.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
-import { candidates, countedIn, dayChoices, DEAREST, isCounting, LEAST, nameless, naming, sayDay } from './named.ts';
+import { hung } from './hung.ts';
+import { candidates, countedIn, dayChoices, dayOvernight, DEAREST, isCounting, LEAST, nameless, naming, onShow, sayDay, WHO_IS_ON_IT } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { daysLeft, whyLost } from './craft.ts';
 import { against, goesOn, inTime } from './flow.ts';
@@ -313,7 +314,7 @@ const atMost = (): string => spelt(MOST);
 /** Why somebody who has died is not among those there is something to tell of, for whoever looks for them there. */
 function untellable(s: Hamlet): string {
   const worn = s.deaths - s.dead.length;
-  return `${s.memory.due > 0 ? ` It does not seem to be over with ${s.soul}, and nobody speaks of that yet.` : ''}${worn > 0 ? ` ${worn === 1 ? 'One other name has' : `${capital(spelt(worn))} other names have`} worn off the stones.` : ''}`;
+  return `${s.memory.due > 0 ? ` It does not seem to be over with ${s.soul}, and nobody speaks of that yet.` : ''}${worn > 0 ? ` ${worn === 1 ? 'One other name has' : `${capital(spelt(worn))} other names have`} worn off the stones, the oldest first, but none that somebody has asked or heard about lately.` : ''}`;
 }
 /** What nobody would know any more, once nobody is told about them. */
 function lostWith(s: Hamlet, d: Dead): string {
@@ -429,7 +430,7 @@ export const hamletView: View = {
     const [s, heard] = [state(life), overnight(state(life), since)];
     const word = became(state(left), s, [...left.spent.filter((x) => x.at >= since), ...life.spent.filter((x) => x.at > left.now && x.by !== 0)]);
     // What was settled comes before a word, and what still waits after it.
-    const other = matters(s) ? (word ?? heard) : (heard ?? word);
+    const other = dayOvernight(state(left), s) ?? (matters(s) ? (word ?? heard) : (heard ?? word));
     // Whoever has waited comes before both.
     return [waitedFor(state(left), s), other].filter(Boolean).join(' ') || undefined;
   },
@@ -449,9 +450,9 @@ export const hamletView: View = {
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
       want: 'day', deed: 'name', say: 'A day on which nothing is', note: s.calendar.put > life.ennui ? `you have ${life.ennui} of ${s.calendar.put} ennui for it` : counts ? 'they are counting once more, and then it is to have a name' : 'they would like to call it after somebody',
-      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had, and never less than ${LEAST} or more than ${DEAREST}. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why.${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
+      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had, and never less than ${LEAST} or more than ${DEAREST}. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why. ${WHO_IS_ON_IT}${counts ? ` They are still counting the days, and that takes ${minutes(countedIn(s))} more.` : ''}`,
       choices: dayChoices(s),
-      put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by for that` },
+      put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by, the least that it takes` },
     }] : [])];
   },
   over: OVER,
@@ -612,7 +613,7 @@ export const hamletView: View = {
     /** The light as it is drawn, on its way to what it is. */
     let lit = -1;
     let drawnAt = 0;
-    const bands = new Map<Place | '', { row: HTMLElement; mark: HTMLButtonElement; path: SVGPathElement; seat: SVGPathElement; note: HTMLElement; folk: HTMLElement }>();
+    const bands = new Map<Place | '', { row: HTMLElement; mark: HTMLButtonElement; path: SVGPathElement; seat: SVGPathElement; string: SVGPathElement; note: HTMLElement; folk: HTMLElement }>();
     const folk = new Map<number, HTMLButtonElement>();
 
     /** Whom the evening is about, and whether there is one. */
@@ -906,7 +907,10 @@ export const hamletView: View = {
       const [pic, path] = svg('0 0 72 60');
       const seat = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       seat.setAttribute('class', 'seat');
-      pic.append(seat);
+      const string = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      string.setAttribute('class', 'string');
+      string.setAttribute('fill-rule', 'evenodd');
+      pic.append(seat, string);
       const note = h('small');
       const mark = h('button', { class: 'place', onclick: (e: Event) => { e.stopPropagation(); send(at); } });
       mark.append(pic);
@@ -914,7 +918,7 @@ export const hamletView: View = {
       const row = h('section', { class: 'band', 'data-at': at || 'doors', 'data-press': at === '' ? 'the doors' : PLACE_SAY[at], onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
       const list = h('div', { class: 'folk' });
       row.append(list, note);
-      const made = { row, mark, path, seat, note, folk: list };
+      const made = { row, mark, path, seat, string, note, folk: list };
       bands.set(at, made);
       places.append(row);
       return made;
@@ -1073,6 +1077,7 @@ export const hamletView: View = {
       put(bucket.querySelector('path')!, 'd', PAIL + leftOnIt(had));
       // The dark is at the bottom, whatever has been built since.
       const ruled = tells(life);
+      const day = onShow(s);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
       const crowd = (at: Place | '') => s.people.filter((p) => p.at === at && !elsewhere(s, p)).length + Number(yours && s.bucket.at === at);
       for (const at of rows) {
@@ -1081,6 +1086,7 @@ export const hamletView: View = {
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at] + leftAt(at, had)}`);
         put(b.seat, 'd', at !== '' && s.bench.at === at ? SEAT : '');
+        put(b.string, 'd', day && at !== 'edge' ? hung(day.trait, day.n) : '');
         const note = at === '' ? '' : caption(s, at, sky());
         const lasts = at === 'field' ? lasting(s, 'grain', sky()[1], sky()[0]) : at === 'wood' ? lasting(s, 'fuel', sky()[1]) : undefined;
         b.note.classList.toggle('short', !!lasts && (lasts.short > 0 || lasts.just || (at === 'field' && bareAfter(s, sky()[0]))));
@@ -1093,20 +1099,20 @@ export const hamletView: View = {
           const el = figure(p);
           if (b.folk.children[i] !== el) b.folk.insertBefore(el, b.folk.children[i] ?? null);
           // Whoever has been told about somebody has their hat from then on.
-          put(el.querySelector('path')!, 'd', tooSmall(s, p) ? CRAWLS : FIGURE[p.trait]);
+          put(el.querySelector('path')!, 'd', tooSmall(s, p) ? CRAWLS : FIGURE[day && p.trait !== 'goat' ? day.trait : p.trait]);
           const sign = signed(life, p);
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
           const stays = ruled && isHeld(s, p);
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : tooSmall(s, p) ? ' small crawls' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
-            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}${hungry?.has(p) ? ' unfed' : ''}`;
+            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}${hungry?.has(p) ? ' unfed' : ''}${day?.by === p.id ? ' plays' : ''}`;
           if (stays) el.style.setProperty('--stays', String((p.held - s.day) / HELD));
           if (el.className !== cls) el.className = cls;
           if (sign) put(el, 'data-mark', sign.mark!);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}${hungry ? (hungry.has(p) ? ', whose bowl is empty' : ', whose bowl is filled') : ''}${sign && !waits && !shows ? `. ${sign.says}` : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}${day?.by === p.id ? `, dressed up as ${day.who} most of all` : ''}${hungry ? (hungry.has(p) ? ', whose bowl is empty' : ', whose bowl is filled') : ''}${sign && !waits && !shows ? `. ${sign.says}` : ''}`);
         });
         if (holds && b.folk.children[there.length] !== bucket) b.folk.insertBefore(bucket, b.folk.children[there.length] ?? null);
         while (b.folk.children.length > there.length + Number(holds)) b.folk.lastElementChild!.remove();
