@@ -912,7 +912,7 @@ export const hamletView: View = {
         if (held >= 0) (replies.querySelectorAll('button')[held] ?? replies.querySelector('button') ?? places.querySelector('button'))?.focus({ preventScroll: true });
       }
       replies.hidden = list.length === 0;
-      replies.dataset.about = list.map((x) => `${x.key} ${x.args.who ?? ''}`).join();
+      replies.dataset.about = [s.until, s.word.who, ...list.map((x) => `${x.key} ${x.args.who ?? ''}`)].join();
       const brief = narrow.matches && list.some((x) => x.guess !== x.cost);
       comes.hidden = !brief || replies.hidden || aside;
       put(comes, 'aria-expanded', String(guessed));
