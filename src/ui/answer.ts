@@ -265,8 +265,11 @@ export const sayLastNight = ({ by, idle }: LastNight): string => (idle ? 'Last n
 export function sayAtTop(game: Game, life: Life, h: Habit, { word, way, of = h, by, wish, costs, turned, was, worth }: Answer): string[] {
   const v: Verdict = { ...worth, ...(word === 'child' ? { word: 'change', way: { at: 0, draft: { ...h }, child: true } } : { word, way }), by, gains: wish, ...(costs !== undefined && { costs }), ...(turned && { turned }) };
   const said = sayMost(game, life, { x: of, v });
-  return was > 0 ? [`${said} There is less of what went most wrong for it.`, said] : [said];
+  return [...(was > 0 ? [`${said} There is less of what went most wrong for it.`] : []), said, ...sayBriefly(game, life, { x: of, v })];
 }
+/** The same of another word on a habit where two long names have no room: the button leads to the cards, and there that word stands. */
+export const sayBriefly = (game: Game, life: Life, most: Most): string[] => !('x' in most) || most.v.word !== 'change' || most.v.way?.child ? []
+  : [`${most.v.gains ? `On most nights ${sayMuch(game, most.v.gains)}` : `Better by about ${points(most.v.by ?? 0)} most nights`}, with another word on “${nameIn(game, life, most.x)}”.`];
 export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;
