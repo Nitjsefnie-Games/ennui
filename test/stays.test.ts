@@ -76,6 +76,8 @@ test('a habit that is about whoever has a button takes them away once the days o
   const start = town();
   const p = adult(start, (x) => x.at !== 'school');
   const l = structuredClone(sewn(start, p));
+  // Nobody else is there whom a habit could take from there.
+  for (const x of village(l).people) if (x.id !== p.id && x.at === 'school') x.at = 'field';
   const mine = [{ who: '@button', to: 'hill' }, { who: '@it', to: 'hill' }] as const;
   const asks = whether('button', 'is', 'yes');
   expect([takes(l, p, mine[0]), takes(l, p, mine[1], [asks])]).toEqual([false, false]);
@@ -175,28 +177,31 @@ test('the habit for whoever has a button keeps them also where no hand has put t
   expect(sayStay(village(later), by(later, p.id), false)).toBe('They stay here for the button, and no habit moves them.');
 });
 
-test('in a save from before this whoever has a button and was put there by hand stays, and the habit that was had for it goes on', () => {
+test('in a save from before this whoever has a button stays where a hand has put them or the habit that was had for it has kept them, and that goes on', () => {
   const text = saved('v28-pastime-2');
   const old = (JSON.parse(text) as { life: Life }).life;
   expect(old.pastimes.hamlet!.v).toBe(28);
   const was = (old.pastimes.hamlet!.s as Hamlet).people.filter((p) => p.button !== null);
   const { life } = read(text, game.pastimes);
   expect(was).toHaveLength(3);
-  expect(was.map((p) => by(life, p.id).stay)).toEqual(was.map((p) => (p.kept ? p.at : null)));
+  expect(was.map((p) => by(life, p.id).stay)).toEqual(was.map((p) => p.at));
   expect(was.map((p) => p.kept).sort()).toEqual([false, false, true]);
   expect(village(life).sewing).toBe(null);
+  for (const p of was) Object.assign(by(life, p.id), { till: village(life).day + 60 });
   const l = days(life, 20);
   expect(l.habits.find((h) => h.name === 'kept')!.done).toBeGreaterThan(old.habits.find((h) => h.name === 'kept')!.done);
-  for (const p of was) { const x = by(l, p.id); if (x) expect([x.at, x.stay]).toEqual([by(life, p.id).at, x.at]); }
+  for (const p of was) expect(by(l, p.id)).toMatchObject({ at: p.at, stay: p.at });
 });
 
 test('it is offered to whoever has just lost somebody to a habit, and not where it would be of no use', () => {
   const start = town();
   const p = adult(start, (x) => x.at !== 'school');
   const l = structuredClone(does(start, 'put', { who: `p${p.id}`, to: 'school' }));
-  by(l, p.id).held = 0;
-  const after = days(having(l, habit('bowl', [card('put', { who: '@from-school', to: 'wood' })])), 3);
-  const it = takenAway(village(after), false).find((x) => x.p.id === p.id)!;
+  for (const x of village(l).people) if (x.id === p.id) x.held = 0; else if (x.at === 'school') x.at = 'field';
+  let after = having(l, habit('bowl', [card('put', { who: '@from-school', to: 'wood' })]));
+  const last = () => takenAway(village(after), false).find((x) => x.p.id === p.id);
+  for (let i = 0; i < 5 && !last(); i++) after = days(after, 1);
+  const it = last()!;
   expect([it.from, it.to]).toEqual(['school', 'wood']);
   const offered = (so: (s: Hamlet, x: Person) => void = () => {}): boolean => { const x = structuredClone(after); so(village(x), by(x, p.id)); return wantsButton(village(x), by(x, p.id), 'school'); };
   expect(offered()).toBe(true);
@@ -215,10 +220,10 @@ test('it is offered to whoever has just lost somebody to a habit, and not where 
 
 test('what is behind a lack can be a button, and it is said by its name', () => {
   const start = town();
-  const p = adult(start, (x) => x.at !== 'shrine');
-  const l = sewn(start, p, 'shrine');
+  const p = adult(start, (x) => x.at !== 'watch');
+  const l = sewn(start, p, 'watch');
   const [x] = hamlet.chosen!(village(l));
-  expect([x!.say, x!.does, x!.at]).toEqual([`the button that you gave ${p.name}`, `It keeps ${p.name} at the Shrine, and no habit takes them away.`, `p${p.id}`]);
+  expect([x!.say, x!.does, x!.at]).toEqual([`the button that you gave ${p.name}`, `It keeps ${p.name} at the Watch, and no habit takes them away.`, `p${p.id}`]);
   const without = structuredClone(village(l));
   x!.without(without);
   expect(heldBy(without)).toEqual([]);

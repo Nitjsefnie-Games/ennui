@@ -1367,7 +1367,7 @@ export const hamletView: View = {
       const full = pending(s, brief) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky()), brief) : '');
       const open = narrow.matches && guessed ? full.replace(/(?<=[.?]) .*$/, '') : full;
       // Whoever has had their hand undone reads whose doing that was in the same place, by its name.
-      const gone = open === '' && !pail && !bowls && !naming && !refused && asked === undefined ? takenAway(s, long(life)) : [];
+      const gone = (me || open === '') && !pail && !bowls && !naming && !refused && asked === undefined ? takenAway(s, long(life)) : [];
       const lately_ = me ? gone.find((x) => x.p === me) : gone.at(-1);
       const kept = lately_ && wantsButton(s, lately_.p, lately_.from) ? backTo(s, lately_, picks(life)) : undefined;
       const taken = open === '' && wanes(s) === undefined && !me && !pail && !bowls && !naming && asked === undefined ? takenAway(s, long(life)).at(-1)?.p : undefined;

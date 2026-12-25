@@ -58,15 +58,18 @@ export function heldBy(s: Hamlet): Chosen<Hamlet>[] {
   }];
 }
 
-/** Who has it after somebody who dies with nobody there: a child of theirs, the youngest, or whoever goes home with them, or whoever has stood beside them for longest. */
+/** Who has it after somebody who dies with nobody there: a child of theirs, the youngest, or whoever goes home with them, or whoever has stood beside them for longest, if they have some days left themselves. */
 function heirOf(s: Hamlet, p: Person): { heir: Person; tie: string } | undefined {
   // Whoever will not be moved again could not take their place.
   const all = s.people.filter((x) => x !== p && x.trait !== 'goat' && x.name !== s.soul && !wears(x) && (p.stay === null || x.at === p.stay || !rooted(x)));
   const kid = all.filter((x) => x.parents.includes(p.id)).sort((a, b) => b.born - a.born || a.id - b.id)[0];
   if (kid) return { heir: kid, tie: 'a child of theirs' };
-  const love = all.find((x) => x.id === p.love);
+  // Whoever is as old as they were would only hand it on tomorrow.
+  const young = all.filter((x) => x.till - s.day > HELD);
+  const love = young.find((x) => x.id === p.love);
   if (love) return { heir: love, tie: 'who went home with them' };
-  const near = all.filter((x) => x.at === p.at && x.at !== '').sort((a, b) => a.since - b.since || a.id - b.id)[0] ?? all[0];
+  const near = young.filter((x) => x.at === p.at && x.at !== '').sort((a, b) => a.since - b.since || a.id - b.id)[0]
+    ?? (young.length > 0 ? young : all).sort((a, b) => Number(grown(s, b)) - Number(grown(s, a)) || b.till - a.till || a.id - b.id)[0];
   return near && { heir: near, tie: near.at === p.at && p.at !== '' ? 'who stood beside them' : 'who was there' };
 }
 /** What becomes of the button of somebody who dies, asked while everybody is still where they were. With somebody there it is told of at length, and says whether that is all there is to tell of the death (`true`). */

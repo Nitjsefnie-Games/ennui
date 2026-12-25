@@ -3431,8 +3431,11 @@ export const hamlet: Pastime<Hamlet> = {
     // For how long they have been at it nobody has written down, and it is counted from now on.
     26: (old) => ({ ...village(), ...(old as Hamlet), fallow: noFallow() }),
     27: (old) => ({ ...(old as Hamlet), memory: { ...(old as Hamlet).memory, button: false }, people: (old as Hamlet).people.map((p) => ({ ...newcomer(), ...p })) }),
-    // Whoever has a button and stands where a hand has put them stays there from now on.
-    28: (old) => ({ ...village(), ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...newcomer(), ...p, stay: hasButton(p) ? placed(p) : null })) }),
+    // Whoever has a button and stands where a hand has put them, or where a habit has just been told to keep them, stays there from now on.
+    28(old) {
+      const s = old as Hamlet;
+      return { ...village(), ...s, people: s.people.map((p) => ({ ...newcomer(), ...p, stay: !hasButton(p) ? null : placed(p) ?? (p.held > s.day && p.at !== 'edge' ? p.at || null : null) })) };
+    },
   },
 
   begin(ctx) {
