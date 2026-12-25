@@ -25,23 +25,30 @@ export interface Offer {
   fresh?: string;
   /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
   goal?: boolean;
+  /** It asks about something that has just happened, and nothing that only comes back goes before it. */
+  asks?: true;
   go(): void;
 }
 
 /** Milliseconds for which an offer has to have been gone to be new when it comes back: ennui is spent and earned again. */
 const FORGOTTEN = 60_000;
+/** Milliseconds for which an offer that was gone for less than that has to be back before it moves anything: some are there for a few seconds at a time, and what stands in the row is to be read and pressed. */
+const BACK = 15_000;
 /** Milliseconds after a change in which a finger may still be on its way to what was there before. */
 export const ON_ITS_WAY = 700;
 
 /** What has been offered, the oldest first, and which of it somebody has heard of. */
 export class Met {
-  readonly #met = new Map<string, { p: string; gone?: number; told?: true }>();
+  readonly #met = new Map<string, { p: string; gone?: number; back?: number; told?: true }>();
 
   /** Those that are offered on the page `shown` at this moment, the newest first. Of several that are new, the later is the newer one. */
   sort<T extends Pick<Offer, 'key' | 'p'>>(all: readonly T[], shown: string, now: number): T[] {
     const here = new Set(all.map((o) => o.key));
     for (const [key, met] of this.#met) {
-      if (here.has(key)) delete met.gone;
+      if (here.has(key)) {
+        if (met.gone !== undefined) met.back = now;
+        delete met.gone;
+      }
       // Of what belongs to another page nobody can say that it is gone.
       else if (met.p === '' || met.p === shown) met.gone ??= now;
       if (met.gone !== undefined && now - met.gone > FORGOTTEN) this.#met.delete(key);
@@ -49,6 +56,15 @@ export class Met {
     for (const { key, p } of all) if (!this.#met.has(key)) this.#met.set(key, { p });
     const order = [...this.#met.keys()];
     return [...all].sort((a, b) => order.indexOf(b.key) - order.indexOf(a.key));
+  }
+
+  /** The same, once they are `ranked`, with what has only just come back after all that was there meanwhile, and a question before whatever has ever been gone. What will not wait itself, what is news and what somebody saves for wait for nobody. */
+  steady<T extends Pick<Offer, 'key' | 'hasty' | 'first' | 'goal' | 'asks'>>(all: readonly T[], now: number): T[] {
+    const back = (o: T) => (o.hasty || o.first || o.goal ? undefined : this.#met.get(o.key)!.back);
+    const [asks, to] = [all.findIndex((o) => o.asks), all.findIndex((o) => back(o) !== undefined)];
+    const order = to >= 0 && to < asks ? [...all.slice(0, to), all[asks]!, ...all.slice(to).filter((o) => o !== all[asks])] : [...all];
+    const waits = (o: T) => { const at = back(o); return at === undefined || now - at >= BACK ? 0 : at; };
+    return order.sort((a, b) => waits(a) - waits(b));
   }
 
   /** Those of them that nobody has been told of. */
@@ -136,7 +152,7 @@ export class Offers {
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */
   show(all: readonly Offer[], shown: string, covered = false): void {
     const now = performance.now();
-    this.#all = ranked(this.#met.sort(all, shown, now));
+    this.#all = this.#met.steady(ranked(this.#met.sort(all, shown, now)), now);
     const [first] = this.#all;
     const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown, covered]);
     if (print === this.#drawn) return;

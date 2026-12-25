@@ -7,7 +7,7 @@ import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { fitted, forHabit, Met, ranked, shortOf } from '../src/ui/offers.ts';
+import { fitted, forHabit, Met, ranked, shortOf, type Offer } from '../src/ui/offers.ts';
 import { ended, nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
@@ -46,6 +46,32 @@ test('an offer is heard of once, and again only after it has been gone for a whi
 const lines = (text: string, wide: number) => text.split(' ').reduce(([n, at], word) => (at + word.length > wide ? [n + 1, word.length + 1] : [n, at + word.length + 1]) as [number, number], [1, 0] as [number, number])[0];
 /** Three lines are all there is, as on a phone. */
 const room = (wide: number) => (say: string, note: string) => lines(say, wide) + (note ? lines(note, wide) : 0) <= 3;
+
+/** What stands in front each time that the row is looked at: `rows` says after how many seconds, and what is on offer then. */
+const front = (rows: readonly (readonly [seconds: number, ...all: (Pick<Offer, 'key' | 'p' | 'hasty' | 'first' | 'goal' | 'later' | 'asks'>)[]])[]): string[] => {
+  const met = new Met();
+  return rows.map(([s, ...all]) => met.steady(ranked(met.sort(all, 'ember', s * 1000)), s * 1000)[0]!.key);
+};
+
+test('what comes and goes every few seconds takes no place in front of what stands there, whatever that is', () => {
+  const [match, why, feed] = [{ key: 'light', p: 'ember' }, { key: 'why', p: 'ember', asks: true as const }, { key: 'feed yet', p: 'ember', later: true as const }];
+  // It is there only while it is dark. The first time it is something new.
+  for (const stands of [why, wick, feed]) expect(front([[0, stands], [3, stands, match], [5, stands], [12, stands, match], [15, stands], [22, stands, match], [26, stands]])).toEqual([stands.key, 'light', ...Array<string>(5).fill(stands.key)]);
+  // Two that come and go do not change places either.
+  expect(front([[0, wick, match, feed], [2, feed], [4, feed, wick], [7, feed, match, wick], [25, wick], [28, match, wick]])).toEqual(['light', 'feed yet', 'feed yet', 'feed yet', 'trim', 'trim']);
+});
+
+test('what has come back and stays has the place that it had, but never that of a question about what has just gone wrong', () => {
+  const [match, why, feed] = [{ key: 'light', p: 'ember' }, { key: 'why', p: 'ember', asks: true as const }, { key: 'feed yet', p: 'ember', later: true as const }];
+  expect(front([[0, feed], [3, feed, match], [5, feed], [12, feed, match], [20, feed, match], [30, feed, match]])).toEqual(['feed yet', 'light', 'feed yet', 'feed yet', 'feed yet', 'light']);
+  expect(front([[0, why], [3, why, match], [5, why], [12, why, match], [50, why, match]])).toEqual(['why', 'light', 'why', 'why', 'why']);
+  // The question has been gone as well, and has its place again before all that is older.
+  expect(front([[0, wick], [3, wick, why], [90, wick], [120, wick, why], [140, wick, why]])).toEqual(['trim', 'why', 'trim', 'trim', 'why']);
+});
+
+test('what will not wait, what is news and what somebody saves for is in front as soon as it is back', () => {
+  for (const x of [{ ...digging, p: 'ember', hasty: true }, { ...digging, p: 'ember', first: true as const }, { ...digging, p: 'ember', goal: true }]) expect(front([[0, wick], [3, wick, x], [5, wick], [8, wick, x]])).toEqual(['trim', 'dig', 'trim', 'dig']);
+});
 
 test('of an offer everything is said that there is room for, and no word is ever cut through, whatever name a habit has', () => {
   const game = createGame(pastimes, twists, rooms);
