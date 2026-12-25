@@ -2,7 +2,7 @@ import type { Game } from '../core/game.ts';
 import type { Habit, Life, Story } from '../core/types.ts';
 import { athome } from '../twists/past.ts';
 import type { Session } from './session.ts';
-import { sayDo, sayIf, saySeen } from './words.ts';
+import { sayDo, sayIf, sayNever, saySeen } from './words.ts';
 import { bookOf } from './worth.ts';
 
 /** So often a habit is called without ever having done anything before it says so itself, or so often in so many seconds: what comes seldom is to be heard of in the same evening. */
@@ -25,7 +25,7 @@ export function tooDear(session: Reader, { id, heard, calls }: Pick<Habit, 'id' 
 /** How often it was called for nothing, and why, where that is in a word. */
 export function sayInVain(session: Reader, x: Habit): string {
   const takes = tooDear(session, x);
-  return `called ${x.heard} times, and ${takes === undefined ? 'it has never done anything' : `${x.heard === TOO_DEAR ? 'each time' : 'lately each time'} there was less than the ${takes} ennui it takes`}`;
+  return `called ${x.heard} times, and ${takes === undefined ? `it ${sayNever(x)}` : `${x.heard === TOO_DEAR ? 'each time' : 'lately each time'} there was less than the ${takes} ennui it takes`}`;
 }
 
 /** The card that was in its way the last few times, most often of all. */

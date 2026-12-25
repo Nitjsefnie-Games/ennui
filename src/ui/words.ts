@@ -18,6 +18,11 @@ export function sentencesOf(text: string): string[] {
   return all.map((x) => x.trim());
 }
 
+/** After what a habit has not done, or been asked for: that this is so of the words that it has now. */
+export const sinceThen = ({ before }: Pick<Habit, 'before'>): string => (before === undefined ? '' : ' since you rewrote it');
+/** Of one that has done nothing as it is written now, after “it”. */
+export const sayNever = ({ before = 0 }: Pick<Habit, 'before'>): string => (before > 0 ? 'has done nothing since you rewrote it' : 'has never done anything');
+
 /** “Ember, Hamlet and Tide”. */
 export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 

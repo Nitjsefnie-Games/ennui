@@ -97,7 +97,7 @@ const COMERS: readonly Comer[] = [
   },
   { key: 'wrong', who: ({ how }) => how === 'wrong' },
   { key: 'resting', sits: true, who: (_, __, life) => life.habits.find((h) => !h.on) },
-  { key: 'unasked', sits: true, who: (_, __, life) => life.habits.find((h) => h.on && h.heard === 0 && h.calls.length === 0 && life.now - h.made > UNASKED) },
+  { key: 'unasked', sits: true, who: (_, __, life) => life.habits.find((h) => h.on && h.heard === 0 && h.before === undefined && h.calls.length === 0 && life.now - h.made > UNASKED) },
   { key: 'busiest', who: ({ h }, _, life) => (h && h.done >= 20 && life.habits.every((x) => x.done <= h.done) ? h : undefined) },
   { key: 'nature', who: ({ h }) => (h?.nature ? h : undefined) },
   { key: 'worn', who: (_, __, life) => life.habits.find((h) => h.on && h.wear.some((_, i) => fray(h, i) > 0)) },

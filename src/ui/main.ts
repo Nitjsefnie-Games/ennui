@@ -2066,7 +2066,7 @@ function wereRight(to: number, back: () => void): HTMLElement | false {
   const { life } = session;
   const last = rightOf(life)?.last;
   const all = last?.away && last.at === to ? last.all.flatMap(({ id, say }) => { const x = life.habits.find((y) => y.id === id); return x ? [{ x, say }] : []; }) : [];
-  const each = ({ x, say }: (typeof all)[number], i: number) => [i === 0 ? '' : i === all.length - 1 ? ', and ' : ', ', wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back)), say && ` ${say}`];
+  const each = ({ x, say }: (typeof all)[number], i: number) => [i === 0 ? '' : i === all.length - 1 ? ', and ' : ', ', wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back)), x.before ? ', as you have it now' : '', say && `${x.before ? ',' : ''} ${say}`];
   return all.length > 0 && h('p', { class: 'were-right' }, `${all.length === 1 ? 'A habit' : `${all.length} habits`} did for the first time what you had written ${all.length === 1 ? 'it' : 'them'} for: `, ...all.flatMap(each),
     `. Nobody was there to be bored by it. That is ${last!.all.length * PAYS} ennui, now that you are.`);
 }

@@ -1051,7 +1051,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const was = life.habits[at]!;
           namesOld(life, was);
           const kept = price.n > 0 || price.by ? pay(life, price, was) : was.paid && { paid: was.paid };
-          life.habits = written(life.habits, { ...settled(named(draft, life), life), ...kept, id: was.id, on: was.on, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
+          life.habits = written(life.habits, { ...settled(named(draft, life), life), ...kept, id: was.id, on: was.on, before: (was.before ?? 0) + was.done, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
           // Whoever is rewritten is somebody else, and has left nothing be.
           life.quiet = life.quiet.filter((x) => x.by !== was.id);
           r.first('habit', 'edited');

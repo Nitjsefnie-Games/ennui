@@ -24,7 +24,7 @@ import { happenedIn } from '../twists/telling.ts';
 import { sayTells, tellsOf, type Tell } from './tells.ts';
 import { hasDone, lostCards, sayLost, sayWaits } from './why.ts';
 import { inTheirWay, isSameAsWish, keyOfWish, movedAlong, nowOf, numberOfWish, sayMuch, sayWanted, sayWished, subjectIn, subjectOf, weigh, wishBetween, type Told, type Wished } from './wish.ts';
-import { capital, listed, nameIn, sayTime } from './words.ts';
+import { capital, listed, nameIn, sayNever, sayTime, sinceThen } from './words.ts';
 import { times } from './worth.ts';
 
 /**
@@ -1014,10 +1014,10 @@ export const REDO = 'Rewrite it, or let it rest.';
 function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
   const [did, at] = [doneBy(x, v), x.calls.findLast((c) => c.card === 0 && c.by === undefined && !c.asked)?.at];
   if (did === 0 && v.asked && v.acts && !isWaiting(game, life, x, v)) return sayNeither(game, life, x, v);
-  if (did === 0 && !isWaiting(game, life, x, v)) return `Nights come to the same without it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
+  if (did === 0 && !isWaiting(game, life, x, v)) return `Nights come to the same without it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? (x.before === undefined ? 'nothing ever has' : `nothing has${sinceThen(x)}`) : x.done === 0 ? `it ${sayNever(x)}` : 'it has done nothing since last evening'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 && !x.before ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
   const ago = at !== undefined && `${sayTime(life.now - at)} ago`;
   const since = v.since !== undefined && v.since < x.done && lastNight(life) ? ' since last evening' : '';
-  const has = x.done === 0 ? 'Nothing has called it yet.' : ago && (did < 2 || did > x.done) ? `It last did something ${ago}.` : `It has done something ${times(did || x.done)}${did ? since : ''}${ago ? `, the last time ${ago}` : ''}.`;
+  const has = x.done === 0 ? (x.heard === 0 ? `Nothing has called it yet${sinceThen(x)}.` : `It has been called ${times(x.heard)}${sinceThen(x)}, and has not done anything yet.`) : ago && (did < 2 || did > x.done) ? `It last did something ${ago}.` : `It has done something ${times(did || x.done)}${did ? since : ''}${ago ? `, the last time ${ago}` : ''}.`;
   const held = v.acts ? sayHinder(game, life, x, v.acts) : '';
   return `It can stay. ${has} ${v.asked ? `On nights like this one it ${held.startsWith(': “') ? `finds nothing to do${held}` : 'is called and finds nothing to do'}.` : sayWaits(game, life, x)}`;
 }

@@ -106,6 +106,13 @@ test('a habit that a hand has written says once that it has done what it is for,
   writes(session, { ...habit('forgot', 'ring'), id });
   passes(session, 6, 'bell');
   expect(session.theirs.first).toEqual([{ id, anew: true }]);
+  // What it did in its old words, and nobody has been told of yet, is not said of its new ones.
+  writes(session, { ...habit('quiet', 'ring'), id });
+  expect(session.theirs.first).toEqual([]);
+  // Nor is one that has been rewritten taken for a new one once the page is opened again.
+  const again = sits(game, { ...session.life, habits: [{ ...fresh(habit('forgot', 'ring'), 9, 1), before: 3 }] });
+  passes(again, 6, 'bell');
+  expect(again.theirs.first).toEqual([{ id: 9, anew: true }]);
   // One that had done it before the page was opened is no news either.
   const old = sits(game, { ...session.life, habits: [{ ...fresh(habit('quiet', 'ring'), 9, 1), done: 3 }] });
   passes(old, 6, 'bell');
