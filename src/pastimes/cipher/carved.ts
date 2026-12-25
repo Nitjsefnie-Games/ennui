@@ -76,7 +76,7 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 /** Whom it is about, or what: of nine habits that send somebody to the same place that is all the difference, so it is said after that. */
 const ALSO: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'hamlet.put.who': {
-    '@youngest': 'bird shrink', '@oldest': 'bird grow', '@heir': 'bird come', '@idle': 'bird !sleep', '@knows': 'stone come', '@pupil': 'stone shrink', '@is-looks': 'moon rise', '@is-thrifty': 'stone grow', '@is-counts': 'cat !sleep', '@is-afraid': 'fire !go',
+    '@youngest': 'bird shrink', '@oldest': 'bird grow', '@heir': 'bird come', '@idle': 'bird !sleep', '@knows': 'stone come', '@pupil': 'stone shrink', '@spare': 'door come', '@is-looks': 'moon rise', '@is-thrifty': 'stone grow', '@is-counts': 'cat !sleep', '@is-afraid': 'fire !go',
     '@is-hungry': 'cat shrink', '@is-gentle': 'water sleep', '@is-sings': 'bird sing', '@is-why': 'stone sing', '@is-tells': 'door !sleep', '@is-restless': 'bird rise', '@is-stubborn': 'me !go', '@is-goat': 'cat sing',
     '@from-field': 'tree shrink', '@from-wood': 'tree rise', '@from-watch': 'bird sleep', '@from-hill': 'stone fall', '@from-chandlery': 'fire shrink', '@from-shrine': 'moon sleep', '@from-school': 'bird fall',
   },

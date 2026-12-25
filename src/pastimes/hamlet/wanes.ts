@@ -29,16 +29,18 @@ export interface Help {
 }
 /** How many are filled this year and by the next. */
 const bowls = (s: Hamlet, light: number): number => Math.min(table(s, light).full, later(s, light).full);
+/** Who could go there, and has some days left for it: whoever has nothing to do, then whoever would like to, then whoever is missed least where they are. */
+export function spared(s: Hamlet, to: Place, days = SPAN): Person[] {
+  const at = (x: Place | '') => s.people.filter((p) => p.at === x && isAble(s, p)).length;
+  return s.people.filter((p) => p.at !== to && isAble(s, p) && p.trait !== 'goat' && !rooted(p) && p.name !== s.soul && p.till - s.day > days && mayStand(s, p, to))
+    .sort((a, b) => Number(a.at !== '') - Number(b.at !== '') || Number(b.wish === to) - Number(a.wish === to) || Number(a.kept) - Number(b.kept) || at(b.at) - at(a.at) || b.till - a.till || a.id - b.id);
+}
 /**
  * What helps, the most helpful first. In 36 villages of fourteen saves, with their habits, with 7.9 of them on average and nine chances each, there were 8.0 and 8.3 in the two years after that, and with all of this done on the first day 10.7 and 9.2. Done whenever it stands there it stays at 11.
  * Whoever goes to the Edge and finds others who have been getting fewer as well does the most in one go (1.1 more over the first year). Then it is bread: whoever would like to be in the Field brings in more and is not taken away by a kind habit, so they go first.
  */
 export function helps(s: Hamlet, light: number): Help[] {
-  const at = (x: Place | '') => s.people.filter((p) => p.at === x && isAble(s, p)).length;
-  const fit = (to: Place, days: number) => s.people.filter((p) => p.at !== to && isAble(s, p) && p.trait !== 'goat' && !rooted(p) && p.name !== s.soul && p.till - s.day > days && mayStand(s, p, to))
-    // Whoever has nothing to do, then whoever is missed least where they are.
-    .sort((a, b) => Number(a.at !== '') - Number(b.at !== '') || Number(b.wish === to) - Number(a.wish === to) || Number(a.kept) - Number(b.kept) || at(b.at) - at(a.at) || b.till - a.till || a.id - b.id);
-  const all = fit('field', SPAN);
+  const all = spared(s, 'field');
   const full = (n: number) => bowls(moved(s, all.slice(0, n), 'field'), light);
   let [n, most] = [0, full(0)];
   // With one over somebody thinks of a child.
@@ -47,7 +49,7 @@ export function helps(s: Hamlet, light: number): Help[] {
   const kin = kinOut(s);
   // Of that nobody is told who has not seen it happen, but for whom all of them are waiting out there.
   const walks = !s.people.some((p) => p.at === 'edge') && s.people.length < MOST && (kin || (n === 0 && (custom(s, 'post') || (s.people.length < HANDFUL && s.told.met))));
-  const walker = walks ? fit('edge', THERE).sort((a, b) => Number(a.at === 'field') - Number(b.at === 'field') || a.knows - b.knows)[0] : undefined;
+  const walker = walks ? spared(s, 'edge', THERE).sort((a, b) => Number(a.at === 'field') - Number(b.at === 'field') || a.knows - b.knows)[0] : undefined;
   return [...(walker ? [{ to: 'edge' as const, who: [walker] }] : []), ...field];
 }
 

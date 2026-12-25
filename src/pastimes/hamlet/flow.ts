@@ -60,8 +60,8 @@ function fitting(life: Life, draft: HabitDraft): HabitDraft | undefined {
 
 /** Whether there is a habit that does this for that. */
 const does = (life: Life, when: string, is: (d: HabitDraft['dos'][number]) => boolean): boolean => life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === when && h.dos.some((d) => d.p === 'hamlet' && is(d)));
-/** Whether somebody is called to the Field from some other place for an empty bowl. */
-const calls = (life: Life): boolean => does(life, 'bowl', (d) => d.key === 'put' && !!d.args.who?.startsWith('@from-') && d.args.to === 'field');
+/** Whether somebody is called to the Field from some other place when no bowl is over. */
+const calls = (life: Life): boolean => does(life, 'bowl', (d) => d.key === 'put' && /^@(from-|spare$)/.test(d.args.who ?? '') && d.args.to === 'field');
 /** Whether any habit sees to it while something still grows, by soup or by hands for the Field: one that does something else on the same occasion sees to something else. */
 export const inTimeAlready = (life: Life): boolean => ['scant', 'bowl'].some((when) => does(life, when, (d) => d.key === 'thin' || (d.key === 'put' && ['field', '@missed'].includes(d.args.to ?? ''))));
 /** With so many of them soup after the hands makes it worse: it takes days off those who dig, and there are too few hands as it is. */
@@ -79,13 +79,9 @@ export function inTime(life: Life, light = 700): HabitDraft | undefined {
   return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] });
 }
 
-/** From so many places somebody is called: in 36 villages that were getting fewer there were 1.6 more of them for it in the second year and 1.2 in the third, when nothing was left of what a hand had done once. */
-const CALLS = 3;
 /** What a habit begins with that goes on with what a hand can only do once, where more of them are wanted in the Field and no habit sees to it. */
 export function goesOn(life: Life, light: number): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
   if (!('signal:hamlet.bowl' in life.firsts) || calls(life) || table(s, light).full > s.people.length || !helps(s, light).some((x) => x.to === 'field')) return undefined;
-  const at = (x: string) => s.people.filter((p) => p.at === x && isAble(s, p)).length;
-  const from = s.open.filter((x) => x !== 'edge' && x !== 'field').sort((a, b) => at(b) - at(a)).slice(0, CALLS);
-  return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: from.map((x) => ({ p: 'hamlet', key: 'put', args: { who: `@from-${x}`, to: 'field' } })) });
+  return fitting(life, { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@spare', to: 'field' } }] });
 }

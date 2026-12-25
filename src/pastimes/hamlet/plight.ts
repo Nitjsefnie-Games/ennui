@@ -106,7 +106,7 @@ export function plight(s: Hamlet, light = 700, ennui = 0): Said | undefined {
     // A hand that has seen to it today does not have to wait for tomorrow to be told so.
     if (field && way) {
       const more = `${spelt(field.who.length)} more should dig`;
-      return { heads, why: s.hunger.why === 'mouths' ? `You had said that they are too many. If they are to have children ${more}.` : `${breadDays(s, light) * 6 < YEAR ? 'There is no bread for a child' : 'Bread for a child is rare'}: ${more}.`, done: false, way };
+      return { heads, why: `${breadDays(s, light) * 6 < YEAR ? 'There is no bread for a child' : 'Bread for a child is rare'}: ${more}.`, done: false, way };
     }
   }
   if (it.next === undefined && it.why === 'apart') {

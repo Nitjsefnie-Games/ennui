@@ -21,7 +21,7 @@ import { comesNow, isFresh, isThere, queue, sooner, type Turn, type Queue } from
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
 import { weighsPlight, type Plight } from './plight.ts';
-import { eases, wanes, wantsHands } from './wanes.ts';
+import { eases, spared as sparedFor, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -516,8 +516,8 @@ function missed(s: Hamlet, p: Person): boolean {
 }
 /** Nobody has a child while there is bread for no longer than this: tenths of a sack for each of them. */
 export const BREAD = 15;
-/** So many days without a child, and so many hundredths of them who will not be there in a week, and it is said that it is getting quiet. */
-const CHILDLESS = 3;
+/** So many days without a child, where there is one every other day in a good year, and so many hundredths of them who will not be there in a week, and it is said that it is getting quiet. */
+const CHILDLESS = 5;
 const WEEK = 9;
 const LEAVING = 30;
 /** Days since the last child was born, by those who are there. Nobody is born to fewer days than it takes to forget. */
@@ -1053,7 +1053,7 @@ function* breadAhead(s: Hamlet, light: number): Generator<[number, boolean]> {
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
   }
 }
-/** On how many days of the year to come somebody could have a child: there is bread for one, and nobody minds that there are too many of them. */
+/** On how many days of the year to come there is bread for a child, and nobody minds that there are too many of them. */
 export function breadDays(s: Hamlet, light = 700): number {
   if (s.hunger.why === 'mouths' && table(s, light).full <= s.people.length) return 0;
   let n = 0;
@@ -1431,7 +1431,7 @@ function party(s: Hamlet, ctx: Ctx, a: Person, b: Person): TaleData | false {
 }
 export const kin = (a: Person, b: Person) => a.parents.includes(b.id) || b.parents.includes(a.id) || a.parents.some((x) => b.parents.includes(x));
 
-/** Whether there is bread enough for somebody to have a child, and a bowl, where they mind that. */
+/** Whether there is bread enough for somebody to have a child, and room for one. */
 const cradled = (s: Hamlet, ctx: Ctx): boolean => s.people.length < MOST && feedsOne(s) && !crowdedOut(s, ctx);
 /** So many small children they can look after at once, and for so many days each of them is one. */
 const [LAPS, SMALL] = [7, 8];
@@ -1443,9 +1443,11 @@ export const homes = (s: Hamlet): Person[] => s.people.filter((p) => { const oth
  * for as long as there was bread, as it once was, a village of any size had fewer of them than it lost, and lived on the few weeks in which it had them all.
  */
 function expects(s: Hamlet, ctx: Ctx) {
-  if (!cradled(s, ctx)) return;
+  // One is enough to talk about for a day.
+  if (s.people.some((p) => p.born === s.day && p.parents.length > 0)) return;
   const all = homes(s);
-  if (ctx.roll(13, 8) >= all.length * (LAPS - small(s))) return;
+  // Whether there is bread takes longest to find out.
+  if (all.length === 0 || ctx.roll(13, 8) >= all.length * (LAPS - small(s)) || !cradled(s, ctx)) return;
   const a = all[ctx.roll(15, all.length)]!;
   birth(s, ctx, a, find(s, a.love)!, 0);
 }
@@ -1667,9 +1669,9 @@ export const whyNoCradle = (s: Hamlet, p: Person): string => (elsewhere(s, p) ||
   : p.name === s.soul ? `${p.name} looks at the cradle for a long time, and shakes their head.` : `${p.name} is still a child, and has only just got out of one.`);
 /** Whether there is a cradle to be given to somebody, or it has been. */
 export const cradles = (s: Hamlet): boolean => s.cradle.made && season(s.day) === 3;
-/** Whether no bowl is over is looked at every third day, and said to the habits: where every bowl is only just filled nobody has a child, and whoever waits for one to stay empty is a life too late. */
+/** Whether no bowl is over is looked at every day, and said to the habits: where every bowl is only just filled there is soon no bread for a child, and whoever waits for one to stay empty is a life too late. */
 function bowls(s: Hamlet, ctx: Ctx) {
-  if (s.day % 3 !== 0 || s.day < YEAR || table(s, ctx.world('light', 700)).full > s.people.length) return;
+  if (s.day < YEAR || table(s, ctx.world('light', 700)).full > s.people.length) return;
   ctx.first('sense', 'bowls');
   ctx.signal('bowl');
 }
@@ -2870,6 +2872,8 @@ export const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Perso
     say: 'the youngest who knows nothing',
     pick: (s) => pickOf(s, (p) => p.knows === 0, (a, b) => b.born - a.born),
   },
+  // Whom the page would send to the Field, by hand or not.
+  '@spare': { say: 'whoever can best be spared', pick: (s) => sparedFor(s, 'field')[0] },
 };
 /** Where somebody stands, stood or lies, for whoever is to go there as well. Nobody is sent out after those who have gone to the Edge. */
 const beside = (one: { at: Place | '' } | undefined): Place | '' => (one && one.at !== 'edge' ? one.at : '');
@@ -2896,7 +2900,9 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
   },
 };
 /** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room, or has had a day without bread. */
-const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => (x === '@missed' ? s.told.thinly || s.hunger.bare >= 0 : x !== '@match' || s.told.beside));
+/** Whether there has been too little already, so that somebody has a word for what helps. */
+const knowsLack = (s: Hamlet): boolean => s.told.thinly !== undefined || s.hunger.bare >= 0;
+const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => (x === '@missed' ? knowsLack(s) : x !== '@match' || s.told.beside));
 /** Beside whom, where a hand has said that: “@by-p12”. */
 const besideWhom = (s: Hamlet, to: string): Person | undefined => (to.startsWith('@by-') ? find(s, said(to.slice(4))) : undefined);
 /** The signals that are about somebody who can still be told where to stand. */
@@ -2905,7 +2911,7 @@ export const sayWho = (who: string): string => WHO[who]?.say
   ?? (who.startsWith('@from-') ? `someone from ${PLACE_SAY[who.slice(6) as Place]}` : `someone who ${TRAIT_SAY[who.slice(4) as Trait]}`);
 /** Everybody a card can be about, and by what they are looked for. */
 export const whoCan = (s: Hamlet, traits: readonly Trait[] = BORN): Option[] => [
-  ...Object.keys(WHO).map((value) => ({ value, sort: 'One of them all' })), ...s.open.filter((x) => x !== 'edge').map((x) => ({ value: `@from-${x}`, sort: s.people.some((p) => p.at === x) ? 'By where they stand' : NOBODY_NOW })),
+  ...Object.keys(WHO).filter((x) => x !== '@spare' || knowsLack(s)).map((value) => ({ value, sort: 'One of them all' })), ...s.open.filter((x) => x !== 'edge').map((x) => ({ value: `@from-${x}`, sort: s.people.some((p) => p.at === x) ? 'By where they stand' : NOBODY_NOW })),
   ...traits.map((t) => ({ value: `@is-${t}`, sort: s.people.some((p) => p.trait === t) ? 'By what they are like' : NOBODY_NOW })),
 ].map((o) => ({ ...o, say: sayWho(o.value) }));
 /** Whether it says where to stand without saying who it is about. */
@@ -3326,8 +3332,8 @@ export const hamlet: Pastime<Hamlet> = {
     arrivals(s, ctx);
     scripture(s, ctx);
     for (let turn = 0; turn <= s.people.length >> 3; turn++) company(s, ctx, turn);
-    expects(s, ctx);
     courts(s, ctx, () => cradled(s, ctx), (a, b) => birth(s, ctx, a, b, 7, true));
+    expects(s, ctx);
     // Whoever was in the cradle is there before anybody says that there are no children.
     rocks(s, ctx, due);
     quiet(s, ctx);

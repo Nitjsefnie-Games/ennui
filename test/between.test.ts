@@ -92,9 +92,10 @@ test('a child waits until there is bread for one, and nobody pays for that witho
   Object.assign(one(life, 1002), { parents: [] });
   Object.assign(one(life, 1003), { parents: [], trait: 'sings' });
   expect(ways(village(life), one(life, 1002), one(life, 1003), 700, 60)[0]!.guess).toContain('others who come first: it would be there in two days');
-  // Of two of whom one is dead nothing is waited for any more.
+  // Of two of whom one is dead nothing is waited for any more. Nobody else has died lately, so nobody has to wait for that.
   life = day(deed(apart({ grain: 0, soil: 100 }), 'candle', { who: 'p1000', with: 'p1001' }));
   one(life, 1001).till = village(life).day;
+  village(life).dead = [];
   expect(village(day(day(life))).courts!.wait).toEqual([]);
 });
 

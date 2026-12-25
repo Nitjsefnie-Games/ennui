@@ -475,7 +475,8 @@ test('whoever asks why there are fewer of them reads what they were lost to, and
   s.people.forEach((p, i) => { if (i < 4) p.till = s.day + 2; });
   s.most = { ...s.most, n: 12, day: s.day };
   const names = (id: number) => life.habits.find((h) => h.id === id);
-  for (let i = 0; i < 4; i++) life = day(life);
+  // They die one at a time, every other day.
+  for (let i = 0; i < 9; i++) life = day(life);
   const said = shrunk(village(life), names);
   expect(said).toMatch(/^Since then four have died, of old age\. /);
   expect(said).toContain('“Call a feast” took 20 sacks');
@@ -567,7 +568,7 @@ test('whoever comes back reads that somebody has died whom they had paid for or 
   Object.assign(a, { paid: 'Osk', after: 'Osk', till: s.day + 1 });
   Object.assign(b, { kept: true, till: s.day + 1 });
   c.till = s.day + 1;
-  let now = game.step(life, { do: 'pass', to: life.now + 60, here: true, at: 'ember' });
+  let now = game.step(life, { do: 'pass', to: life.now + 80, here: true, at: 'ember' });
   expect(mourned(village(now))).toBe(`${a.name} has died at the Field, to whom you had told all of Osk. ${b.name} has died at the Field, where you had put them.`);
   expect(toldOn(life, now).find((t) => t.kind === 'yours-told')).toMatchObject({ w: 12, d: { who: a.name, of: 'Osk' } });
   // It does not go by behind a question.
