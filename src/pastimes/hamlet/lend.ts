@@ -1,6 +1,8 @@
 import type { Args, Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
+import { asked } from './bucket.ts';
 import { crafts, find, gives, grown, kin, listens, midway, nobody, who as pick, promised, putsOff, saved, span, whoCan, WHO, type Hamlet, type Person } from './rules.ts';
 import { ALONE, from, has, is, tell, when } from './tongue.ts';
+import { canLend, canOffer, type Queue } from './turn.ts';
 
 /**
  * Somebody who has not long left can have some more days, and those are somebody else's: nobody here has any to spare that nobody would have lived. Whose they are is what there is to decide, and what comes of it is told on
@@ -45,8 +47,8 @@ function keeps(s: Hamlet, p: Person, q: Person): string | undefined {
   return q.due !== undefined || q.till - s.day < DAYS + KEEPS ? `${name} had none to spare` : undefined;
 }
 /** Those who would, up to three of them: first one of their own, then somebody who knows nothing, then whoever has most left. */
-export function givers(s: Hamlet, p: Person): Person[] {
-  if (supplied(s, p)) return [];
+export const givers = (s: Hamlet, p: Person): Person[] => (!canLend(s) || supplied(s, p) ? [] : would(s, p));
+function would(s: Hamlet, p: Person): Person[] {
   const all = s.people.filter((q) => keeps(s, p, q) === undefined).sort((a, b) => b.till - a.till || a.id - b.id);
   return [...new Set([all.find((q) => own(p, q)), all.find((q) => !own(p, q) && q.knows === 0), ...all])].filter((q) => q !== undefined).slice(0, 3);
 }
@@ -75,34 +77,41 @@ export function borrowed(s: Hamlet, ctx: Ctx) {
   }
 }
 
+/** Somebody says aloud that days could be handed on, once there is somebody whom that is about. */
+export function thinksOfDays(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
+  if (!s.asks.ever || canLend(s) || ctx.now - ctx.here > ALONE || s.choice !== '' || s.waits !== '' || asked(s)) return;
+  const pairs = s.people.filter((p) => waning(s, p)).flatMap((p) => { const [q] = would(s, p); return q ? [{ p, q }] : []; });
+  const [it] = pairs.sort((a, b) => b.p.till - a.p.till);
+  if (it) comes('days', () => { tell(s, ctx, 'days-thought', 12, { who: it.p.name, of: it.q.name }); });
+}
+
 const both = (s: Hamlet, { who = '', of = '' }: Args, ctx: Ctx) => ({ p: pick(s, who, ctx), q: pick(s, of, ctx) });
 /** What is put by for the word of whoever this is about is for them as well. */
 const enough = (s: Hamlet, n: number, ctx: Ctx): boolean => ctx.ennui >= n + (ctx.habit === 0 ? 0 : saved(s, ctx).n);
-const ever = (s: Hamlet): boolean => s.asks.ever;
 const fits = (s: Hamlet, slot: string, one: Person | undefined, ctx: Ctx): string[] => (one ? [...Object.keys(WHO).filter((k) => WHO[k]!.pick(s, ctx) === one).map((k) => `${slot}=${k}`), `${slot}=@is-${one.trait}`] : []);
 /** Why it is not their time yet, or not to be talked about. */
 const early = (s: Hamlet, p: Person): string => (p.trait === 'goat' ? 'the goat was not to be talked to about that' : p.name === s.soul ? `${midway(p)} would be back in any case` : !listens(s, p) ? `${midway(p)} was not there` : `${midway(p)} had weeks yet`);
 
 export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
   lend: {
-    say: 'give {who} twelve days of {of}', chore: 'handing days about', answers: 'last', about: ['purse', 'left'], needs: (s, ctx) => ever(s) && ctx.ennui >= KIN,
+    say: 'give {who} twelve days of {of}', chore: 'handing days about', answers: 'last', about: ['purse', 'left'], needs: (s, ctx) => canLend(s) && ctx.ennui >= KIN,
     comes: () => ['days-on', 'days-gave', 'days-had'],
     called: ({ who = '' }) => `give ${WHO[who]?.say ?? 'somebody'} some of somebody’s days`,
     starts: (): Args => ({ who: '@it', of: '@heir' }),
     slots: [
-      { name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : ever(s) ? s.people.filter((p) => waning(s, p) && !supplied(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []) },
-      { name: 'of', options: (s, forHabit) => (forHabit ? whoCan(s) : ever(s) ? s.people.filter((q) => q.till - s.day >= DAYS + KEEPS).map((q) => ({ value: `p${q.id}`, say: q.name })) : []) },
+      { name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : canLend(s) ? s.people.filter((p) => waning(s, p) && !supplied(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []) },
+      { name: 'of', options: (s, forHabit) => (forHabit ? whoCan(s) : canLend(s) ? s.people.filter((q) => q.till - s.day >= DAYS + KEEPS).map((q) => ({ value: `p${q.id}`, say: q.name })) : []) },
     ],
     fits: (s, args, ctx) => { const { p, q } = both(s, args, ctx); return [...fits(s, 'who', p, ctx), ...fits(s, 'of', q, ctx)]; },
     costs: (s, args, ctx) => { const { p, q } = both(s, args, ctx); return p && q && p !== q ? `${asksFor(p, q)} ennui` : `${KIN} to ${OTHER} ennui, the least where they are of one family or go home together`; },
     can(s, args, ctx) {
       // A hand that nobody told to has nobody to talk into anything. Whether there is enough at all is asked before anybody is looked for: it is asked after everything that happens here.
-      if (!s.asks.ever || ctx.habit < 0 || ctx.ennui < KIN) return false;
+      if (!canLend(s) || ctx.habit < 0 || ctx.ennui < KIN) return false;
       const { p, q } = both(s, args, ctx);
       return !!p && !!q && waning(s, p) && !supplied(s, p) && keeps(s, p, q) === undefined && enough(s, asksFor(p, q), ctx);
     },
     because(s, args, ctx) {
-      if (!s.asks.ever) return 'nobody had begun to count their days yet';
+      if (!canLend(s)) return 'nobody had begun to count their days yet';
       const { p, q } = both(s, args, ctx);
       if (!p) return nobody(s, args.who ?? '', ctx);
       if (!waning(s, p)) return early(s, p);
@@ -129,14 +138,14 @@ export const lendDeeds: Readonly<Record<string, DeedSpec<Hamlet>>> = {
     },
   },
   offer: {
-    say: 'offer {who} your word', chore: 'offering your word', answers: 'last', light: true, needs: ever,
+    say: 'offer {who} your word', chore: 'offering your word', answers: 'last', light: true, needs: canOffer,
     called: ({ who = '' }) => `offer ${WHO[who]?.say ?? 'somebody'} your word`,
     starts: (): Args => ({ who: '@it' }),
-    slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : ever(s) && s.word.who === 0 ? s.people.filter((p) => waning(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []) }],
+    slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? whoCan(s) : canOffer(s) && s.word.who === 0 ? s.people.filter((p) => waning(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []) }],
     costs: (s, { who = '' }, ctx) => { const p = pick(s, who, ctx); return `${p ? `about ${span(p)} ennui` : 'one ennui for each day that they had'}, later`; },
-    can: (s, { who = '' }, ctx) => { if (!s.asks.ever || s.word.who !== 0 || doubted(s) || ctx.habit < 0) return false; const p = pick(s, who, ctx); return !!p && waning(s, p); },
+    can: (s, { who = '' }, ctx) => { if (!canOffer(s) || s.word.who !== 0 || doubted(s) || ctx.habit < 0) return false; const p = pick(s, who, ctx); return !!p && waning(s, p); },
     because(s, { who = '' }, ctx) {
-      if (!s.asks.ever) return 'nobody had asked about the dead yet';
+      if (!canOffer(s)) return 'nobody had asked for it yet';
       if (s.word.who !== 0) return promised(s) ? `${midway(promised(s)!)} had your word, and there is only the one` : 'somebody was waiting for your word already';
       if (doubted(s)) return 'nobody would have believed it, after the last time';
       const p = pick(s, who, ctx);
@@ -158,6 +167,7 @@ const FORGIVES = 12;
 const doubted = (s: Hamlet): boolean => s.word.till - s.day > FORGIVES;
 
 export const lendTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
+  'days-thought': { stays: (s) => s.people.some((p) => givers(s, p).length > 0 && waning(s, p)), say: [(d) => `${d.who} has not long left. ${d.of} has said over supper that they had more days than they knew what to do with. It was only a manner of speaking. Nobody has gone on eating, and they have all looked up at you.`] },
   days: { many: 'days that changed hands', say: [
     (d) => `Twelve of ${d.of}’s days are ${d.who}’s now. They have shaken hands on it, and since then each of them has been very polite about the weather.`,
     (d) => `You have talked to ${d.of} for a long time. ${d.who} has twelve days more now, and somebody has asked where they are from. ${d.of} looked at the ceiling.`,

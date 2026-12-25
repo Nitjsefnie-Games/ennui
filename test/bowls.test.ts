@@ -131,7 +131,7 @@ test('a habit can wait for an empty bowl, and one word that is changed, or one h
   expect(missed.some((h, i) => JSON.stringify(h) !== JSON.stringify(start.habits[i]))).toBe(true);
   const people = (life: Life) => {
     let [sum, n] = [0, 0];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       let now = structuredClone(withChances(life, i));
       for (let k = 0; k < 5 * YEAR; k++) {
         now = day(now);
@@ -325,7 +325,7 @@ test('they live by what they were told it comes from', () => {
   expect(spring.people[0]!.at).toBe('hill');
   // Nobody has a child where no bowl is over for it, however full the barn is.
   const births = (why: Hamlet['hunger']['why']) => {
-    let [life, n] = [told(why, at(town(9, 1), ['field', 2], ['wood', 7])), 0];
+    let [life, n] = [told(why, at(town(9, 1), ['field', 1], ['wood', 8])), 0];
     const { people } = village(life);
     for (let i = 0; i < 8; i += 2) [people[i]!.love, people[i + 1]!.love] = [people[i + 1]!.id, people[i]!.id];
     for (let i = 0; i < 12; i++) {

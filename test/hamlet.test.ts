@@ -439,6 +439,8 @@ test('in a small village whoever goes to the Edge comes back with somebody', () 
 test('whoever has got further than anybody waits at the Edge, alive, until there is somebody to tell', () => {
   const life = settled();
   const s = plain(life);
+  // Nothing else that is new is due before they are back.
+  Object.assign(s, { story: 0, seen: 0, news: 0 });
   const [a] = s.people as [Hamlet['people'][number]];
   const out = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } });
   const back = pass(out, 60_000);
@@ -674,7 +676,8 @@ test('the first of them asks in the second winter, and not an empty room', () =>
   const first = (story: number, day: number, step: typeof watch) => {
     const l = structuredClone(life);
     Object.assign(village(l), { story, seen: story, day: s.day - (s.day % 24) + day, asks: { who: 0, of: 0, day: 0, ever: false } });
-    return village(step(l, 40)).asks.ever;
+    // Something else may have been due before it, and in the last days of the snow it waits for nothing.
+    return village(step(l, 80)).asks.ever;
   };
   expect(first(40, 18, watch)).toBe(true);
   expect(first(40, 7, watch)).toBe(false);
@@ -1231,7 +1234,8 @@ test('what is said of a shortage is so: who is there and who can work, what is l
 const SO: readonly [says: RegExp, so: (s: Hamlet, d: Readonly<Record<string, string | number>>) => boolean][] = [
   [/Nobody has taken the place yet/, (s, d) => !s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
   [/Somebody else is standing there/, (s, d) => s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
-  [/to everyone’s surprise/, (s) => !s.people.some((p) => crafts(p.knows).includes('calendar'))],
+  // Somebody may have worked it out later on the same day.
+  [/to everyone’s surprise/, (s) => s.found.calendar === s.day || !s.people.some((p) => crafts(p.knows).includes('calendar'))],
   [/on which it was going to/, (s) => s.people.some((p) => crafts(p.knows).includes('calendar'))],
   [/That is a long life/, (_, d) => Number(d.days) >= 26],
   [/not many, even as they count/, (_, d) => Number(d.days) < 26],

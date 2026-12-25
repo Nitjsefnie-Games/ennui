@@ -3,7 +3,8 @@ import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters, setBy } from './bucket.ts';
 import { setAside } from './named.ts';
 import { age, crafts, elsewhere, find, FINDINGS, grown, midway, NUMBER, PLACE_SAY, putBy, type Craft, type Hamlet, type Person } from './rules.ts';
-import { ALONE, has, tell, when } from './tongue.ts';
+import { has, tell, when } from './tongue.ts';
+import { isThere, sooner, type Queue } from './turn.ts';
 import { chooses, type Odd } from './whispers.ts';
 
 /**
@@ -49,8 +50,6 @@ const LEAST = 4;
 
 export const hangs = (s: Hamlet): boolean => s.coat?.is === 'hangs';
 export const isOn = (s: Hamlet): boolean => s.coat?.is === 'on';
-/** Whether it, or the bench, has only just been shown: what takes something comes one after the other. */
-export const isNew = (s: Hamlet): boolean => (hangs(s) && s.company - s.coat!.at < NEW) || (s.bench.made > 0 && s.bench.at === '' && s.day - s.bench.made < 9);
 /** Whether the bench has to wait for it: until it has been worn once, or for ten minutes, and for some minutes after that. */
 export const before = (s: Hamlet): boolean => !!s.coat && s.company - s.coat.at < (hangs(s) && s.coat.n === 0 ? SOON : NEW);
 export const saysSo = (s: Hamlet, what: Saying): boolean => s.coat?.says === what;
@@ -63,15 +62,17 @@ export const amid = (s: Hamlet): Person[] => s.people.filter((p) => p.at !== 'ed
 const isSpent = (s: Hamlet): boolean => !s.coat || s.coat.beside.length >= Math.min(HOURS, amid(s).length);
 
 /** One more day. */
-export function coatDay(s: Hamlet, ctx: Ctx): void {
+export function coatDay(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const { coat } = s;
-  if (ctx.now - ctx.here > ALONE || (coat && coat.is !== 'gone') || s.waits !== '' || s.choice !== '' || asked(s) || amid(s).length < LEAST) return;
-  if (coat ? s.company - coat.at < (ctx.ennui >= costs(s) ? SOON : REST) : s.story < (ctx.ennui >= SPARE ? EARLY : LATE)) return;
+  if (!isThere(ctx) || (coat && coat.is !== 'gone') || s.waits !== '' || s.choice !== '' || asked(s) || amid(s).length < LEAST) return;
+  if (coat ? s.company - coat.at < (ctx.ennui >= costs(s) ? SOON : REST) : s.story < (ctx.ennui >= SPARE ? EARLY : LATE - sooner(s, ctx))) return;
   // Whatever else takes a great deal and is new goes first, and so does what somebody saves for.
-  if ((matters(s) && !s.bucket.put && s.day - s.bucket.open < TURN) || isNew(s) || ctx.world('opened', false) || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', putBy(s) + setBy(s) + setAside(s) > 0)) return;
-  s.coat = { n: 0, peace: [], ...coat, at: s.company, is: 'hangs', beside: [], when: 0 };
-  ctx.first('rule', 'coat');
-  tell(s, ctx, coat ? 'coat-back' : 'coat', 13, coat ? { n: Math.min(coat.n, 5) } : {});
+  if ((matters(s) && !s.bucket.put && s.day - s.bucket.open < TURN) || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', putBy(s) + setBy(s) + setAside(s) > 0)) return;
+  comes('coat', () => {
+    s.coat = { n: 0, peace: [], ...coat, at: s.company, is: 'hangs', beside: [], when: 0 };
+    ctx.first('rule', 'coat');
+    tell(s, ctx, coat ? 'coat-back' : 'coat', 13, coat ? { n: Math.min(coat.n, 5) } : {});
+  });
 }
 
 /** What somebody says to one of their own. */

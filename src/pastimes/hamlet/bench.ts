@@ -3,7 +3,8 @@ import { asked } from './bucket.ts';
 import { before } from './coat.ts';
 import { breaksOff } from './craft.ts';
 import { grown, isAble, isHeld, mayStand, PLACE_SAY, rooted, type Hamlet, type Person, type Place } from './rules.ts';
-import { ALONE, from, tell } from './tongue.ts';
+import { from, tell } from './tongue.ts';
+import { isThere, sooner, type Queue } from './turn.ts';
 
 /**
  * Somebody has made a bench, early in a first evening. It has to be sat on for an afternoon before it is one, and that takes a little ennui. Where it stands is said once, and changes what goes on there: nobody falls out beside it, and whoever
@@ -26,15 +27,17 @@ export const unsat = ({ bench }: Hamlet): boolean => bench.made > 0 && bench.at 
 export const benched = (s: Hamlet, a: Person): boolean => s.bench.at !== '' && a.at === s.bench.at;
 
 /** One more day. */
-export function sits(s: Hamlet, ctx: Ctx): void {
+export function sits(s: Hamlet, ctx: Ctx, { comes }: Queue): void {
   const { bench } = s;
   if (bench.made === 0) {
-    if (s.story < FROM || ctx.now - ctx.here > ALONE || s.choice !== '' || s.waits !== '' || asked(s) || before(s) || ctx.world('opened', false)) return;
+    if (!isThere(ctx) || s.story < FROM - sooner(s, ctx) || s.choice !== '' || s.waits !== '' || asked(s) || before(s)) return;
     const all = s.people.filter((p) => isAble(s, p) && p.at !== '' && p.name !== s.soul);
     const p = all.find((x) => x.at === 'wood') ?? all[0];
     if (!p) return;
-    bench.made = s.day;
-    tell(s, ctx, 'bench-made', 13, { who: p.name });
+    comes('bench', () => {
+      bench.made = s.day;
+      tell(s, ctx, 'bench-made', 13, { who: p.name });
+    });
     return;
   }
   if (bench.at === '') return;
