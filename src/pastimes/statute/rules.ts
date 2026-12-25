@@ -1580,7 +1580,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, changing(s, args, ctx), 'wipe'),
     },
     forbid: {
-      say: 'write a law against {what}, {over}', chore: 'writing laws', answers: 'wrong', tires: 4, about: ['free'], dull: once,
+      say: 'write a law against {what}, {over}', chore: 'writing laws', answers: 'wrong', tires: 4, about: ['free'], dull: once, needs: (s) => s.day > 0 && s.counts,
       called: ({ over }) => (over === 'room' || !over ? 'write a law against it' : `write a law against it, ${over === '@old' ? 'over the oldest' : 'over the idlest'}`),
       starts: () => ({ what: '@it', over: 'room' }),
       slots: [
@@ -1606,7 +1606,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, forbidding(s, args, ctx), 'add', args.over),
     },
     strike: {
-      say: 'strike out {law}', chore: 'striking things out', answers: 'clash',
+      say: 'strike out {law}', chore: 'striking things out', answers: 'clash', needs: (s) => s.room > 1,
       called: ({ law = '' }) => `strike out ${LAW_SAY[law] ?? 'a law'}`,
       starts: () => ({ law: '@it' }),
       slots: [{ name: 'law', options: (s, forHabit) => [...(forHabit ? Object.entries(LAW_SAY).map(([value, say]) => ({ value, say })) : []), ...s.laws.map((l) => ({ value: `L${l.id}`, say: `“${l.must ? WHO[keyOf(l.who)]!.all : WHO[keyOf(l.who)]!.no} ${sayBrief(l)}”` }))] }],

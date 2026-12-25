@@ -35,7 +35,7 @@ export function sitsIdle(s: Ember, ctx: Ctx): boolean {
 /** What there is to be looked at more closely. */
 export const shades = (s: Ember): readonly Shade[] => (s.idle && s.idle.knock === 0 && s.lit && !s.met.shadow ? s.idle.left : []);
 
-const isIdle = (s: Ember): boolean => s.idle !== null;
+export const isIdle = (s: Ember): boolean => s.idle !== null;
 const NONE: typeof ALL = [];
 export const idleDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   peer: {

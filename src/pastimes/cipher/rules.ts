@@ -814,7 +814,9 @@ export const STEPS: readonly Step[] = [
   says('stone', ['stone'], clause('stone', 'come')),
   { id: 'blank', words: [], row: () => [] },
 ];
-const at = (id: string) => STEPS.findIndex((x) => x.id === id);
+/** Asked several times at every beat. */
+const PLACE_OF: Readonly<Record<string, number>> = Object.fromEntries(STEPS.map((x, i) => [x.id, i]));
+const at = (id: string): number => PLACE_OF[id] ?? -1;
 const PAIRS: readonly Thing[][] = [['fire', 'water'], ['tree', 'bird'], ['cat', 'bird'], ['water', 'tree'], ['moon', 'fire'], ['cat', 'door']];
 function mixUp(s: Cipher, ctx: Ctx) {
   const others = PAIRS.filter((p) => p.join() !== s.pair.join());
@@ -1495,7 +1497,7 @@ export const cipher: Pastime<Cipher> = {
       },
     },
     speak: {
-      say: 'say {who}, {does}, {whom}', answers: 'dark', chore: 'saying the same thing again', tires: 3,
+      say: 'say {who}, {does}, {whom}', answers: 'dark', chore: 'saying the same thing again', tires: 3, needs: (s) => s.step > at('water'),
       called: sayingOf,
       slots: SAID, fits: heardAs,
       can: (s, args, ctx) => s.step > at('water') && (rowOf(s, args, ctx)?.length ?? 0) > 0,

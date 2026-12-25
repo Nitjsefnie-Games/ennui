@@ -1,16 +1,16 @@
-import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
+import type { Ctx, DeedSpec, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend, hears } from '../tongue.ts';
-import { type Box, boxDeeds, boxTales, burning, justOpened, keeps, noBox, standsStill, strays, thinksOfIt } from './box.ts';
+import { type Box, boxDeeds, boxTales, burning, isUnpacked, justOpened, keeps, noBox, standsStill, strays, thinksOfIt } from './box.ts';
 import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, unusual, watching } from './end.ts';
 import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
-import { idleDeeds, idleTales, type Idle, sitsIdle } from './idle.ts';
-import { answerable, delivers, letters, muffled, noPost, type Post, postDeeds, postSignals, postTales, pushes, sent, stamped, takeLetters, waitsHere } from './post.ts';
+import { idleDeeds, idleTales, type Idle, isIdle, sitsIdle } from './idle.ts';
+import { answerable, delivers, letters, muffled, noPost, type Post, postDeeds, postSignals, postTales, pushes, sealed, sent, stamped, takeLetters, waitsHere } from './post.ts';
 import { everyday, occasion } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
-import { believed, brings, eats, minds, noWhys, whyDeeds, whyTales, wonders, wondersHere, type Whys } from './whys.ts';
+import { believed, brings, eats, isAsked, minds, noWhys, whyDeeds, whyTales, wonders, wondersHere, type Whys } from './whys.ts';
 import { speaks, workTales } from './works.ts';
 
 /** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded and with nobody looking. */
@@ -256,15 +256,13 @@ function burn(s: Ember, ctx: Ctx) {
 }
 
 function wall(s: Ember, ctx: Ctx) {
+  // Whoever has seen it all, or sits in the dark without looking, has nothing to see. Of whoever does not look, once there is a shadow, all that follows goes by how long it has burnt, and most beats are none of those.
+  if (!s.looking && (!s.lit || (s.met.shadow && (s.seen >= WATCHED || (s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== AGAIN && s.steady % UNLOOKED !== 0))))) return;
   if (sitsIdle(s, ctx)) {
     s.met.shadow = true;
     ctx.first('rule', 'knocking');
     ctx.tell('knocking', 8);
   }
-  // Whoever has seen it all, or sits in the dark without looking, has nothing to see.
-  if (!s.looking && (!s.lit || (s.met.shadow && s.seen >= WATCHED))) return;
-  // Of whoever does not look, all that follows goes by how long it has burnt, and most beats are none of those.
-  if (!s.looking && s.met.shadow && s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== AGAIN && s.steady % UNLOOKED !== 0) return;
   if (!s.met.shadow && s.lit && s.steady >= (s.idle ? BUSY : STEADY) && s.met.draught && s.met.smoke) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);
@@ -319,6 +317,15 @@ export const candle = (): Ember => ({
   steady: 0, looking: false, seen: 0, struck: 0, lent: 0, kind: '', two: null, pool: 0, wet: false, calm: 0, flat: 0, end: noEnd(0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(), idle: null, whys: noWhys(),
   met: { draught: false, smoke: false, low: false, dark: false, shadow: false, people: false },
 });
+
+/**
+ * These deeds need something of their own each, and hardly ever is any of it there. Most of them nobody can do yet, and a night asks for them many thousand times: like this it is one question for all, and `can` knows the rest.
+ * Whoever answers a letter is asked by themselves: once it has been read it stays so for good, and all the others would be gone through each time.
+ */
+function askedOnce(deeds: Readonly<Record<string, DeedSpec<Ember>>>): Record<string, DeedSpec<Ember>> {
+  const needs = (s: Ember): boolean => isUnpacked(s) || sealed(s) || isIdle(s) || isAsked(s);
+  return Object.fromEntries(Object.entries(deeds).map(([key, deed]) => [key, key === 'write' ? deed : { ...deed, needs }]));
+}
 
 export const ember: Pastime<Ember> = {
   id: 'ember',
@@ -550,10 +557,7 @@ export const ember: Pastime<Ember> = {
     ...guestDeeds(out),
     ...endDeeds,
     ...hallDeeds,
-    ...boxDeeds,
-    ...postDeeds,
-    ...idleDeeds,
-    ...whyDeeds,
+    ...askedOnce({ ...boxDeeds, ...postDeeds, ...idleDeeds, ...whyDeeds }),
   },
 
   /** What a night would have been with the candle there is now. */
