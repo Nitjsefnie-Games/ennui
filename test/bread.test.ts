@@ -98,7 +98,7 @@ test('from autumn on the habits hear that the grain will hardly last, and only w
 
 test('thin soup can be said in autumn, makes the grain last, takes days off all of them, and only for as long as it is needed', () => {
   const winter = (life: Life) => { let [now, bare] = [life, 0]; while (village(now).day % YEAR !== 23) { now = day(now); bare += Number(village(now).hunger.bare === village(now).day); } return { s: village(now), bare }; };
-  const life = town(of('hill', 8), 15, { grain: 640 });
+  const life = town(of('hill', 8), 15, { grain: 580 });
   const said = day(life);
   const [, all] = remedies(village(said), 'field', 700, 0);
   expect(all).toMatchObject({ key: 'thin' });

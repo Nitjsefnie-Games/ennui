@@ -2,6 +2,7 @@ import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Hamlet, Person, Place, Trait } from './rules.ts';
 import { from, is, tell } from './tongue.ts';
+import { sooner, type Queue } from './turn.ts';
 
 /**
  * The matter of the bucket. Quarrels are about it until somebody has heard all of it, from the beginning, by both sides, and has said whose it was. That is
@@ -115,12 +116,14 @@ export const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
 /** Whether somebody waits for an answer here, or there is something that takes a great deal and is not settled yet. */
 export const asking = (s: Hamlet): boolean => asked(s) || (matters(s) && !s.bucket.put);
 /** What there is to say of it on a day on which somebody is there. */
-export function matter(s: Hamlet, ctx: Ctx) {
+export function matter(s: Hamlet, ctx: Ctx, { comes }: Queue) {
   const { bucket: m } = s;
   if (m.open === 0) {
-    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', s.word.given) || (ctx.again === 0 && s.story < STORY)) return;
-    [m.open, m.before] = [s.day, m.n];
-    tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });
+    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', s.word.given) || (ctx.again === 0 && s.story < STORY - sooner(s, ctx))) return;
+    comes('bucket', () => {
+      [m.open, m.before] = [s.day, m.n];
+      tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });
+    });
     return;
   }
   if (m.whose !== '' && s.day - m.since >= AFTER && ctx.first('rule', 'bucket-after')) {

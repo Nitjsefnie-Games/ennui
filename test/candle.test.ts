@@ -115,13 +115,13 @@ test('nor does one that tells of the dead, and nobody asks for the player’s wo
   const marked = does(asked(), 'scratch', 'end');
   expect(tells(asked())).toBe(20);
   expect(tells(marked)).toBe(0);
-  const word = (l: Life) => (watch(l, 60, 'hamlet').pastimes.hamlet!.s as Hamlet).word.who;
+  const word = (l: Life) => (watch(l, 100, 'hamlet').pastimes.hamlet!.s as Hamlet).word.who;
   expect(word(asked())).toBe(901);
   expect(word(marked)).toBe(0);
 });
 
 test('other things that take as much wait for it, and not for ever where nobody has said that they will', () => {
-  const both = (l: Life) => { l = structuredClone(l); Object.assign((l.pastimes.hamlet!.s as Hamlet).word, { till: 9999 }); return watch(l, 60, 'hamlet'); };
+  const both = (l: Life) => { l = structuredClone(l); Object.assign((l.pastimes.hamlet!.s as Hamlet).word, { till: 9999 }); return watch(l, 420, 'hamlet'); };
   const bucket = (l: Life) => (both(l).pastimes.hamlet!.s as Hamlet).bucket.open > 0;
   const long = asked();
   candle(long).end.rest = 1500;

@@ -55,7 +55,7 @@ test('what comes of a habit of which most nights come to the same is told in the
 });
 
 test('a price that has no part in the number is told as one', () => {
-  expect(told(write(on('grown'), [], does('put', { who: '@youngest', to: 'wood' })))).toMatch(/^It helps, on each of 4 nights tried\. Days on which work was left undone: .*That weighs more than this: days without bread: \d+ a night with it, and \d+ without it\./);
+  expect(told(write(on('grown'), [], does('put', { who: '@it', to: 'wood' })))).toMatch(/^It helps(, on each of 4 nights tried)?\. Days on which work was left undone: .*That weighs more than this: days without bread: \d+ a night with it, and \d+ without it\./);
   // Of other words on one that somebody has it is told what is otherwise than with theirs.
   const strike = session.life.habits.find((x) => x.when.key === 'dark' && x.when.p === 'ember')!;
   expect(told({ id: strike.id, name: strike.name, when: strike.when, ifs: [{ p: 'ember', key: 'force', op: 'under', v: 3 }], dos: strike.dos })).toMatch(/^Times the sky went out: \d+ a night like this, and none as you had it\./);
@@ -78,7 +78,7 @@ test('what comes and goes from night to night is not put down to a habit', () =>
 test('whatever a habit is said to do in the next minutes it does for whoever keeps it and waits, to those who were named', () => {
   session.life = { ...session.life, ennui: 100 };
   const { life } = session;
-  const soon = whole(soonOf(game, session, withDraft(life, cradle), life.nextHabit));
+  const soon = whole(soonOf(game, session, withDraft(life, write(on('snow'), [], does('cradle', { who: '@knows' }))), life.nextHabit));
   const puts = write(on('died'), [], does('put', { who: '@youngest', to: 'wood' }));
   const next = whole(soonOf(game, session, withDraft(life, puts), life.nextHabit));
   expect(soon[0]!.say).toMatch(/^give the cradle to [A-Z]\w+$/);

@@ -82,10 +82,10 @@ test('whoever has paid is one of them for a day, stands beside so many of them a
 
 test('it is there again later, and sooner for whoever has enough for it', () => {
   const after = (ennui: number): number => {
-    const life = town(undefined, { is: 'gone', n: 1 });
+    const life = town((s) => { s.memory.due = 0; s.odd = ['elder', 'bees', 'flood', 'stone', 'theatre', 'twins', 'choir', 'beloved', 'statue']; }, { is: 'gone', n: 1 });
     life.ennui = ennui;
     const from = village(life).company;
-    // What comes of days on which nobody does anything is no part of this.
+    // What comes of days on which nobody does anything is no part of this, nor is what else is new.
     let l = life;
     while (village(l).coat!.is === 'gone' && village(l).company - from < 4000) { l = watch(l, 20); Object.assign(village((l = structuredClone(l))), { waits: '', choice: '', word: { who: 0, given: false, till: 99_999 } }); l.ennui = ennui; }
     return village(l).company - from;
@@ -184,15 +184,20 @@ test('each of them has something to say, whoever they are and however often some
 });
 
 test('what takes something comes one after the other: the box waits while something else is new, and so does the bench', () => {
-  const life = town((s) => { s.bench = { made: 0, at: '' }; s.story = 80; });
-  const box = life.pastimes.ember!.s as Ember;
-  Object.assign(box.box, { open: -1 });
-  Object.assign(box.said, { company: 2000 });
-  Object.assign(box, { lit: true, wax: 900 });
-  box.met.people = true;
-  const now = watch(life, 100);
-  expect(village(now).bench.made).toBe(0);
-  expect((now.pastimes.ember!.s as Ember).box.open).toBe(-1);
+  /** With the candle before them, so many seconds after the coat was hung there. */
+  const looks = (since: number): Life => {
+    let life = town((s) => { s.bench = { made: 0, at: '' }; s.story = 80; s.turn = { what: 'coat', at: s.company - since, due: {}, days: true, word: true }; });
+    const candle = life.pastimes.ember!.s as Ember;
+    Object.assign(candle.box, { open: -1 });
+    Object.assign(candle.said, { company: 2000 });
+    Object.assign(candle, { lit: true, wax: 900 });
+    candle.met.people = true;
+    for (let i = 0; i < 40; i += 10) life = game.step(life, { do: 'pass', to: life.now + 10, here: true, at: 'ember' });
+    return life;
+  };
+  const [now, later] = [looks(0), looks(900)].map((l) => [village(l).bench.made > 0, (l.pastimes.ember!.s as Ember).box.open >= 0]);
+  expect(now).toEqual([false, false]);
+  expect(later![1]).toBe(true);
 });
 
 test('whoever has twenty and nothing before them that takes more hears what is still to come, with another page open', () => {
