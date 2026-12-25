@@ -12,7 +12,7 @@
 /* What opens over the theatre keeps the colours of the room. */
 [data-pastime='hamlet'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; }
 [data-pastime='hamlet'] .sheet button { background: rgb(28 19 12 / 0.85); }
-[data-pastime='hamlet'] .sheet .drop, [data-pastime='hamlet'] .sheet .head button { background: none; }
+[data-pastime='hamlet'] .sheet :is(.drop, .try, .look-at, .head button) { background: none; }
 
 [data-pastime='hamlet'] > header, [data-pastime='hamlet'] > .voice, [data-pastime='hamlet'] > .bar, [data-pastime='hamlet'] > .stage { position: static; }
 [data-pastime='hamlet'] > header { order: 0; }

@@ -257,7 +257,6 @@
 [data-pastime='bazaar'].dark .say.over { background: #29233f; color: var(--paper); }
 [data-pastime='bazaar'] .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 [data-pastime='bazaar'] .chip { min-height: 44px; padding: 0 8px; font-size: 0.8rem; white-space: nowrap; }
-[data-pastime='bazaar'] .chip .off-nail { display: block; font-size: 0.74rem; white-space: normal; }
 [data-pastime='bazaar'] .ways-in .chip { display: flex; align-items: center; gap: 6px; }
 [data-pastime='bazaar'] .ways-in span { display: flex; }
 [data-pastime='bazaar'] .ways-in svg { width: 24px; height: 24px; filter: drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 0 0.6px #2c1b3d); }
@@ -309,6 +308,12 @@
   [data-pastime='bazaar'] .crammed .say.over .chip { min-height: 38px; }
   [data-pastime='bazaar'] .crammed .say.over .chips { gap: 4px; }
 }
+/* Beside what is said of them they take half the height. */
+@media (max-width: 47.99rem) {
+  [data-pastime='bazaar'] .rivals { grid-template-columns: 1fr; gap: 4px; margin-bottom: 4px; }
+  [data-pastime='bazaar'] .rival { flex-direction: row; gap: 10px; min-height: 0; text-align: left; }
+  [data-pastime='bazaar'] .rival svg { flex: none; width: 56px; height: 54px; }
+}
 /* A short screen: everything a little smaller before anything has to be scrolled. */
 @media (max-height: 780px) and (max-width: 47.99rem) {
   [data-pastime='bazaar'] > header button { min-height: 36px; }
@@ -338,9 +343,7 @@
   [data-pastime='bazaar'] .stage.crowded button.asleep { min-height: 36px; font-size: 0.76rem; line-height: 1.12; }
   [data-pastime='bazaar'] .crowded .say:not(.over) { min-height: 0; padding: 2px 8px 0; font-size: 0.8rem; line-height: 1.2; }
   [data-pastime='bazaar'] .say.over { padding-block: 8px 6px; font-size: 0.82rem; line-height: 1.25; }
-  [data-pastime='bazaar'] .rivals { grid-template-columns: 1fr; gap: 4px; margin-bottom: 4px; }
-  [data-pastime='bazaar'] .rival { flex-direction: row; gap: 10px; min-height: 0; text-align: left; }
-  [data-pastime='bazaar'] .rival svg { flex: none; width: 56px; height: 54px; }
+  [data-pastime='bazaar'] .crammed .rival svg { height: 42px; }
   [data-pastime='bazaar'] .packed .queue { min-height: 96px; }
   [data-pastime='bazaar'] .packed .cloth { padding: 2px 6px 13px; }
   [data-pastime='bazaar'] .packed .thing { height: 52px; }

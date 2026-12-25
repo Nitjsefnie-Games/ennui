@@ -790,6 +790,8 @@ ul.came-to .met b { color: #e9c46a; }
 .asked > .nights-asked:not(.brief) td { height: 2.2em; }
 .asked > .nights-asked:not(.brief) caption { background: #17100a; }
 .asked > .nights-asked:not(.brief) > table { position: sticky; top: 50px; z-index: 1; background: #17100a; box-shadow: 0 6px 8px -6px #000; }
+/* What goes on under them is there in whole rows, or not any more: see beyond.ts. */
+.asked > .nights-asked:not(.brief) > table::after { content: ''; position: absolute; inset: 100% -2px auto; height: var(--uncut, 0); background: #17100a; pointer-events: none; }
 .on-slate-now { border-left: 3px dashed var(--edge); padding-left: 10px; }
 .in-hand .strike { font-size: 0.86rem; padding: 0 0.7em; }
 

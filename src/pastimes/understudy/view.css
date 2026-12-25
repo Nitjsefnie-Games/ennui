@@ -194,6 +194,7 @@
   .nextdoor:is([data-is='writing'], [data-is='mine writing'], [data-is='pages writing']) .eves { gap: 2px; }
   .nextdoor[data-is='writing'] .eve.mine, .nextdoor[data-is='writing'] .eve.tonight:not(:has(+ .mine)) { flex-grow: 1.35; }
   .nextdoor[data-is='writing'] .acts button { min-height: 44px; padding: 0; line-height: 1.1; }
+  .nextdoor[data-is='writing'] .acts .pen { flex: 2 1 0; min-width: 0; padding: 0 6px; }
   .nextdoor[data-is='writing'] .acts small { line-height: 1; }
   .nextdoor[data-is='mine writing'] .noted { display: none; }
   .nextdoor .line { height: 44px; }
