@@ -164,7 +164,10 @@ test('an answer says its number first, and whether the thing itself would have h
 });
 
 test('of a trouble that many had a hand in the one is named without which there is less of it, and it is one that the page of the place names as well', () => {
-  const session = page('v11-pastime-2');
+  // A night in which one habit did most: nobody comes to the doors, who would keep two of them alive for longer and make another night of it.
+  const save = JSON.parse(readFileSync(new URL('./saves/v11-pastime-2.json', import.meta.url), 'utf8')) as { life: { pastimes: { hamlet: { s: Hamlet } } } };
+  save.life.pastimes.hamlet.s.pleas = { at: 1e9, is: 'gone', two: [], n: 0 };
+  const session = page(undefined, JSON.stringify(save));
   sleep(session);
   const worst = foremost(game, session).worst.find((x) => isShared(game, x))!;
   expect(worst.kinds).toEqual(['hamlet.ebb']);
