@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 import { retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
 import { challenges, guesses, hurried, NEED, noDares, reachable, seesTo, stakeOf } from '../src/pastimes/statute/dare.ts';
 import type { Law, Person } from '../src/pastimes/statute/law.ts';
@@ -11,6 +12,9 @@ import { due, goal, happens, missing, RUSH, wishOf } from '../src/pastimes/statu
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { sayCount } from '../src/pastimes/statute/words.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { took } from './speed.ts';
 
 const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
 const of = (life: Life) => life.pastimes.statute!.s as Statute;
@@ -99,6 +103,23 @@ test('somebody only says so where it can be won by thinking ahead, on a board as
     if (s.dares.open) expect(guesses(s).length).toBeGreaterThan(1);
   }
   expect(n).toBe(12);
+});
+
+test('nobody thinks of sending a child any more once that has gone out of use, and does again on a board where it has not', () => {
+  const sends = (street: string[]) => reachable({ ...of(dared(9)), street }).some((e) => e.atom === 'who:child');
+  expect([[], ['sending.a'], []].map(sends)).toEqual([true, false, true]);
+});
+
+test('a morning on which nobody finds anything to dare you with is a short one', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const s = of(read(readFileSync(new URL('./saves/v1-pastime-6.json', import.meta.url), 'utf8'), whole.pastimes).life);
+  const tell = { first: () => true, tell: () => {}, signal: () => {}, now: 0, here: 0, habit: 0, again: 0 };
+  const after = Object.keys(WANTS).filter((w) => !WANTS[w]!.nice && !WANTS[w]!.self);
+  Object.assign(s, { counts: 1, dares: noDares() });
+  const search = (i: number) => challenges(s, { ...tell, roll: (salt: number, m: number) => (salt * 7 + i) % m } as never, after, () => {});
+  const all = Array.from({ length: 12 }, (_, i) => i);
+  expect(all.some(search)).toBe(false);
+  expect(took('twelve such mornings', 60, () => all.forEach(search))).toBeLessThan(60);
 });
 
 test('the one whose side you have not taken gets there in the end, and a word too many brings that nearer', () => {

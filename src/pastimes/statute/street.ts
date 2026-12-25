@@ -30,8 +30,8 @@ export const STAYS: Readonly<Record<string, Stays>> = {
   'table.b': { say: 'no grown person is after anybody else’s fence or chair, unless somebody waits for that', gone: ['fence', 'seat'] },
 };
 
-export interface Street { never: ReadonlySet<string>; kind: ReadonlySet<string>; asks: boolean; gone: ReadonlySet<string> }
-const NONE: Street = { never: new Set(), kind: new Set(), asks: false, gone: new Set() };
+export interface Street { /** What nobody thinks of any more, in one word. */ id: string; never: ReadonlySet<string>; kind: ReadonlySet<string>; asks: boolean; gone: ReadonlySet<string> }
+const NONE: Street = { id: '', never: new Set(), kind: new Set(), asks: false, gone: new Set() };
 const known = new WeakMap<readonly string[], Street>();
 /** Everything that has stayed, taken together. Whoever adds to it makes a new list. */
 export function streetOf(all: readonly string[] | undefined): Street {
@@ -39,7 +39,7 @@ export function streetOf(all: readonly string[] | undefined): Street {
   let it = known.get(all);
   if (!it) {
     const of = (what: 'never' | 'kind' | 'gone') => new Set(all.flatMap((x) => STAYS[x]?.[what] ?? []));
-    known.set(all, (it = { never: of('never'), kind: of('kind'), asks: all.some((x) => STAYS[x]?.asks), gone: of('gone') }));
+    known.set(all, (it = { id: [...of('never')].join(), never: of('never'), kind: of('kind'), asks: all.some((x) => STAYS[x]?.asks), gone: of('gone') }));
   }
   return it;
 }
