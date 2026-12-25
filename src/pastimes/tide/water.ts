@@ -89,8 +89,8 @@ export function run(l: Land, sea: number): void {
   for (let i = SEA; i < N; i++) water[i] = Math.max(0, sea - ground[i]!);
 }
 
-/** Running water takes ground along and lays it down where it slows. Ground that is too steep slides. */
-export function carve(l: Land): void {
+/** Running water takes ground along and lays it down where it slows. Ground that is too steep slides. `kept` stays as it is, as what the stone stands on does. */
+export function carve(l: Land, kept = -1): void {
   const { ground, water, reeds, stone } = l;
   for (let i = 0; i < SEA; i++) {
     const wi = water[i]!;
@@ -120,7 +120,7 @@ export function carve(l: Land): void {
         const most = (wi > 8 || wj > 8 ? SOAKED : STEEP) + reeds[lean > 0 ? i : j]! * 12;
         if (steep > most) m += lean > 0 ? (lean - most + 3) >> 2 : -((-lean - most + 3) >> 2);
       }
-      if (m !== 0 && i !== stone && j !== stone) {
+      if (m !== 0 && i !== stone && j !== stone && i !== kept && j !== kept) {
         ground[i] = gi - m;
         ground[j] = gj + m;
       }

@@ -31,7 +31,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   - somebody from the Hamlet, by name, for dry ground. They put up a hut and are gone from the village, and go back when it is
     flooded. They die when they would have died there, and the hut stands empty until somebody else comes;
   - a swan, for an island at high water that the river does not run over at low water. Six tides on the nest, if it stays dry. Whether it will is found out by letting the river come down as after rain and the sea
-    come in as far as in any of the next seven tides, and said beforehand, with the spadefuls that are missing, also under a finger that holds the stick. Most nests are lost to the river, and for two tides after that the page says what went over it and how much was missing, or that a habit had dug there, with the way to that habit. Before there is an island, a gull stands in the
+    come in as far as in any of the next seven tides, and said beforehand, with the spadefuls that are missing, also under a finger that holds the stick. What has been heaped up under it stays there: the swan tucks in again what slides away, and only water over the nest or a spade takes it apart. Most nests are lost to the river, and for two tides after that the page says what went over it and how much was missing, or that a habit had dug there, with the way to that habit. Before there is an island, a gull stands in the
     water where the least would do it, looking let down, and a habit can be told to heap there;
   - an eel, for a way through from the sea to the hills. It keeps the bar open, until the heron sees it. It needs less water
     when the candle is out;
