@@ -8,6 +8,7 @@ import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { floods, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, wanting, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
 import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
+import { carried, LETTERS, type Post } from '../src/pastimes/tide/post.ts';
 import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -583,6 +584,79 @@ describe('whoever crosses the shore in a later life', () => {
   test('none that has not been seen before comes while nobody is there', () => {
     const life = pass(game.step(back(1), { do: 'return' }), 3 * 86_400, false);
     expect(column(life).no).toBe(0);
+  });
+});
+
+describe('a letter', () => {
+  const at = (x: number, y: number) => y * W + x;
+  const lives = (i: number) => ({ at: i, since: 0, sour: 0, name: 'Somebody', id: 0 });
+  /** A river that runs straight down in the middle of a bare shore, with the heron on its left and the swan on its right, and a letter by the spring. */
+  const shore = (change: Partial<Post> = {}, seed = 3): Life => {
+    const life = given(pass(game.begin(seed), TIDE), (s) => {
+      Object.assign(s, { story: 40, news: 99, choice: '', waits: '', glint: '', spring: 5, stone: -1, door: -1, folk: { swan: lives(at(8, 6)), beaver: lives(at(2, 9)) }, signs: 5 });
+      s.ground = s.ground.map((_, i) => (i < N - W ? base(i) + (i % W === 5 ? 60 : 150) : 90));
+      s.water = s.water.map((_, i) => (i % W === 5 ? 60 : 0));
+      s.reeds.fill(0);
+      s.post = { no: 0, at: 5, to: 'swan', via: '', shun: [], goes: null, tries: 0, next: 0, had: {}, last: 0, ...change };
+    });
+    return life;
+  };
+  const send = (l: Life) => game.step(l, { do: 'deed', p: 'tide', key: 'send' });
+  /** Another bed, that leads past the swan, and a bank across the first one. */
+  const led = (l: Life) => given(l, (s) => {
+    for (const i of [at(5, 5), at(6, 5), ...Array.from({ length: 10 }, (_, y) => at(7, 5 + y))]) { s.ground[i] = base(i) - 40; s.water[i] = 60; }
+    s.ground[at(5, 6)] = base(at(5, 6)) + 150;
+  });
+
+  test('goes where the ground leads it, which is said beforehand, and one that goes astray lies there again', () => {
+    expect(carried(of(shore())).end).toBe('sea');
+    const lost = pass(send(shore()), 14);
+    expect(lost.story.counts['tide.post-out']).toBe(1);
+    expect(of(lost).post).toMatchObject({ no: 0, at: 5, goes: null, tries: 1 });
+    expect(carried(of(led(shore()))).end).toBe('there');
+    const got = pass(send(led(shore())), 14);
+    expect(got.story.counts['tide.post-swan-1']).toBe(1);
+    expect(of(got).post).toMatchObject({ no: 1, at: -1 });
+  });
+
+  test('is read by whoever is not to see it, and is not there before it has been to whoever is to have it first', () => {
+    const near = (change: Partial<Post>) => given(led(shore(change)), (s) => { s.folk.beaver = lives(at(4, 3)); });
+    expect(carried(of(near({ shun: ['beaver'] })))).toMatchObject({ end: 'read', by: 'beaver' });
+    expect(pass(send(near({ shun: ['beaver'] })), 14).story.counts['tide.post-read']).toBe(1);
+    expect(carried(of(near({ via: 'beaver' }))).end).toBe('there');
+    expect(carried(of(led(shore({ via: 'beaver' }))))).toMatchObject({ end: 'missed', by: 'beaver' });
+  });
+
+  test('asks for nothing that is so already, and never for what cannot be done', () => {
+    for (let seed = 1; seed < 12; seed++) for (let no = 0; no < LETTERS; no++) {
+      const life = pass(given(shore({ no, at: -1 }, seed), (s) => { Object.assign(s.folk, { crab: lives(at(9, 12)), otter: lives(at(5, 11)) }); }), 1);
+      const { post } = of(life);
+      expect(post!.at).toBeGreaterThanOrEqual(0);
+      if (no < LETTERS - 1) expect(carried(of(life)).end, `${seed} ${no}`).not.toBe('there');
+      else expect(post).toMatchObject({ to: 'sea', shun: ['crab', 'swan', 'beaver', 'otter'].slice(0, post!.shun.length) });
+    }
+  });
+
+  test('is let go by a habit that waits until it would get there', () => {
+    const waits = (l: Life) => game.step({ ...l, ennui: 999, wonder: 999, firsts: { ...l.firsts, 'sense:tide.arrives': 0, 'deed:tide.send': 0, 'signal:tide.posted': 0, 'signal:tide.turn': 0 } }, { do: 'write', habit: { name: 'x', when: { p: 'tide', key: 'turn' }, ifs: [{ p: 'tide', key: 'arrives', op: 'is', v: 'yes' }], dos: [{ p: 'tide', key: 'send', args: {} }] } });
+    expect(waits(shore()).habits).toHaveLength(1);
+    expect(of(pass(waits(shore()), TIDE + 20)).post).toMatchObject({ no: 0, tries: 0 });
+    expect(of(pass(waits(led(shore())), TIDE + 20)).post!.no).toBe(1);
+  });
+
+  test('of the story waits for somebody to be there, and any other goes by itself', () => {
+    const away = (no: number) => of(pass(game.step(shore({ no, at: -1 }), { do: 'return' }), 86_400, false)).post!;
+    expect(away(2)).toMatchObject({ no: 2, at: -1 });
+    expect(away(LETTERS).last).not.toBe(0);
+  });
+
+  test('comes to a shore from before there were any', () => {
+    const all = createGame(pastimes, twists, rooms);
+    const old = read(readFileSync(new URL('./saves/v6-three-finished.json', import.meta.url), 'utf8'), all.pastimes).life;
+    expect(of(old).post).toBeUndefined();
+    let life = given(old, (s) => { s.folk = { heron: lives(at(3, 4)), swan: lives(at(8, 10)) }; s.march = null; });
+    for (let k = 0; k < 30 && (of(life).post?.at ?? -1) < 0; k++) life = all.step(given(life, (s) => { Object.assign(s, { choice: '', waits: '' }); }), { do: 'pass', to: life.now + 2, here: true, at: 'tide' });
+    expect(of(life).post!.at).toBe(of(life).spring);
   });
 });
 

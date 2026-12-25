@@ -1,5 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { ahead, front, type March } from './march.ts';
+import { carried, isLying } from './post.ts';
 import { crowds, IN, near, OUT, outward, speaker, STEP, wants, whole } from './off.ts';
 import { HELD, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
 import { N, SEA, W } from './water.ts';
@@ -48,6 +49,31 @@ function lead(s: Tide, m: March) {
   if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : to('heap', pick(s, '@high'));
   return s.bucket !== '' ? to('heap', deed.at) : to('dig', pick(s, '@high'));
 }
+/** How far a letter is from where it is to go: 0 gets there. */
+function astray(s: Tide): number {
+  const { way, end } = carried(s);
+  const { to, via } = s.post!;
+  const at = to === 'sea' ? -1 : s.folk[end === 'missed' ? via || to : to]?.at ?? -1;
+  return end === 'there' ? 0 : (end === 'read' ? 300 - way.length * 5 : 0) + (at < 0 ? 0 : Math.min(...way.map((i) => 20 * apart(i, at) + Math.abs((i % W) - (at % W)) + Math.abs(Math.floor(i / W) - Math.floor(at / W))))) + 5;
+}
+/** Shapes the ground for a letter, a spadeful at a time: the one that helps most, as far as one can see. Whoever sees none lets it go, and sees what becomes of it. */
+function mail(s: Tide) {
+  const now = astray(s);
+  if (now === 0) return { key: 'send' };
+  // Nobody looks at it anew every second.
+  if (s.t % 8 !== 0) return undefined;
+  const { way } = carried(s);
+  let [most, deed] = [now, undefined as { key: 'dig' | 'heap'; at: number } | undefined];
+  for (const at of new Set(way.flatMap((i) => [i, i + 1, i - 1]))) if (at >= W && at < SEA && at !== s.stone) for (const [key, by] of [['heap', 60], ['dig', -60]] as const) for (const n of [1, 2]) {
+    const ground = [...s.ground];
+    ground[at] = Math.max(10, ground[at]! + by * n);
+    const then = astray({ ...s, ground }) + n;
+    if (then < most) [most, deed] = [then, { key, at }];
+  }
+  if (!deed) return s.post!.tries < 2 ? { key: 'send' } : undefined;
+  if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : { key: 'tip' };
+  return s.bucket !== '' ? to('heap', deed.at) : { key: 'fill' };
+}
 /** Somebody is the sea: up until it is near enough, down again before anybody has wet feet, and out when all have been. */
 function fillsIn(s: Tide) {
   const { off } = s;
@@ -79,6 +105,7 @@ export const hint: Hint<Tide> = {
       case 'rain': return heap(pick(s, '@low'));
       case 'dammed': return dig(pick(s, '@quick'));
       case 'ready': return lead(s, s.march!);
+      case 'posted': return isLying(s) ? mail(s) : undefined;
       case 'turn': return s.bucket.length >= 3 ? heap(pick(s, '@low')) : dig(pick(s, '@bar'));
       case undefined: break;
       default: return undefined;
@@ -89,6 +116,10 @@ export const hint: Hint<Tide> = {
     if (s.glint) return dig(s.lies);
     if (s.march && s.march.at >= 0) {
       const way = lead(s, s.march);
+      if (way) return way;
+    }
+    if (isLying(s)) {
+      const way = mail(s);
       if (way) return way;
     }
     const way = road(s).filter((i) => i >= W && i < N - W);

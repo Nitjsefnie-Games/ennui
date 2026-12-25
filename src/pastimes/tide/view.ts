@@ -9,6 +9,7 @@ import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
 import { shy, STAYS, STILL } from './friend.ts';
 import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
+import { carried, isAnswered, isLying, sayFor, sayWay, type Course } from './post.ts';
 import { afloat, crossing, FEW, HELD, high, KINDS, lost, NONE, road, river, ROOM, sayFloods, sea, seaDoes, SPACE, SPADEFULS, standing, TAKES, TIDE, tideNo, wanting, ways, wetSand, WHERE, would, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
@@ -78,6 +79,11 @@ function weather(s: Tide): string {
   return [water(s), ...more].join(' ');
 }
 
+/** Whom the letter is for, and what becomes of it. */
+const sayPost = (s: Tide): string => `${sayFor(s)} ${s.post!.goes ? 'It is on its way.' : sayWay(s)}`;
+/** Whether there is one, by the spring or on its way. */
+const hasPost = (s: Tide): boolean => !!s.post && s.post.at >= 0;
+
 /** Whether the line under the chart says what a spade is to do. */
 const tells = (s: Tide): boolean => s.drawn || s.path > 0;
 
@@ -107,6 +113,7 @@ function what(s: Tide, i: number): string {
   for (const key of TOOLS) if (s[key] === i) parts.push(`the ${key}`);
   if (s.march && s.march.at === i) parts.push(crowd(s.march));
   if (s.march && s.march.at >= 0 && s.march.to === i) parts.push(s.march.cast === 'boots' ? 'a boat' : 'their boots');
+  if (hasPost(s) && s.post!.at === i) parts.push('a letter, folded into a boat');
   if (s.glint !== '' && s.lies === i) parts.push('something showing in the mud');
   if (s.gull === i && w > 0) parts.push('a gull, standing');
   if (s.whole && s.drawn && SPACE.includes(i)) parts.push('part of the empty space');
@@ -135,7 +142,7 @@ export const tideView: View = {
     const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
     return [
       weather(s), s.choked ? 'The river does not reach the sea.' : '', living.length > 0 ? `Here: ${living.join(', ')}.` : '',
-      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? walk(s, s.march) : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${lies(s.lies)}.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
+      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? walk(s, s.march) : '', hasPost(s) ? `There is a letter, ${lies(s.post!.at)}. ${sayPost(s)}` : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${lies(s.lies)}.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
     ].filter(Boolean).join(' ');
   },
   now(life) {
@@ -166,6 +173,7 @@ export const tideView: View = {
     if (wants(s)) return isDone(life, 'tide') ? 'Nothing out there waits for you but the sea, which would like to sit down.' : 'The sea has never had a day off, and there is a chair out on the sand.';
     if (s.off.hints > 0 && s.off.how === '' && !isDone(life, 'tide')) return 'The sea has been a little tired lately.';
     if (isDone(life, 'tide')) return OVER;
+    if (s.post && !isAnswered(s)) return 'Somebody out there writes letters, and has not said who they are.';
     return s.signs > 0 || s.drawn ? 'Something out there has begun to write, and it has not finished.' : 'The shore has not shown you everything that it does.';
   },
 
@@ -193,7 +201,7 @@ export const tideView: View = {
     let turned = false;
     let size = 30;
     let tool: Tool = 'dig';
-    let asked: Kind | 'march' | undefined;
+    let asked: Kind | 'march' | 'post' | undefined;
     /** There was no nest any more at the last look. */
     let bereft = false;
     /** Whom the page has asked after by itself. */
@@ -289,6 +297,7 @@ export const tideView: View = {
       const nest = s.folk.swan?.at ?? NONE;
       return [
         s.march && s.march.at >= 0 && s.march.turns !== 0 ? crossing(s, as).say : '',
+        isLying(s) ? sayWay(s, as && 'then') : '',
         nest >= 0 && (tool === 'stick' || nest === i) ? sayFloods(s, nest, 'the nest') || 'The nest stays dry.' : '',
         tool === 'heap' && s.water[i]! > 2 ? (as ? 'The water would still go over it.' : 'The water still goes over it.') : '',
       ].filter(Boolean).join(' ');
@@ -459,7 +468,12 @@ export const tideView: View = {
       show();
       if (asked) spoken.textContent = says.textContent;
     } }, svg(FIGURES.boot), svg(FIGURES.foot));
-    chips.append(...KINDS.map((k) => folk[k]), crossers);
+    const letter = h('button', { hidden: true, class: 'letter', 'aria-label': 'About the letter', onclick: () => {
+      asked = asked === 'post' ? undefined : 'post';
+      show();
+      if (asked) spoken.textContent = says.textContent;
+    } }, svg(FIGURES.letter));
+    chips.append(...KINDS.map((k) => folk[k]), crossers, letter);
 
     const set = (el: Element, key: string, value: string) => { if (el.getAttribute(key) !== value) el.setAttribute(key, value); };
     function show() {
@@ -513,15 +527,18 @@ export const tideView: View = {
         set(crossers, 'aria-label', `About ${crowd(m)}`);
         set(crossers, 'aria-pressed', String(asked === 'march'));
       }
+      letter.hidden = !hasPost(s);
+      if (letter.hidden && asked === 'post') asked = undefined;
+      set(letter, 'aria-pressed', String(asked === 'post'));
       // There is room for two answers, and what has come ashore waits less long.
       const first = [...ways(s), ...(s.waits !== '' ? [{ key: 'see', say: 'see what it is' }] : [])];
       // Who would like to come in stands behind those who are there already.
-      const answers = (first.length > 1 ? first : [...first, ...orders(s), ...(s.off.how === 'call' && s.off.from < 0 && s.t % TIDE <= TIDE / 2 ? [{ key: 'letin', say: 'let the sea in' }] : [])]).slice(0, 2);
+      const answers = (first.length > 1 ? first : [...first, ...orders(s), ...(isLying(s) ? [{ key: 'send', say: 'let the letter go' }] : []), ...(s.off.how === 'call' && s.off.from < 0 && s.t % TIDE <= TIDE / 2 ? [{ key: 'letin', say: 'let the sea in' }] : [])]).slice(0, 2);
       if (ask.dataset.of !== answers.map((a) => a.key).join()) {
         ask.dataset.of = answers.map((a) => a.key).join();
         const held = ask.contains(document.activeElement);
         asked = led = undefined;
-        ask.replaceChildren(...answers.map(({ key, say }) => h('button', { 'data-key': key, onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1), ...(key === 'march' ? [h('small', {})] : []))));
+        ask.replaceChildren(...answers.map(({ key, say }) => h('button', { 'data-key': key, onclick: () => { note = undefined; host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1), ...(key === 'march' || key === 'send' ? [h('small', { 'data-way': key })] : []))));
         if (held) (ask.querySelector('button') ?? frame).focus();
       }
       // What has come ashore does not wait for ever, and says so.
@@ -531,11 +548,13 @@ export const tideView: View = {
         const say = `Say nothing, and it settles that itself ${tides > 1 ? 'in two tides' : 'with the next tide'}.`;
         if (alone.textContent !== say) alone.textContent = say;
       } else alone.remove();
-      const how = ask.querySelector('small');
-      if (how && m && how.textContent !== crossing(s).say) how.textContent = crossing(s).say;
+      for (const how of ask.querySelectorAll<HTMLElement>('[data-way]')) {
+        const say = `${how.dataset.way === 'march' ? crossing(s).say : sayPost(s)} ${spent(s) && `The bucket is ${s.bucket === '' ? 'empty' : 'full'}.`}`.trim();
+        if (how.textContent !== say) how.textContent = say;
+      }
       const dark = host.world('light', 700) < 150;
       // Whoever opens the page sees what somebody misses there. One of them is enough, and who has asked by themselves knows how.
-      const busy = tells(s);
+      const busy = tells(s) || hasPost(s);
       if (led && busy && asked === led.kind) asked = led = undefined;
       if (led && (asked !== led.kind || !!s.folk[led.kind] !== led.here)) {
         if (asked === led.kind) asked = undefined;
@@ -554,16 +573,16 @@ export const tideView: View = {
         const { at, say } = standing(s, asked, dark);
         spoken.textContent = `${folk[asked].getAttribute('aria-label')}: ${ABOUT[asked]} ${say}${at < 0 ? '' : ` That is ${lies(at)}.`}`;
       }
-      const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, dark);
-      trouble = guest && (asked === 'march' || s.folk[asked!]?.at !== guest.at) ? guest.at : NONE;
+      const guest = asked === 'march' ? crossing(s) : asked === 'post' ? { at: NONE, say: sayPost(s) } : asked && standing(s, asked, dark);
+      trouble = guest && (asked === 'march' || asked === 'post' || s.folk[asked!]?.at !== guest.at) ? guest.at : NONE;
       if (note && performance.now() > note.till) note = undefined;
       const aims = aim && (aim.out ? 'Let go out here, and nothing is done.' : !aim.cells.includes(aim.last) ? hinders(s, aim.last, aim.cells.length) : comes(would(s, tool, aim.cells), aim.last, 'Then') || what(s, aim.last));
       // What is to be decided is not covered for what can be seen on the chart.
       const now = aims ?? (note?.did && answers.length > 0 ? undefined : note?.text || (hover >= 0 && answers.length === 0 ? hinders(s, hover) : ''));
       says.parentElement!.classList.toggle('aims', !!now);
-      const text = now ? now : asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
+      const text = now ? now : asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : asked === 'post' ? '' : ABOUT[asked]} ${guest.say}`.trim() : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : hasPost(s) && s.post!.goes && !s.drawn ? sayPost(s) : weather(s);
       const thing = now ? undefined : asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined);
-      const hands = thing && host.habits(thing, thing === 'march' ? crowd(m!) : `the ${thing === 'folk' ? 'hut' : thing}`);
+      const hands = thing && host.habits(thing, thing === 'march' ? crowd(m!) : `the ${thing === 'folk' ? 'hut' : thing === 'post' ? 'letter' : thing}`);
       const print = `${text}|${thing}|${!!hands}`;
       if (says.dataset.print !== print) {
         says.dataset.print = print;
@@ -719,8 +738,8 @@ export const tideView: View = {
     }
 
     /** The way that somebody would go, with an arrow on every third step, and how it ends: before the boat, in a circle, before something, or under the finger. */
-    function leads(m: March, { way, end }: ReturnType<typeof ahead>) {
-      const all = [...way.map(spot), ...(end === 'home' ? [spot(m.to)] : [])];
+    function leads(goal: number, { way, end }: { way: readonly number[]; end: ReturnType<typeof ahead>['end'] }) {
+      const all = [...way.map(spot), ...(end === 'home' && goal >= 0 ? [spot(goal)] : [])];
       g.lineCap = g.lineJoin = 'round';
       g.beginPath();
       all.forEach((p, n) => g[n === 0 ? 'moveTo' : 'lineTo'](...p));
@@ -752,10 +771,10 @@ export const tideView: View = {
       const other = then.end !== now.end || then.way.join() !== now.way.join();
       if (other) {
         g.globalAlpha *= 0.4;
-        leads(m, now);
+        leads(m.to, now);
         g.globalAlpha = 1 - fog * 0.93;
       }
-      leads(m, then);
+      leads(m.to, then);
       const [x, y] = glide('column', m.at, k);
       // Side by side is across the way they face.
       const [ax, ay] = on(m.dir % 2 === 0 ? 1 : 0, m.dir % 2 === 0 ? 0 : 1).map((v, j) => v - on(0, 0)[j]!) as [number, number];
@@ -769,6 +788,41 @@ export const tideView: View = {
         // Prints are seen from above, so they point the way they are going.
         else stand('foot', x + ax * off - fx * size * 0.2, y + ay * off - fy * size * 0.2 - size * 0.4 - lift, small(m) ? 0.42 : 0.6, Math.atan2(fx, -fy), n % 2 === 1);
       }
+    }
+
+    /** The letter, the way that the river would take it, whom it is for, by way of whom, and who is not to see it. */
+    function mail(s: Tide, t: number, k: number) {
+      const p = s.post!;
+      const goal = p.to === 'sea' ? NONE : s.folk[p.to]?.at ?? NONE;
+      const ends = ({ way, end }: Course) => ({ way, end: end === 'there' ? 'home' as const : 'stuck' as const });
+      const now = p.goes ?? carried(s);
+      const then = isLying(s) && meant.cells.length > 0 && (tool === 'dig' || tool === 'heap') ? carried(would(s, tool, meant.cells)) : now;
+      if (then.end !== now.end || then.way.join() !== now.way.join()) {
+        g.globalAlpha *= 0.4;
+        leads(goal, ends(now));
+        g.globalAlpha = 1 - fog * 0.93;
+      }
+      leads(goal, ends(then));
+      for (const [kinds, how] of [[p.to === 'sea' ? [] : [p.to], 'to'], [p.via === '' ? [] : [p.via], 'via'], [p.shun, 'shun']] as const) for (const kind of kinds) {
+        const at = s.folk[kind]?.at;
+        if (at === undefined) continue;
+        const [x, y] = eyes.get(kind) ?? spot(at);
+        const r = size * 0.85;
+        g.beginPath();
+        g.arc(x, y, r, 0, 6.3);
+        if (how === 'shun') { g.moveTo(x - r * 0.7, y - r * 0.7); g.lineTo(x + r * 0.7, y + r * 0.7); }
+        inks(how === 'to' ? 3.5 : 2, how === 'via' ? [size * 0.2, size * 0.16] : []);
+      }
+      const [x, y] = glide('letter', p.at, k);
+      stand('letter', x, y + size * 0.1, 1.15, Math.sin(t * 2.2) * 0.09);
+    }
+    /** A small wave that lies somewhere where there is no sea. */
+    function wave(cx: number, cy: number, t: number) {
+      g.strokeStyle = '#eef4ee';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let n = 0; n <= 8; n++) g[n === 0 ? 'moveTo' : 'lineTo'](cx + size * (n * 0.07 - 0.28), cy - Math.sin((n / 8) * 3.14) * size * (0.09 + 0.05 * Math.sin(t * 1.4)));
+      g.stroke();
     }
 
     /** Squares of the chart that are meant, or in which a hand has just done something: a hole points down and a heap up, and what cannot be done is crossed out. */
@@ -832,11 +886,7 @@ export const tideView: View = {
         g.beginPath();
         g.ellipse(cx, cy, size * 0.5, size * 0.24, 0, 0, 6.3);
         g.fill();
-        g.strokeStyle = '#eef4ee';
-        g.lineWidth = 2;
-        g.beginPath();
-        for (let n = 0; n <= 8; n++) g[n === 0 ? 'moveTo' : 'lineTo'](cx + size * (n * 0.07 - 0.28), cy - Math.sin((n / 8) * 3.14) * size * (0.09 + 0.05 * Math.sin(t * 1.4)));
-        g.stroke();
+        wave(cx, cy, t);
       }
       if (!x) return;
       const [cx, cy, left] = glide('speaker', x.at, k);
@@ -1011,16 +1061,19 @@ export const tideView: View = {
         meant = s.off.on ? { cells: [], not: [] } : aim ? { cells: aim.out ? [] : aim.cells, not: aim.out || aim.cells.includes(aim.last) ? [] : [aim.last] } : one < 0 ? { cells: [], not: [] } : hinders(s, one) ? { cells: [], not: [one] } : { cells: [one], not: [] };
         if (s.march && s.march.at >= 0) column(s, s.march, t, glideRate);
         else eyes.delete('column');
+        if (hasPost(s) && !s.off.on) mail(s, t, ease(7));
+        else eyes.delete('letter');
+        if (isAnswered(s)) wave(...spot(s.spring), t);
         // Before the names, so that they keep clear of it, and seen through any fog.
         g.save();
         g.globalAlpha = 1;
-        const at = asked && asked !== 'march' && s.folk[asked] && eyes.get(asked);
+        const at = asked && asked !== 'march' && asked !== 'post' && s.folk[asked] && eyes.get(asked);
         if (at && trouble < 0) ring(at, t);
         else if (asked && trouble >= 0) {
           const [x, y] = spot(trouble);
           ring([x, y], t);
           // Whoever would like to be there.
-          if (asked !== 'march' && !at) {
+          if (asked !== 'march' && asked !== 'post' && !at) {
             g.globalAlpha = 0.45;
             stand(s.met.includes(asked) ? asked : 'prints', x, y + size * 0.4, 1.2);
           }
