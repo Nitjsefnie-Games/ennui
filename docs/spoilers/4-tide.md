@@ -10,7 +10,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   - *Nothing is done before the finger is lifted.* Until then the squares that are meant stand on the chart, and beside the finger, larger, what it covers. Drawn on, it takes in more squares,
     and drawn back over them it lets go of them. Whoever has rested on the first one moves that one square about, as with everything that there is only one of. Off the chart it means nothing.
     What has been put somewhere stays in the hand, so that it can be moved on until it stands right.
-  - *What would come of it* is there as well: the way that those who cross the shore would take then, and in words whether the water would go over a heap. A square on which nothing would come of it is crossed out, with the reason below the chart.
+  - *What would come of it* is there as well: the way that those who cross the shore would take then, and in words whether the water would go over a heap and whether it would hold. Whoever would be driven off by it has a ring round them, and is spoken of first: the heron, where it is within two steps of the stroke, and whoever would have wet floors or could not stay. A square on which nothing would come of it is crossed out, with the reason below the chart.
   - The squares in which something was done stay marked for six seconds. A mouse shows its square before it is pressed, and the arrow keys theirs.
   - *A stroke does what the hand is for,* and only a hand changes that. When the bucket is full or empty the page says so, and so does the tool when it is pressed once more.
   - *Carrying takes no time.* A press on the bucket empties it into the sea, or fills it from there, and a habit can do the same. What is dug can still be of use somewhere: roots are only to be had that way.
@@ -19,6 +19,9 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   ground that is too steep slides. Channels wander, silt up, break out and leave islands without being told to. Shallow
   sea throws sand up towards the land. Reeds take where it is damp and fresh, hold the bank, and choke what they hold.
   A spadeful with roots in it plants them where it is heaped.
+- **What holds:** sand that is heaped up over roots stays where it is. Neither the river nor the sea wears it away, it does not slide, and no crab or otter gets at it, for twenty-four tides, until the roots let go, or until a spade takes it
+  away with the roots in it. It is enough to heap something up where reeds stand. Elsewhere it takes a spadeful out of the reeds, and one of sand on top of that. It is drawn as wattle in the sand, a finger over such a place says so, and a card can ask *what lies on top in the bucket*.
+  The stone holds as well. It is what a nest wants under it, a bank in the river, and everything that goes down the river from the tenth letter on.
 - **Places are what they are:** the bar (where the river runs shallowest), the deep, the race, the rise, the low bank, the
   breach, the reeds, the island, the nest, the hut, under the bell, where the water stops, beside the river, where your hand was last. The words appear on the
   chart as each is met, and habits use the same ones, so they go where the water has moved the place to.
@@ -93,9 +96,16 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   - *What is asked for* is never so already, and can always be done, also after they have moved about at low water, when the letter is turned round if it would have to go uphill: the first two only have to get there, from the third on somebody is not to read it, from the fourth on it is to go by way of somebody, and then both. The heron reads from two squares away, and is gone when somebody digs there.
     The same bed that brings the hut its letters lies wrong for the swan's.
   - *Read by the wrong one, or out at sea,* it lies by the spring again. After the third time it is all the same to whoever wrote it who else reads it.
-  - *The story* has nine of them, about a minute apart. Somebody asks each of those who live here, twice at most, how one goes about it: what one says to somebody whom one sees every day, whether it is rude to come running, how one gets nearer without being noticed. The writing leans downhill,
+  - From the fifth on no single spadeful is enough, and two are, wherever there is such a thing to ask for.
+  - *The story* has nine of them, half a minute or so apart. Somebody asks each of those who live here, twice at most, how one goes about it: what one says to somebody whom one sees every day, whether it is rude to come running, how one gets nearer without being noticed. The writing leans downhill,
     there is no full stop in it, the paper is wet on the inside. It is the river. The ninth is for the sea, and must come past nobody. The sea reads it to the end, comes up as far as the spring, and one small wave stays there.
-  - *After that* they all write to each other, every third tide, also at night, when a letter goes by itself after a tide and a half. That one got there counts for the night.
+  - *After that they have something to hide from the river* (`parcels.ts`), and it is the river that carries the post. So it does that with its eyes shut, and goes by heart: by the ground as it was when the parcel was put in. It can feel a hole, and does not notice sand in its
+    way. Only what holds turns it, which the dotted line shows at once: it goes straight through a heap, and round one that has roots under it. What is asked for is chosen from what takes two strokes, the second of them something that holds, and is not to be had with one, wherever there is any such thing.
+    Whoever it is about waits where they are until it has come. Often it goes to somebody who passes it on, so that nobody guesses. When it has gone wrong three times the river opens one eye, and it is a letter like any other.
+  - *There are twelve of them*, and each answers the one before it. The river lies down every evening, and in the morning its bed is somewhere else. Somebody who has not signed asks whether one can make one that stays. The heron measures the river while it sleeps, the swan fills a pillow from its left
+    side, the otter has told everybody and nobody has believed it. The seventh is from the river: has it done something, since they all stop talking when it comes past? The bed is too short, whatever they do, because the river has its feet in the sea. The sea had written the first one, and holds that end.
+    After the twelfth the river has a place of its own at the top of the shore, with a pillow, and never moves further from it than a step.
+  - *And after that* they go on writing to each other, every third tide, now a letter and now a parcel. At night, also during the story of the parcels, a letter goes by itself after a tide and a half. That one got there counts for the night.
   - *For habits:* when a letter lies by the spring, whom it is for, whether the way for it is clear, and letting it go. With the bell or the stick to mark a place, digging there for the one and heaping it up for the other makes a set of points.
   - In simulated lives a third of the letters get there at the first try and the ninth is written after 30 to 50 minutes at the page, which is several evenings.
 - **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
@@ -112,7 +122,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   come back down out of the hills, five abreast, and want to get to a boat on the other side. They go straight on, and at whatever is
   higher than a knee, a stone and a door among it, or water that is deeper, they turn, always the same way. The chart shows as a dotted line with arrows where that leads as the
   ground lies now, and whether it ends at the boat, in a circle or in front of something, so every spadeful bends it, and the river bends it back. The first turn left, the next right, the third
-  the one and then the other, and the last is one boot that goes to wherever the hand was. Then the boat brings back the order, to be signed
+  the one and then the other, and the last is one boot that goes to wherever the hand was. From the second on one more waits somewhere by itself, and is to be fetched before they go home: both places are looked for among those that take two strokes, and that no line of up to six spadefuls, and neither the stone nor the door, gets them to at once. Where there is no such pair it is only one place that is as hard to get to. Then the boat brings back the order, to be signed
   again or folded into a boat. In a third life the feet come up out of the sea for the boots they had left standing. They keep to the
   wet, so what was a causeway has to be a channel. Later lives get the one or the other in turn. Habits hear them halt, or draw level with where
   they are going, and dig or heap in front of them. Nobody new comes to an empty shore, and those nobody helps go round by the road.

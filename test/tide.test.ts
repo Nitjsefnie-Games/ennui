@@ -5,10 +5,11 @@ import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
-import { floods, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, wanting, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
+import { drives, floods, HOLDS, isHeld, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, wanting, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
 import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
-import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
-import { carried, LETTERS, type Post } from '../src/pastimes/tide/post.ts';
+import { ahead, front, near, STORY, type March } from '../src/pastimes/tide/march.ts';
+import { PARCELS } from '../src/pastimes/tide/parcels.ts';
+import { carried, LETTERS, unopened, type Post } from '../src/pastimes/tide/post.ts';
 import { base, carve, flow, N, run, SEA, W, type Land } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -70,7 +71,7 @@ test('what is in the bucket goes into the sea in one go, and as much comes out o
 });
 
 describe('water', () => {
-  const flat = (): Land => ({ ground: Array<number>(N).fill(200), water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: -1, stone: -1 });
+  const flat = (): Land => ({ ground: Array<number>(N).fill(200), water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), firm: Array<number>(SEA).fill(0), door: -1, stone: -1 });
 
   test('runs as much from one cell to the next as is said of it', () => {
     const l = flat();
@@ -484,8 +485,67 @@ test('a shore from before that was remembered goes on as it was', () => {
   const old = (JSON.parse(text) as { life: Life }).life;
   expect(old.pastimes.tide!.v).toBe(5);
   const { life } = read(text, game.pastimes);
-  expect(of(life)).toEqual({ ...of(old), lately: [] });
+  expect(of(life)).toEqual({ ...of(old), lately: [], firm: Array(SEA).fill(0), march: { ...of(old).march, via: -1, has: false, been: [] } });
   expect(of(spade(life, 'dig', 9 * W + 5)).lately).toEqual([`dig c${9 * W + 5}`]);
+});
+
+test('a shore from before roots held anything goes on as it was, with the letter that lies there', () => {
+  const text = readFileSync(new URL('./saves/v26-pastime-4.json', import.meta.url), 'utf8');
+  const old = (JSON.parse(text) as { life: Life }).life;
+  expect(old.pastimes.tide!.v).toBe(6);
+  const { life } = read(text, game.pastimes);
+  expect(of(life)).toEqual({ ...of(old), firm: Array(SEA).fill(0), post: { ...of(old).post, ...unopened() } });
+  expect(of(pass(life, 2 * TIDE)).post!.no).toBeGreaterThanOrEqual(2);
+});
+
+describe('sand over roots', () => {
+  const at = 5 * W + 5;
+  /** A heap of four spadefuls on dry land, the last of them put down by a hand, over roots or over nothing. */
+  const heaped = (reeds: number) => spade(given(pass(game.begin(3), TIDE), (s) => {
+    Object.assign(s, { stone: -1, folk: {}, rain: 999, bucket: 'ss', story: 0 });
+    s.ground = s.ground.map((_, i) => (i < SEA ? base(i) : 90));
+    s.ground[at] = base(at) + 180;
+    s.water.fill(0);
+    s.reeds.fill(0);
+    s.reeds[at] = reeds;
+  }), 'heap', at);
+
+  test('holds, where sand alone slides, until a spade takes it away with the roots', () => {
+    const [held, loose] = [heaped(3), heaped(0)];
+    expect([isHeld(of(held), at), isHeld(of(loose), at)]).toEqual([true, false]);
+    expect(held.story.counts['tide.holds']).toBe(1);
+    const [stood, slid] = [held, loose].map((l) => of(pass(l, 3 * TIDE)).ground[at]! - of(l).ground[at]!);
+    expect(stood).toBe(0);
+    expect(slid).toBeLessThan(-60);
+    const dug = of(spade(held, 'dig', at));
+    expect([isHeld(dug, at), dug.bucket.at(-1)]).toEqual([false, 'r']);
+  });
+
+  test('lets go in the end, and that is said', () => {
+    const late = pass(heaped(3), (HOLDS + 1) * TIDE);
+    expect(isHeld(of(late), at)).toBe(false);
+    expect(late.story.counts['tide.rotted']).toBe(1);
+  });
+
+  test('is foreseen under a finger, and a habit can do it with roots that it has fetched', () => {
+    const bare = given(heaped(0), (s) => { s.bucket = 'ssr'; });
+    expect(isHeld(would(of(bare), 'heap', [at]), at)).toBe(false);
+    expect(isHeld(would(of(spade(bare, 'heap', at)), 'heap', [at]), at)).toBe(true);
+    const grown = given(pass(game.begin(3), TIDE + 1), (s) => { s.reeds[9 * W + 9] = 8; s.names.push('@reeds'); s.stick = at; s.names.push('@stick'); });
+    const both = { ...minded(grown, habit('turn', ['dig', '@reeds'], ['heap', '@stick'], ['heap', '@stick'])) };
+    const life = given(both, (s) => { s.bucket = 'sss'; s.reeds[9 * W + 9] = 8; s.reeds[at] = 0; s.firm.fill(0); s.water[at] = 0; });
+    expect(isHeld(of(pass(life, TIDE)), at)).toBe(true);
+  });
+});
+
+test('whom a stroke would drive off is known before it is made', () => {
+  const at = 6 * W + 5;
+  const life = given(pass(game.begin(3), TIDE), (s) => { s.folk = { heron: { at, since: 0, sour: 0, name: 'Somebody', id: 0 } }; Object.assign(s, { bucket: 'sss', stone: -1, friend: null }); });
+  for (const [what, i, goes] of [['dig', at + 2, true], ['heap', at - 2 * W, true], ['dig', at + 3, false], ['dig', at + 3 * W, false]] as const) {
+    const s = of(life);
+    expect(drives(s, would(s, what, [i]), [i]).some(({ say }) => /would leave/.test(say)), `${what} ${i}`).toBe(goes);
+    expect(!of(spade(life, what, i)).folk.heron, `${what} ${i}`).toBe(goes);
+  }
 });
 
 test('a finger takes in the squares it is drawn over, lets go of them on its way back, and takes no more than the bucket does', () => {
@@ -578,8 +638,8 @@ describe('whoever crosses the shore in a later life', () => {
     const life = flat(back(1), (s) => { s.march!.turns = 0; s.march!.n = 1; });
     const { at } = column(life);
     const to = (i: number, change: (s: Tide) => void = () => {}) => ahead(of(given(life, (s) => { s.touched = i; s.march!.to = 2; change(s); })));
-    expect(to(at + 2 * W)).toEqual({ way: [at, at + W, at + 2 * W], end: 'waits' });
-    expect(to(at + 2 * W, (s) => { s.stone = at + W; })).toEqual({ way: [at], end: 'stuck' });
+    expect(to(at + 2 * W)).toEqual({ way: [at, at + W, at + 2 * W], end: 'waits', has: false });
+    expect(to(at + 2 * W, (s) => { s.stone = at + W; })).toEqual({ way: [at], end: 'stuck', has: false });
   });
 
   test('boots shun deep water, and bare feet dry sand', () => {
@@ -589,6 +649,41 @@ describe('whoever crosses the shore in a later life', () => {
     const feet = flat(back(2));
     expect(ahead(of(feet)).end).toBe('stuck');
     expect(ahead(of(given(feet, (s) => { s.water[front(column(feet))] = 20; }))).way).toHaveLength(2);
+  });
+
+  test('from the second on they mostly have somebody to fetch, which no single stroke brings about, whatever stands on the shore', () => {
+    const cells = Array.from({ length: SEA }, (_, i) => i).filter((i) => i >= W);
+    const home = (s: Tide) => ahead(s).end === 'home';
+    let [fetched, twice] = [0, 0];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const start = given(flat(back(1, seed)), (s) => { Object.assign(s, { stone: 10 * W + 6, door: 9 * W + 8, bucket: 'ssssss' }); Object.assign(s.march!, { at: -1, next: 0, no: 1 + (seed % 2) }); });
+      let life = start;
+      while (column(life).at < 0) life = pass(life, 1);
+      const s = of(life);
+      const { via, at } = column(life);
+      // There is not such a place on every shore.
+      if (via < 0) continue;
+      fetched += 1;
+      const spaded = (s: Tide, by: number, c: readonly number[]) => ({ ...s, ground: s.ground.map((g, i) => (c.includes(i) ? g + by : g)) });
+      const lines = cells.flatMap((i) => [1, W, W + 1, W - 1].map((step) => [0, 1, 2, 3, 4, 5].map((k) => i + k * step).filter((j, k, all) => j < SEA && (k === 0 || near(j, all[k - 1]!)))));
+      const once = [...[...lines, ...cells.map((i) => [i])].filter((c) => !c.includes(at)).flatMap((c) => [60, -60].map((by) => spaded(s, by, c))), ...cells.filter((i) => i !== at).flatMap((i) => [{ ...s, stone: i }, { ...s, door: i }])];
+      expect(once.filter(home).length, `${seed}`).toBe(0);
+      twice += Number(once.some((then) => ahead(then).way.some((j) => j !== at && home(spaded(then, 60, [j])))));
+    }
+    expect(fetched).toBeGreaterThan(3);
+    expect(twice).toBe(fetched);
+  });
+
+  test('whoever has been fetched goes along, and waits there again when they all begin again', () => {
+    const life = go(flat(back(1), (s) => { Object.assign(s.march!, { via: s.march!.at + 3 * W, n: 5 }); }));
+    const { via } = column(life);
+    expect(ahead(of(life))).toMatchObject({ end: 'round', has: true });
+    const got = pass(life, 12);
+    expect(column(got)).toMatchObject({ n: 6, has: true, via });
+    expect(got.story.counts['tide.fetched-boots']).toBe(1);
+    // The boat is right there, and they do not get in without the one that waits elsewhere.
+    expect(ahead(of(given(life, (s) => { s.march!.to = s.march!.at + W; s.march!.via = 7 * W + 5; }))).end).not.toBe('home');
+    expect(column(pass(given(got, (s) => { s.water[column(got).at] = 200; s.ground[column(got).at] = 100; }), 4))).toMatchObject({ n: 5, has: false });
   });
 
   test('those nobody helps find a way of their own, and after the last of them there is something to answer', () => {
@@ -614,7 +709,7 @@ describe('a letter', () => {
       s.ground = s.ground.map((_, i) => (i < N - W ? base(i) + (i % W === 5 ? 60 : 150) : 90));
       s.water = s.water.map((_, i) => (i % W === 5 ? 60 : 0));
       s.reeds.fill(0);
-      s.post = { no: 0, at: 5, to: 'swan', via: '', shun: [], goes: null, tries: 0, next: 0, had: {}, last: 0, ...change };
+      s.post = { no: 0, at: 5, to: 'swan', via: '', shun: [], goes: null, tries: 0, next: 0, had: {}, last: 0, ...unopened(), ...change };
     });
     return life;
   };
@@ -687,6 +782,66 @@ describe('a letter', () => {
     for (let n = 0; n < 3; n++) life = pass(send(life), 14);
     expect(life.story.counts['tide.post-minds']).toBe(1);
     expect(of(life).post).toMatchObject({ to: 'swan', via: '', shun: [], tries: 3 });
+  });
+
+  describe('that the river is not to know of', () => {
+    /** The first parcel lies there, for the swan, past the beaver. */
+    const parcel = (change: Partial<Post> = {}) => given(shore({ no: LETTERS, story: true, ...change }), (s) => { s.post!.bed = [...s.ground]; });
+    const across = (l: Life, reeds: number) => given(l, (s) => { s.reeds[at(5, 5)] = reeds; s.bucket = 'ssss'; });
+
+    test('goes straight through sand, round what holds, and into a hole', () => {
+      const { way } = carried(of(parcel()));
+      expect(way).toContain(at(5, 5));
+      const loose = [1, 2, 3, 4].reduce((l) => spade(l, 'heap', at(5, 5)), across(parcel(), 0));
+      expect(carried(of(loose)).way).toEqual(way);
+      expect(carried(of(spade(across(parcel(), 3), 'heap', at(5, 5)))).way).not.toContain(at(5, 5));
+      expect(carried(of(given(parcel(), (s) => { s.stone = at(5, 5); }))).way).not.toContain(at(5, 5));
+      expect(carried(of(led(parcel()))).way).toContain(at(7, 5));
+      // The same sand turns a letter.
+      expect(carried(of(given(loose, (s) => { s.post!.bed = []; }))).way).not.toContain(at(5, 5));
+      expect(pass(send(loose), 14).story.counts['tide.post-through']).toBe(1);
+    });
+
+    test('is about something else each time, one after the other, and only where somebody is there', () => {
+      let life = given(parcel(), (s) => { s.post = { ...s.post!, at: -1, story: false, bed: [], next: 0 }; });
+      expect(of(pass(life, 9 * TIDE, false)).post).toMatchObject({ part: 0 });
+      const heard: string[] = [];
+      for (let k = 0; k < PARCELS.length; k++) {
+        for (let n = 0; n < 99 && !of(life).post!.story; n++) life = pass(given(life, (s) => Object.assign(s, { choice: '', waits: '' })), 2);
+        expect(of(life).post).toMatchObject({ part: k, story: true });
+        if (k !== 6) expect(carried(of(life)).end, `${k}`).not.toBe('there');
+        life = pass(given(life, (s) => { s.post!.goes = { way: [s.spring], end: 'there' }; }), 2);
+        heard.push(...Object.keys(life.story.counts).filter((x) => /opened/.test(x) && !heard.includes(x)));
+      }
+      expect(heard).toEqual(PARCELS.map((_, k) => `tide.opened-${k + 1}`));
+      // The river has a place of its own then, and is never further from it than a step.
+      const { home } = of(life).post!;
+      const been = Array.from({ length: 12 }, () => { life = pass(life, 10 * TIDE); return Math.abs(of(life).spring - home); });
+      expect([...new Set(been)].sort()).toEqual([0, 1]);
+    });
+
+    test('takes more than one thing that holds wherever two of them will do', () => {
+      const held = (s: Tide, ...cells: number[]) => ({ ...s, firm: s.firm.map((n, i) => (cells.includes(i) ? 9 : n)) });
+      const gets = (s: Tide) => carried(s).end === 'there';
+      let twice = 0;
+      for (let seed = 1; seed < 9; seed++) {
+        const s = of(pass(given(shore({ no: LETTERS, at: -1 }, seed), (s) => { Object.assign(s.folk, { crab: lives(at(9, 12)), otter: lives(at(4, 11)) }); }), 1));
+        expect(gets(s), `${seed}`).toBe(false);
+        const { way } = carried(s);
+        if (way.some((i) => gets(held(s, i)))) continue;
+        twice += Number(way.some((i) => carried(held(s, i)).way.some((j) => gets(held(s, i, j)))));
+      }
+      expect(twice).toBeGreaterThan(4);
+    });
+
+    test('is waited for by those whom it is about, and the river opens an eye when it has gone wrong three times', () => {
+      const life = parcel({ to: 'beaver', via: '' });
+      expect(of(pass(given(life, (s) => { s.reeds[at(9, 9)] = 8; s.t = 3 * TIDE - 1; }), 2)).folk.beaver!.at).toBe(at(2, 9));
+      let lost = life;
+      for (let n = 0; n < 3; n++) lost = pass(send(lost), 14);
+      expect(lost.story.counts['tide.post-peeks']).toBe(1);
+      expect(of(lost).post).toMatchObject({ story: true, part: 0, bed: [], to: 'beaver' });
+    });
   });
 
   test('is never to go uphill, whoever moves about while it lies there', () => {
