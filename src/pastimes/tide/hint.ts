@@ -21,10 +21,9 @@ function write(s: Tide) {
 const apart = (a: number, b: number) => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
 /** How good a way it is for those who cross: 0 gets there, and the sea does not come in over it meanwhile. */
 function trouble(s: Tide, m: March): number {
-  const { way, end, has } = ahead(s);
-  const missed = m.via >= 0 && !has;
+  const { way, end } = ahead(s);
   const wet = m.cast === 'boots' && way.some((i) => i >= 12 * W);
-  return end === 'home' && !wet ? 0 : 1 + Math.min(...way.filter((i) => i < 12 * W || m.cast === 'feet').map((i) => apart(i, missed ? m.via : m.to))) * 40 + Math.min(way.length, 39) + (missed ? 400 : 0);
+  return end === 'home' && !wet ? 0 : 1 + Math.min(...way.filter((i) => i < 12 * W || m.cast === 'feet').map((i) => apart(i, m.to))) * 40 + Math.min(way.length, 39);
 }
 /** Clears the way for whoever is crossing, a spadeful at a time: the one that helps most, as far as one can see. */
 function lead(s: Tide, m: March) {

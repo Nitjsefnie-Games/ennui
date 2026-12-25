@@ -97,7 +97,7 @@ const crowd = (m: March): string => (m.cast === 'boots' ? (m.n === 1 ? 'one boot
 /** Who crosses the shore, where to, and where they would end up, for whoever cannot see the way that is drawn. */
 function walk(s: Tide, m: March): string {
   const { at, say } = crossing(s);
-  return `${crowd(m)}, ${lies(m.at)}. They want to get to ${lies(m.to)}${m.via >= 0 && !m.has ? `, and to fetch the one that waits ${lies(m.via)} first` : ''}. ${say}${at === m.to ? '' : ` That is ${lies(at)}.`}`;
+  return `${crowd(m)}, ${lies(m.at)}. They want to get to ${lies(m.to)}. ${say}${at === m.to ? '' : ` That is ${lies(at)}.`}`;
 }
 /** What is at a place, for whoever cannot see it. */
 const tell = (s: Tide, i: number): string => `${lies(i)}. ${what(s, i)}`;
@@ -120,7 +120,6 @@ function what(s: Tide, i: number): string {
   for (const key of TOOLS) if (s[key] === i) parts.push(`the ${key}`);
   if (s.march && s.march.at === i) parts.push(crowd(s.march));
   if (s.march && s.march.at >= 0 && s.march.to === i) parts.push(s.march.cast === 'boots' ? 'a boat' : 'their boots');
-  if (s.march && s.march.at >= 0 && s.march.via === i && !s.march.has) parts.push(s.march.cast === 'boots' ? 'one boot, waiting' : 'one pair of bare feet, waiting');
   if (hasPost(s) && s.post!.at === i) parts.push(isBlind(s.post) ? 'a parcel, on a raft' : 'a letter, folded into a boat');
   if (s.glint !== '' && s.lies === i) parts.push('something showing in the mud');
   if (s.gull === i && w > 0) parts.push('a gull, standing');
@@ -814,14 +813,6 @@ export const tideView: View = {
       const [gx, gy] = spot(m.to);
       if (m.cast === 'boots') stand('boat', gx, gy + size * 0.5, 1.7);
       else for (let n = 0; n < 5; n++) stand('boot', gx + (n - 2) * size * 0.34, gy + size * 0.35, 0.5);
-      if (m.via >= 0 && !m.has) {
-        const [vx, vy] = spot(m.via);
-        if (m.cast === 'boots') stand('boot', vx, vy + size * 0.35, 0.7);
-        else for (const d of [-1, 1]) stand('foot', vx + d * size * 0.15, vy + size * 0.35, 0.55, 0, d > 0);
-        g.beginPath();
-        g.arc(vx, vy, size * 0.6, 0, 6.3);
-        inks(2, [size * 0.2, size * 0.16]);
-      }
       const now = ahead(s);
       const then = meant.cells.length > 0 ? ahead(foreseen(meant.cells).shore) : now;
       const other = then.end !== now.end || then.way.join() !== now.way.join();
