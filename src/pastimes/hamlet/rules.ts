@@ -4029,7 +4029,7 @@ export const hamlet: Pastime<Hamlet> = {
       },
     },
     thin: {
-      say: 'make the soup thin, once it snows', answers: 'scant', about: ['grain'],
+      say: 'make the soup thin, once it snows', chore: 'making the soup thin', answers: 'scant', about: ['grain'],
       costs: () => 'a day off each of them for every day that needs it',
       needs: (s) => s.short.winter,
       can: (s, _, ctx) => s.short.winter && s.without.who !== 'all' && (ctx.habit === 0 || !s.without.hand),
