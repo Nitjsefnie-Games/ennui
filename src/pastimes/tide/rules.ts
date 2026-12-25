@@ -6,6 +6,7 @@ import { asks, backAgain, IN, knocks, lateOff, noOff, offDeeds, offSenses, offSi
 import { tales } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { ahead, deeds as marching, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
+import { deeds as posting, posts, senses as addressed, signals as posted, type Post } from './post.ts';
 import { tell, told } from './tongue.ts';
 import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
 
@@ -153,6 +154,8 @@ export interface Tide extends Land {
   /** Whom somebody has sat beside for so long that it stays, and whether anybody has thought of that. */
   friend: Friend | null;
   sits: boolean;
+  /** Letters that go down the river. */
+  post?: Post;
   /** What a hand has done since the water was last out: `dig c40`, `stone`. To take that back is worth no ennui. */
   lately: string[];
 }
@@ -214,10 +217,10 @@ const HARD = new Int32Array(N);
 const CLIMB = new Int32Array(N);
 /** How hard a cell is to get through for whoever keeps to the water: shallow is bad, dry is worse, and high and dry is worst. */
 const toil = (s: Tide, i: number) => (s.water[i]! > 0 ? 1000 - Math.min(900, s.water[i]!) : 1100 + s.ground[i]!);
-/** The river's way from the spring to the sea: the one whose worst place is least bad. */
-export function road(s: Tide): number[] {
+/** The river's way from the spring to the sea: the one whose worst place is least bad, by the depth of the water or by what else is `hard`. */
+export function road(s: Tide, hard = toil): number[] {
   for (let i = 0; i < SEA; i++) {
-    HARD[i] = toil(s, i);
+    HARD[i] = hard(s, i);
     CLIMB[i] = 9999;
   }
   // Up from the sea and down again, until nothing gets any easier.
@@ -1197,6 +1200,7 @@ function moment(s: Tide, ctx: Ctx) {
   }
   signs(s, ctx);
   marches(s, ctx, ctx.now - ctx.here <= ALONE, () => road(s).findLast((i) => i < SEA)!, (key) => named(s, ctx, key));
+  posts(s, ctx, ctx.now - ctx.here <= ALONE, s.waits !== '' || s.choice !== '' || s.drawn || (!!s.march && s.march.at >= 0));
   if (s.t % 8 === 0 && here(ctx) && ctx.world('light', 700) < 150 && ctx.first('rule', 'glow')) ctx.tell('glow', 9);
 }
 
@@ -1406,6 +1410,7 @@ export const tide: Pastime<Tide> = {
     sign: { say: 'there are lines on the sand', once: true },
     waits: { say: 'something waits for you to look', once: true },
     ...heard,
+    ...posted,
     ...offSignals,
   },
 
@@ -1426,6 +1431,7 @@ export const tide: Pastime<Tide> = {
       say: 'the sea', read: seaDoes, show: (v) => SEA_DOES[String(v)]!, options: () => Object.entries(SEA_DOES).map(([value, say]) => ({ value, say })),
     },
     ...offSenses,
+    ...addressed,
     // Where a habit has driven off the heron there is a word for it: whether it stands near enough to mind.
     ...Object.fromEntries(Object.entries(WHERE).map(([key, { say, pick }]) => [`by-${key.slice(1)}`, {
       say: `whoever is standing ${say}`, read: (s: Tide, ctx: Ctx) => { const i = pick(s, cellOf(ctx.subject)); return i >= 0 && s.folk.heron && beside(i, s.folk.heron.at) ? 'heron' : 'nobody'; },
@@ -1534,6 +1540,7 @@ export const tide: Pastime<Tide> = {
       },
     },
     ...marching,
+    ...posting,
     ...offDeeds,
     ...friendDeeds((s, ctx, kind) => goes(s, ctx, kind, 'place', true)),
     stick: sets('stick', 'stand the stick {at}', 'stood'),
@@ -1556,7 +1563,7 @@ export const tide: Pastime<Tide> = {
       const thick = s.reeds.filter((r) => r >= 3).length;
       const all: Part[] = [
         ...KINDS.map((kind) => ({ key: kind, n: s.folk[kind] ? WORTH[kind] : 0 })), { key: 'river', n: s.choked ? 0 : 130 }, { key: 'reeds', n: Math.max(0, thick < 30 ? thick * 5 : 270 - thick * 4) },
-        { key: 'used', n: used(s) ? -120 : 0 }, { key: 'walk', n: (s.march?.last ?? 0) * 60 },
+        { key: 'used', n: used(s) ? -120 : 0 }, { key: 'walk', n: (s.march?.last ?? 0) * 60 }, { key: 'post', n: (s.post?.last ?? 0) > 0 ? 40 : 0 },
       ];
       const sum = all.reduce((n, x) => n + x.n, 0);
       return [...all, { n: Math.max(0, Math.min(1000, sum)) - sum }];
@@ -1564,7 +1571,7 @@ export const tide: Pastime<Tide> = {
     words: {
       ...Object.fromEntries(KINDS.map((kind) => [kind, [`more of ${CALLS[kind]}`, `less of ${CALLS[kind]}`] as const])),
       river: ['the river open for longer', 'the river shut for longer'], reeds: ['enough reeds, and not too many', 'too few reeds, or too many'],
-      used: ['water that did as it was told', 'water that knew what was coming'], walk: ['the walk ending well', 'the walk ending badly'],
+      used: ['water that did as it was told', 'water that knew what was coming'], walk: ['the walk ending well', 'the walk ending badly'], post: ['a letter that got there', 'a letter that went astray'],
     },
     say: (mean) => (mean < 200 ? 'Mud, and nobody to mind it.' : mean < 400 ? 'A river, some reeds, and somebody passing through.'
       : mean < 650 ? 'Several of them lived there, and only some of them complained.' : 'Nearly everybody was there, and nearly everybody was content.'),

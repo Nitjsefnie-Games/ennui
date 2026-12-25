@@ -7,10 +7,11 @@ export interface Figure {
   tint?: string;
 }
 
-export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull' | 'boot' | 'foot' | 'stick' | 'person', Figure> = {
+export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull' | 'boot' | 'foot' | 'stick' | 'person' | 'letter', Figure> = {
   // Eels are drawn along the river. One that has got out of it stands up.
   stick: { ink: 'M12 24V2M12 6l4-3M9 9h6M9 13h6M10 17h4' },
   person: { fill: 'M7 22l2-12h6l2 12z', tint: '#6f8791', ink: 'M7 22l2-12h6l2 12zM12 9.500a3 3 0 1 0-.010 0zM10 22v2M14 22v2M9 12l-3 6M15 12l3 6' },
+  letter: { fill: 'M1 14h22l-5 8H6zM12 2l6 12H6z', tint: '#f7f3e6', ink: 'M1 14h22l-5 8H6zM12 2l6 12H6zM12 2v12M9 18h6' },
   crab: {
     fill: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0z', tint: '#c8593a',
     ink: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0zM6 19l-3 3M9 20l-2 3M15 20l2 3M18 19l3 3M6 15L3 12l-1-3M3 12l2-3M18 15l3-3 1-3M21 12l-2-3M10 13v-2M14 13v-2',

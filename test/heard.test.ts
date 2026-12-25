@@ -271,7 +271,8 @@ const ASHORE: readonly [says: RegExp, so: (s: Tide, d: Tale['d'], before: Tide) 
   [/more island than there was/, (s, _, before) => s.ground[(s.folk.swan ?? s.past.swan)!.at]! > before.past.swan!.high],
   [/not you, the last time, but a habit/, (_, __, before) => before.past.heron?.hand === false && ['dug', 'heaped'].includes(before.past.heron.why)],
   [/the very place that it left/, (s, _, before) => (s.folk.heron ?? s.past.heron)!.at === before.past.heron?.at],
-  [/knows nothing about another one/, (s, _, before) => !!s.folk.heron && before.past.eel?.why === 'eaten'],
+  // A habit may have driven it off in the same moment.
+  [/knows nothing about another one/, (s, _, before) => !!(s.folk.heron ?? before.folk.heron) && before.past.eel?.why === 'eaten'],
   [/It has hatched after all/, (s) => (s.past.swan?.n.drowned ?? 0) > 0],
   [/One more tide, and it would have hatched/, (s, _, before) => Math.floor(s.t / 96) - (before.folk.swan?.since ?? 0) === 5],
 ];

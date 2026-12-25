@@ -85,6 +85,18 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     One shore differs from the next by more than that. With the sea outside the reeds take everything, and with the sea far in the river shuts.
 - **Sitting still** (`friend.ts`), from the eighth tide on. Whoever is bored enough to be taken for a post, which takes 30 ennui, has one of those who live here stay whatever is done to the place: the heron beside the spade, the swan when its young have gone, the eel where there is hardly any water. The beaver builds wherever the hand was last from then on. Only a flood, a death, or a hand that shouts or goes in after something takes them away, and whoever lives in the hut comes back after a flood, the same one.
   - It is one at a time, and whoever it was before sees it and goes on the same evening. What the new one is like as a friend is told three tides later.
+- **Letters** (`post.ts`), from the sixteenth tide on, as soon as two of those who can read live here. One lies by the spring, folded into a boat, and goes downhill with the river. Whom it comes past is up to whoever shapes the ground, and
+  so a stroke is good for something else than before: it turns the current. One spadeful in the right place sends all of it another way, across the whole shore.
+  - *The way is drawn* as it is for the boots, with a ring round whom it is for, a dotted one round whom it is to go by, and one that is crossed through round whoever is not to see it. Under a finger it is drawn as it would be then. What it says at the
+    moment at which the letter is let go is what happens.
+  - *What is asked for* is never so already, and can always be done: the first two only have to get there, from the third on somebody is not to read it, from the fourth on it is to go by way of somebody, and then both. The heron reads from two squares away, and is gone when somebody digs there.
+    The same bed that brings the hut its letters lies wrong for the swan's.
+  - *Read by the wrong one, or out at sea,* it lies by the spring again. After the third time it is all the same to whoever wrote it who else reads it.
+  - *The story* has nine of them, about a minute apart. Somebody asks each of those who live here, twice at most, how one goes about it: what one says to somebody whom one sees every day, whether it is rude to come running, how one gets nearer without being noticed. The writing leans downhill,
+    there is no full stop in it, the paper is wet on the inside. It is the river. The ninth is for the sea, and must come past nobody. The sea reads it to the end, comes up as far as the spring, and one small wave stays there.
+  - *After that* they all write to each other, every third tide, also at night, when a letter goes by itself after a tide and a half. That one got there counts for the night.
+  - *For habits:* when a letter lies by the spring, whom it is for, whether the way for it is clear, and letting it go. With the bell or the stick to mark a place, digging there for the one and heaping it up for the other makes a set of points.
+  - In simulated lives a third of the letters get there at the first try and the ninth is written after 30 to 50 minutes at the page, which is several evenings.
 - **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
 - **Crack:** from the twenty-seventh tide the ebb writes on the sand, five lines side by side, and each wants an answer from the
   spade: a hand goes along it, which is yes, or covers it up, which is no, in two spadefuls for the first and six for the
