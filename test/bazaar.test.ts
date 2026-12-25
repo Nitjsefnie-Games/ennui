@@ -184,7 +184,9 @@ test('a habit hears that nothing goes at the table any more, and can do somethin
   // A card that names one thing has nothing to say to a table without it.
   const alone = night(start, () => {}, gives('egg'));
   expect(alone.went).toBeLessThan(5);
-  expect(alone.last.story.counts['bazaar.still']).toBeGreaterThanOrEqual(4);
+  // It stands there for nearly all of the eight hours, and each is counted once.
+  expect(alone.last.story.counts['bazaar.still']).toBeGreaterThanOrEqual(5);
+  expect(alone.last.story.counts['bazaar.still']).toBeLessThanOrEqual(8);
   const helped = night(start, () => {}, gives('egg'), gives('@fit', 'still'));
   expect(helped.went).toBeGreaterThan(15);
   expect(helped.last.story.counts['bazaar.still'] ?? 0).toBe(0);
