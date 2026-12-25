@@ -462,7 +462,9 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .weak > .how { padding-left: 10px; border-left: 2px solid var(--edge); }
 .weak > .how p { margin: 0 0 6px; font-size: 0.9rem; line-height: 1.35; }
 #game .open-card { min-width: 6em; background: #fbf4e4; border: 1px solid #b9a37c; color: #2b1d10; }
-.folded-up > .by-place > summary small { color: var(--dim); }
+:is(.folded-up > .by-place, .lot) > summary small { color: var(--dim); }
+.lot > summary small { display: block; }
+.lot > p { margin: 4px 0 8px; font-size: 0.92rem; }
 /* Most evenings are told in one line, and it is over everything else: a second one is there only when it is needed. */
 .late-door.promise.two:not(.whole) > summary > .cut { height: auto; max-height: 2.7em; }
 .each p { margin: 0 0 4px; }
