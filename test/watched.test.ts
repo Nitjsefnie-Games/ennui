@@ -285,7 +285,7 @@ test('what will be missing at home is said in the words of the place, for how lo
   const nights = (...n: number[]) => n.map((x) => ({ lacked: new Map(x > 0 ? [['hamlet.wood', { n: x, say: 'There is no wood.' }]] : []), looks: 480 }) as unknown as Tried);
   const lacking = lackingIn(nights(0, 0, 24, 0), nights(96, 48, 96, 48));
   expect(lacking).toEqual([{ say: 'There is no wood.', now: 15, was: 1 }]);
-  const none = { odds: { better: 0, by: 0, changes: [] }, lost: [{ say: 'fewer places in use', good: false }] } as const;
+  const none = { odds: { better: 0, by: 0, changes: [] }, lost: [{ say: 'more places standing empty', good: false }] } as const;
   expect(sayHome(game, none, undefined, lacking)).toBe('At home: “There is no wood.” So it will be for 15 of a hundred hours, and for 1 without it.');
   expect(lackingIn(nights(96, 48, 96, 48), nights(96, 48, 96, 48))).toEqual([]);
   expect(lackingIn(nights(0, 0, 0, 0), nights(96, 96, 0, 0))).toEqual([]);

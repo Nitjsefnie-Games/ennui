@@ -3940,7 +3940,7 @@ export const hamlet: Pastime<Hamlet> = {
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
-      places: ['more places in use', 'fewer places in use'], known: ['more that they knew', 'less that they knew'],
+      places: ['more places in use', 'more places standing empty'], known: ['more that they knew', 'less that they knew'],
     },
     say: (mean) => (mean < 250 ? 'Not much of a village yet, or not much of one any more.' : mean < 400 ? 'Some people, making do.' : mean < 600 ? 'A village, with some idea of what it was doing.'
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
