@@ -1,5 +1,6 @@
 import { quoted } from '../core/chronicle.ts';
 import { h, reduced } from './dom.ts';
+import type { Offered } from './fold.ts';
 import { begun, ended } from './words.ts';
 
 /** Something that is offered, beside what there is to do. */
@@ -16,6 +17,8 @@ export interface Offer {
   odd?: string;
   /** It cannot be had yet, and comes after all that can. */
   later?: true;
+  /** Somebody waits there for an answer and will not wait long: it comes before the news. */
+  hasty?: boolean;
   /** It is news, and comes before all else for as long as it is. */
   first?: true;
   /** Nobody has ever had it before them: it comes before all but the news until they have, and is kept in mind under its key. This is what it is called where it is out of sight meanwhile: “the bench”. */
@@ -61,9 +64,9 @@ export class Met {
   }
 }
 
-/** Those of which it is news that they can be had, then what nobody has ever seen there, what somebody saves for, the others, and then whatever cannot be had yet. */
-export function ranked<T extends Pick<Offer, 'first' | 'fresh' | 'goal' | 'later'>>(all: readonly T[]): T[] {
-  const rank = (o: T) => (o.first ? 0 : o.fresh ? 1 : o.goal ? 2 : o.later ? 4 : 3);
+/** Whoever will not wait long, then those of which it is news that they can be had, then what nobody has ever seen there, what somebody saves for, the others, and then whatever cannot be had yet. */
+export function ranked<T extends Pick<Offer, 'hasty' | 'first' | 'fresh' | 'goal' | 'later'>>(all: readonly T[]): T[] {
+  const rank = (o: T) => (o.hasty ? -1 : o.first ? 0 : o.fresh ? 1 : o.goal ? 2 : o.later ? 4 : 3);
   return [...all].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -86,8 +89,10 @@ export function fitted({ say, note, brief = [] }: Pick<Offer, 'say' | 'note' | '
   return { say: ended(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
 }
 
-/** What kind of thing is on offer, whatever it takes just now and whomever it is about: by that it is known whether anybody has ever had the like before them. */
-export const kindOf = ({ key, p }: Pick<Offer, 'key' | 'p'>): string => key.trim().split(' ').slice(0, p === '' ? 1 : key.includes(' ? ') ? 3 : 2).join(' ');
+/** What some of them are called among other things, by the first word of their key. */
+const SHORT: Readonly<Record<string, string>> = { vain: 'a habit in vain', why: 'a habit to ask why', nature: 'a habit to forget', thank: 'a thank you', crowd: 'who has come', door: 'who is at the door', over: 'the end of this life', still: 'a still hand' };
+/** What it is called in as few words as will do. */
+export const shortOf = (o: Pick<Offer, 'key' | 'p' | 'say' | 'fresh'>): string => o.fresh ?? (o.key.startsWith(' ') ? SHORT[o.key.trim().split(' ')[0]!] : o.key.includes(' ? ') ? undefined : 'a habit') ?? o.say.replace(/^\p{Lu}(?=\p{Ll}| )/u, (x) => x.toLowerCase());
 
 /** One row of the same height whatever is on offer: the newest, and a way to all the others. */
 export class Offers {
@@ -121,9 +126,9 @@ export class Offers {
     this.#room.observe(el);
   }
 
-  /** How much is on offer, how much of it nobody has been told of, and what of it nobody has ever had before them, the first of them in front. */
-  get rest(): { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined; kinds: readonly string[] } {
-    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length, unseen: this.#all.flatMap(({ key, fresh }) => (fresh ? [{ key, name: fresh }] : [])), front: this.#newest.hidden ? undefined : this.#all[0]?.key, kinds: this.#all.filter((o) => !o.fresh).map(kindOf) };
+  /** What is on offer, the first of them in front, each as the line on a phone calls it. */
+  get rest(): { all: Offered[]; front?: string | undefined } {
+    return { all: this.#all.map((o) => ({ key: o.key, name: shortOf(o), fresh: !!o.fresh })), front: this.#newest.hidden ? undefined : this.#all[0]?.key };
   }
 
   /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */

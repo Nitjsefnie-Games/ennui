@@ -5,7 +5,7 @@ import { ON_ITS_WAY } from './offers.ts';
 const ASKS = '[data-asks]:not([hidden], [hidden] *)';
 /** What leads back to it on a page that puts it aside (`aside`) while somebody looks through the rest. */
 const ANSWERS = '[data-answers]';
-/** What else can be begun on a page, each a button of its own. Of all these, what is on offer and what can be done a phone shows one at a time: one that is `begun` first, then what nobody has ever had before them (`data-new`, called by `data-name`, or an offer that is `fresh`), then one that is `called`, then what is on offer, then what can be done, then any other. */
+/** What else can be begun on a page, each a button of its own. Of all these, what is on offer and what can be done a phone shows one at a time: one that is `begun` first, then whoever waits for an answer and will not wait long (`data-want`), then what nobody has ever had before them (`data-new`, called by `data-name`, or an offer that is `fresh`), then one that is `called`, then what is on offer, then what can be done, then any other. */
 const WAYS = '[data-ways]:not([hidden], [hidden] *)';
 /** Where there is room nothing has to go. */
 const NARROW = '(max-width: 40rem)';
@@ -14,10 +14,10 @@ const AT_ONCE = 200;
 
 /** Which one stands there where nothing is asked: `way` is one of the page's own. Nothing where there is no more than one. */
 export type One = 'way' | 'offer' | 'deed';
-export function oneOf({ begun = 0, unseen, called, ways, offers, deeds }: { begun?: number; unseen?: One | undefined; called: number; ways: number; offers: number; deeds: number }): One | undefined {
+export function oneOf({ begun = 0, hasty, unseen, called, ways, offers, deeds }: { begun?: number; hasty?: One | undefined; unseen?: One | undefined; called: number; ways: number; offers: number; deeds: number }): One | undefined {
   if (ways + offers + deeds < 2) return undefined;
   if (begun > 0) return 'way';
-  if (unseen) return unseen;
+  if (hasty ?? unseen) return hasty ?? unseen;
   return called > 0 ? 'way' : offers > 0 ? 'offer' : deeds > 0 ? 'deed' : 'way';
 }
 
@@ -74,12 +74,17 @@ export class Stood {
   }
 }
 
-/** What the one line says, of so many things of which so many have not been seen yet. What nobody has ever had before them is named (`unseen`), and `fresh` counts whatever else is new. */
-export function sayRest(all: number, fresh: number, unseen: readonly string[] = []): string {
-  const n = Math.min(all, unseen.length + fresh);
-  if (unseen.length > 0) return `${all === 1 ? 'One thing' : `${all} things`} can wait, ${n === 1 ? 'one' : n} new: ${n > 2 || n > unseen.length ? `${unseen.slice(0, 2).join(', ')} …` : unseen.join(' and ')}`;
-  const what = fresh > 0 && fresh === all ? 'new' : 'other';
-  return `${all === 1 ? `One ${what} thing` : `${all} ${what} things`} can wait${fresh > 0 && fresh < all ? `, ${fresh === 1 ? 'one' : fresh} of them new` : ''}`;
+/** Something that is on offer: `fresh` is what nobody has ever had before them. */
+export interface Offered { key: string; name: string; fresh: boolean }
+/** What can wait, by what it is called in a few words, and whether nobody has ever had it before them. */
+export interface Rest { name: string; isNew: boolean }
+/** What the one line says of so many things, from the longest way to the shortest: whoever has the page takes the first that has room. What is new comes first and says so, and several of a name are counted. */
+export function sayRest(all: number, those: readonly Rest[]): string[] {
+  const names = [...new Set([...those].sort((a, b) => Number(b.isNew) - Number(a.isNew)).map((x) => x.name))].map((name) => {
+    const alike = those.filter((x) => x.name === name);
+    return `${alike.length > 1 ? `${alike.length} ${name.replace(/^an? /, '')}s` : name}${alike.some((x) => x.isNew) ? ' (new)' : ''}`;
+  });
+  return [...names.map((_, i) => names.length - i).map((n) => `${all === 1 ? 'Can wait' : `${all} can wait`}: ${names.slice(0, n).join(', ')}${n < names.length ? ' …' : ''}`), all === 1 ? 'One thing can wait' : `${all} things can wait`];
 }
 
 /** On a phone what is on offer and what else can be done give their room to whatever is open on the page: one line is left of them, and brings them back. */
@@ -88,6 +93,8 @@ export class Fold {
   readonly #line = h('button', { class: 'can-wait', 'aria-expanded': 'false', hidden: true, onclick: () => this.#back() });
   readonly #narrow = matchMedia(NARROW);
   readonly #rows: readonly HTMLElement[];
+  /** What the line was last worded for. */
+  #said = '';
   /** What had the focus when it was folded up. */
   #held: HTMLElement | undefined;
   /** The last press, and whether it was on something that comes and goes with a question. */
@@ -105,8 +112,8 @@ export class Fold {
   /** What can be done that has been there to be seen, each by its page and its key. */
   readonly #seen = new Set<string>();
 
-  /** `rest` counts what is on offer, and what of it nobody has seen. `known` keeps in mind what somebody has had before them, whichever page is open. */
-  constructor(readonly root: HTMLElement, readonly stage: HTMLElement, readonly offers: HTMLElement, readonly bar: HTMLElement, readonly rest: () => { all: number; fresh: number; unseen: readonly { key: string; name: string }[]; front?: string | undefined; kinds: readonly string[] }, readonly known: { has(name: string): boolean; add(name: string): void }) {
+  /** `rest` says what is on offer, and what those who wait here and will not wait long want, the first of them first. `known` keeps in mind what somebody has had before them, whichever page is open. */
+  constructor(readonly root: HTMLElement, readonly stage: HTMLElement, readonly offers: HTMLElement, readonly bar: HTMLElement, readonly rest: () => { all: readonly Offered[]; front?: string | undefined; hasty: readonly string[] }, readonly known: { has(name: string): boolean; add(name: string): void }) {
     this.#rows = [offers, bar];
     offers.append(this.#line);
     // Before anything else hears of it: a finger that was on its way to what was there a moment ago has pressed nothing.
@@ -168,27 +175,26 @@ export class Fold {
     const [now, was] = [performance.now(), this.#at];
     this.#at = now;
     if (document.querySelector('dialog[open]')) return;
-    const { unseen, front, kinds } = this.rest();
+    const { all, front } = this.rest();
     const ways = this.#unseen(this.#ways());
-    const there = [...ways.filter((x) => x.checkVisibility()).map((x) => this.#name(x)), ...(this.offers.checkVisibility() && (!this.is || this.#one === 'offer') ? unseen.filter((x) => x.key === front).map((x) => x.key) : [])];
+    const there = [...ways.filter((x) => x.checkVisibility()).map((x) => this.#name(x)), ...(this.offers.checkVisibility() && (!this.is || this.#one === 'offer') ? all.filter((x) => x.fresh && x.key === front).map((x) => x.key) : [])];
     for (const name of this.#stood.passes(there, now - was)) this.known.add(name);
-    // Of all else that is on offer or can be done it is enough that somebody has had it back, or that it was the one that stood there.
-    if (!this.stage.querySelector(WAYS) || !this.offers.checkVisibility()) return;
-    const had = [...(this.is ? [] : kinds), ...this.#there().filter(({ key }) => !this.is || isKept(this.#keeps, key)).map((x) => x.name)];
-    for (const name of had) if (!this.known.has(name)) this.known.add(name);
   }
   /** Which of all that is there stands on the page, and that one is marked among those of the page itself. Those who live here and laugh have the room anyway, and what is the player’s own stays beside the line. */
   #first(): [one?: One | undefined, on?: HTMLElement | undefined] {
     if (!this.#narrow.matches || !this.stage.querySelector(WAYS) || this.offers.querySelector(':scope > .laughs:not([hidden])')) return [];
     const ways = this.#ways();
     const [begun, called] = ['begun', 'called'].map((is) => ways.find((x) => x.classList.contains(is)));
-    const { all, unseen: [offer] } = this.rest();
+    const { all, front, hasty } = this.rest();
+    const offer = all.find((x) => x.fresh);
     const fresh = this.#unseen(ways);
     const news = this.#stood.first([...fresh.map((x) => this.#name(x)), ...(offer ? [offer.key] : [])]);
     const way = fresh.find((x) => this.#name(x) === news);
     const unseen = way ? 'way' : news ? 'offer' : undefined;
-    const one = oneOf({ begun: Number(!!begun), unseen, called: Number(!!called), ways: ways.length, offers: all, deeds: this.#there().length });
-    const on = begun ?? (unseen === 'way' ? way : called) ?? ways[0];
+    // Of an offer only the one in front can stand there, and whoever waits is in front.
+    const [first] = hasty.flatMap((want): { way?: HTMLElement }[] => { const by = ways.find((x) => x.dataset.want?.split(' ').includes(want)); return by ? [{ way: by }] : front?.endsWith(` ? ${want}`) ? [{}] : []; });
+    const one = oneOf({ begun: Number(!!begun), hasty: first && (first.way ? 'way' : 'offer'), unseen, called: Number(!!called), ways: ways.length, offers: all.length, deeds: this.#there().length });
+    const on = begun ?? first?.way ?? (unseen === 'way' ? way : called) ?? ways[0];
     for (const x of ways) x.classList.toggle('first', one === 'way' && x === on);
     return [one, one === 'way' ? on : undefined];
   }
@@ -225,7 +231,7 @@ export class Fold {
 
   /** Says how much there is, also when something has come or gone meanwhile. */
   tell(): void {
-    const { all, fresh, unseen, kinds } = this.rest();
+    const { all, front, hasty } = this.rest();
     const here = this.is ? this.#there() : [];
     // Only what nobody has seen yet comes in as new when they are back.
     for (const { el, name } of here) if (this.#seen.has(name)) el.classList.remove('new');
@@ -233,15 +239,28 @@ export class Fold {
     this.root.classList.toggle('keeps-two', this.#keeps.includes(' '));
     for (const { el, key } of here) el.classList.toggle('kept', isKept(this.#keeps, key));
     const deeds = givesWay(here, this.#keeps);
-    const n = all + deeds.length + this.#ways().length - Number(this.#one === 'way' || this.#one === 'offer');
+    const n = all.length + deeds.length + this.#ways().length - Number(this.#one === 'way' || this.#one === 'offer');
     if (this.#one) this.root.dataset.one = this.#one;
     else delete this.root.dataset.one;
     this.#line.hidden = !this.is || n === 0;
-    const front = this.#one === 'offer' ? this.rest().front : undefined;
-    const names = this.is ? [...this.#unseen(this.#ways()).filter((x) => this.#one !== 'way' || !x.classList.contains('first')).map((x) => x.dataset.name!), ...unseen.filter((x) => x.key !== front).map((x) => x.name)] : [];
-    // Where the place says what nobody has ever had before them the same goes for all the rest: whoever opens the page once more has seen it.
-    const others = this.stage.querySelector(WAYS) ? new Set([...kinds, ...deeds.map((x) => x.name)].filter((x) => !this.known.has(x))).size : fresh + deeds.filter(({ el }) => el.classList.contains('new')).length;
-    const say = sayRest(n, Math.min(n, others), names);
-    if (this.#line.textContent !== say) this.#line.textContent = say;
+    if (this.#line.hidden) return;
+    // Whoever will not wait long goes before what is wanted now, and that before the rest.
+    const waits = (key = '', wants = '') => Number(hasty.some((want) => key.endsWith(` ? ${want}`) || wants.split(' ').includes(want)));
+    const ways = this.#ways().filter((x) => this.#one !== 'way' || !x.classList.contains('first')).sort((a, b) => waits('', b.dataset.want) - waits('', a.dataset.want) || Number(b.classList.contains('called')) - Number(a.classList.contains('called')));
+    const others = all.filter((x) => this.#one !== 'offer' || x.key !== front);
+    const those = [...others.filter((x) => waits(x.key)).map((x) => ({ name: x.name, isNew: x.fresh })), ...ways.map((x) => ({ name: x.dataset.name ?? x.textContent!, isNew: this.#unseen([x]).length > 0 })),
+      ...others.filter((x) => !waits(x.key)).map((x) => ({ name: x.name, isNew: x.fresh })),
+      ...deeds.map(({ el }) => ({ name: el.querySelector('button')!.firstChild!.textContent!, isNew: false }))];
+    const print = JSON.stringify([n, those, innerWidth, this.root.className]);
+    if (print === this.#said) return;
+    this.#said = print;
+    const [line, words] = [this.#line, document.createRange()];
+    /** The room under a finger is larger than the line, so it is asked of the words themselves. */
+    const fits = () => {
+      words.selectNodeContents(line);
+      const [x, on] = [words.getBoundingClientRect(), line.getBoundingClientRect()];
+      return x.top >= on.top - 1 && x.bottom <= on.bottom + 1 && x.left >= Math.max(on.left, 0) - 1 && x.right <= Math.min(on.right, innerWidth) + 1;
+    };
+    for (const say of sayRest(n, those)) { line.textContent = say; if (fits()) break; }
   }
 }

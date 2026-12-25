@@ -7,7 +7,7 @@ import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { fitted, forHabit, Met, ranked } from '../src/ui/offers.ts';
+import { fitted, forHabit, Met, ranked, shortOf } from '../src/ui/offers.ts';
 import { ended, nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
@@ -131,4 +131,10 @@ test('what is news comes before all else that is on offer, then what somebody sa
   const [a, b, goal, late, news]: { later?: true; first?: true; goal?: boolean }[] = [{}, {}, { goal: true }, { later: true }, { first: true }];
   const all = ranked([a!, late!, b!, goal!, news!]);
   expect(all.map((x) => [news, goal, a, b, late].indexOf(x))).toEqual([0, 1, 2, 3, 4]);
+});
+
+test('among other things an offer goes by a few words: what is new by its name, a habit as one, and anything else as it is said', () => {
+  const of = (key: string, p: string, say: string, fresh?: string) => shortOf({ key, p, say, ...(fresh && { fresh }) });
+  expect([of('hamlet ? bench', 'hamlet', 'Sit on the bench', 'the bench'), of('hamlet put yet', 'hamlet', 'Never put anybody anywhere again'), of('hamlet ? ears', 'hamlet', 'Listen to Ibb'), of(' why 3', 'hamlet', 'Ask it why'), of(' go it', 'cipher', 'Go on without this')])
+    .toEqual(['the bench', 'a habit', 'listen to Ibb', 'a habit to ask why', 'go on without this']);
 });

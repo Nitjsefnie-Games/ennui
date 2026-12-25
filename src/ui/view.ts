@@ -88,8 +88,9 @@ export interface View {
   now?(life: Life): string;
   /**
    * The morning begins with this: what became, while nobody was there, of somebody or something that the player had to do with by hand in the evening, that a hand had paid for, promised, asked for or put somewhere, in one sentence of no more than
-   * 140 letters, or 180 with whoever has waited before it: who has it now, or that it waits, or who has waited for the player. Nothing where nothing has, and nothing is made up. `left` is the life as it was when they went, and `since` when that evening had begun: what was done before it has had its morning.
+   * 140 letters, or 180 with whoever has waited before it: who has it now, or that it waits, or who has waited for the player. Nothing where nothing has, and nothing is made up. `left` is the life as it was when they went, and `since` when that evening had begun: what was done before it has had its morning. What is about several of them is a list,
+   * all of it together no longer than that: the most telling one may stand by itself above all else.
    */
-  became?(left: Life, life: Life, since: Tick): string | undefined;
+  became?(left: Life, life: Life, since: Tick): string | readonly string[] | undefined;
   mount(stage: HTMLElement, host: Host): Instance;
 }

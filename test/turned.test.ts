@@ -76,6 +76,8 @@ seen('the morning says its last sentence once every habit has been judged, and n
       (globalThis as Held).held = [];
     });
   });
+  // What it finds out is said behind its headings as well.
+  await on(page, () => { for (const x of document.querySelectorAll<HTMLDetailsElement>('dialog[open] .part')) x.open = true; });
   await until(page, () => !/The page (looks|tries|goes)/.test(document.querySelector<HTMLElement>('dialog[open]')!.innerText), 900);
   const { judged, life } = await on(page, () => { dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('ennui')!) as { judged: { tried: string; worth: unknown[] }; life: Life }; });
   expect(judged.tried).not.toBe('');
