@@ -33,8 +33,8 @@ function plain(value: unknown, path = 's'): string[] {
 /** Deeds that can be done although they lack what they say they need: nobody would ever be told of them. */
 function hidden(game: ReturnType<typeof createGame>, life: Life): string[] {
   return Object.entries(life.pastimes).flatMap(([p, { s }]) => Object.entries(game.pastimes.get(p)!.deeds).flatMap(([key, { needs, slots = [], can }]) => {
-    if (!needs || needs(s)) return [];
     const ctx = game.look(life, p);
+    if (!needs || needs(s, ctx)) return [];
     return [0, 1].flatMap((habit) => {
       const ways = slots.reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, habit === 1).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
       return ways.some((args) => can(s, args, Object.create(ctx, { habit: { value: habit } }) as Ctx)) ? [`${p}.${key}`] : [];

@@ -537,7 +537,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const unmet = (home.unmet ??= unmetIn(home));
       for (let i = 0; i < unmet.length; i++) {
         const { needs, deeds } = unmet[i]!;
-        if (needs && !needs(s)) continue;
+        if (needs && !needs(s, ctx)) continue;
         for (let k = 0; k < deeds.length; k++) {
           const deed = deeds[k]!;
           // Most have nothing to choose, and are asked thousands of times in a month before they can be done.
