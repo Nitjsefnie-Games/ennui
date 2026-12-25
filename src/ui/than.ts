@@ -30,7 +30,8 @@ export interface Between {
   wish?: Wished | undefined;
   wanted?: string | undefined;
   tells: readonly Tell[];
-  unmet?: true;
+  /** What comes of it that they have not seen yet, where that is still to be said. */
+  unmet?: readonly string[] | undefined;
   /** What of it had been said a while ago to be another number as they have it, by its name, and whether that was of other nights. */
   told?: ReadonlyMap<string, Then>;
 }

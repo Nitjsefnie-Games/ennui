@@ -22,19 +22,31 @@ interface Try {
   /** Nights are better for it, all in all. */
   good: boolean;
 }
-/** What has been tried since the last night, by what it was tried against, the last of these at the end. An evening gives way to another every few minutes, and whoever tries goes on. */
-const tried = new WeakMap<Session, { since: string; lots: Map<string, { of: Subject; tries: Map<string, Try> }> }>();
-const lotsOf = (session: Session) => {
+/** What has been tried since the last night, by what it was tried against, the last of these at the end, and of which cards it was said first that something comes of them that nobody has seen yet, by what that is. An evening gives way to another every few minutes, and whoever tries goes on. */
+interface Tonight { since: string; lots: Map<string, { of: Subject; tries: Map<string, Try> }>; comes: Map<string, string> }
+const tried = new WeakMap<Session, Tonight>();
+const triedIn = (session: Session): Tonight => {
   const { life } = session;
   const since = `${life.seed} ${life.no} ${lastNight(life)?.to ?? 0}`;
   const old = tried.get(session);
-  return (old?.since === since ? old : tried.set(session, { since, lots: new Map() }).get(session)!).lots;
+  return old?.since === since ? old : tried.set(session, { since, lots: new Map(), comes: new Map() }).get(session)!;
 };
+const lotsOf = (session: Session) => triedIn(session).lots;
 const cardsOf = ({ when, ifs, dos }: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): string => JSON.stringify([when, ifs, dos]);
 
-/** Takes note of a draft whose nights have been lived, where it is for something that goes wrong and is counted: of what there had better be more of nobody looks for less. */
+/** Whether any of what comes of these cards, and has not been seen yet, has been said of no others since the last night. Whoever comes back to them reads it again. */
+export const isNews = (session: Session, unmet: readonly string[], draft: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): boolean => { const [{ comes }, cards] = [triedIn(session), cardsOf(draft)]; return unmet.some((key) => (comes.get(key) ?? cards) === cards); };
+/** Takes note that it has been said of these, where somebody could read it. */
+export function notesNews(session: Session, unmet: readonly string[], draft: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): void {
+  const { comes } = triedIn(session);
+  for (const key of unmet) if (!comes.has(key)) comes.set(key, cardsOf(draft));
+}
+
+/** What a draft is for that goes wrong and is counted. Of what there had better be more of nobody looks for less. */
+const troubleOf = (game: Game, draft: Pick<HabitDraft, 'when' | 'dos'>): Subject | undefined => subjectsOf(game, draft).find(({ of: { p }, shows }) => shows?.every((key) => wayOf(game, p, key) < 0));
+/** Takes note of a draft whose nights have been lived, where it is for something that goes wrong. */
 export function notesTry(game: Game, session: Session, draft: HabitDraft, habits: readonly Habit[], good: boolean): void {
-  const of = subjectsOf(game, draft).find(({ of: { p }, shows }) => shows?.every((key) => wayOf(game, p, key) < 0));
+  const of = troubleOf(game, draft);
   const life = tonight(game, session);
   const x = of && purposeSoFar(game, nightAhead(session), { life, habits: session.life.habits }, { life, habits }, { when: of.of, dos: [] });
   if (!of || !x) return;
@@ -51,6 +63,8 @@ export const isAfter = (game: Game, session: Session, draft: Pick<HabitDraft, 'w
   const last = [...lotsOf(session).values()].findLast((x) => x.tries.size >= AFTER);
   return last && !subjectsOf(game, draft).some((x) => isSameCount(x, last.of)) ? last.of : undefined;
 };
+/** What somebody looks at first who tries this one: what they are after, or else what it is for. */
+export const aimOf = (game: Game, session: Session, draft: Pick<HabitDraft, 'when' | 'dos'>): Subject | undefined => isAfter(game, session, draft) ?? troubleOf(game, draft);
 
 /** Where the same does more, and how much is left with that: on another occasion (`when`), there with one other word on it as well (`word`), or as another word on a habit that they have (`own`). */
 export interface Elsewhere {

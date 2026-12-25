@@ -7,11 +7,13 @@ import type { HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { judgeWords, type Answer } from '../src/ui/ahead.ts';
+import { judgeWords, sayAgo, type Answer } from '../src/ui/ahead.ts';
+import { inTurn, triesOf, type Trial } from '../src/ui/bench.ts';
 import { commonTo, sayHelp } from '../src/ui/nobody.ts';
 import { moveOn, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
-import { notesTry, sayCommon, triesAt } from '../src/ui/common.ts';
+import { isNews, notesNews, notesTry, sayCommon, triesAt } from '../src/ui/common.ts';
+import { UNMET } from '../src/ui/tells.ts';
 
 /** Whoever tries one habit after another against the same trouble hears what became of that trouble each time, and after a few what they had in common. */
 
@@ -69,6 +71,101 @@ test('after three against one thing, and not before, it is said what they have i
   const found = tries(put('bowl', '@spare'));
   expect(found.number).toMatch(/^\+/);
   expect(found.say).toMatch(/^Better than what you have, with fewer days without bread: \d+ a night, and \d+ as you have it\./);
+});
+
+/** The list of whom a habit is about, or of what it waits for. */
+const whom = (draft: HabitDraft) => triesOf(game, session, draft, (d, v) => { (d.dos[0]!.args as Record<string, string>).who = v; });
+const what = (draft: HabitDraft) => triesOf(game, session, draft, (d, v) => { d.when = { p: 'hamlet', key: v }; });
+
+test('in a list a word that leaves the night the same says how much of the trouble is left with it, as the sentence does, and those that leave less come first', () => {
+  const list = whom(LATE[0]!);
+  const words = ['@oldest', '@from-wood', '@youngest'];
+  expect(words.map((x) => list.known(x))).toEqual([undefined, undefined, undefined]);
+  const came = words.map((x) => whole(list.ask(x)));
+  for (const { way, number, say, left } of came) {
+    expect([way, ['0', '±'].includes(number)]).toEqual([0, true]);
+    // The sentence says one number for two that are nearly the same, and that is the one with the word.
+    expect(Number(/days without bread: (\d+) a night/i.exec(say)![1])).toBe(left!.n);
+    expect(left!.over).toMatch(/^Days without bread: \d+ a night as you have it\.$/);
+  }
+  expect(new Set(came.map((x) => x.left!.over)).size).toBe(1);
+  expect(words.map((x) => list.known(x))).toEqual(came);
+  const left = came.toSorted(inTurn).map((x) => x.left!.n);
+  expect(left).toEqual(left.toSorted((a, b) => a - b));
+  expect(new Set(left).size).toBeGreaterThan(1);
+});
+
+test('what makes a night better or worse comes before and after those, by its number, and what never does anything is the last that leaves it the same', () => {
+  const one = (number: string, way: Trial['way'], by: number, n?: number): Trial => ({ number, way, by, say: '', ...(n !== undefined && { left: { n, over: '' } }) });
+  const all = [one('−9', -1, -90), one('–', 0, 0), one('0', 0, 30, 300), one('+6', 1, 60), one('±', 0, 0, 90), one('0', 0, 40, 300), one('+7', 1, 70)];
+  expect(all.toSorted(inTurn).map((x) => [x.number, x.left?.n ?? x.by])).toEqual([['+7', 70], ['+6', 60], ['±', 90], ['0', 300], ['0', 300], ['–', 0], ['−9', -90]]);
+  expect(all.toSorted(inTurn)[3]!.by).toBe(40);
+});
+
+test('a number of points stays one, and nothing is counted that nobody is after', () => {
+  const found = whole(whom(put('bowl', '@youngest')).ask('@spare'));
+  expect([found.number, found.left]).toEqual([expect.stringMatching(/^\+\d+$/), undefined]);
+  // What waits for something else is for something else, until two have been tried against one thing.
+  const grown = () => whole(what(put('hungry', '@oldest')).ask('grown'));
+  expect(grown().left).toBeUndefined();
+  for (const x of LATE) tries(x);
+  expect(grown()).toMatchObject({ number: '0', left: { over: expect.stringMatching(/^Days without bread: /) as string } });
+});
+
+test('of what there had better be more of nobody is told how much is left', () => {
+  const few = whole(whom(put('few', '@youngest')).ask('@oldest'));
+  expect([few.way, few.left]).toEqual([0, undefined]);
+});
+
+test('that something comes of it which nobody has seen yet is said once for the same thing, and again to whoever comes back to those cards', () => {
+  const [a, b] = [LATE[0]!, LATE[1]!];
+  const [one, both] = [['hamlet.one'], ['hamlet.one', 'hamlet.other']];
+  expect([a, b].map((x) => isNews(session, one, x))).toEqual([true, true]);
+  notesNews(session, one, a);
+  notesNews(session, one, b);
+  expect([a, b].map((x) => isNews(session, one, x))).toEqual([true, false]);
+  expect(isNews(session, both, b)).toBe(true);
+  session.life = { ...session.life, no: session.life.no + 1 };
+  expect(isNews(session, one, b)).toBe(true);
+});
+
+test('that sentence is not used up where nobody could read it, and is left out of what has been said already', () => {
+  const [idle, spare] = [put('died', '@idle'), put('died', '@spare')];
+  const says = (x: HabitDraft) => { const { say, rest } = tries(x); return [say, rest].map((y) => y.includes(UNMET)); };
+  // In a list there is nothing behind “more”.
+  expect(whole(whom(idle).ask('@idle')).say).not.toContain(UNMET);
+  expect([says(idle), says(spare)]).toEqual([[false, true], [false, true]]);
+  notesNews(session, Object.keys(game.pastimes.get('hamlet')!.tales).map((x) => `hamlet.${x}`), idle);
+  expect([says(idle), says(spare)]).toEqual([[false, true], [false, false]]);
+});
+
+test('of several words with the same to come only the first says so where it is read', () => {
+  // As if they had not seen anything yet of what these do to the village.
+  const { life } = session;
+  session.life = { ...life, firsts: Object.fromEntries(Object.entries(life.firsts).filter(([key]) => !key.startsWith('tale:'))) };
+  const before = session.life;
+  const says = (x: HabitDraft) => whole(whom(x).ask((x.dos[0]!.args as Record<string, string>).who!)).say.includes(UNMET);
+  const anew = () => { session = new Session(game); session.page = 'hamlet'; session.life = before; };
+  const [a, b] = [put('died', '@youngest'), put('grown', '@spare')];
+  expect([a, b].map((x) => { anew(); return says(x); })).toEqual([true, true]);
+  for (const all of [[a, b], [b, a]]) { anew(); expect(all.map(says)).toEqual([true, false]); }
+});
+
+test('once it is another evening the count that was read of the last one is said to be of other nights, where it is another number', () => {
+  const [draft, eve] = [LATE[1]!, tonight(game, session)];
+  const was = { eve, last: { draft, habits: withDraft(session.life, draft) } };
+  const first = Number(/: (\d+) a night/.exec(tries(draft).say)![1]);
+  expect(sayAgo(game, session, was, eve, was.last)).toBe('');
+  const { life } = session;
+  const s = structuredClone(life.pastimes.hamlet!.s) as { people: { id: number }[] };
+  s.people = s.people.slice(0, 5);
+  session.life = { ...life, pastimes: { ...life.pastimes, hamlet: { ...life.pastimes.hamlet!, s } } };
+  expect(moveOn(game, session)).toBe(true);
+  tries(draft);
+  expect(sayAgo(game, session, was, tonight(game, session), { draft, habits: withDraft(session.life, draft) })).toBe(`Days without bread: ${first} like this a while ago, on other nights.`);
+  const other = LATE[0]!;
+  tries(other);
+  expect(sayAgo(game, session, was, tonight(game, session), { draft: other, habits: withDraft(session.life, other) })).toMatch(new RegExp(`^(Days without bread: ${first} before, on other nights\\.)?$`));
 });
 
 test('what has been tried is remembered when the evening gives way to another one, and is over with the next night', () => {

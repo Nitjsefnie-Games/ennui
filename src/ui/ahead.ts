@@ -19,8 +19,9 @@ import { inFrames, OPENED } from './frames.ts';
 import { doesHarm, isAtLoss, isBad, isSameCards, judgeOne, judgeWhole, NOTHING, numberOf, sayInFull, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way, type Worth } from './verdict.ts';
 import { heldAgainst, numberThan, sayThan, wayThan, type Between, type Than } from './than.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
+import { UNMET } from './tells.ts';
 import { sayTry } from './tries.ts';
-import { notesTry, triesAt } from './common.ts';
+import { isNews, notesNews, notesTry, triesAt } from './common.ts';
 import { sayMuch, type Wished } from './wish.ts';
 import { capital, nameIn, sayWord } from './words.ts';
 import { bookOf } from './worth.ts';
@@ -69,9 +70,13 @@ export function* weigh(game: Game, session: Session, habits: readonly Habit[], i
   return { worth, answer: (v) => {
     // Of one of which nothing is left, and of so little harm that the list says nothing of it, nights come to the same.
     const [none, little] = [!!v.undone && v.undone.times === v.undone.n, v.odds.better < 0 && !doesHarm(v)];
-    const b: Between = had ? between : none ? { odds: NOTHING, minded: [], tells: [] } : { ...between, odds: little ? NOTHING : v.odds, wish: v.wish && between.wish };
-    const way = wayThan(b);
-    return { number: numberThan(game, b), way, bad: way < 0, by: b.wish ? b.wish.way * Math.abs(b.wish.by) : b.odds.by, of: b, ...sayThan(game, life, it, v, b, untried, !!had) };
+    const all: Between = had ? between : none ? { odds: NOTHING, minded: [], tells: [] } : { ...between, odds: little ? NOTHING : v.odds, wish: v.wish && between.wish };
+    // The same thing to come is worth a word once: under one try after the other nobody read it any more.
+    const b: Between = all.unmet && !isNews(session, all.unmet, it) ? { ...all, unmet: undefined } : all;
+    const [way, than] = [wayThan(b), sayThan(game, life, it, v, b, untried, !!had)];
+    // Behind “more”, where a list has nothing at all, it is not said to anybody yet.
+    if (b.unmet && than.say.includes(UNMET)) notesNews(session, b.unmet, it);
+    return { number: numberThan(game, b), way, bad: way < 0, by: b.wish ? b.wish.way * Math.abs(b.wish.by) : b.odds.by, of: b, ...than };
   } };
 }
 /** The same, said as soon as something is known, and again once it is known what is to be done. */
@@ -106,11 +111,21 @@ export function warmer(game: Game, session: Session, eve: Life, was: Tried, now:
   const odds = knownOdds(seconds, a, b);
   return (purpose && helps(game, leans ? { ...purpose, differs: purpose.now !== purpose.was } : purpose)) || (odds ? asTold(session.life, odds).better : 0);
 }
-/** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. `x` is what the second is written for, with it and with the first: where nights do not agree on two numbers that are apart, those are told, and nobody who has read them is told that they are the same. Where only the rest of the night says which way it goes, that is said. */
-export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1, x?: Purpose): string {
+/** “Warmer. At the Wood, and not at the Field.” It is about their own idea, and never says what else there would be. `x` is what the second is written for, with it and with the first: how much of that there was a moment before is told where more than chance is between the two, without its name where the answer over it (`over`) begins with a count of the same: that is a line less over the cards. Where nights do not agree on two numbers that are apart there is nothing to say, neither that they are the same nor that they are not. Where only the rest of the night says which way it goes, that is said. */
+export function sayWarmer(game: Game, life: Life, was: HabitDraft, now: HabitDraft, way: -1 | 0 | 1, x?: Purpose, over = ''): string {
   const unsure = !!x && isCounted(x) && !x.differs && isApart(x);
-  if (way === 0) return unsure ? `${nameSubject(game, life, x)}: ${listOf(x, [[x.now, 'like this'], [x.was, 'before']])}. That may be chance.` : 'Neither warmer nor colder than before.';
-  return `${way > 0 ? 'Warmer' : 'Colder'}${unsure ? ', all in all' : ''}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.`;
+  const before = x && isCounted(x) && x.differs ? sayBefore(game, life, x, 'before') : '';
+  if (way === 0) return unsure ? '' : before || 'Neither warmer nor colder than before.';
+  const isOver = !!x && before !== '' && over.split(':')[0]!.toLowerCase().endsWith(nameSubject(game, life, x).toLowerCase());
+  return `${way > 0 ? 'Warmer' : 'Colder'}${unsure ? ', all in all' : isOver ? `: ${often(x.was)} before` : ''}. ${sayTry(game, life, { drafts: [now], struck: [] }, [{ drafts: [was], struck: [] }])}.${before && !isOver ? ` ${before}` : ''}`;
+}
+/** “Days without bread: 191 before.” */
+const sayBefore = (game: Game, life: Life, x: Purpose, when: string): string => `${nameSubject(game, life, x)}: ${often(x.was)} ${when}.`;
+/** What was read of the last that was tried is of other nights once it is another evening: how much there was then of what these cards are for, where that is another number. */
+export function sayAgo(game: Game, session: Session, was: { eve: Life; last: Tried }, eve: Life, { draft, habits }: Tried): string {
+  const [then, now] = [{ life: was.eve, habits: was.last.habits }, { life: eve, habits }].map((x) => purposeSoFar(game, nightAhead(session), x, x, draft));
+  const x = then && now && { ...now, was: then.now };
+  return x && isCounted(x) && isApart(x) ? sayBefore(game, session.life, x, `${isSameCards(was.last.draft, draft) ? 'like this a while ago' : 'before'}, on other nights`) : '';
 }
 
 /** What else there is to be had of a wording of which little comes: another one that has been tried, or nothing to be said of it. */
@@ -221,9 +236,10 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
   let tried: { eve: Life; last: Tried; best: Tried } | undefined;
   const isSame = (a: Tried, b: Tried) => isSameCards(a.draft, b.draft);
   /** Holds these words against those before them. */
-  function warms(it: Habit, habits: readonly Habit[], had?: Habit): void {
+  function warms(it: Habit, habits: readonly Habit[], over: string, had?: Habit): void {
     const { life } = session;
     const [eve, now]: [Life, Tried] = [asked!, { draft: it, habits }];
+    const ago = tried && tried.eve !== eve ? sayAgo(game, session, tried, eve, now) : '';
     // Their own words are the first to be beaten.
     if (tried?.eve !== eve) tried = { eve, last: now, best: had ? { draft: had, habits: life.habits } : now };
     const { last, best } = tried;
@@ -231,7 +247,8 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
     // The best of them by its numbers is kept in mind, and offered only once these are plainly colder.
     const isBest = goes(best, true) > 0;
     tried = { eve, last: now, best: isBest ? now : best };
-    warmth.replaceChildren(...(isSame(last, now) ? [] : [h('span', {}, quoted(sayWarmer(game, life, last.draft, it, goes(last), purposeSoFar(game, nightAhead(session), { life: eve, habits: last.habits }, { life: eve, habits }, it))))]),
+    const say = ago || (isSame(last, now) ? '' : sayWarmer(game, life, last.draft, it, goes(last), purposeSoFar(game, nightAhead(session), { life: eve, habits: last.habits }, { life: eve, habits }, it), over));
+    warmth.replaceChildren(...(say ? [h('span', {}, quoted(say))] : []),
       ...(!isBest && goes(best) < 0 && put ? [h('button', { class: 'who-did', onclick: () => put(best.draft) }, 'Back to the warmest')] : []));
   }
   /** What stands here is asked again by itself once it is another evening. */
@@ -339,7 +356,7 @@ export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => 
         notes(game, session, it, { ...asTrial(a, v.idle), takes: sayTaken(breaks()) });
         tellMore(known);
         // What nothing calls is neither.
-        if (!warmed && !v.idle) warms(it, habits, had);
+        if (!warmed && !v.idle) warms(it, habits, a.say, had);
         warmed = true;
       });
       if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tellMore(known, yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id));
