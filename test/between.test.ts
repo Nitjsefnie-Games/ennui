@@ -85,6 +85,11 @@ test('a child waits until there is bread for one, and nobody pays for that witho
   life = day(life);
   expect(village(life).courts!.wait).toEqual([]);
   expect(village(life).people.some((p) => p.parents.includes(1000))).toBe(true);
+  // Those who had a candle before them come first, one child a day.
+  life = deed(apart(), 'candle', { who: 'p1000', with: 'p1001' });
+  Object.assign(one(life, 1002), { parents: [] });
+  Object.assign(one(life, 1003), { parents: [], trait: 'sings' });
+  expect(ways(village(life), one(life, 1002), one(life, 1003), 700, 60)[0]!.guess).toContain('others who come first: it would be there in two days');
   // Of two of whom one is dead nothing is waited for any more.
   life = day(deed(apart({ grain: 0, soil: 100 }), 'candle', { who: 'p1000', with: 'p1001' }));
   one(life, 1001).till = village(life).day;
@@ -127,6 +132,10 @@ test('a habit does both by the same rules', () => {
   life = deed(life, 'put', { who: 'p1000', to: '@by-p1001' });
   expect(words(life)).toContain('@match');
   expect(guess(life, hamlet as never, 'put')!.dos[0]!.args.to).toBe('@match');
+  // Nobody is put beside anybody who is busy with a grudge: they would not come to it.
+  Object.assign(one(life, 1000), { at: 'wood', hate: 1002 });
+  const where = (l: Life) => hamlet.deeds.put!.can(village(l), { who: 'p1001', to: '@match' }, game.look(l, 'hamlet'));
+  expect([where(life), where(apart())]).toEqual([false, true]);
   const eve = (l: Life) => { village(l).day = YEAR * 10 - 1; return l; };
   let beside = eve(having(apart(), on([{ p: 'hamlet', key: 'put', args: { who: '@is-sings', to: '@match' } }])));
   beside = day(beside);
@@ -135,6 +144,13 @@ test('a habit does both by the same rules', () => {
   candle = day(candle);
   expect(one(candle, 1001).love).not.toBe(0);
   expect(candle.ennui).toBeLessThan(60);
+  // What a hand has done for two of them is done for whoever there is by the habit that comes of it, also once those two are dead.
+  const made = guess(deed(apart(), 'candle', { who: 'p1001', with: 'p1000' }), hamlet as never, 'candle')!;
+  let later = eve(having(apart(), { ...made, when: { p: 'hamlet', key: 'thaw' }, dos: [{ ...made.dos[0]!, args: { ...made.dos[0]!.args, who: '@is-sings' } }] }));
+  one(later, 1000).trait = 'goat';
+  Object.assign(one(later, 1002), { parents: [] });
+  later = day(later);
+  expect(one(later, 1001).love).toBe(1002);
 });
 
 test('a save from before there were such evenings goes on', () => {

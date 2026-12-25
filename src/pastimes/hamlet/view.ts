@@ -791,10 +791,16 @@ export const hamletView: View = {
     let list: Answer[] = [];
     /** Whether it is whoever is in hand that has asked for something: then what they have asked is said with it. */
     const asksYou = (s: Hamlet, id: number) => s.choice === '' && !s.word.given && s.word.who === id;
+    /** Whether nobody has been sent to the Edge yet: before the first time it is said that nobody can be called back from there. */
+    const isFirst = () => !('sense:hamlet.at-edge' in host.life().firsts);
     /** Does what stands on the button, also where something else has just taken its place. */
     function reply({ key, args }: Answer) {
       refused = sent = '';
       if (key === 'two') return asksTwo(Number(args.who!.slice(1)), Number(args.with!.slice(1)));
+      if (key === 'put' && args.to === 'edge' && naming !== 'edge' && isFirst()) {
+        [chosen, naming, asked, bowls] = [Number(args.who!.slice(1)), 'edge', undefined, false];
+        return update(host.life());
+      }
       if (key === '') naming = naming ? false : 'without';
       else if (list.some((x) => x.on && x.key === key && x.args.who === args.who)) return host.hinder('It is so already.');
       else host.deed(key, args);
@@ -912,8 +918,7 @@ export const hamletView: View = {
       if (to === '') return;
       asked = undefined;
       refused = '';
-      // Before the first time it is said that nobody can be called back from there.
-      if (to === 'edge' && !knew && mayStand(s, p, to) && !('sense:hamlet.at-edge' in host.life().firsts)) {
+      if (to === 'edge' && !knew && mayStand(s, p, to) && isFirst()) {
         naming = 'edge';
         return update(host.life());
       }

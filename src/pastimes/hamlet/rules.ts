@@ -6,7 +6,7 @@ import { awaitsCount, dayDeeds, daysAlong, daySignals, dayTales, isDays, keepsDa
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { coatDay, coatDeeds, coatTales, isNew, isOn, madeUp, saysSo, SETTLED, type Coat } from './coat.ts';
 import { breaksOff, brokenBy, goesWith, lettered as canRead, pace, type Near } from './craft.ts';
-import { betweenDeeds, betweenTales, courts, meets, partner, type Courts } from './between.ts';
+import { beside as match, betweenDeeds, betweenTales, courts, meets, type Courts } from './between.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
 import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
@@ -1007,12 +1007,12 @@ export function scant(s: Hamlet): boolean {
   const few = s.people.filter((p) => p.at !== 'field' && able(s, p) && !rooted(p) && mayStand(s, p, 'field')).slice(0, Math.max(2, Math.ceil(s.people.length / 4)));
   return bare - bareDays({ ...s, people: s.people.map((p) => (few.includes(p) ? { ...p, at: 'field' as const } : p)) }) >= SPARED;
 }
-/** In how many days there will be bread enough for a child, with everybody where they stand now: 0 where there is today, and nothing where that is further off than a year. */
-export function breadIn(s: Hamlet, light = 700): number | undefined {
+/** In how many days there will be bread enough for a child, with everybody where they stand now: 0 where there is today, and nothing where that is further off than a year. Whoever asks for a later day says from which one on (`from`). */
+export function breadIn(s: Hamlet, light = 700, from = 0): number | undefined {
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
   for (let i = 0; i <= YEAR; i++) {
     const then = { ...s, ...store, day: s.day + i };
-    if (feedsOne(then)) return i;
+    if (i >= from && feedsOne(then)) return i;
     const next = aDay(s, store, then.day + 1, hands(s, then.day + 1), light, 0);
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
   }
@@ -2798,7 +2798,7 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     say: 'where their parent stood',
     pick: (s, _, who) => beside(s.people.find((p) => who.parents.includes(p.id)) ?? s.dead.find((d) => who.parents.includes(d.id))),
   },
-  '@match': { say: 'beside somebody they would take to', pick: (s, _, who) => partner(s, who)?.at ?? '' },
+  '@match': { say: 'beside somebody they would take to', pick: (s, _, who) => match(s, who)?.at ?? '' },
   '@bare': {
     say: 'at the emptiest place',
     pick(s) {
@@ -2946,7 +2946,7 @@ function notYet(s: Hamlet): string {
 /** Why they cannot be put there. */
 function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): string {
   const name = midway(p);
-  if (to === '' && arg === '@match') return `there was nobody whom ${name} would have taken to`;
+  if (to === '' && arg === '@match') return p.hate !== 0 ? `${name} was busy with a grudge` : `there was nobody whom ${name} would have taken to, and who was not busy with a grudge`;
   if (to === '') return arg === '@wish' ? `${name} did not want to be anywhere` : arg === '@parent' ? `no parent of ${name} was known to have stood anywhere`
     : arg !== '@there' ? 'there was no such place' : said(ctx.subject) === 0 ? NOT_ABOUT : find(s, said(ctx.subject))?.at === 'edge' ? 'the one it was about had gone to the Edge' : 'the one it was about did not stand anywhere';
   if (!s.open.includes(to)) return arg === '@wish' ? `${name} wanted to be somewhere that was not there yet` : 'there was no such place yet';
@@ -2960,7 +2960,7 @@ function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): 
   return s.people.length > 3 ? 'nobody else could be spared' : 'there were too few of them to let one go';
 }
 /** When those who have gone to the Edge are back where they were: all of them together. */
-export const backIn = (s: Hamlet): string => { const out = s.people.filter((p) => p.at === 'edge'); const days = WALK - (s.day - Math.max(...out.map((p) => p.since))); return `Back in ${days <= 1 ? 'a day' : `${spelt(days)} days`}.`; };
+export const backIn = (s: Hamlet): string => { const out = s.people.filter((p) => p.at === 'edge'); const since = out.map((p) => p.since); const days = Math.min(WALK - (s.day - Math.max(...since)), 2 * WALK - (s.day - Math.min(...since))); return `Back in ${days <= 1 ? 'a day' : `${spelt(days)} days`}.`; };
 /** Why a hand cannot put them there, or why they are still where they were after it has tried. */
 export function whyNot(s: Hamlet, p: Person, to: Place): string {
   if (!grown(s, p) && p.trait !== 'goat') return `${p.name} is still a child${!s.open.includes('school') ? ', and stays by the doors' : to === 'school' ? ', and too small even for the School' : age(s, p) < 2 ? ', and does not leave the doors yet' : '. Children go nowhere but to the School'}.`;
@@ -3439,7 +3439,7 @@ export const hamlet: Pastime<Hamlet> = {
         const torn = ctx.habit > 0 && isHeld(s, p) && p.at !== 'edge';
         if (torn) tell(s, ctx, 'torn', 12, { who: p.name, from: PLACE_SAY[p.at as Place], to: PLACE_SAY[to], ...(p.ill > s.day ? { ill: 1 } : { foe: find(s, p.hate)!.name }) });
         delete p.beside;
-        const by = args.to === '@match' ? partner(s, p) : besideWhom(s, args.to ?? '');
+        const by = args.to === '@match' ? match(s, p) : besideWhom(s, args.to ?? '');
         breaksOff(s, p, to, 'put', Math.max(0, ctx.habit), madeOf(ctx));
         if (to === 'edge') {
           p.left = p.at;
