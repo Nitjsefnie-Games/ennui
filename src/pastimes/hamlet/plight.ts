@@ -1,7 +1,9 @@
+import type { Ctx, TaleSpec } from '../../core/types.ts';
 import { lonely, pair, ways } from './between.ts';
 import { breadDays, breadIn, folk, homes, kinOut, spelt, WALK, YEAR, type Hamlet, type Person } from './rules.ts';
 import type { Remedy } from './short.ts';
 import { isFewer, moved } from './table.ts';
+import { has, tell } from './tongue.ts';
 import { helps, inDays, sends } from './wanes.ts';
 
 /**
@@ -70,6 +72,32 @@ export function weighsPlight(s: Hamlet, light: number, here: boolean): void {
   if (by[best] >= LEAST) s.plight = { why: best, day: s.day, homes: homes(s).length };
   else if (was?.next === undefined) delete s.plight;
 }
+
+/** The first who is born after it was seen to is told of as that. */
+export function bearsOut(s: Hamlet, ctx: Ctx): void {
+  const { next, why } = s.plight ?? {};
+  if (next === undefined) return;
+  const [child, more] = s.people.filter((p) => p.id >= next && p.parents.length > 0 && p.name !== s.soul);
+  if (child && !more && child.born === s.day) tell(s, ctx, 'helped', 12, { who: child.name, n: spelt(folk(s)), [why!]: 1 });
+}
+/** Somebody waits until the last one who has died has been talked about. */
+export const waitsTurn = (s: Hamlet, ctx: Ctx, p: Person): void => { const [first] = s.dead; if (first) tell(s, ctx, 'turn', 4, { who: p.name, first: first.name }); };
+export const plightTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
+  helped: { many: 'children who came of what you had seen to', say: [
+    (d) => `You had wanted there to be more of them. Now there is ${d.who}, and nobody in the village has slept.`,
+    (d) => `${d.who} is the first since you saw to it. They have counted once more, to be sure, and it is ${d.n}.`,
+    has('bread', (d) => `${d.who} has been born, out of what is over since more of them dig. Somebody has explained to ${d.who} whose idea that was.`),
+    has('bread', (d) => `There was half a loaf left in the evening, and nobody knew what one does with that. Now they have ${d.who}, who will know.`),
+    has('apart', (d) => `${d.who} has been born, to two of them who had gone home by different ways all their lives.`),
+    has('out', (d) => `It has got louder at supper since those from out there have come. Now there is ${d.who} as well, and that is louder still.`),
+  ] },
+  turn: { many: 'people who let somebody else go first', say: [
+    (d) => `${d.who} was to have died today, and has let ${d.first} go first. They do it one at a time, so that everybody can come.`,
+    (d) => `It was to be ${d.who}’s day. ${d.first} has it now, and ${d.who} waits until the cake is eaten.`,
+    (d) => `${d.who} had come to say goodbye, and was told that ${d.first} had only just gone. It will have to be another day.`,
+    (d) => `There is one black coat in the village, and it is out, for ${d.first}. ${d.who} has put it off.`,
+  ] },
+};
 
 const big = (n: number): string => spelt(n).replace(/^./, (x) => x.toUpperCase());
 /** What came of it since it is seen to. */

@@ -20,7 +20,7 @@ import { ALONE, attend, tell, told } from './tongue.ts';
 import { comesNow, isFresh, isThere, queue, sooner, type Turn, type Queue } from './turn.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
-import { weighsPlight, type Plight } from './plight.ts';
+import { bearsOut, plightTales, waitsTurn, weighsPlight, type Plight } from './plight.ts';
 import { eases, spared as sparedFor, wanes, wantsHands } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
@@ -3307,7 +3307,10 @@ export const hamlet: Pastime<Hamlet> = {
       // It may be the day after that it is too much for them.
       } else if (s.day >= p.till && isSeen(s, p)) holdsOut(s, p);
       else if (s.day >= p.till && faster(s) === p && s.without.days > 0) die(s, ctx, p, fastedBy(s), 'hungry');
-      else if (s.day >= p.till && p !== turn && p.name !== s.soul) putsOff(p, s.day + 1);
+      else if (s.day >= p.till && p !== turn && p.name !== s.soul) {
+        if (p.due === undefined && heard(ctx)) waitsTurn(s, ctx, p);
+        putsOff(p, s.day + 1);
+      }
       else if (s.day >= p.till) die(s, ctx, p, 'died');
       else if (custom(s, 'reckoning') && p.till - s.day === 7 && grown(s, p) && p.trait !== 'goat') ctx.signal('ending', `p${p.id}`);
       else if (age(s, p) === GROWN && p.at === '') {
@@ -3341,6 +3344,7 @@ export const hamlet: Pastime<Hamlet> = {
     wintry(s, ctx);
     keeps(s, ctx, lasting(s, 'grain', 0, ctx.world('light', 700)));
     counted(s, ctx);
+    bearsOut(s, ctx);
     weighsPlight(s, ctx.world('light', 700), heard(ctx));
     sits(s, ctx, due);
     coatDay(s, ctx, due);
@@ -3990,5 +3994,5 @@ export const hamlet: Pastime<Hamlet> = {
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
-  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
+  tales: told({ ...benchTales, ...betweenTales, ...coatTales, ...bucketTales, ...dayTales, ...cradleTales, ...hungerTales, ...lendTales, ...plightTales, ...sinceTales, ...vowTales, ...tales(WAS) }),
 };
