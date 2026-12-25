@@ -5,8 +5,8 @@ import type { Bazaar } from './rules.ts';
 
 /** What a wedding takes, all of it on the table at the same time, the first time that somebody asks and the next. Each comes by now and then, and whatever gives away the one gives away the others as well. */
 const WEDDING: readonly (readonly Kind[])[] = [['ring', 'flowers'], ['ring', 'flowers', 'cake']];
-/** For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come. With whatever they will take for everybody it is 200 to 400 and 20 of them, and by calling on it only for those who are about to give up 200 to 600 and 70. */
-const [ONCE, LET_DOWN] = [700, [110, 90]] as const;
+/** For how much of a night nothing lies there twice, of a thousand, and how many may leave empty-handed, of some 210 who come, each as it is asked for now and as it was before (`limit`). With whatever they will take for everybody it is 200 to 400 and 20 of them, and by calling on it only for those who are about to give up 200 to 600 and 70. */
+const [ONCE, LET_DOWN] = [[600, 700], [110, 90]] as const;
 const lies = (kind: Kind, op: 'atLeast' | 'under') => ({ p: 'bazaar', key: `n-${kind}`, op, v: 1 }) as const;
 
 /** Nights that somebody on the road asks for. */
@@ -21,7 +21,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
       : 'Two people from the hills are getting married in the morning, and have told everybody but each other’s mothers. They have come to you because you have a table. They need a ring and flowers, both at once, and they need them not to be asked for back.'),
     needs: ({ n }) => [
       { say: 'no ring yet, as you go', of: 'evening', so: lies('ring', 'under') },
-      ...WEDDING[Number(n)]!.map((x) => ({ say: `${GOODS[x].say} when you are back`, of: 'morning' as const, so: lies(x, 'atLeast') })),
+      ...WEDDING[Number(n)]!.map((x) => ({ say: `${GOODS[x].say} in the morning`, of: 'morning' as const, so: lies(x, 'atLeast') })),
     ],
     well: ({ n }) => (n
       ? 'The cake stood there in the morning, between the ring and the flowers, and everybody has seen it. She has cut it herself. A habit of yours has tried to swap the second slice for a hen.'
@@ -40,7 +40,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
     needs: (d) => [
-      { say: `nothing there twice, ${hours(ONCE)}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: ONCE },
+      { say: `nothing there twice, ${hours(limit(d, ONCE))}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: limit(d, ONCE) },
       { say: `people let down, ${limit(d, LET_DOWN)} at most`, of: 'tale', name: 'bazaar.left', most: limit(d, LET_DOWN) },
     ],
     well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',

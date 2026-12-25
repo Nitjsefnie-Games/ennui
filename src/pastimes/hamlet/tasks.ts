@@ -2,37 +2,37 @@ import { hours, limit, MEASURED, nightsHad, often, share } from '../../core/task
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import { BUCKET_ROUND, NUMBER, PLACE_SAY, POST, type Hamlet, type Place } from './rules.ts';
 
-/** Shares of a night, of a thousand. Over two saves a village comes to some 400 by the habits that it has, to 700 with one more that fills the Watch, to 830 with two that see to it together, and to 920 at best. */
+/** Shares of a night, of a thousand. Where there are two of them the first is what is asked for now, and the second what was asked for before it was measured on the evenings that the page takes (`limit`). Over twelve saves a village comes to 100 to 780 by the habits that it has, to 440 to 710 with one more that fills the Watch, and to 670 to 960 with two that see to it together. */
 const STOOL = 700;
-/** The second time there are to be two of them in the snow, of which there is 250, and one at any other time. Whatever did it the first time has nobody there twice, and by what goes by the season as well it is 670 and 150. That night is asked for under a number of its own. */
+/** The second time there are to be two of them in the snow, of which there is 250, and one at any other time. Whatever did it the first time has nobody there twice, and by what goes by the season as well it is 510 to 730 and 100 to 230. That night is asked for under a number of its own. */
 const [BENCH, WARM, SNOW] = [900, [500, 600], [100, 120]] as const;
 const benched = (d: TaleData) => Number(d.n) === BENCH;
 /** How long it is dark and how long it is light, of a thousand. Whoever strikes a match a while after each time that it goes out has about half of each, and no light in the morning: that takes one long dark, and a count of how many there have been. */
-const [DARK, LIGHT] = [[240, 300], 550] as const;
+const [DARK, LIGHT] = [300, 550];
 /** The second time it is to be dark in the snow and at no other time, and no timer knows when that is. A match for any other season has it dark for 45 while it snows, since nothing puts it out just then, and scissors alone for none: both together for all of it. */
 const [LONG, READ] = [150, 600];
-/** The Watch and the candle together: how long it is dark with nobody there, and light with somebody there. Whoever sees only to the one has the other by luck, for some 100 of a thousand. */
+/** The Watch and the candle together: how long it is dark with nobody there, and light with somebody there. Whoever sees only to the one has the other by luck, for some 100 of a thousand, and by both it is 110 to 370 and 340 to 610. */
 const [ASLEEP, AWAKE] = [[120, 200], [350, 400]] as const;
 /** How often each of the three things that can be had for something on the post. Twenty things lie there in a night: by a card for each, one after the other, the goat never goes, and by cards that never leave the same twice it is ten of two of them and next to nothing of the third. In turn it is four to six of each. */
 const EACH = 3;
 /** Of so many people one can always be spared for the post, and there is mostly grain. */
 const ENOUGH = 9;
 /** The next time the goat is to have been back since before the snow, of which there is 250, so somebody has to leave something else in autumn, and to remember what it was the last time, since after the goat the post always says the same. Grain is short in some villages. */
-const [LESS, HOMELY] = [2, 230];
+const [LESS, HOMELY] = [2, [200, 230]] as const;
 const homely = (d: TaleData) => Number(d.n) === LESS;
-/** Light for whoever is out and dark once all are in, of a thousand. Whoever lets it burn only then has 750 of dark and next to none of light, since hardly anybody is ever out: somebody has to go. */
+/** Light for whoever is out and dark once all are in, of a thousand. Whoever lets it burn only then has 750 of dark and next to none of light, since hardly anybody is ever out: somebody has to go. By two at a time it is 200 to 280. */
 const [OUT, HOME] = [[200, 240], 300] as const;
 /** The next time nobody is to be out in the snow, and it is to be dark then. Whoever goes in autumn is still out when the snow comes: by a card that sends nobody in winter there are 170 to 230 of that, and by one that sends nobody in autumn either 250. Then there is less time to be out in. */
 const [ABROAD, SNUG] = [180, 230];
 /** Every other winter dark and those between light, of some 125 each, and light when there is no snow. Each winter dark for one half has 50 to 90 of the one and 45 to 60 of the other. The next time whoever sits at the Watch goes by it as well, and comes a little late each time. */
 const [STARS, SOUP, HAY] = [90, 70, 600];
 const [GONE, BACK] = [[60, 70], 60] as const;
-/** Of a season, of 250. What says that the snow comes and goes, and that it is a week away, is there once a year, and nothing says that it is summer: whoever waits for somebody to die has 60 to 210 of it, whoever goes by the draughts 195 to 235. The next time the goat comes a season behind, for so long. */
+/** Of a season, of 250. What says that the snow comes and goes, and that it is a week away, is there once a year, and nothing says that it is summer: whoever waits for somebody to die has 60 to 210 of it, whoever goes by the draughts 175 to 240, and whoever goes by a timer of five minutes 150 to 187. The next time the goat comes a season behind, for so long. */
 const [QUARTER, BEHIND] = [[140, 180], 550] as const;
-/** Days after which somebody at the Watch has sat there for too long, and for how much of the night it is to be otherwise. Whoever sends the second one home has it for 250 to 550, by whom that happens to be. */
+/** Days after which somebody at the Watch has sat there for too long, and for how much of the night it is to be otherwise. Whoever sends the second one home has it for 250 to 550, by whom that happens to be, and whoever sends one as another one comes 480 to 950. */
 const [WARMED, FRESH] = [4, [480, 550]] as const;
 /**
- * For how much of the night somebody waits who has asked once, and nobody who has asked twice. By what does it at once nobody ever waits, by nothing at all it is 250 to 850, by the list 545 to 930. Once two hours are over nobody is there any more who had asked before anybody left, and
+ * For how much of the night somebody waits who has asked once, and nobody who has asked twice. By what does it at once nobody ever waits, by nothing at all it is 250 to 850, by an egg timer 470 to 730, by the list 625 to 990. Once two hours are over nobody is there any more who had asked before anybody left, and
  * from then on nobody waits who has asked twice if each is known by name: by a timer or a mark, which are there for all of them together, somebody does for 30 to 200 of a thousand.
  */
 const [ONCE, HEARD, LATER] = [[600, 520], 970, 7200] as const;
@@ -65,7 +65,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'The one with the stool has been back. It was a good night, but for the winters. In the snow nobody can sit there alone: first the feet go to sleep, then the rest, and there is nobody to say so. So they have found a second stool, and it is only for the snow, which is a quarter of the time. Once that has gone they would like to be one again. They have begun to tell each other things.'
       : 'There is one stool at the Watch. When nobody sits on it, everybody lies awake and listens. When there are two, one of them stands, and they talk, and everybody lies awake and listens to that. They would like a night with one.'),
     needs: (d) => (benched(d) ? [
-      { say: `one at the Watch, no snow, ${hours(limit(d, WARM), 75)}`, of: 'time', so: [snows('isNot'), at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: limit(d, WARM) },
+      { say: `one there without snow, ${hours(limit(d, WARM), 75)}`, of: 'time', so: [snows('isNot'), at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: limit(d, WARM) },
       { say: `two there in the snow, ${hours(limit(d, SNOW), 25)}`, of: 'time', so: [snows('is'), at('at-watch', 'atLeast', 2)], least: limit(d, SNOW) },
     ] : [{ say: `just one at the Watch, ${hours(Number(d.n))}`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: Number(d.n) }]),
     well: (d) => (benched(d)
@@ -85,15 +85,15 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     say: ({ n }) => (n
       ? 'They have seen the stars, and cannot agree on how many there were, since it was spring, and they had to be up. In winter nobody has to be up. They would like it to be dark whenever there is snow, which is a quarter of the time, and light in between, to do in all the other things what one does by light.'
       : 'Somebody has told them about the stars. There are said to be a good many, and they come out when it is dark, and here it never is, thanks to you. They would like some dark to look at them in. They would also like to read, and to find the door in the morning.'),
-    needs: ({ n, ...d }) => [
+    needs: ({ n }) => [
       // There may be snow as well when somebody is back, so nothing is said of the morning.
       ...(n ? [
         { say: `snow, and dark, ${hours(LONG, 25)}`, of: 'time' as const, so: [snows('is'), candle('out')], least: LONG },
         { say: `no snow, and light, ${hours(READ, 75)}`, of: 'time' as const, so: [snows('isNot'), candle('lit')], least: READ },
       ] : [
-        { say: `dark, ${hours(limit(d, DARK))}`, of: 'time' as const, so: [candle('out')], least: limit(d, DARK) },
+        { say: `dark, ${hours(DARK)}`, of: 'time' as const, so: [candle('out')], least: DARK },
         { say: `light, ${hours(LIGHT)}`, of: 'time' as const, so: [candle('lit')], least: LIGHT },
-        { say: 'a light when you are back', of: 'morning' as const, so: candle('lit') },
+        { say: 'a light in the morning', of: 'morning' as const, so: candle('lit') },
       ]),
     ],
     well: ({ n }) => (n
@@ -111,7 +111,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
   /** What is had for something goes by what was left there the last time, and there is a word for that. The goat is not always there, and grain not either. */
   rounds: {
     times: 2,
-    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || (ctx.folded && isLeft(ctx, 'chalk'))) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat' && (!done || p.till - s.day > ALIVE)) ? { n: done ? LESS : EACH } : undefined),
+    asks: (s, done, ctx) => (nightsHad(ctx) >= (done ? 8 : 1) && (!done || (ctx.folded && isLeft(ctx, 'chalk'))) && s.way >= POST && s.left >= 4 && s.people.length >= ENOUGH && s.people.some((p) => p.trait === 'goat' && (!done || p.till - s.day > ALIVE)) ? { n: done ? LESS : EACH, ...MEASURED } : undefined),
     called: (d) => (homely(d) ? 'a night on which the post has had some of everything, and the goat never last before the snow' : 'a night on which the post has had some of everything'),
     say: (d) => (homely(d)
       ? 'It is about the goat. It is glad to go over there, and they are glad to have it, and each time there is a card. But when it is the last thing that goes before the snow, it goes in its thin coat, and has a cough until spring, and somebody’s scarf. So they would like some of everything at the post, as before, grain and wood and the goat. Only the last thing before it snows should be another one.'
@@ -120,7 +120,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       { say: `people come for grain, ${NUMBER[Number(d.n)]} at least`, of: 'tale', name: 'hamlet.leave-grain', least: Number(d.n) },
       { say: `good earth for wood, ${NUMBER[Number(d.n)]} heaps at least`, of: 'tale', name: 'hamlet.leave-wood', least: Number(d.n) },
       { say: 'the goat away and back, three times at least', of: 'tale', name: 'hamlet.leave-goat', least: EACH },
-      ...(homely(d) ? [{ say: `not the goat before snow, ${hours(HOMELY, 25)}`, of: 'time' as const, so: [snows('is'), { p: 'hamlet', key: 'gave', op: 'isNot' as const, v: 'goat' }], least: HOMELY }] : []),
+      ...(homely(d) ? [{ say: `snow, and no goat last, ${hours(limit(d, HOMELY), 25)}`, of: 'time' as const, so: [snows('is'), { p: 'hamlet', key: 'gave', op: 'isNot' as const, v: 'goat' }], least: limit(d, HOMELY) }] : []),
     ],
     well: (d) => (homely(d)
       ? 'Everything has gone round, and each time that it snowed something else had gone last, and the goat stood in the best place, by the stove. It has looked out at the snow as somebody who has read about it. From over there somebody has sent the card all the same.'
@@ -166,7 +166,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'It goes by turns, and there has been peace. But somebody sits at the Watch all winter, whichever it is, and has said that nobody has asked them whose side they are on. In the winters that are dark they would like to go home, and look up with the others. In those that are light they want to be there, because of the soup.'
       : 'Half of them want to see the stars in winter. The other half want to see their soup. They have talked about it, and now they are not talking. So it is to go by turns, as with the good chair: one winter it is dark, and the next one it is light, and so on, and in between, when there is no snow, it is light for everybody. Nobody minds whose turn it is first.'),
     needs: ({ n, ...d }) => [
-      { say: `${n ? 'dark winter, empty Watch' : 'every other winter dark'}, ${hours(n ? limit(d, GONE) : STARS, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('out'), ...(n ? [at('at-watch', 'under', 1)] : [])], least: n ? limit(d, GONE) : STARS },
+      { say: `${n ? 'dark winter, none there' : 'every other winter dark'}, ${hours(n ? limit(d, GONE) : STARS, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('out'), ...(n ? [at('at-watch', 'under', 1)] : [])], least: n ? limit(d, GONE) : STARS },
       { say: `${n ? 'light winter, one there' : 'the other winters light'}, ${hours(n ? BACK : SOUP, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('lit'), ...(n ? [at('at-watch', 'atLeast', 1)] : [])], least: n ? BACK : SOUP },
       { say: `light without snow, ${hours(HAY, 75)}`, of: 'time', so: [snows('isNot'), candle('lit')], least: HAY },
     ],
@@ -188,7 +188,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     needs: (d) => [
       { say: `dark, the Watch empty, ${hours(limit(d, ASLEEP))}`, of: 'time', so: [candle('out'), at('at-watch', 'under', 1)], least: limit(d, ASLEEP) },
       { say: `light, somebody there, ${hours(limit(d, AWAKE))}`, of: 'time', so: [candle('lit'), at('at-watch', 'atLeast', 1)], least: limit(d, AWAKE) },
-      { say: 'a light when you are back', of: 'morning', so: candle('lit') },
+      { say: 'a light in the morning', of: 'morning', so: candle('lit') },
     ],
     well: () => 'When it got dark the Watch went home, and when it got light it came back. Somebody has asked what it has been watching for all these years, if it can go home when it gets dark. The question has been put on the list.',
     amiss: [
@@ -214,8 +214,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     called: () => 'a night on which everybody has to ask twice',
     say: () => 'It is about those who would like to be somewhere else. Somebody asks, and is there before they have got their hat, and in the week after they would like to come back. So they have agreed on something. The first time that somebody asks it was the weather, and nobody need do anything about it. The second time they mean it, and then it had better be done. A third time nobody asks. They sit down.',
     needs: (d) => [
-      { say: `one who asked once waits, ${hours(limit(d, ONCE))}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'is', v: 'once' }], least: limit(d, ONCE) },
-      { say: `none left who asked twice, ${hours(HEARD)}, once two are over`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'isNot', v: 'twice' }], least: HEARD, after: LATER },
+      { say: `one waits, asked once, ${hours(limit(d, ONCE))}`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'is', v: 'once' }], least: limit(d, ONCE) },
+      { say: `none waits, asked twice, ${Math.floor(HEARD / 10)} hours of 100 after two`, of: 'time', so: [{ p: 'hamlet', key: 'waits', op: 'isNot', v: 'twice' }], least: HEARD, after: LATER },
     ],
     well: () => 'They have all asked twice, or have asked once and then looked out of the window, and it had stopped raining. One of them has practised at home. The second time it came out quite differently, and now they are at the School, and rather pleased.',
     amiss: [
@@ -256,8 +256,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       { say: `no snow, one out, a light, ${hours(ABROAD, 75)}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit'), snows('isNot')], least: ABROAD },
       { say: `snow, nobody out, dark, ${hours(SNUG, 25)}`, of: 'time', so: [snows('is'), at('at-edge', 'under', 1), candle('out')], least: SNUG },
     ] : [
-      { say: `somebody out, and a light, ${hours(limit(d, OUT))}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit')], least: limit(d, OUT) },
-      { say: `nobody out, and dark, ${hours(HOME)}`, of: 'time', so: [at('at-edge', 'under', 1), candle('out')], least: HOME },
+      { say: `somebody out, a light, ${hours(limit(d, OUT))}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit')], least: limit(d, OUT) },
+      { say: `nobody out, dark, ${hours(HOME)}`, of: 'time', so: [at('at-edge', 'under', 1), candle('out')], least: HOME },
     ]),
     well: ({ n }) => (n
       ? 'When the first snow fell all of them were in, and it was dark, and nobody had been called. They have lain there and listened to it. Somebody has said that it sounds like the light going out, only longer.'

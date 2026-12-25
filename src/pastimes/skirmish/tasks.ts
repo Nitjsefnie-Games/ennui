@@ -19,7 +19,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Skirmish>>> = {
     needs: () => [
       { say: 'blown out by a visitor, never', of: 'tale', name: 'ember.visited', most: 0 },
       { say: `light, ${hours(LIGHT)}`, of: 'time', so: [candle], least: LIGHT },
-      { say: 'a light when you are back', of: 'morning', so: candle },
+      { say: 'a light in the morning', of: 'morning', so: candle },
     ],
     well: () => 'Nobody has blown it out. Somebody came close to it more than once, with a great deal of breath, and has had to take it home again. Yours have not laughed. They have only asked whether there was anything else.',
     amiss: [

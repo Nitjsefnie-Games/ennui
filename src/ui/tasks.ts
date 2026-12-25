@@ -10,7 +10,7 @@ import { h } from './dom.ts';
 import { blank, cards, sayCard, sayShort } from './habits.ts';
 import { didHarm, keyOf, type Hint } from './hints.ts';
 import { atHome, lackingIn, lackOwedTo, owedTo, sayHome, sayOwed } from './home.ts';
-import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, nightsSoFar, oddsBetween, oftenOf, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, nightsSoFar, oddsBetween, oftenOf, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { brief } from './brief.ts';
 import { nails } from './nails.ts';
 import { lateFold } from './late.ts';
@@ -21,7 +21,7 @@ import type { Asked as Asks } from './sleeper.ts';
 import { inFrames, liveAll, type Wanted } from './frames.ts';
 import { saySplit } from './verdict.ts';
 import type { Trial, Wanted as Tryable } from './bench.ts';
-import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, type Amiss, type Did, type Tried, type Way } from './trial.ts';
+import { aboutOf, goodOf, inTheWay, isAskedStill, limitOf, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayDo, sayHeads, sayTonight, sayWas, sayWhyNot, whatDecided, sumOf, tryNight, tryNights, whoUndid, withAsked, type Amiss, type Did, type Tried, type Way } from './trial.ts';
 import { times } from './decided.ts';
 import { fromElsewhere, othersOn, sayAsWell, sayOthers, sayThing, sayUnmoved } from './shared.ts';
 import { farOf, nameOfTry, sayNearer, callTry, slateWith, stepsFrom, tookUp, triesList } from './tries.ts';
@@ -199,14 +199,7 @@ export class Nights {
       real: (draft) => session.send({ do: 'write', habit: draft }) && gone() });
   }
 
-  /** The evening `of` with what is asked for in it, and nothing of the slate: what is lent is among the habits that are tried, and not to be there twice. */
-  #asked(of: Life): Life {
-    const place = of.pastimes[TASKS]!;
-    const { gifts } = tasksOf(this.#to.session.life)!;
-    const { game } = this.#to;
-    const dusk = needsOf(game.pastimes, this.#task!).map((x) => x.of === 'evening' && soThat(x, of, game.pastimes, (p) => game.look(of, p)));
-    return sameEve(of, { ...of, pastimes: { ...of.pastimes, [TASKS]: { ...place, s: { ...tasksOf(of)!, now: { ...this.#task!, dusk }, gifts, slate: { drafts: [], struck: [] }, out: null, tally: null, was: null } } } });
-  }
+  #asked(of: Life): Life { return withAsked(this.#to.game, of, this.#task!, tasksOf(this.#to.session.life)!.gifts); }
   /** What has to be so as somebody leaves, as it is in this life: a hand can see to that, and then it is another evening. */
   #begins(life: Life): string {
     const { game } = this.#to;

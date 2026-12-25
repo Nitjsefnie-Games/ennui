@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { byWorth, nightsThere, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, triedOf, untouched, withSlate, type Tasks, type Try } from '../src/twists/tasks.ts';
 import { countDeed, MEASURED, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
-import { aboutOf, inTheWay, limitOf, tryNight } from '../src/ui/trial.ts';
+import { aboutOf, inTheWay, limitOf, tryNight, withAsked } from '../src/ui/trial.ts';
 import { leaving, live } from '../src/ui/sleeper.ts';
 import { callTry, sayTry, shownOf, tookUp } from '../src/ui/tries.ts';
 
@@ -418,7 +418,7 @@ test('in the list of all that was tried each is called by one thing that sets it
 test('what is wanted is said in a line that a phone has room for, and for how long below it', () => {
   // The column beside the four numbers has room for some 24 letters at 390 px.
   for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const d of askedOf(key)) for (const need of spec.needs(d)) {
-    expect(aboutOf(need).length, `${id}.${key}: ${aboutOf(need)}`).toBeLessThanOrEqual(25);
+    expect(aboutOf(need).length, `${id}.${key}: ${aboutOf(need)}`).toBeLessThanOrEqual(24);
     expect([aboutOf(need), limitOf(need)].filter(Boolean).join(', ')).toBe(need.say);
   }
 });
@@ -674,9 +674,9 @@ test('the answers to earlier nights do not bring the later ones about, and two o
 
 /** What a slate comes to on the four evenings on which the page tries it: a minute after one another, with the habits of the evening going on until then. */
 function onThePage(life: Life, p: string, key: string, d: TaleData, drafts: readonly HabitDraft[], struck: readonly number[]): boolean[] {
-  const place = life.pastimes[TASKS]!;
-  const evening: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { p, key, d, at: life.now, nights: 0, taken: true }, gifts: ['chalk', 'egg'], slate: { drafts: [], struck: [] }, tally: null, was: null } } } };
-  const eve = leaving(game, evening, p);
+  // Somebody opens the sheet before they have agreed to anything.
+  const evening: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now: { p, key, d, at: life.now, nights: 0 }, slate: { drafts: [], struck: [] } } } } };
+  const eve = withAsked(game, leaving(game, evening, p), tasksOf(evening)!.now!, ['chalk', 'egg']);
   return [1, 2, 3, 4].map((i) => {
     const night = live(game, { what: 'tried', life: eve, i, habits: withSlate(evening.habits, { drafts: [...drafts], struck: [...struck] }, evening.now), seconds: NIGHT });
     let next = night.next();
