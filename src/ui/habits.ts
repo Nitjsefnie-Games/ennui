@@ -16,7 +16,7 @@ import { find } from './find.ts';
 import { giversIn, onlyOnes, sayGivers, sayOnly } from './inname.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, FIRST, handsIn, isCrowd, isKnown, latestOf, quietLots, sayMore, sayHand, sayLatest, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { byOccasion, FIRST, handsIn, isCrowd, isKnown, isLatest, latestOf, quietLots, sayCause, sayMore, sayHand, sayLatest, sayOwn, sayYielded, shortLots, tellLot, theFew, theHands, undoesHands, wants, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { findRests, heapDoor, heapsOf, restsIn, UNKNOWN, type Heap, type HeapDoor } from './heaps.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
@@ -777,6 +777,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // Whoever has done nothing here is no answer to whose doing it was.
     const [all, idle] = [found.filter((y) => y.did || y.yielded), found.filter((y) => !y.did && !y.yielded)];
     const [latest, few] = [latestOf(all), theHands(all, (x) => Math.abs(verdict(x)?.odds.by ?? 0))];
+    const cause = game.pastimes.get(of.p)!.whose?.(session.life.pastimes[of.p]!.s, of.what);
+    const [so, own] = [cause && sayCause(session, cause, latest), sayOwn(session, of, cause)];
+    const named = (x: Habit) => h('button', { class: 'who-did', onclick: () => (rows.has(x.id) ? visit(x.id) : edit(x)) }, `“${nameIn(game, life, x)}”`);
     const word = ({ x }: Hand) => {
       const asked = life.habits.filter((y) => y.on && waitsLike(x, y));
       if (asked.length < 2 || turnOf(life, x) || found.findLast((y) => y.still && waitsLike(x, y.x))?.x !== x) return '';
@@ -796,7 +799,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const rest = others.length > 0 && h('details', { class: 'by-place others', open: wasOpen }, h('summary', {}, `${others.length} more have a hand in it`), ...lots(sorted(others)));
     const could = idle.length > 0 && h('details', { class: 'by-place idle', open: idleOpen }, h('summary', {}, `${idle.length === 1 ? 'One' : idle.length} would do something here if ${idle.length === 1 ? 'it' : 'they'} were called now`), ...lots(sorted(idle)));
     hands.replaceChildren(
-      h('p', {}, session.worked.isMine(of.p, of.what) && 'Your own hand did something here last. ', sayLatest(session, latest), latest && isKnown(session) && h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)),
+      ...(so ? [h('p', {}, so.before, so.h && named(so.h), so.after)] : []),
+      ...(cause && isLatest(cause, latest) ? [own && h('p', {}, own)].filter((x) => x !== '') : [h('p', {}, own, own && ' ', sayLatest(session, latest), latest && isKnown(session) && named(latest.x))]),
       ...lots(sorted(few)), rest || '', could || '');
   }
   if (thing) {

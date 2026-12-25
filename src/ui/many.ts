@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { but, waitsLike } from '../core/habits.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import type { Habit, HabitDraft, Life, Tale, Tick, Touched } from '../core/types.ts';
+import type { Cause, Habit, HabitDraft, Life, Tale, Tick, Touched } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { beginning } from './habits.ts';
@@ -240,11 +240,28 @@ export function sayLatest(session: Session, latest: Hand | undefined): string {
   if (!isKnown(session)) return 'The page goes through your last absence again.';
   if (!latest?.did) {
     const long = knownFor(session);
-    return night ? 'None of them did anything here while you were gone.' : long === undefined ? 'None of them has done anything here yet.'
-      : `${long && `None of them did anything here in the last ${long}. `}What any of them did here before ${long ? 'that' : 'now'} was not written down.`;
+    return night ? 'None of your habits did anything here while you were gone.' : long === undefined ? 'None of your habits has done anything here yet.'
+      : `${long && `None of your habits did anything here in the last ${long}. `}What any of them did here before ${long ? 'that' : 'now'} was not written down.`;
   }
   const { x, did } = latest;
   const from = knownSince(session);
   const gap = from > (night?.to ?? 0) && did.at < from;
-  return `${gap ? 'As far as anybody remembers, the' : 'The'} last of them to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
+  return `${gap ? 'As far as anybody remembers, the' : 'The'} last of your habits to do anything here, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
+}
+/** What its place knows of how a thing came to be where it is, in two parts with the name of the habit between them, where it was one (`h`, unless it has been forgotten since). `latest` is the last that is remembered to have done anything there. */
+export function sayCause(session: Session, { by, say }: Cause, latest: Hand | undefined): { h?: Habit; before: string; after: string } {
+  if (by === undefined) return { before: say, after: '' };
+  if (by === 0) return { before: `You ${say} yourself.`, after: '' };
+  if (by < 0) return { before: `Your hand ${say}, and nobody had told it to.`, after: '' };
+  const h = session.life.habits.find((x) => x.id === by);
+  const did = isLatest({ by, say }, latest) ? latest!.did : undefined;
+  return { ...(h && { h }), before: h ? '' : 'A habit since forgotten', after: ` ${say}${did ? `, ${sayWhenDid(session, did)}${h && h.made > did.at ? ', as it was written then' : ''}` : ''}.` };
+}
+/** Whether that was the last that any habit has done there, so that it need not be said twice. */
+export const isLatest = ({ by, say }: Cause, latest: Hand | undefined): boolean => by === latest?.x.id && say === latest?.did?.say;
+/** What a hand did there last, as far as the page has seen it, where it is not what has just been said. */
+export function sayOwn({ life, worked }: Pick<Session, 'life' | 'worked'>, { p, what }: Pick<Thing, 'p' | 'what'>, cause: Cause | undefined): string {
+  const last = worked.last(p, what);
+  if (!last || (cause ? cause.by === 0 : !worked.isMine(p, what))) return '';
+  return `${cause ? 'The last that your own hand did here was' : 'Your own hand did something here last,'} ${sayTime(life.now - last.at)} ago: it ${last.say}.`;
 }

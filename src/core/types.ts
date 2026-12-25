@@ -186,6 +186,8 @@ export interface TaleSpec<S = unknown> {
    * told with 12 or more: trouble that goes on, and is told again with less, is not announced again.
    */
   help?(s: S, d: TaleData): string | undefined;
+  /** What was behind what it tells of, where that was no habit and the tale knows it. Completes “Behind it was …”: “an order on a nail”. Whoever was only asked about it is then not taken for the one that did it. */
+  whose?(d: TaleData): string | undefined;
 }
 
 export type TaleData = Readonly<Record<string, string | number>>;
@@ -224,6 +226,11 @@ export interface Pastime<S = unknown> {
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec<S>>>;
+  /**
+   * What has brought a thing on its page to where it is at this moment, by its name in `DeedSpec.touches`: the place knows that for as long as it is so, also once nobody remembers which habit did what. Whoever asks whose doing it is reads this first.
+   * Undefined where there is nothing to say of that. Only the page asks, and never in a night.
+   */
+  whose?(s: S, what: string): Cause | undefined;
   /** Who waits at this moment for an answer that is on its page. Whoever is on another page is told so for as long as it is so. Asked twice a second, and never in a night. */
   waits?(s: S, ctx: Ctx): readonly Waiting[];
   /** What can be sent to it, in a life beside this one alone: see `Beside`. */
@@ -374,6 +381,14 @@ export interface Chosen<S = unknown> {
   at: string;
   /** Takes it away, with nothing in its place. */
   without(s: S): void;
+}
+
+/** What has brought something to where it is. */
+export interface Cause {
+  /** The habit that did it, by its number, 0 for a hand, or -1 for a hand that nobody told to. Left out where it was none of these. */
+  by?: number;
+  /** As in `Touch.say`: “put them at the School”. Where it was neither a habit nor a hand it is a sentence of its own: “They went there by themselves.” */
+  say: string;
 }
 
 /** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others, or what is added to all of them alike, and is never named. */
@@ -750,6 +765,8 @@ export interface Tale {
   /** Behind it: a habit and a card of that habit, 0 for the when. */
   h: number;
   card: number;
+  /** That habit did not do it. It was the last that was asked about it, and this card did no good. A save from before that was written down does not say so. */
+  asked?: true;
 }
 
 /** What happened between two times the player looked. */

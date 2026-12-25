@@ -169,16 +169,16 @@ function keyOf(tale: Readonly<Tale>): string {
   return (of[tale.h] ??= `${name} ${tale.h}`);
 }
 
-/** What its key does not say of a tale: when, what it was worth, the card, in which words where the pastime has said that, and what it is about, if that is anything. */
-function pack({ at, w, card, way, quiet, d }: Readonly<Tale>): string {
-  const how = way === undefined ? '' : `${quiet ? '~' : ':'}${way}`;
+/** What its key does not say of a tale: when, what it was worth, the card, and whether that was only asked about it, in which words where the pastime has said that, and what it is about, if that is anything. */
+function pack({ at, w, card, asked, way, quiet, d }: Readonly<Tale>): string {
+  const how = (asked ? '?' : '') + (way === undefined ? '' : `${quiet ? '~' : ':'}${way}`);
   for (const _ in d) return `${at} ${w} ${card}${how} ${JSON.stringify(d)}`;
   return `${at} ${w} ${card}${how}`;
 }
 function unpack(key: string, text: string): Tale {
   const [, p, kind, h] = /^([^.]+)\.(\S+) (-?\d+)$/.exec(key)!;
-  const [, at, w, card, how, way, d] = /^(\d+) (-?\d+) (\d+)(?:([:~])(\d+))? ?(.*)$/s.exec(text)!;
-  return { at: Number(at), p: p!, kind: kind!, d: d ? (JSON.parse(d) as Tale['d']) : {}, ...(how && { way: Number(way) }), ...(how === '~' && { quiet: true as const }), w: Number(w), h: Number(h), card: Number(card) };
+  const [, at, w, card, asked, how, way, d] = /^(\d+) (-?\d+) (\d+)(\?)?(?:([:~])(\d+))? ?(.*)$/s.exec(text)!;
+  return { at: Number(at), p: p!, kind: kind!, d: d ? (JSON.parse(d) as Tale['d']) : {}, ...(how && { way: Number(way) }), ...(how === '~' && { quiet: true as const }), w: Number(w), h: Number(h), card: Number(card), ...(asked && { asked: true as const }) };
 }
 
 function enter(book: Book, tale: Readonly<Tale>) {
