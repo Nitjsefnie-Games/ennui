@@ -101,7 +101,12 @@ export function quoted(text: string): string {
 /** What a tale says, in the same words whichever of its tellings it was told in: two are about the same thing when this is the same. */
 export const gist = (tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string => sayTale({ ...tale, way: 0 }, pastimes);
 
+/** What is said in the place of something that nobody has written down. */
+const UNKNOWN = /\b(?:[Uu]ndefined|[Nn]ull|NaN)\b/;
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {
   const say = pastimes.get(tale.p)?.tales[tale.kind]?.say;
-  return quoted(say?.[(tale.way ?? mix(tale.at, tale.kind.length)) % say.length]?.(tale.d) ?? '');
+  const text = say?.[(tale.way ?? mix(tale.at, tale.kind.length)) % say.length]?.(tale.d) ?? '';
+  if (!UNKNOWN.test(text)) return quoted(text);
+  // One from an older save does not know all that its words ask for by now, or stood elsewhere among them then: it has others that are so on any occasion, or goes without the sentences that ask.
+  return quoted(say!.filter((x) => !('fits' in x)).map((x) => x(tale.d)).find((x) => x !== '' && !UNKNOWN.test(x)) ?? text.split(/(?<=[.!?]”?) /).filter((x) => !UNKNOWN.test(x)).join(' '));
 }

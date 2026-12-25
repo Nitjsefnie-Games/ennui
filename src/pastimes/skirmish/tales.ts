@@ -7,6 +7,8 @@ import { supperTales } from './supper.ts';
 import { wishTales } from './wishes.ts';
 
 const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c.toUpperCase());
+/** What mends most line-ups: one word more to somebody undoes what the others were told, while whoever had nothing to do is missed by nobody. */
+export const MEND = 'put whoever had least to do where they got through';
 /** Where the goat is, if it is theirs, in words that belong to one telling. */
 const goatAt = (d: TaleData, say: (banner: string) => string): string => (d.goat ? ` ${say(String(d.goat))}` : '');
 
@@ -235,7 +237,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(3, (d) => `Your habit has shut the door behind the ones with ${d.banner}, as it always does. They had been looking for the window.`),
     from(6, (d) => `The ones with ${d.banner} are grateful to that habit of yours. It always shows them where not to go.`),
   ] },
-  named: { stale: true, bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. That is good for one visit. If they come again the way they got in, a second card can say: ${d.other}.`] },
+  named: { stale: true, bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. That is good for one visit. If they come again the way they got in, a second card can say: ${MEND}.`] },
   seen: { stale: true, bad: true, many: 'nights they had been waiting for', say: [
     (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
     (d) => `Everybody had gone back to ${d.night}, except for the ones with ${d.banner}, who had used the time.`,
