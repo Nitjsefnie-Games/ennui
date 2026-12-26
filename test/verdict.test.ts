@@ -299,6 +299,9 @@ test('a verdict says what to do, on which card, and what for, people before nigh
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”. Without it: more light.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”. Without it: more light.');
   expect(change(-1, { ifs: [...x.ifs, { p: 'ember', key: 'wick', op: 'atLeast', v: 500 }] })).toBe('−5 Add “if the wick is at least 5 tenths”. Without it: more light.');
+  expect(say({ word: 'redo', why: 'It is the same dog.' })).toBe('Rewrite it, or let it rest. It is the same dog.');
+  // One of a lot that has to stay while others of it rest is not told that it can.
+  expect(say({ word: 'redo', why: 'It is the same dog.', stays: true })).toBe('Rewrite it. On other nights it may be missed. It is the same dog.');
   // While it is being tried nobody is told anything else.
   expect(say({ odds: odds(-52), word: undefined })).toBe('It seems to do harm: less light, by 5.');
   expect(say({ odds: { ...odds(-52), changes: [] }, word: undefined, tells: [{ of: 'ember.drowned', was: 0, now: 3, way: -1 }] })).toMatch(/^It seems to do harm: most nights are worse with it, by 5\. .+: 3 a night with it, and none without it\.$/);
