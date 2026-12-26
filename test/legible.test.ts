@@ -10,6 +10,8 @@ import { KEEPS } from '../src/pastimes/skirmish/fight.ts';
 import { KEEP_NAME } from '../src/pastimes/skirmish/keeps.ts';
 import { twin } from '../src/pastimes/skirmish/twin.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { PARTS as WATCHED } from '../src/pastimes/ember/end.ts';
+import { PARTS as HEARD } from '../src/pastimes/hamlet/bucket.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
@@ -17,6 +19,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import type { Statute } from '../src/pastimes/statute/rules.ts';
 import type { Understudy } from '../src/pastimes/understudy/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { HOURS } from '../src/pastimes/statute/keeping.ts';
 import { minds, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
 import { LETTERS, unopened } from '../src/pastimes/tide/post.ts';
@@ -24,6 +27,7 @@ import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { HARDLY, rowsOf } from '../src/ui/beyond.ts';
+import { sayFirst } from '../src/ui/forlife.ts';
 import { blank } from '../src/ui/habits.ts';
 import { Browser, browser, on, pause, press, soon, until, type Page } from './browser.ts';
 import { unreadable } from './legible.ts';
@@ -271,7 +275,7 @@ const SIGHTS: readonly Sight[] = [
   { name: 'what is said of the Hill, beside the Edge', save: VILLAGE, low: true, change: dark, press: ['Hamlet'] },
   { name: 'what goes on without the player', save: 'v21-pastimes-1-3-4-and-5', low: true, change: alone, press: ['Bazaar', 'ithout you'], all: '.say' },
   ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
-  { name: 'what somebody in pastime 1 would like to know', save: 'v10-pastime-1', low: true, change: (life) => { (life.pastimes.ember!.s as Ember).whys.asks = 'shield'; }, press: ['Ember', 'asks about your hand'] },
+  { name: 'what somebody in pastime 1 would like to know', save: 'v10-pastime-1', low: true, change: (life) => { (life.pastimes.ember!.s as Ember).whys.asks = 'shield'; }, press: ['Ember', 'asks about your hand', 'asks about your hand'] },
   { name: 'what is put up in pastime 1', save: 'v21-pastimes-1-3-4-and-5', low: true, change: (life) => { const s = life.pastimes.ember!.s as Ember; Object.assign(s, { kind: '', end: { ...s.end, open: 0, sat: 1600 } }); }, press: ['Ember', 'What they are putting up'] },
   { name: 'a letter in pastime 4', save: 'v21-pastimes-1-3-4-and-5', change: letter, press: ['Tide'] },
   ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: ALL, press: [x] })),
@@ -430,6 +434,36 @@ seen('what somebody has worked for is not told on another page, and is there for
   await press(page, 'Bazaar');
   for (let n = 0; n < 3 && !(await isSaid()); n++) await later(9000);
   expect(await isSaid()).toBe(true);
+  await page.close();
+});
+
+/** Everything that is asked once and for all, on a page or on a sheet, and what is pressed until it is. */
+const FOR_LIFE: readonly Pick<Sight, 'name' | 'save' | 'change' | 'press'>[] = [
+  { name: 'the hand', save: 'v10-pastime-1', change: (life) => { (life.pastimes.ember!.s as Ember).whys.asks = 'shield'; }, press: ['Ember', 'asks about your hand', 'asks about your hand'] },
+  { name: 'the candle', save: 'v21-pastimes-1-3-4-and-5', change: (life) => { const s = life.pastimes.ember!.s as Ember; Object.assign(s, { kind: '', end: { ...s.end, open: 1, told: WATCHED, put: false } }); }, press: ['Ember', 'The next candle', () => { document.querySelector<HTMLElement>('.vigil .sit')!.click(); }] },
+  { name: 'the coat', save: VILLAGE, change: coat('on', 3), press: ['Hamlet', 'the coat', 'Walk back', 'Say something'] },
+  { name: 'the bucket', save: VILLAGE, change: (life) => { coat('hangs', 0)(life); Object.assign(village(life).bucket, { open: 1, whose: '', told: HEARD, put: false, sides: [{ name: 'Oda', trait: 'why' }, { name: 'Osk', trait: 'sings' }] }); }, press: ['Hamlet', 'Whose bucket is it', 'So whose is it'] },
+  { name: 'the board', save: ALL, change: (life) => { const s = life.pastimes.statute!.s as Statute; s.how = ''; Object.assign(s.keep, { open: 1, by: 'Moss', told: HOURS, hour: { key: 'bell', of: 'Moss', ways: [], did: -1, free: true }, broke: [], marks: '000000' }); }, press: ['Statute', 'And then it is morning'] },
+  { name: 'the sea', save: 'v21-pastimes-1-3-4-and-5', change: (life) => { Object.assign(shore(life).off, { how: '', on: true, begun: true, bare: true, open: 1 }); }, press: ['Tide', () => { document.querySelector<HTMLElement>('.day-off')!.click(); }, 'Be the sea again', 'Bend down'] },
+];
+seen.each(FOR_LIFE)('on a low screen whoever is asked for good sees how many answers there are, and how many lie below: $name', async ({ save, change, press: steps }) => {
+  const page = await opens({ save, ...(change && { change }) }, SIZES[0], server!.resolvedUrls!.local[0]!);
+  for (const x of steps) { await pause(500); if (typeof x === 'function') await on(page, x); else expect(await press(page, x as string), String(x)).toBe(true); }
+  await until(page, () => !!document.querySelector('.for-life'), 50);
+  await pause(300);
+  const now = () => on(page, () => {
+    const bar = document.querySelector<HTMLElement>('.for-life')!;
+    const [top, all] = [bar.getBoundingClientRect().top, [...bar.parentElement!.querySelectorAll('[aria-pressed]')]];
+    return { says: bar.textContent!, isThere: bar.getBoundingClientRect().bottom <= innerHeight, n: all.length, below: all.filter((x) => x.firstElementChild!.getBoundingClientRect().bottom > top).length };
+  });
+  const first = await now();
+  expect([first.isThere, first.n > 1, first.says]).toEqual([true, true, sayFirst(first.n, first.below)]);
+  // Once all of them have been seen it has no more to tell, and then it says which is chosen.
+  await on(page, () => { const d = document.querySelector('dialog[open]'); d?.scrollTo(0, d.scrollHeight); });
+  await pause(300);
+  expect(await now()).toMatchObject({ says: sayFirst(first.n), below: 0 });
+  await on(page, () => { [...document.querySelectorAll<HTMLElement>('[aria-pressed]:has(~ .for-life)')].at(-1)!.click(); });
+  expect((await now()).says).toMatch(/^So be it: /);
   await page.close();
 });
 

@@ -8,11 +8,13 @@ import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, shortagesIn, type Close } from '../src/ui/cause.ts';
+import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, sayStep, shortagesIn, type Close } from '../src/ui/cause.ts';
 import { answerTo } from '../src/ui/habits.ts';
 import { shortLots, tellLot } from '../src/ui/many.ts';
 import { findHelp, leadFrom, sayAsked, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
 import { Session } from '../src/ui/session.ts';
+import type { Did } from '../src/ui/why.ts';
+import type { Book } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -44,6 +46,29 @@ test('something comes from another place where most of it came of what that one 
   expect(sayCause(game, all(10))).toBe('It comes from the Hamlet.');
   expect(sayCause(game, all(7))).toBe('Most of it comes from the Hamlet.');
   expect(causeOf(game, [night({ signals: { 'ember.brim': 10 }, came: { 'ember.brim': { 'cipher.tallow': 10 } } })], brim)).toBeUndefined();
+});
+
+test('how a habit of one place does harm in another is told by what the night has seen of it, and where it has seen nothing that is said', () => {
+  const put = { id: 7, when: { p: 'hamlet', key: 'elsewhere' }, dos: [{ p: 'hamlet', key: 'put', args: {} }] };
+  const say = (came: Record<string, number>, did?: Partial<Did>, here?: Partial<Did>, h = put, tale = 'drowned', name = '“X”') =>
+    sayStep(game, { was: { came: { 'ember.brim': came } }, why: { mostAt: () => here, did: (p: string, what: string) => (p === 'hamlet' && what === 'chandlery' && did ? new Map([[7, did]]) : undefined) } } as unknown as Book, { p: 'ember', kinds: [`ember.${tale}`] }, ['brim'], h, name);
+  const made = 'It is made at the Chandlery, by whoever stands there: “X”';
+  expect(say({ 'hamlet.tallow': 11 }, { n: 9, say: 'put Mirre there' })).toEqual(['What was too much came from the Hamlet 11 times. ', 'It came from the Hamlet. ', ''].map((first) => `${first}${made} put people there 9 times.`));
+  expect(say({ 'hamlet.tallow': 11 }, { n: 1, say: 'put Mirre there' }).at(-1)).toBe(`${made} put Mirre there.`);
+  // One that has put somebody there and taken somebody away is not said to have made it too much by the second.
+  expect(say({ 'hamlet.tallow': 11 }, { n: 2, say: 'took Mirre from the Chandlery to the Field', took: { n: 1, say: '', less: '' } }).at(-1)).toBe(`${made} put people there once.`);
+  // With a long name there is still room for the place that it comes from: the line has four lines of a phone.
+  expect(say({ 'hamlet.tallow': 67 }, { n: 94, say: 'put Mirre there' }, undefined, put, 'drowned', '“Put the one it is about where they want to be”')[1]!.length).toBeLessThanOrEqual(160);
+  // Whoever has only taken people away from there has made no more of it.
+  for (const did of [undefined, { n: 4, say: 'took Mirre from the Chandlery to the Field', took: { n: 4, say: '', less: '' } }]) expect(say({ 'hamlet.tallow': 1 }, did)).toEqual(['It came from the Hamlet once, and what “X” has to do with that the night does not show.']);
+  expect(say({ 'cipher.tallow': 5 }, { n: 9, say: 'put Mirre there' })).toEqual(['How “X” comes to do that in the Ember the night does not show.']);
+  // Where there was none of it left it is whoever took people away from there, and what has nothing to do with it is not taken for the cause.
+  const took: Partial<Did> = { n: 111, say: '', took: { n: 111, say: 'took Marl from the Chandlery to the Watch', less: '' } };
+  expect(say({}, took, undefined, put, 'starved')).toEqual([`${made} took people out of the Chandlery 111 times.`]);
+  for (const [did, tale] of [[took, 'blown'], [took, 'drowned'], [{ n: 9, say: 'put Mirre there' }, 'starved'], [undefined, 'starved']] as const) expect(say({}, did, undefined, put, tale)).toEqual(['How “X” comes to do that in the Ember the night does not show.']);
+  // Of one that was at something here itself there is no step between, nor of one of this place.
+  expect(say({ 'hamlet.tallow': 11 }, undefined, { n: 1, say: 'trimmed it' })).toEqual([]);
+  expect(say({ 'hamlet.tallow': 11 }, undefined, undefined, { ...put, dos: [{ p: 'ember', key: 'feed', args: {} }], when: brim })).toEqual([]);
 });
 
 test('it is said how many habits take away from a thing and how many add to it, by what each comes to in a night', () => {

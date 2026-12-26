@@ -1,12 +1,13 @@
 import type { Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
-import { livedWith } from '../core/habits.ts';
+import { livedWith, placeOf } from '../core/habits.ts';
 import { OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Source, WhenCard } from '../core/types.ts';
 import { liveAll, type Wanted } from './frames.ts';
 import { nightAhead, nightsSoFar, tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { capital } from './words.ts';
+import { times, type Book } from './worth.ts';
 
 /** Where something that goes wrong comes from, where that is another place, and what all habits do together where something is lacking: what somebody needs to know to write a rule against it, and never the rule. */
 
@@ -52,6 +53,38 @@ export function causeOf(game: Pick<Game, 'pastimes'>, nights: readonly Brief[], 
   return source && { p: most[0].slice(0, dot), source, all: most[1] >= often * ALL };
 }
 export const sayCause = (game: Pick<Game, 'pastimes'>, { p, all }: Cause): string => `${all ? 'It' : 'Most of it'} comes from the ${game.pastimes.get(p)!.name}.`;
+
+/**
+ * How a habit of another place has come to do harm in this one, by what happened that night and by nothing else: how often what was sent from there brought about an occasion (`keys`) for the trouble, where that is made, and what the habit did there. Where there was too little of it, that the habit took somebody away from
+ * there. The fullest first.
+ * Where the night does not show it, that is said. Nothing of one that is of this place, or was at something here itself.
+ */
+export function sayStep(game: Pick<Game, 'pastimes'>, { was, why }: Pick<Book, 'was' | 'why'>, { p, kinds }: { p: string; kinds: readonly string[] }, keys: readonly string[], h: Pick<Habit, 'id' | 'when' | 'dos'>, name: string): string[] {
+  const from = placeOf(h);
+  if (from === p || why.mostAt(h.id, p)) return [];
+  const [there, here] = [game.pastimes.get(from)!, game.pastimes.get(p)!];
+  const came = new Map<string, number>();
+  for (const key of keys) for (const [by, n] of Object.entries(was!.came[`${p}.${key}`] ?? {})) if (by.startsWith(`${from}.`)) came.set(by, (came.get(by) ?? 0) + n);
+  const [most] = [...came].sort((a, b) => b[1] - a[1]);
+  /** What it did where that is made, by what its place calls that. By whom it was only where it did so once and `only` that: what it says of itself is what it did there last. */
+  const does = (first: string, what: string, way: 'take' | 'put', say: string, n: number, only = true) => {
+    const moves = there.fares?.moves?.[what];
+    return `${first.replace(/\.$/, '')}: ${name} ${(n > 1 || !only) && moves ? `${way === 'take' ? 'took' : 'put'} ${moves[way]} ${times(n)}` : say}.`;
+  };
+  if (!most) {
+    // The trouble is that there is none of what is sent where it is called that: “times that there was no tallow left”.
+    const [, less] = Object.entries(there.sends ?? {}).find(([key]) => kinds.some((x) => here.tales[x.slice(p.length + 1)]?.many?.includes(` no ${key} `))) ?? [];
+    const { n = 0, took } = (less && why.did(from, less.what)?.get(h.id)) ?? {};
+    return took && took.n * 2 > n ? [does(less!.say, less!.what, 'take', took.say, took.n)] : [`How ${name} comes to do that in the ${here.name} the night does not show.`];
+  }
+  const source = there.sends?.[most[0].slice(from.length + 1)];
+  const did = source && why.did(from, source.what)?.get(h.id);
+  // Whoever has only taken something away from there has not made more of it.
+  const n = did ? did.n - (did.took?.n ?? 0) : 0;
+  const comes = `came from the ${there.name} ${times(most[1])}`;
+  return n <= 0 ? [`It ${comes}, and what ${name} has to do with that the night does not show.`]
+    : [`What was too much ${comes}. `, `It came from the ${there.name}. `, ''].map((first) => does(first + source!.say, source!.what, 'put', did!.say, n, !did!.took));
+}
 
 /** What habits do together to a thing on such a night, those that do the most of it first. One that takes people away and puts others there does both. */
 export interface Moved {
