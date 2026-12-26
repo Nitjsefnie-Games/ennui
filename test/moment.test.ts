@@ -8,10 +8,12 @@ import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byHand, byOthers, doesIt, sayAnother, sayHands, sayThere } from '../src/ui/elsewhere.ts';
+import { byHand, byOthers, doesIt, sayAnother, sayHands, sayLooked, sayThere, type Hands } from '../src/ui/elsewhere.ts';
 import { sayVain } from '../src/ui/again.ts';
 import type { Stretch } from '../src/ui/minutes.ts';
-import { changedAt, matterOf, matters, momentOf, outcome, sayOutcome, sayTried, sayWhich, search, type Matter } from '../src/ui/moment.ts';
+import type { Cure } from '../src/ui/cures.ts';
+import { live } from '../src/ui/sleeper.ts';
+import { askedBefore, changedAt, inTurn, Looking, matterOf, matters, momentOf, outcome, sayOutcome, sayTried, sayWhich, search, NEARLY, WAIT, type How, type Matter, type Search, type Wording } from '../src/ui/moment.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
 
@@ -206,6 +208,202 @@ test('one that was called and held back is tried with other words as well, and w
   expect(sayHands(game, matter, {}, late)).toMatch(/^This habit could not have stopped it, nor could a hand: it was too late already when these minutes began/);
 });
 
+/** A draught that a hand is there for and does nothing about, and nothing that anybody has done since. */
+function unshielded(): { session: Session; matter: Matter; was: Night; h: Habit } {
+  const held = fresh({ ...shield, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 10 }] }, shield.id, shield.made);
+  const session = watched(swap(shield, held), ({ minutes }) => minutes.wrongs.some((t) => t.kind === 'blown' && t.h === shield.id));
+  const stretch = session.minutes.upTo(session.life)!;
+  return { session, matter: { stretch, tale: session.minutes.wrongs.find((t) => t.kind === 'blown')! }, was: lived(stretch, stretch.left.habits, stretch.did), h: session.life.habits.find((x) => x.id === shield.id)! };
+}
+
+test('each word has the answer that those minutes give, also when they are lived elsewhere', () => {
+  const { session: { life: now }, matter, was, h } = unshielded();
+  const { stretch: { left, to, hands }, tale } = matter;
+  const words = variants(game.pastimes, now, h);
+  const as = (x: HabitDraft) => withDraft(now, x);
+  const cured = words.map(({ draft }) => { const { how, instead } = outcome(was, onlyAt(lived(matter.stretch, as(draft), hands), 'ember'), matter); return how === 'gone' ? { instead } : undefined; });
+  expect(cured.filter(Boolean).length).toBeGreaterThan(0);
+  expect(cured).toContain(undefined);
+  const sought = { trouble: { tale: tale! }, held: { was, now: was }, hands, id: h.id, tries: words.map((x) => as(x.draft)) };
+  const sent = structuredClone({ what: 'cures' as const, habits: [], seconds: to - left.now, sought });
+  const came: (Cure | undefined)[] = whole(live(game, { ...sent, life: JSON.parse(JSON.stringify(left)) as Life }));
+  expect(came.map((x) => x && { instead: x.instead })).toEqual(cured);
+  const found = whole(search(game, matter, was, now.habits, h.id, words, as));
+  const on = (card: number) => cured.filter((x, i) => x && words[i]!.card === card && (!found.without || came[i]!.acts));
+  expect([...found.cards.keys()]).toEqual([...new Set(words.map((x) => x.card))].filter((card) => on(card).length > 0));
+  for (const [card, { stops }] of found.cards) expect(stops).toBe(on(card).some((x) => !x!.instead));
+});
+
+test('something that nobody answers is no longer lived through once it has been left again', () => {
+  const session = watched(without(life.habits.find((h) => h.dos[0]!.key === 'light')!), ({ minutes, life: now }) => (minutes.unanswered(now)['ember.dark'] ?? 0) >= 3);
+  const stretch = session.minutes.upTo(session.life)!;
+  const was = lived(stretch, stretch.left.habits, stretch.did);
+  const n = was.unanswered['ember.dark']!;
+  const matter: Matter = { stretch, call: { p: 'ember', key: 'dark', n } };
+  const [other] = session.life.habits as [Habit];
+  const match = { ...other, when: { p: 'ember', key: 'dark' }, ifs: [], dos: life.habits.find((h) => h.dos[0]!.key === 'light')!.dos };
+  const words: Wording[] = [{ card: 0, draft: { ...other, ifs: [] } }, { card: 1, draft: match }];
+  const found = whole(search(game, matter, was, session.life.habits, other.id, words, (x) => withDraft(session.life, x)));
+  expect(found).toMatchObject({ tried: 2, of: 2, without: false });
+  expect([...found.cards.keys()]).toEqual([1]);
+});
+
+test('one word on each card is tried before the second on any, and of one more card first what the deed is about', () => {
+  const [about] = game.pastimes.get('ember')!.deeds.shield!.about!;
+  const more = (key: string, v: number): Wording => ({ card: -1, draft: { ...shield, ifs: [{ p: 'ember', key, op: 'atLeast', v }] } });
+  const on = (card: number): Wording => ({ card, draft: shield });
+  // The card that somebody has pressed is the first of the list, and stays that.
+  // Another deed is about something else, and is no reason to ask that.
+  const words = [{ card: 1, draft: { ...shield, dos: [{ p: 'ember', key: 'nobody', args: {} }] } }, on(1), on(1), on(0), more('nothing', 1), more('nothing', 2), more(about!, 1), on(2), on(2)];
+  const turns = inTurn(game, words);
+  expect(turns.slice(0, 4).map((i) => words[i]!.card)).toEqual([1, 0, -1, 2]);
+  expect(turns.toSorted((a, b) => a - b)).toEqual(words.map((_, i) => i));
+  const asks = turns.flatMap((i) => (words[i]!.card === -1 ? [i] : []));
+  expect(asks).toEqual([6, 4, 5]);
+});
+
+test('a search stops after some seconds by the clock, whatever has been done in them, and goes on where it was for whoever wants the rest', () => {
+  let clock = 0;
+  const frames: (() => boolean)[] = [];
+  const all: Search = { tried: 0, of: 100, cards: new Map(), since: { how: 'same', by: 0 } };
+  const work = (function* () { while (all.tried < all.of) { yield all; all.tried += 1; } return all; })();
+  // One word in each frame.
+  const looking = new Looking(work, undefined, () => clock, (gen, alive, _busy, tell) => { frames.push(() => { if (!alive()) return true; const { value, done } = gen.next(); tell(value, !!done); return !!done; }); });
+  const draw = (ms: number) => { clock += ms; for (const x of [...frames]) if (x()) frames.splice(frames.indexOf(x), 1); };
+  let [there, heard]: [boolean, [How, number, number][]] = [true, []];
+  const on = (rest?: boolean) => looking.on(() => there, () => false, ({ tried }, how, far) => { heard.push([how, tried, far]); }, rest);
+  on();
+  draw(WAIT * 2);
+  // On a machine that takes so long for the minutes themselves there is an answer all the same before it stops.
+  expect(heard).toEqual([['looks', 0, 0]]);
+  draw(0);
+  expect(heard.at(-1)).toEqual(['stopped', 1, 1]);
+  draw(1);
+  expect(frames).toEqual([]);
+  // The rest takes as long as it takes, and it is not said at every word how far it is.
+  heard = [];
+  on(true);
+  for (let i = 0; i < 30; i++) draw(WAIT);
+  expect(heard.every(([how]) => how === 'goes')).toBe(true);
+  expect([...new Set(heard.map((x) => x[2]))]).toEqual([1, 11, 21, 31]);
+  looking.stop();
+  expect(heard.at(-1)).toEqual(['stopped', 31, 31]);
+  draw(1);
+  expect(frames).toEqual([]);
+  // Whoever leaves the page and comes back has what was found, and it goes on from there.
+  on();
+  expect(heard.at(-1)).toEqual(['looks', 31, 31]);
+  there = false;
+  draw(1);
+  expect(all.tried).toBe(31);
+  there = true;
+  heard = [];
+  on(true);
+  for (let i = 0; i < 100; i++) draw(1);
+  expect(heard.at(-1)).toEqual(['over', 100, 100]);
+  heard = [];
+  on();
+  expect(heard).toEqual([['over', 100, 100]]);
+});
+
+test('a search that is nearly through when its time is up goes on to the end, and one that has come to nothing new does not', () => {
+  const ends = (tried: number, more: number): How => {
+    let clock = 0;
+    let step = (): void => {};
+    const all: Search = { tried: 0, of: 100, cards: new Map(), since: { how: 'same', by: 0 } };
+    const looking = new Looking((function* () { for (;;) yield all; })(), undefined, () => clock, (gen, alive, _busy, tell) => { step = () => { if (alive()) tell(gen.next().value as never, false); }; });
+    looking.on(() => true, () => false, () => {});
+    all.tried = tried;
+    clock = WAIT + more;
+    step();
+    return looking.how;
+  };
+  // At that pace the rest takes just as long as it may, and a little longer.
+  const nearly = Math.ceil(100 * WAIT / (WAIT + NEARLY));
+  expect([ends(nearly, 0), ends(nearly - 1, 0), ends(0, 0), ends(1, 0)]).toEqual(['looks', 'stopped', 'looks', 'stopped']);
+});
+
+test('where it stops with nothing found a hand is looked for by itself, and a word that is found later takes its place', () => {
+  const { matter } = unshielded();
+  const said: [How, string][] = [];
+  let clock = 0;
+  let step = (): void => {};
+  const all: Search = { tried: 0, of: 100, cards: new Map(), since: { how: 'same', by: 0 } };
+  const found: Hands = { hand: { before: 30, card: { p: 'ember', key: 'shield', args: {} }, say: 'cup a hand round it', fits: [] } };
+  let looked = 0;
+  const looking = new Looking((function* () { while (all.tried < all.of) { yield all; all.tried += 10; if (all.tried === 60) all.cards = new Map([[0, { stops: true, best: { draft: shield, by: 0 } }]]); } return all; })(),
+    function* () { looked += 1; yield {}; return found; }, () => clock,
+    (gen, alive, _busy, tell) => { step = () => { if (!alive()) return; const { value, done } = gen.next(); tell(value as never, !!done); }; });
+  const on = (rest?: boolean) => looking.on(() => true, () => false, (x, how, far) => { said.push([how, sayLooked(game, matter, x, how, far, looking.hands)]); }, rest);
+  const none = 'It happens with every one of those, and without this habit as well.';
+  const hand = 'So far no other word would have stopped it, but a hand could have, a moment before: “cup a hand round it”, and nothing else would have gone wrong there.';
+  on();
+  step();
+  clock = WAIT;
+  for (let n = 0; n < 3; n++) step();
+  // It says that it looks for a hand, which takes the time that it takes, and only then has it stopped.
+  expect(said).toEqual([['looks', 'The page tries 100 other words on it.'], ['hand', `The page has tried 10 of 100 other words on it so far. ${none} The page looks for what a hand could have done.`], ['stopped', hand]]);
+  // Whoever goes on and stops again is told so once more, and nobody looks for it a second time.
+  on(true);
+  step();
+  expect(said.at(-1)).toEqual(['goes', 'The page has tried 20 of 100 other words on it, and goes on.']);
+  looking.stop();
+  expect([said.at(-1), looked]).toEqual([['stopped', hand], 1]);
+  on(true);
+  while (all.tried < 60) step();
+  looking.stop();
+  expect(said.at(-1)).toEqual(['stopped', 'The page has tried 60 of 100 other words on it so far. Where one would have stopped it, the card says so.']);
+  on(true);
+  while (looking.how !== 'over') step();
+  expect([said.at(-1), looked]).toEqual([['over', 'The page tried 100 other words on it. Where one would have stopped it, the card says so.'], 1]);
+});
+
+test('of a hand it is said what is true of the words by then', () => {
+  const { matter } = unshielded();
+  const say = (how: How, tried: number, hands?: Hands, more: Partial<Search> = {}) => sayLooked(game, matter, { tried, of: 319, cards: new Map(), since: { how: 'same', by: 0 }, ...more }, how, tried, hands);
+  expect(say('stopped', 140, { short: true })).toBe('So far no other word would have stopped it, nor could a hand, as far as you got.');
+  expect(say('stopped', 140, { began: '' })).toBe('So far no other word would have stopped it, nor could a hand: it was too late already when these minutes began.');
+  expect(say('stopped', 140, { short: true }, { without: true })).toBe('So far only resting it would have stopped it, and nothing else would have gone wrong there. No hand could have, as far as you got.');
+  // Once all of them have been tried it says what it has always said.
+  expect(say('hand', 319)).toBe('This habit could not have stopped it. The page looks for what a hand could have done.');
+  expect(say('over', 319, { short: true })).toBe('This habit could not have stopped it, nor could a hand, as far as you got.');
+  expect(say('over', 319, { short: true }, { without: true })).toBe('Only resting it would have stopped it, and nothing else would have gone wrong there. No hand could have, as far as you got.');
+});
+
+test('what is said is true of what has been tried by then', () => {
+  const { stretch } = unshielded().matter;
+  const [tale, call]: [Matter, Matter] = [{ stretch, tale: { at: 1, p: 'ember', kind: 'blown', d: {}, w: 5, h: 1, card: 0 } }, { stretch, call: { p: 'ember', key: 'dark', n: 4 } }];
+  const found = { stops: true, best: { draft: shield, by: 0 } };
+  const say = (matter: Matter, how: Exclude<How, 'hand'>, cards: Search['cards'] = new Map(), more: Partial<Search> = {}) => sayTried(game, matter, { tried: 140, of: 319, cards, since: { how: 'same', by: 0 }, ...more }, how, 140);
+  expect(sayTried(game, call, { tried: 0, of: 319, cards: new Map() }, 'looks')).toBe('You go through these minutes once more.');
+  expect(say(call, 'looks')).toBe('The page tries 319 other words on it.');
+  expect(say(call, 'goes')).toBe('The page has tried 140 of 319 other words on it, and goes on.');
+  expect(say(call, 'stopped')).toBe('The page has tried 140 of 319 other words on it so far. Nobody sees to it with any of those.');
+  expect(say(tale, 'stopped')).toBe('The page has tried 140 of 319 other words on it so far. It happens with every one of those, and without this habit as well.');
+  expect(say(tale, 'stopped', undefined, { without: true })).toBe('The page has tried 140 of 319 other words on it so far. It happens with every one of those, but for those that keep it from doing anything.');
+  expect(say(call, 'stopped', new Map([[1, found]]))).toBe('The page has tried 140 of 319 other words on it so far. Where one would have seen to it, the card says so.');
+  expect(say(tale, 'stopped', new Map([[-1, found]]), { without: true })).toBe('The page has tried 140 of 319 other words on it so far, and none would have stopped it. One more card would have. Without this habit it does not happen, and nothing else goes wrong there for it.');
+  // Once all of them have been tried it says what it has always said.
+  expect(say(call, 'over')).toBe('The page tried 319 other words on it. Nobody sees to it with any of them.');
+  expect(say(tale, 'over')).toBe('The page tried 319 other words on it. It happens with every one of them, and without this habit as well.');
+  expect(say(tale, 'over', new Map([[-1, found]]))).toBe('The page tried 319 other words on it, and none would have stopped it. One more card would have.');
+  expect(say(call, 'over', new Map([[0, found]]))).toBe('The page tried 319 other words on it. Where one would have seen to it, the card says so.');
+});
+
+test('the same question asked again of the same habits is the one that was asked before', () => {
+  const { session, matter, h } = unshielded();
+  const again = (): Matter => ({ ...matter, stretch: session.minutes.upTo(session.life)! });
+  const first = askedBefore(session, again(), h);
+  expect(askedBefore(session, again(), h)).toBe(first);
+  expect(askedBefore(session, again(), { ...h, id: h.id + 1 })).not.toBe(first);
+  expect(askedBefore(session, again(), h)).toBe(first);
+  // What is only tried on a slate goes by the same number and has other cards.
+  expect(askedBefore(session, again(), { ...h, ifs: [] })).not.toBe(first);
+  // With another habit in force those are other minutes.
+  session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === h.id ? { ...x, ifs: [] } : x)) };
+  expect(askedBefore(session, again(), h)).not.toBe(first);
+});
+
 test('what was changed since is looked at first: where that has stopped it nothing is looked for, and else it is counted in', () => {
   const held = fresh({ ...shield, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 10 }] }, shield.id, shield.made);
   const session = watched(swap(shield, held), (s) => s.minutes.wrongs.some((t) => t.kind === 'blown' && t.h === shield.id));
@@ -216,7 +414,7 @@ test('what was changed since is looked at first: where that has stopped it nothi
     const h = session.life.habits.find((x) => x.id === shield.id)!;
     const as = (x: HabitDraft) => withDraft(session.life, x);
     const found = whole(search(game, matter, lived(stretch, stretch.left.habits, stretch.did), session.life.habits, h.id, variants(game.pastimes, session.life, h).slice(0, 5), as));
-    return { found, said: sayTried(game, matter, found, true) };
+    return { found, said: sayTried(game, matter, found, 'over') };
   };
   // Another habit now does something at every draught: it happens all the same, and those minutes are other ones.
   const other = session.life.habits.find((h) => h.dos[0]!.key === 'trim')!;
@@ -252,7 +450,7 @@ test('what was written before it happened has not seen to it, and says so', () =
   expect(session.send({ do: 'write', habit: { name: 'late', when: { p: 'ember', key: 'draught' }, ifs: [], dos: shield.dos } })).toBe(true);
   const stretch = session.minutes.upTo(session.life)!;
   const at = session.life.now;
-  const say = (tale: Partial<Tale>, instead?: Tale) => sayTried(game, { stretch, tale: { at, p: 'ember', kind: 'blown', d: {}, w: 5, h: 1, card: 0, ...tale } }, { tried: 0, of: 5, cards: new Map(), since: { how: 'gone', by: 0, instead } }, true);
+  const say = (tale: Partial<Tale>, instead?: Tale) => sayTried(game, { stretch, tale: { at, p: 'ember', kind: 'blown', d: {}, w: 5, h: 1, card: 0, ...tale } }, { tried: 0, of: 5, cards: new Map(), since: { how: 'gone', by: 0, instead } }, 'over');
   expect(say({ at: at + 20 })).toBe('It would not have happened, had your habits been as they are now from the beginning of these minutes, and nothing else would have gone wrong there.');
   expect(say({ at })).toBe('You have seen to that. With what you have changed since, it does not happen any more, and nothing else goes wrong there for it.');
   expect(say({ at: at - 1 }, { at, p: 'ember', kind: 'night', d: {}, w: 5, h: 0, card: 0 })).toMatch(/it does not happen any more, but this does: “.+”$/);

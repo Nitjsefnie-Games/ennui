@@ -3,7 +3,7 @@ import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { but } from '../core/habits.ts';
 import type { DoCard, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
-import { NO_COST_THEN, placeOfMatter, stops, tryOut, type Held, type Matter, type Search, type Wording } from './moment.ts';
+import { NO_COST_THEN, placeOfMatter, sayTried, stops, tryOut, type Held, type How, type Matter, type Search, type Wording } from './moment.ts';
 import { sayDo, sayIf, saySeen, sayTime, sayWord } from './words.ts';
 
 /** Where to look when no word of the habit that did it would have stopped something. */
@@ -71,8 +71,9 @@ export function* byHand(game: Game, matter: Matter, held: Held, habits: readonly
       yield found;
       // Nothing is said of what costs more than the doing. Each is asked in its turn, since there may be hundreds.
       if (game.step(life, { do: 'deed', ...card }).ennui < life.ennui) continue;
-      const { how, instead } = yield* tryOut(game, matter, held, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
-      if (how !== 'gone' || (best && instead)) continue;
+      const cure = yield* tryOut(game, matter, held, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
+      if (!cure || (best && cure.instead)) continue;
+      const { instead } = cure;
       best = { card, brings: instead };
       // One that brings on something else will do only where there is none that does not.
       if (!instead) break;
@@ -128,8 +129,9 @@ export function* byOthers(game: Game, matter: Matter, held: Held, habits: readon
   const did = those(acted);
   let best: Others | undefined;
   for (const h of did) {
-    const { how, instead } = yield* tryOut(game, matter, held, habits.filter((x) => x !== h), {});
-    if (how !== 'gone' || (best && instead)) continue;
+    const cure = yield* tryOut(game, matter, held, habits.filter((x) => x !== h), {});
+    if (!cure || (best && cure.instead)) continue;
+    const { instead } = cure;
     best = { rests: h, brings: instead };
     if (!instead) return best;
   }
@@ -137,8 +139,9 @@ export function* byOthers(game: Game, matter: Matter, held: Held, habits: readon
   for (const h of [...did, ...those(called).filter((x) => !acted.has(x.id))]) {
     for (const { draft } of wordsOf(h)) {
       if (late()) return best ?? { short: true };
-      const { how, instead } = yield* tryOut(game, matter, held, as(draft), {});
-      if (how !== 'gone' || (best && instead)) continue;
+      const cure = yield* tryOut(game, matter, held, as(draft), {});
+      if (!cure || (best && cure.instead)) continue;
+      const { instead } = cure;
       best = { worded: h, brings: instead };
       if (!instead) return best;
     }
@@ -149,17 +152,23 @@ export function* byOthers(game: Game, matter: Matter, held: Held, habits: readon
 
 const last = (before: Tick) => (before < 54 ? 'a moment before' : `as late as ${sayTime(before)} before`);
 const broughtOn = (game: Game, brings: Tale | undefined) => (brings ? `, and brought on this: “${sayTale(brings, game.pastimes)}”` : `${NO_COST_THEN}.`);
-/** What came of the habit's own words, and of resting it, before anything else is looked at. */
-export const sayNone = (game: Game, matter: Matter, { without, withoutBrings }: Pick<Search, 'without' | 'withoutBrings'>): string =>
-  without ? `Only resting it would have ${stops(matter)}${broughtOn(game, withoutBrings)}` : `This habit could not have ${stops(matter)}.`;
+/** What came of the habit's own words, and of resting it, before anything else is looked at. As long as not `all` of them have been tried nothing is said of the habit. */
+export const sayNone = (game: Game, matter: Matter, { without, withoutBrings }: Pick<Search, 'without' | 'withoutBrings'>, all = true): string =>
+  without ? `${all ? 'Only' : 'So far only'} resting it would have ${stops(matter)}${broughtOn(game, withoutBrings)}` : `${all ? 'This habit could not' : 'So far no other word would'} have ${stops(matter)}.`;
 /** What came of trying a hand, with that. When it would have had to be is of use only where a habit can be had that does it: `habit`. */
-export function sayHands(game: Game, matter: Matter, rested: Pick<Search, 'without' | 'withoutBrings'>, { hand, short, began }: Hands, habit = true): string {
-  const none = sayNone(game, matter, rested);
+export function sayHands(game: Game, matter: Matter, rested: Pick<Search, 'without' | 'withoutBrings'>, { hand, short, began }: Hands, habit = true, all = true): string {
+  const none = sayNone(game, matter, rested, all);
   // What resting it costs is said before anything is said of a hand.
   const so = rested.without ? `${none} ` : `${none.slice(0, -1)}, `;
   if (hand) return `${so}${rested.without ? 'A hand could have as well' : 'but a hand could have'}${habit ? `, ${last(hand.before)}` : ''}: “${hand.say}”${broughtOn(game, hand.brings)}`;
   const nor = `${so}${rested.without ? 'No hand could have' : 'nor could a hand'}`;
   return short ? `${nor}, as far as you got.` : `${nor}: it was too late already when these minutes began${began ? `, and ${began}` : ''}.`;
+}
+/** What is said of a search, and of what a hand could have done where no word has been found. */
+export function sayLooked(game: Game, matter: Matter, tried: Search, how: How, far: number, hands?: Hands, habit = true): string {
+  const all = tried.tried === tried.of;
+  if (how === 'hand') return `${all ? sayNone(game, matter, tried) : sayTried(game, matter, tried, 'stopped', far)} The page looks for what a hand could have done.`;
+  return hands && tried.cards.size === 0 && (how === 'stopped' || how === 'over') ? sayHands(game, matter, tried, hands, habit, all) : sayTried(game, matter, tried, how, far);
 }
 export const sayAnother = (game: Game, matter: Matter, name: (h: Habit) => string, { rests, worded, brings, short }: Others): string => {
   const did = stops(matter);

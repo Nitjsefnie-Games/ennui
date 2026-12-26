@@ -2,6 +2,7 @@ import { again, LOOKS, setBack, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { inBrief, LATER, withChances, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Tale, Tick } from '../core/types.ts';
+import { cures, type Cure, type Sought } from './cures.ts';
 import { tryOne, type Tried } from './tried.ts';
 import { Reasons, type Remembered } from './why.ts';
 
@@ -72,6 +73,8 @@ export interface Answers {
   close: Pick<Night, 'lacked' | 'moved'>;
   night: Night;
   tried: Tried;
+  /** What came of each of several sets of habits in the last few minutes: see `sought`. */
+  cures: (Cure | undefined)[];
   why: { night: Night; why: Remembered; lacked: Lacking[] };
   /** The evening after it. */
   after: Life;
@@ -87,6 +90,8 @@ export interface Asked<K extends keyof Answers = keyof Answers> {
   seconds: Tick;
   /** The habits whose reasons are asked for, where it is not about all of them. What places lacked is told only with those of all. */
   of?: ReadonlySet<number> | undefined;
+  /** What is tried on those minutes, where it is about `cures`. */
+  sought?: Sought;
 }
 /** How a night begins that somebody asks about, whatever is asked about it. */
 export type Begins = Pick<Asked, 'life' | 'i' | 'later'>;
@@ -96,8 +101,9 @@ export const pageBefore = (life: Life): string => pageOf.get(life) ?? '';
 
 /** Lives it, a little at a time. */
 export const live = <K extends keyof Answers>(game: Game, asked: Asked<K>): Generator<void, Answers[K]> => goThrough(game, asked) as Generator<void, Answers[K]>;
-function* goThrough(game: Game, { what, life, i, later, habits, seconds, of }: Asked): Generator<void, Answers[keyof Answers]> {
+function* goThrough(game: Game, { what, life, i, later, habits, seconds, of, sought }: Asked): Generator<void, Answers[keyof Answers]> {
   const from = yield* eveFrom(game, { life, i, later });
+  if (what === 'cures') return yield* cures(game, from, seconds, sought!);
   if (what === 'tried') return yield* tryOne(game, from, habits, seconds);
   if (what === 'after') return yield* eveAfter(game, { ...from, habits: setBack(from, habits), nextHabit: habits.reduce((n, h) => Math.max(n, h.id + 1), from.nextHabit) }, pageBefore(life), seconds);
   const to = from.now + seconds;
