@@ -53,7 +53,7 @@ export function heldBy(s: Hamlet): Chosen<Hamlet>[] {
   return [{
     key: `buttons ${all.map((x) => `${x.button || x.name} ${x.at}`).join()}`, at: `p${p.id}`,
     say: one ? (p.button ? `the button that ${p.button} had from you` : `the button that you gave ${p.name}`) : `what the buttons on ${listed(all.map((x) => x.name))} do`,
-    does: `${one ? 'It keeps' : 'They keep'} ${listed(where)}, and no habit takes them away.`,
+    does: `${one ? 'It keeps' : 'They keep'} ${listed(where)}, whatever your other habits say.`,
     without: (x) => { for (const y of x.people) y.stay = null; },
   }];
 }
@@ -124,15 +124,16 @@ export function buttonsBecame(was: Hamlet, s: Hamlet, listed: (all: readonly str
   }
   return `${listed(there.map((x) => x.name))} still have their buttons.`;
 }
-/** What the card of whoever has one says of it. */
 /** Where whoever has one stays, and why no habit takes them away. `about` is whether there is a habit that may, since it is about whoever has a button. */
 export function sayStay(s: Hamlet, p: Person, about: boolean): string {
   const none = `no habit${about ? ' but one about whoever has a button' : ''} moves them`;
+  if (rooted(p) && !standsThere(p)) return '';
   if (p.stay === null) return `Wherever you put them, ${none} for as long as they have it.`;
   if (standsThere(p)) return p.kept ? `You put them here yourself, and ${none} for as long as they have the button.` : `They stay here for the button, and ${none}.`;
-  if (p.at === 'edge' || rooted(p)) return '';
+  if (p.at === 'edge') return '';
   return `Goes to ${PLACE_SAY[p.stay]} as soon as they ${grown(s, p) ? 'can' : 'are old enough'}, since that is where one stands with that button.`;
 }
+/** What the card of whoever has one says of it. */
 export const sayButton = (s: Hamlet, p: Person): string => (p.trait === 'goat' ? 'Has a button off the coat, somewhere inside.' : p.button ? `Has the button that ${late(s, { name: p.button })} had from you.` : 'Has a button off the coat.');
 
 const said = (who = ''): number => (who.startsWith('p') ? Number(who.slice(1)) : 0);
@@ -206,10 +207,12 @@ export function taken(s: Hamlet): { p: Person; from: Place; beside: Person | und
   const it = s.sewing;
   const p = it && it.lets < LETS && isNews(s, it) ? find(s, it.who) : undefined;
   if (!it || !p || p.since !== it.day || p.by <= 0 || wears(p) || p.trait === 'goat' || p.name === s.soul || p.till - s.day <= HELD || rooted(p) || !mayStand(s, p, it.from)) return undefined;
-  return { p, from: it.from, beside: s.people.find((x) => x.id === it.beside && x.at === it.from) };
+  const beside = s.people.find((x) => x.id === it.beside && x.at === it.from);
+  // It was for the other one that a hand had done it.
+  return it.beside !== 0 && !beside ? undefined : { p, from: it.from, beside };
 }
-/** Those who can be moved sooner than if they were told today to stay. */
-const stays = (s: Hamlet): Person[] => s.people.filter((p) => wears(p) && p.at !== '' && p.at !== 'edge' && p.held < s.day + HELD);
+/** Those who can be moved sooner than if they were told today to stay. Whoever has yet to go where one stands with their button is not kept from it. */
+const stays = (s: Hamlet): Person[] => s.people.filter((p) => wears(p) && (p.stay === null || standsThere(p)) && p.at !== '' && p.at !== 'edge' && p.held < s.day + HELD);
 
 const WHOM = ['the one it is about', 'not the one it is about'];
 export const buttonSense: SenseSpec<Hamlet> = {
@@ -267,7 +270,7 @@ export const buttonTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     has('away', (d) => `There is still a button too few on the coat, they say, and there is not. Somebody has put it back in the night, and has gone again. It is not known whether that was ${d.who}.`),
   ] },
   'button-stands': { many: 'people who went where one stands with a button', say: [
-    (d) => `${d.who} has gone to ${d.at}${d.of ? `, where ${d.of} used to stand with that button` : ', and stands there with the button again'}. Nobody had to say anything.`,
+    (d) => `${d.who} has gone to ${d.at}, and stands there with the button${d.of ? ` that ${d.of} had from you` : ' again'}. Nobody had to say anything.`,
     (d) => `${d.who} is at ${d.at}. One stands there with that button, it is said, so that you can see it.`,
     (d) => `${d.who} has looked for the place at ${d.at} from where one can see the light, and has turned the button towards it.`,
   ] },

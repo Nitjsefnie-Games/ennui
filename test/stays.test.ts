@@ -176,6 +176,25 @@ test('the habit for whoever has a button keeps them also where no hand has put t
   expect(sayStay(village(later), by(later, p.id), false)).toBe('They stay here for the button, and no habit moves them.');
 });
 
+test('that habit does not keep whoever has the button now from going where one stands with it', () => {
+  const l = structuredClone(having(town(), habit('bowl', [card('keep')])));
+  const p = adult(l, (x) => x.at !== 'watch');
+  Object.assign(p, { button: 'Quill', stay: 'watch', kept: false, held: 0 });
+  expect(hamlet.deeds.keep!.can(village(l), {}, but(game.look(l, 'hamlet'), { habit: 1 }))).toBe(false);
+  expect(by(days(l, 2), p.id).at).toBe('watch');
+});
+
+test('whoever will not be moved again is promised nothing, and a hand that is taken back leaves no hold behind', () => {
+  const start = town();
+  const p = adult(start, (x) => x.at !== 'school' && x.at !== 'watch' && !x.kept);
+  const given = structuredClone(does(start, 'button', { who: `p${p.id}` }));
+  Object.assign(by(given, p.id), { trait: 'stubborn', moved: 1 });
+  expect(sayStay(village(given), by(given, p.id), false)).toBe('');
+  const back = [['put', { to: 'school' }], ['unbutton', {}], ['undo', {}]] as const;
+  const l = back.reduce((x, [key, args]) => does(x, key, { who: `p${p.id}`, ...args }), sewn(start, p, 'watch'));
+  expect(by(l, p.id)).toMatchObject({ at: 'watch', button: null, stay: null });
+});
+
 test('in a save from before this whoever has a button stays where a hand has put them or the habit that was had for it has kept them, and that goes on', () => {
   const text = saved('v28-pastime-2');
   const old = (JSON.parse(text) as { life: Life }).life;
@@ -241,6 +260,9 @@ test('whoever has read it twice and let it be is not asked again, until they hav
   };
   for (let i = 0; i < 4; i++) { asked.push(!!taken(village(l))); if (asked[i]) l = seen(l); again(); }
   expect(asked).toEqual([true, true, false, false]);
+  // Whoever puts them back by hand has not let it be.
+  const { l: other, p } = lost();
+  expect(village(does(seen(other), 'put', { who: `p${p.id}`, to: 'school' })).sewing).toBe(null);
   l = does(l, 'button', { who: `p${adult(l, (x) => x.button === null).id}` });
   expect(village(l).sewing).toBe(null);
   again();
@@ -252,7 +274,7 @@ test('what is behind a lack can be a button, and it is said by its name', () => 
   const p = adult(start, (x) => x.at !== 'watch');
   const l = sewn(start, p, 'watch');
   const [x] = hamlet.chosen!(village(l));
-  expect([x!.say, x!.does, x!.at]).toEqual([`the button that you gave ${p.name}`, `It keeps ${p.name} at the Watch, and no habit takes them away.`, `p${p.id}`]);
+  expect([x!.say, x!.does, x!.at]).toEqual([`the button that you gave ${p.name}`, `It keeps ${p.name} at the Watch, whatever your other habits say.`, `p${p.id}`]);
   const without = structuredClone(village(l));
   x!.without(without);
   expect(heldBy(without)).toEqual([]);

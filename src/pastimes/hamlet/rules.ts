@@ -3761,6 +3761,8 @@ export const hamlet: Pastime<Hamlet> = {
         }
         ctx.first('sense', `at-${to}`);
         if (habit === 0) {
+          // Whoever is put back has not been let be, with a button or without.
+          if (s.sewing?.who === p.id) s.sewing = null;
           s.undo = p.name === s.soul ? null : takesNote(s, p, to);
           s.eyes = [...s.eyes.filter((x) => x.who !== p.id), { who: p.id, till: s.day + ARRIVES }];
         }

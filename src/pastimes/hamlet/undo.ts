@@ -23,5 +23,7 @@ export function takesBack(s: Hamlet): void {
   // One from an older save has only what there was of them.
   const [plain, { was }] = [newcomer(), s.undo!];
   Object.assign(p, Object.fromEntries(KEYS.map((key) => [key, key in was ? was[key] : plain[key]])));
+  // The button may have been asked for since.
+  if (p.button === null) p.stay = null;
   s.undo = null;
 }
