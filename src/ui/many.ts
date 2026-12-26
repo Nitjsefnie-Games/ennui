@@ -7,7 +7,7 @@ import { closelyNow, sayShort, shortagesIn } from './cause.ts';
 import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
-import { complaintsIn, harms, idleOnes, isGood, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, verdictOf, type Verdict, type Without } from './verdict.ts';
+import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime, sayWhen, sentencesOf } from './words.ts';
 import { isSameAsWish, sayWanted, sayWished, subjectOf } from './wish.ts';
@@ -51,7 +51,7 @@ export interface Lot {
   say: string;
   /** Those that can be laid to rest for it. */
   all: readonly Habit[];
-  /** Those of whom the same is said, and that do good all the same, or would be missed on nights to come: they stand in their own places, and nothing that is said of the others is said of them. */
+  /** Those of whom the same is said, and that do good all the same, or may be missed on other nights: they stand in their own places, and nothing that is said of the others is said of them. */
   good: readonly Habit[];
   /** It stands where somebody looks first: a place has something to say about it. */
   loud: boolean;
@@ -101,8 +101,8 @@ export function shortLots(game: Game, session: Session): Lot[] {
   const { life } = session;
   return shortagesIn(game, life, closelyNow(game, session)).slice(0, 1).map((x) => {
     const takers = x.takes.map((y) => y.x);
-    // Of those that can rest there have to be several, or nobody is told what comes of leaving them out together. One that its own line says is to be kept is none of them.
-    const can = takers.filter((y) => { const v = verdictOf(game, session, y); return !y.nature && !(v && isGood(game, v)); });
+    // Of those that can rest there have to be several, or nobody is told what comes of leaving them out together.
+    const can = takers.filter((y) => !y.nature);
     const all = can.length > 1 ? can : [];
     return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(session), named: true as const, say: sayShort(game, x),
       who: 'those that take from there', also: [...new Set([...takers, ...x.puts.map((y) => y.x)])].filter((y) => !all.includes(y)), does: new Map([...x.takes, ...x.puts].map(({ x: { id } }) => [id, [...x.takes.filter((y) => y.x.id === id).map((y) => `takes ${y.n} a night`), ...x.puts.filter((y) => y.x.id === id).map((y) => `puts ${y.n} there`)].join(', ')])),
@@ -140,7 +140,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
   return `${odds.torn ? 'Without them some nights are better, and some worse.' : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** Those of whom the same is said, and who are not meant. */
-export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'Another one does so as well, and stays, since it would be missed.' : `${good.length} others do so as well, and stay, since they would be missed.`);
+export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'Another one does so as well, and stays: it may be missed on other nights.' : `${good.length} others do so as well, and stay: they may be missed on other nights.`);
 /** All that is said of such a lot: what is the matter (`say`), and right after it what is to be done, or of something that is lacking for how long it is, and what else there is to know. */
 export function tellLot(game: Game, life: Life, lot: Lot, x: Without | undefined): { say: string; does: string; more: string } {
   const without = lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life);
