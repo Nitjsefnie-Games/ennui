@@ -22,10 +22,12 @@ A pastime is one folder, `src/pastimes/<id>/`:
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
 - `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is
   done, for a signal that comes, for a tale, and one for whatever goes wrong. What has no line there is silent.
+- `met.ts` exports `met(s, ctx)`: whom somebody meets there who has been given the whole life by somebody else and knows nobody, the best first (`Meeting` in `src/pastimes/meet.ts`). Each has something at stake at this
+  moment, says so in a sentence or two, and has one press that does something about it. What the page is about stands in `ABOUT` there.
 - `hint.ts`, for the boredom test alone, implements `Hint` from `src/pastimes/hint.ts`: what somebody good at it would do,
   when trying everything on offer in turn is no way to play it.
 
-It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, `src/pastimes/sounds.ts`, and, when it gives other
+It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, `src/pastimes/sounds.ts`, `src/pastimes/meet.ts`, and, when it gives other
 pastimes something, `src/pastimes/gifts.ts`. `test/contract.test.ts` then covers it. `src/pastimes/ember/` is the
 smallest complete example.
 

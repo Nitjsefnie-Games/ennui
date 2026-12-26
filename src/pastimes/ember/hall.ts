@@ -422,10 +422,10 @@ function begins(s: Ember, ctx: Ctx, hand: boolean): Play {
 }
 
 /** Whether they are there, and there is anything to be seen. */
-const waits = (s: Ember): boolean => s.hall.open && s.lit;
+export const waits = (s: Ember): boolean => s.hall.open && s.lit;
 /** Asked of every deed here after everything that happens on the page. */
 const isOpen = (s: Ember): boolean => s.hall.open;
-const playing = (s: Ember): boolean => s.hall.play !== null;
+export const playing = (s: Ember): boolean => s.hall.play !== null;
 export const SIZES: readonly { value: string; say: string }[] = [{ value: 'thumb', say: 'as small as a thumb' }, { value: 'life', say: 'as large as life' }, { value: 'roofs', say: 'larger than the roofs' }];
 const THEM = [{ value: 'them', say: 'those on the wall' }];
 const NONE: readonly { value: string; say: string }[] = [];

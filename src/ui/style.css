@@ -99,6 +99,13 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 .voice :is(.before-that, .who-writes)::after { content: ''; position: absolute; inset: -14px -10px; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
+/* Somebody who stands there for whoever has just been given the life of somebody else. It lies over the foot of the page, and is gone with the first press on anything else. */
+#game > .met-first { position: absolute; z-index: 5; inset: auto 0 0; margin: 0 auto; max-width: 38rem; padding: 12px 14px calc(10px + env(safe-area-inset-bottom)); background: #17100a; color: #e8d9c3; box-shadow: 0 0 0 1px #3a2a1c, 0 -10px 30px rgb(0 0 0 / 0.45); border-radius: 14px 14px 0 0; text-align: center; font-size: 1.06rem; line-height: 1.36; animation: arrive 1.2s ease-out; }
+#game > .met-first p { margin: 0 0 0.6em; text-wrap: balance; }
+#game > .met-first .row { margin: 0; justify-content: center; }
+#game > .met-first button { color: #e8d9c3; border-color: #a08f78; }
+#game > .met-first .main { color: #17100a; background: #ffb45e; border-color: #ffb45e; }
+#game > .met-first .other { padding: 0 0.4em; background: none; border: 0; font-size: 0.86rem; text-decoration: underline dotted 1px; text-underline-offset: 4px; }
 .offers, .bar { order: 4; flex: none; position: relative; width: 100%; max-width: 46rem; margin: 0 auto; }
 .bar {
   padding: 10px 10px calc(14px + env(safe-area-inset-bottom));

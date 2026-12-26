@@ -45,6 +45,8 @@ interface Sight {
   beside?: Beside;
   /** What stood on the cards of the one that they were writing. */
   begun?(life: Life): HabitDraft;
+  /** Somebody else has lived it, and it has only just been brought. */
+  brought?: true;
   /** What is pressed, how far the sheet is rolled, or anything else that is done on the page. */
   press: readonly (string | number | (() => void))[];
   /** All of this is there without going on for it. */
@@ -261,6 +263,7 @@ const sameOne = (key: string, mine: Which, step: number) => (life: Life): void =
 const ONES = [['night', 'a', 1], ['sending', 'a', 1], ['board', 'a', 1], ['night', 'b', 0], ['memory', 'a', 0], ['board', 'b', 1], ['asking', 'b', 0], ['table', 'a', 1]] as const;
 const SIGHTS: readonly Sight[] = [
   ...ONES.flatMap(([key, mine, step], i): Sight[] => [['Statute'], ['Statute', 'Ask what would come']].slice(0, i < 5 ? 2 : 1).map((press) => ({ name: `what can be said in pastime 6, ${key} ${mine} ${step}${press.length > 1 ? ', and what would come of it' : ''}`, save: ALL, low: true as const, change: sameOne(key, mine, step), press, whole: '.panel .thoughts button' }))),
+  { name: 'somebody in a life that somebody else has lived', save: ALL, brought: true, press: [], shows: '.met-first' },
   { name: 'a village that gets smaller', save: VILLAGE, change: fewer, press: ['Hamlet'], all: '.about-them' },
   { name: 'an evening for somebody who has hardly a day left', save: VILLAGE, change: fewer, press: ['Hamlet', 'can wait', 'Sit up'], all: '.evening .spoken' },
   { name: 'an evening with as much to read as there can be', save: VILLAGE, change: long, press: ['Hamlet', 'can wait', 'Sit up'] },
@@ -326,18 +329,18 @@ const SIGHTS: readonly Sight[] = [
 ];
 
 /** The save as text. */
-function text({ save, change, beside, begun }: Pick<Sight, 'save' | 'change' | 'beside' | 'begun'>): string {
+function text({ save, change, beside, begun, brought }: Pick<Sight, 'save' | 'change' | 'beside' | 'begun' | 'brought'>): string {
   const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
   const life = structuredClone(it.life);
   change?.(life);
-  return write({ ...it, life, ...(beside && { beside }), ...(begun && { begun: [{ draft: begun(life), from: blank('hamlet') }] }) });
+  return write({ ...it, life, ...(brought && { wall: Date.now(), said: { ...it.said, brought: 1 } }), ...(beside && { beside }), ...(begun && { begun: [{ draft: begun(life), from: blank('hamlet') }] }) });
 }
 
 let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefined] = ['', undefined, undefined];
 const found = new Map<string, string[]>();
 
 /** The game as it is found from a save, with whatever greets somebody put away. */
-async function opens(sight: Pick<Sight, 'save' | 'change' | 'beside' | 'begun'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
+async function opens(sight: Pick<Sight, 'save' | 'change' | 'beside' | 'begun' | 'brought'>, size: (typeof SIZES)[number], url: string): Promise<Page> {
   const page = await chrome!.page(size);
   // What is kept for the game is put where nothing of it runs yet.
   await page.ask('Page.navigate', { url: `${url}icon.svg` });
@@ -681,6 +684,32 @@ const heaped = async (sight: Pick<Sight, 'save' | 'change'>): Promise<Page> => {
   await pause(300);
   return page;
 };
+seen('whoever has been given a life is met by somebody in it, and is let go with the first press on anything else', async () => {
+  const url = server!.resolvedUrls!.local[0]!;
+  const up = () => { const el = document.querySelector<HTMLElement>('.met-first')!; return el.checkVisibility() ? el.querySelector('p')!.textContent! : ''; };
+  const marks = () => document.querySelectorAll('.tabs .calls, .mood.fresh, header .fresh').length;
+  const page = await opens({ save: ALL, brought: true }, SIZES[0], url);
+  expect(await on(page, up)).toMatch(/\w/);
+  expect(await on(page, marks)).toBe(0);
+  await on(page, () => document.querySelector<HTMLElement>('.met-first .main')!.click());
+  await pause(700);
+  expect(await on(page, up)).toBe('');
+  expect(await on(page, () => document.querySelector('.voice')!.textContent)).toMatch(/\w/);
+  await page.close();
+  const other = await opens({ save: ALL, brought: true }, SIZES[0], url);
+  await press(other, 'Bazaar');
+  await pause(300);
+  expect(await on(other, up)).toBe('');
+  expect(await on(other, () => document.querySelector('.tabs [aria-current]')!.textContent)).toMatch(/^Bazaar/);
+  // What that page is about is the first thing that is said there.
+  expect(await on(other, () => document.querySelector('.voice')!.textContent)).toMatch(/^A table on a road/);
+  await other.close();
+  // Whoever has lived it themselves is met by nobody.
+  const own = await opens({ save: ALL }, SIZES[0], url);
+  expect(await on(own, up)).toBe('');
+  await own.close();
+});
+
 seen('where there are no nights to go by a heap has no press for what could rest', async () => {
   const page = await heaped({ save: 'v12-pastime-2', change: (life) => { life.habits = [...life.habits, ...life.habits.map((x) => ({ ...x, id: x.id + 1000 }))]; } });
   const found = await on(page, () => {
