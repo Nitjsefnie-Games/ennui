@@ -106,6 +106,15 @@ const buttoned = (life: Life) => {
   const s = village(life);
   for (const [name, button] of [['Lorn', 'Quill'], ['Oda', ''], ['The goat', '']] as const) s.people.find((p) => p.name === name)!.button = button;
 };
+/** A habit has just taken one of twenty from where a hand had put them, and there are so many buttons left (`free`). */
+const undone = (free: boolean) => (life: Life) => {
+  const s = village(life);
+  const all = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul && p.at !== '' && p.at !== 'edge');
+  const p = all.find((x) => x.name === 'Lorn')!;
+  Object.assign(p, { kept: false, held: 0, by: life.habits[0]?.id ?? 1, since: s.day, till: s.day + 20, hurt: 0, ill: 0 });
+  Object.assign(s, { waits: '', choice: '', losses: [], just: { day: s.day, moved: [], died: [] }, sewing: { who: p.id, day: s.day, from: p.at === 'wood' ? 'field' : 'wood', beside: 0, seen: -1, lets: 0 } });
+  if (!free) for (const x of all.filter((y) => y !== p).slice(0, 3)) x.button = '';
+};
 /** Three stools before the prize of which there is most to say, with another one on the only nail. */
 const stools = (life: Life) => {
   const s = life.pastimes.bazaar!.s as Bazaar;
@@ -301,6 +310,9 @@ const SIGHTS: readonly Sight[] = [
   { name: 'a question, and what anybody could guess about each answer', save: VILLAGE, change: (life) => { coat('hangs', 0)(life); const s = village(life); Object.assign(s, { choice: 'beloved', until: s.day + 6, about: s.people[1]!.id }); }, press: ['Hamlet', 'What would come'] },
   { name: 'twenty of them', save: 'v20-asked-for-and-lent', change: twenty, press: ['Hamlet'], all: '.picture' },
   { name: 'one of twenty who has a button off the coat', save: 'v27-pastime-2', change: buttoned, press: ['Hamlet', 'Lorn'], all: '.picture' },
+  { name: 'somebody whom a habit has taken away, and what a button would do', save: 'v27-pastime-2', change: undone(true), press: ['Hamlet'], shows: '.sew-on' },
+  { name: 'the same, with somebody in hand', save: 'v27-pastime-2', change: undone(true), press: ['Hamlet', 'Lorn'], shows: '.sew-on' },
+  { name: 'the same, with all three given away', save: 'v27-pastime-2', change: undone(false), press: ['Hamlet'], shows: '.sew-on' },
   { name: 'three answers', save: VILLAGE, change: (life) => { const s = village(life); Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
   { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'can wait', 'Sit up'] },
   { name: 'a coat that is nobody’s', save: VILLAGE, change: coat('hangs', 0), press: ['Hamlet', 'The coat'] },

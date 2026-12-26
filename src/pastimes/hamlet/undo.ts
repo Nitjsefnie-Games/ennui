@@ -8,7 +8,7 @@ export interface Undo {
   was: Partial<Person>;
 }
 /** All that is another one when somebody is put somewhere. */
-const KEYS = ['at', 'since', 'lesson', 'asked', 'sulks', 'moved', 'kept', 'fresh', 'held', 'by', 'went', 'dugTill', 'leftBy', 'left', 'sent', 'stone', 'meant', 'beside'] as const satisfies readonly (keyof Person)[];
+const KEYS = ['at', 'since', 'lesson', 'asked', 'sulks', 'moved', 'kept', 'fresh', 'held', 'by', 'went', 'dugTill', 'leftBy', 'left', 'sent', 'stone', 'meant', 'beside', 'stay'] as const satisfies readonly (keyof Person)[];
 /** Until the end of the day after that. Whoever has gone to the Edge is out of sight then. */
 const DAYS = 1;
 
@@ -23,5 +23,7 @@ export function takesBack(s: Hamlet): void {
   // One from an older save has only what there was of them.
   const [plain, { was }] = [newcomer(), s.undo!];
   Object.assign(p, Object.fromEntries(KEYS.map((key) => [key, key in was ? was[key] : plain[key]])));
+  // The button may have been asked for since.
+  if (p.button === null) p.stay = null;
   s.undo = null;
 }

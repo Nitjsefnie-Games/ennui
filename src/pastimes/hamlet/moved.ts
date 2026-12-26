@@ -22,16 +22,16 @@ export function takenAway(s: Hamlet, folded: boolean): { p: Person; from: Place;
 export interface Befell { what: 'lost' | 'picked' | 'died' | 'away' | 'moved'; says: string; /** The page says right after it which habit that was. */ leads?: true }
 /**
  * What befell people today, for whoever has not heard it said: whoever has a button off the coat comes first (`picked`, and `lost` where they have died), then what is new today. `by` says of somebody which habit has taken them away from where a hand had put them, where that is known. With `leads` the page says that of the last of them
- * itself, right after it. `some` puts several names into one.
+ * itself, right after it. `some` puts several names into one, and of `but` it has been said already.
  */
-export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]) => string = listed, by: (p: Person) => string | undefined = () => undefined, leads = false): Befell[] {
+export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]) => string = listed, by: (p: Person) => string | undefined = () => undefined, leads = false, but = ''): Befell[] {
   const lost = mourned(s);
   const all: Befell[] = lost ? [{ what: 'lost', says: lost }] : [];
   if (s.day - s.just.day > (folded ? 0 : 1)) return all;
   // With `leads` the last of them is said to be that one by the page, whoever it is.
-  const away = takenAway(s, folded);
+  const away = takenAway(s, folded).filter((x) => x.p.name !== but);
   const has = (who: string) => s.people.some((p) => p.name === who && wears(p));
-  const rest = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
+  const rest = last(s, folded).filter((m) => m.who !== but && !away.some((x) => x.p.name === m.who));
   const [picked, others] = [rest.filter((m) => has(m.who)), rest.filter((m) => !has(m.who))];
   // In a life in which the hand does everything once more it is the hand that was there, and no habit.
   const again = (who: string) => s.people.some((p) => p.name === who && p.by < 0);

@@ -1,8 +1,8 @@
 import type { Cause } from '../../core/types.ts';
 import { DAY, PLACE_SAY, type Hamlet, type Person } from './rules.ts';
 
-/** What moves somebody whom neither a hand nor a habit has moved: the first of spring, what they have been told about the bread, what is written on the stone, the way back from the Edge, the bench, a day with a name, what they would like themselves, and what has use for them somewhere else. `before` is whoever stood there already when nobody had written any of that down. */
-export type Went = 'spring' | 'bread' | 'written' | 'edge' | 'bench' | 'day' | 'self' | 'away' | 'before';
+/** What moves somebody whom neither a hand nor a habit has moved: the first of spring, what they have been told about the bread, what is written on the stone, the way back from the Edge, the bench, a day with a name, what they would like themselves, the button that they have, and what has use for them somewhere else. `before` is whoever stood there already when nobody had written any of that down. */
+export type Went = 'spring' | 'bread' | 'written' | 'edge' | 'bench' | 'day' | 'self' | 'away' | 'button' | 'before';
 
 const SAYS: Record<Went, (at: string) => string> = {
   spring: (at) => `On the first of spring the whole village goes round one place, singing. That is how they came to ${at}, and nobody had sent them.`,
@@ -12,6 +12,7 @@ const SAYS: Record<Went, (at: string) => string> = {
   bench: (at) => `They are old, and went to ${at} by themselves, to sit down on the bench.`,
   day: (at) => `It was a day on which everybody goes where they would like to be, and so they went to ${at}.`,
   self: (at) => `They went to ${at} by themselves, and have not asked you.`,
+  button: (at) => `One stands at ${at} with that button, and so they went there. No habit had sent them.`,
   before: (at) => `Who has put them at ${at}, or what, is not known any more.`,
   away: () => 'They were wanted somewhere else. That was neither your hand nor a habit.',
 };

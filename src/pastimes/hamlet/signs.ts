@@ -12,6 +12,8 @@ export interface Said {
   says: string;
   /** What a habit has done with them is said right after it. */
   leads?: true;
+  /** And after that the way to put them back. */
+  asks?: true;
   /** It is left out where there is no room for it. */
   minor?: true;
   /** And before all else. */
