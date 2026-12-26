@@ -68,7 +68,7 @@ test('what a habit costs and what it is good for is said in the same order on bo
   advises(game, session, x, { word: 'rest', by: 50 });
   const v = verdictOf(game, session, x)!;
   expect(sayBoth(game, session, x, 1)).toBe('Let it rest all the same. Without it: more light, by 5.');
-  expect(sayVerdict(game, session.life, x, v)).toMatch(/^Let it rest\. Times that a draught put it out: none with it, and 4 a night without it\. But without it: more light, by 5\.$/);
+  expect(sayVerdict(game, session.life, x, v)).toBe('Let it rest. Without it: more light, although it helps with something. Times that a draught put it out: none with it, and 4 a night without it.');
 });
 
 test('of one that is to be kept although it costs something there is one piece of advice, and the cost is its price', () => {

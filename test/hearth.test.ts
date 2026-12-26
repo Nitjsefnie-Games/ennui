@@ -332,7 +332,7 @@ test('whoever is lost to a habit is counted before anybody has met that, and the
   expect(say({ ...v, tired: { at: 0, p: 'hamlet', kind: 'leave-same', d: {}, w: 5, h: 1, card: 1 }, tiredly: 18 })).toContain('Things left twice running, and nothing given for them: 18 a night.');
   // Where there is good to be said of it all the same, that has its price.
   expect(say({ ...v, odds: { better: 1, by: 80, changes: [] } })).toMatch(/^Keep it\. .* It has its price\. People taken along with the rest: /);
-  expect(say({ ...v, minded: [] })).toMatch(/^Most nights come to the same without it/);
+  expect(say({ ...v, minded: [], acts: { asked: 8, did: 8, nights: 4, idle: 0, calling: 4 } })).toBe('It does something twice a night.');
   // Whoever is told of another way to write it reads for whom that is, and it comes before whatever is only worse by a number.
   const change: Verdict = { ...v, word: 'change', by: 80, way: { at: 1, draft: put('grown', '@it', 'field') } };
   expect(say(change)).toMatch(/^Change .* People taken along with the rest: /);
