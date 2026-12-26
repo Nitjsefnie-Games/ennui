@@ -4,6 +4,7 @@ import { NAGGING, type Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, HabitDraft, Life, Tale } from '../core/types.ts';
 import { alike, outcome, placeOfMatter, tryOut, type Cure, type Held, type Matter, type Outcome } from './cures.ts';
+import type { Hands } from './elsewhere.ts';
 import { BUDGET, inFrames, liveAll } from './frames.ts';
 import type { Session } from './session.ts';
 import { capital, sayDo, sayTime, sayWhen } from './words.ts';
@@ -171,48 +172,66 @@ export const slowly = <T>(work: Generator<T, T>, alive: () => boolean, busy: () 
 export const WAIT = 7000;
 /** What would be over in so many more, at the pace that it has gone at so far, is not worth a press. */
 export const NEARLY = 2000;
-/** How it stands with a search: it `looks` for that long, has `stopped`, `goes` on until it is through because somebody wants it to, or is `over`. */
-export type How = 'looks' | 'stopped' | 'goes' | 'over';
+/**
+ * How it stands with a search: it `looks` for that long, has `stopped`, `goes` on until it is through because somebody wants it to, or is `over`. Where no word has been found by the time it ends,
+ * now or for good, it looks first for what a `hand` could have done.
+ */
+export type How = 'looks' | 'hand' | 'stopped' | 'goes' | 'over';
+type Hears = (all: Search, how: How, far: number) => void;
 /** So many times at most it is said how far it is: whoever has it read out hears each of them. */
 const SAID = 10;
 /** A search that somebody can stop, and leave, and come back to. What it has found stays. */
 export class Looking {
   how: How = 'stopped';
+  /** What a hand could have done, once that has been looked for: it is the same however many words have been tried. */
+  hands: Hands | undefined;
   #work: Generator<Search, Search>;
+  #byHand: ((all: Search, clock: { ms: number }) => Generator<Hands, Hands>) | undefined;
   #now: () => number;
   #frames: typeof slowly;
   #all: Search | undefined;
+  #through = false;
   /** How many words had been tried when that was last said. */
   #far = 0;
   #turn = 0;
-  #tell: (all: Search, how: How, far: number) => void = () => {};
-  constructor(work: Generator<Search, Search>, now = () => performance.now(), frames = slowly) {
-    [this.#work, this.#now, this.#frames] = [work, now, frames];
+  #page: { alive(): boolean; busy(): boolean; tell: Hears } = { alive: () => false, busy: () => false, tell: () => {} };
+  /** `byHand` looks for what a hand could have done, where there is anything of that kind to be looked for, and `clock` counts what that takes. */
+  constructor(work: Generator<Search, Search>, byHand?: (all: Search, clock: { ms: number }) => Generator<Hands, Hands>, now = () => performance.now(), frames = slowly) {
+    [this.#work, this.#byHand, this.#now, this.#frames] = [work, byHand, now, frames];
   }
   /** Goes on with it while somebody is there, for so long as they wait or else for all the `rest`. */
-  on(alive: () => boolean, busy: () => boolean, tell: (all: Search, how: How, far: number) => void, rest = false): void {
-    this.#tell = tell;
-    if (this.how === 'over') return this.#says('over');
+  on(alive: () => boolean, busy: () => boolean, tell: Hears, rest = false): void {
+    this.#page = { alive, busy, tell };
+    if (this.#through) return this.#ends();
     const [mine, begun, had] = [++this.#turn, this.#now(), this.#all?.tried ?? 0];
     this.how = rest ? 'goes' : 'looks';
     if (this.#all) this.#says(this.how);
     this.#frames(this.#work, () => mine === this.#turn && alive(), busy, (all, over) => {
       this.#all = all;
+      this.#through = over;
       const [took, n] = [this.#now() - begun, all.tried - had];
       // Something has always been tried once it stops.
-      if (!over && !rest && took >= WAIT && all.tried > 0 && (all.of - all.tried) * took > NEARLY * n) this.stop();
-      else this.#says(over ? 'over' : this.how);
+      if (over || (!rest && took >= WAIT && all.tried > 0 && (all.of - all.tried) * took > NEARLY * n)) this.#ends();
+      else this.#says(this.how);
     });
   }
-  stop(): void {
-    this.#turn += 1;
-    this.#says('stopped');
+  stop(): void { this.#ends(); }
+  #ends(): void {
+    const [mine, all, how] = [++this.#turn, this.#all!, this.#through ? 'over' as const : 'stopped' as const];
+    if (this.hands || !this.#byHand || all.cards.size > 0 || all.since?.how === 'gone') return this.#says(how);
+    this.#says('hand');
+    const clock = { ms: 0 };
+    this.#frames(this.#byHand(all, clock), () => mine === this.#turn && this.#page.alive(), this.#page.busy, (hands, over) => {
+      if (!over) return;
+      this.hands = hands;
+      this.#says(how);
+    }, clock);
   }
   #says(how: How): void {
     const all = this.#all!;
     if (how !== this.how || how !== 'goes' || (all.tried - this.#far) * SAID >= all.of) this.#far = all.tried;
     this.how = how;
-    this.#tell(all, how, this.#far);
+    this.#page.tell(all, how, this.#far);
   }
 }
 /** A question that somebody has asked, and how far the page has got with it. */
@@ -266,7 +285,7 @@ function saySeen(game: Game, { stretch, tale }: Matter, instead: Tale | undefine
 }
 
 /** What came of trying them, for the habit as a whole. As long as not all of them have been tried it says how many have: `far`. */
-export function sayTried(game: Game, matter: Matter, { of, cards, without, withoutBrings, since }: Search, how: How, far = of): string {
+export function sayTried(game: Game, matter: Matter, { of, cards, without, withoutBrings, since }: Search, how: Exclude<How, 'hand'>, far = of): string {
   if (since?.how === 'gone') return saySeen(game, matter, since.instead);
   if (how === 'looks') return since ? `The page tries ${of} other words on it.` : 'You go through these minutes once more.';
   if (how === 'goes') return `The page has tried ${far} of ${of} other words on it, and goes on.`;

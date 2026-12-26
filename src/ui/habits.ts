@@ -22,8 +22,8 @@ import { byOccasion, FIRST, handsIn, isCrowd, isKnown, isLatest, latestOf, quiet
 import { findRests, heapDoor, heapsOf, sayCount, restsIn, UNKNOWN, type Heap, type HeapDoor } from './heaps.ts';
 import { forgetJust, laysNow, wokeNow } from './justnow.ts';
 import { inOrder, inSorts, metOnly, namedOn, nearOf, nobodyIs, type Bearing, type Choice } from './lists.ts';
-import { askedBefore, changedAt, Looking, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type How, type Matter, type Search, type Wording } from './moment.ts';
-import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
+import { askedBefore, changedAt, Looking, matterOf, momentOf, placeOfMatter, sayMatter, sayOutcome, sayWhich, search, slowly, type Held, type How, type Matter, type Search, type Wording } from './moment.ts';
+import { byHand, byOthers, doesIt, sayAnother, sayLooked, sayThere, type ByHand, type Hands } from './elsewhere.ts';
 import { meaning } from './meaning.ts';
 import { nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, moveOn, notThen, takes, tonight, twinOf } from './odds.ts';
@@ -1585,53 +1585,49 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       }, clock);
     } }, 'What about another habit?');
     const offerOthers = () => { if (!others.disabled) further.append(others); };
-    /** No other word on it would have done: then a hand might have, up to some moment. */
-    const elsewhere = (tried: Search) => {
-      const { now } = tried;
-      if (!matter.tale) return offerOthers();
-      tell(`${sayNone(game, matter, tried)} The page looks for what a hand could have done.`);
-      const clock = { ms: 0 };
-      slowly(byHand(game, matter, held, life.habits, as.id, () => clock.ms > PATIENCE), alive, busy, (found, over) => {
-        if (!over) return;
-        // One that a habit can do as well, as somebody would have it.
-        const made = found.hand && other && handless(game, life, found.hand.card.p).some((d) => d.p === found.hand!.card.p && d.key === found.hand!.card.key) ? asHabit(game, life, found.hand) : undefined;
-        const there = made && doesIt(life, made.dos[0]!);
-        tell(sayHands(game, matter, tried, found, !!made) + counted);
-        if (there) {
-          further.append(h('p', { class: 'note' }, sayThere(game, life, matter, now, there, (x) => nameIn(game, life, x))));
-          if (!there.nature && there.id !== as.id) further.append(h('button', { onclick: goOn(there) }, `Rewrite “${nameIn(game, life, there)}”`));
-        } else if (made && found.hand) {
-          further.append(h('button', { onclick: goOn(made) }, `Have a habit ${sayDo(game, made.dos[0]!, life.pastimes[found.hand.card.p]?.s)}`));
-        }
-        hand = found.hand;
-        if (hand && asking && isPlain()) ask(life);
-        offerOthers();
-      }, clock);
+    /** No word on it would have done as far as is known, and a hand might have, up to some moment: one that a habit can do as well, as somebody would have it. */
+    let made: HabitDraft | undefined;
+    const showHand = ({ hand: found }: Hands, now: Night | undefined) => {
+      const there = made && doesIt(life, made.dos[0]!);
+      if (there) {
+        further.append(h('p', { class: 'note' }, sayThere(game, life, matter, now, there, (x) => nameIn(game, life, x))));
+        if (!there.nature && there.id !== as.id) further.append(h('button', { onclick: goOn(there) }, `Rewrite “${nameIn(game, life, there)}”`));
+      } else if (made && found) {
+        further.append(h('button', { onclick: goOn(made) }, `Have a habit ${sayDo(game, made.dos[0]!, life.pastimes[found.card.p]?.s)}`));
+      }
+      hand = found;
+      if (hand && asking && isPlain()) ask(life);
     };
     let before: How | undefined;
+    let shown = false;
     const heard = (found: Search, how: How, far: number) => {
-      const seen = found.since?.how === 'gone';
+      const [{ hands }, seen, ends] = [asked.looking!, found.since?.how === 'gone', how === 'stopped' || how === 'over'];
       if (found.now) held = { was, now: found.now };
       if (found.now && found.counted) [counted, asNow] = [COUNTED, found.now];
-      tell(sayTried(game, matter, found, how, far) + ((how === 'over' || how === 'stopped') && !seen ? counted : ''));
+      const isNew = !!hands && !shown && ends && found.cards.size === 0;
+      if (isNew && hands.hand && other && handless(game, life, hands.hand.card.p).some((d) => d.p === hands.hand!.card.p && d.key === hands.hand!.card.key)) made = asHabit(game, life, hands.hand);
+      tell(sayLooked(game, matter, found, how, far, hands, !!made) + (ends && !seen ? counted : ''));
+      if (isNew) {
+        shown = true;
+        showHand(hands, found.now);
+      }
       if (how !== before) {
         if (how === 'goes') others.remove();
-        if (how === 'over' || how === 'looks') rest.remove();
-        else {
+        if (how === 'goes' || how === 'stopped') {
           const n = found.of - found.tried;
           rest.textContent = how === 'goes' ? 'That will do' : n === 1 ? 'Try the last word as well' : `Try the other ${n} words as well`;
           // It stays where it is under a finger, and is still what a keyboard is on.
-          if (rest.parentNode !== further) further.prepend(rest);
-        }
-        if (how === 'stopped' && found.cards.size === 0) offerOthers();
-        if (how === 'over' && found.cards.size === 0 && !seen) elsewhere(found);
+          if (rest.parentNode !== further) further.append(rest);
+        } else rest.remove();
+        if (ends && found.cards.size === 0 && !seen) offerOthers();
       }
       before = how;
       // Only what is put on a card: whoever has a list open keeps it.
       cards = found.cards;
       for (const at of cards.keys()) sayHint(at);
     };
-    asked.looking ??= new Looking(search(game, matter, was, life.habits, as.id, words, put));
+    asked.looking ??= new Looking(search(game, matter, was, life.habits, as.id, words, put),
+      matter.tale && ((all, clock) => byHand(game, matter, { was, now: all.now! }, life.habits, as.id, () => clock.ms > PATIENCE)));
     const goLooking = (all = false) => asked.looking!.on(alive, busy, heard, all);
     goLooking();
   }
