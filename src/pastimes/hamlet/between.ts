@@ -56,7 +56,7 @@ export function pair(s: Hamlet): [Person, Person] | undefined {
 export const lonely = (s: Hamlet, light = 700): [Person, Person] | undefined => (s.day >= YEAR && s.people.length < MOST && s.hunger.why !== 'mouths' && breadIn(s, light) === 0 ? pair(s) : undefined);
 
 /** What keeps somebody from opening their mouth. */
-const SHY: Record<Trait, (a: string, b: string) => string> = {
+export const SHY: Record<Trait, (a: string, b: string) => string> = {
   looks: (a, b) => `${a} looks up whenever ${b} comes in, and down again.`,
   thrifty: (a, b) => `${a} has been saving up something to say to ${b}, and does not want to waste it.`,
   counts: (a, b) => `${a} has worked out how likely ${b} is to say yes, and is checking it once more.`,

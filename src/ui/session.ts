@@ -14,6 +14,8 @@ import { Reasons } from './why.ts';
 import { EARNED, isSame, REMEMBERED, Worked } from './worked.ts';
 
 const KEY = 'ennui';
+/** Which lives this browser has seen, by their seeds, the latest last: whoever brings one of them has had it before. */
+const [SEEN, MANY] = [`${KEY}-seen`, 50];
 /** Shorter absences than this are not worth a story. */
 const ABSENCE = 60;
 /** Seconds without a sign of life after which an open page is taken for a forgotten one. */
@@ -33,6 +35,8 @@ export interface Lacks {
 const DAYS = 3 * 86_400;
 /** More often than anything is said. */
 export const KNOWN = 99;
+/** What `said` keeps of a life that somebody else has lived: 1 while it has only just been brought, and `KNOWN` once they have been met there. */
+export const BROUGHT = 'brought';
 
 /** So many drafts are kept for whoever comes back to them. */
 const DRAFTS = 3;
@@ -143,6 +147,15 @@ export class Session {
         this.trouble = error instanceof Error ? error.message : String(error);
       }
     }
+  }
+
+  #seen(): number[] {
+    try { return JSON.parse(localStorage.getItem(SEEN) ?? '[]') as number[]; } catch { return []; }
+  }
+  /** This life gives way to another one, and is known if it is ever brought back. */
+  #sees(): void {
+    const [all, { seed }] = [this.#seen(), this.life];
+    if (!all.includes(seed)) localStorage.setItem(SEEN, JSON.stringify([...all, seed].slice(-MANY)));
   }
 
   #take(save: Save) {
@@ -378,6 +391,7 @@ export class Session {
   end(keep: readonly Keepsake[]): void {
     const { life, left, kept, read: looked, laid, tried } = this;
     const [evening, went, lacked, { sent }] = [this.#evening, this.#went, this.#lacked, this.theirs];
+    this.#sees();
     if (!this.send({ do: 'end', keep })) return;
     this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...this.#wanted(), begun: this.#begun, beside: this.#beside, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), ...(sent.length > 0 && { sent }), laid };
     this.left = undefined;
@@ -589,6 +603,7 @@ export class Session {
   /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */
   bring(text: string): void {
     const save = read(text, this.#game.pastimes);
+    this.#sees();
     // What was done in it this evening somebody else may have done, or the same one elsewhere: here nobody has changed anything yet.
     for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'foretold', 'stood', 'wished'] as const) delete save[key];
     // Nor has a hand here set anything going, whatever came of it.
@@ -596,11 +611,15 @@ export class Session {
     delete save.waits;
     // Nor has whoever brings it been told what ennui is.
     const { ennui: _, ...said } = save.said ?? {};
-    this.#take({ ...save, said, evening: {} });
+    // One that somebody else has lived begins with whom there is to meet in it (`met.ts`).
+    const isTheirs = !this.#seen().includes(save.life.seed) && save.life.habits.some((x) => x.on);
+    const all = isTheirs ? { ...Object.fromEntries(Object.entries(said).filter(([key]) => !key.startsWith('about '))), [BROUGHT]: 1 } : said;
+    this.#take({ ...save, said: all, evening: {} });
     this.keep();
   }
 
   restart(): void {
+    this.#sees();
     this.minutes.forget();
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;

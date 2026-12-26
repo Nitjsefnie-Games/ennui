@@ -37,4 +37,5 @@ Each is a brief, not a specification: whoever builds one changes what turns out 
 - [Nights that somebody asks for](spoilers/nights.md)
 - [The Chronicle](spoilers/chronicle.md)
 - [Forgetting](spoilers/forgetting.md)
+- [A life that somebody else has lived](spoilers/given.md)
 - [Kept for last](spoilers/kept-for-last.md)
